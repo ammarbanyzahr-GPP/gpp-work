@@ -156,13 +156,17 @@ body.archv.fdnv #arch .bn,body.archv.strv #arch .bn{fill:light-dark(#1e3a8a,#bfd
 #arch .bn{fill:light-dark(#6b7485,#7d879c);font-family:Arial,sans-serif;font-weight:700;text-anchor:middle;dominant-baseline:central;pointer-events:none;opacity:.8}
 body.archv #arch .bl{fill:light-dark(#88aac3,#7c9bb4);stroke:light-dark(#1d4ed8,#60a5fa);stroke-width:1px}
 body.archv #arch .bn{fill:#0f172a;opacity:1;paint-order:stroke;stroke:light-dark(#88aac3,#7c9bb4);stroke-width:2px;stroke-linejoin:round}
-body.archv #items path,body.archv #items circle,body.archv #gtgf path,body.archv #bld path{fill:light-dark(#eceef2,#232a39)!important;stroke:light-dark(#d3d7de,#343c4e)!important}
+body.archv #items .it:not([data-k^="FEX-"]) path,body.archv #items circle,body.archv #gtgf path,body.archv #bld path{fill:light-dark(#eceef2,#232a39)!important;stroke:light-dark(#d3d7de,#343c4e)!important}
 body.archv #items path.ln{fill:none!important}
 body.archv #items,body.archv #gtgf,body.archv #bld,body.archv #parts{pointer-events:none}
 body.archv #labs,body.archv #eqn,body.archv #gtgf text,body.archv #bld text{opacity:.25}
 body.archv .maplegend{display:none}
 body.archv #bg,body.archv #bg2{opacity:.45}
 body.archv #map{cursor:pointer}
+#items .it[data-k^="FEX-"]{display:none}body.fdnv #items .it[data-k^="FEX-"]{display:inline}
+#items .it[data-k^="FEX-"] path.pl{fill-opacity:.2;stroke:light-dark(#7c2d12,#fdba74);stroke-width:1.4px;stroke-dasharray:6 4}
+#items .it.sel[data-k^="FEX-"] path.pl{stroke:var(--acc);stroke-width:3px;stroke-dasharray:none}
+#pdr{margin:4px 0 6px;height:36px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink);font:inherit;padding:0 10px;cursor:pointer}#pdr[hidden]{display:none}
 #bpop{position:absolute;z-index:6;width:290px;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:12px;box-shadow:0 8px 28px rgba(0,0,0,.35);padding:12px;display:none}
 #bpop.on{display:block}
 #bpop .hd{display:flex;align-items:flex-start;gap:8px}
@@ -241,7 +245,7 @@ tbody tr:nth-child(even) td{background:color-mix(in srgb,var(--ink) 3%,transpare
     <svg id="map" xmlns="http://www.w3.org/2000/svg"><path id="bg"/><path id="bg2" class="bgp"/><g id="bld"></g><g id="gtgf"></g><g id="arch"></g><g id="fdn"></g><g id="str"></g><g id="parts"></g><g id="items"></g><g id="labs"></g><g id="me"></g><g id="eqn"></g></svg>
     <div class="zb"><div class="grp"><button id="zin" aria-label="Zoom in" title="Zoom in"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button><button id="zout" aria-label="Zoom out" title="Zoom out"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg></button><button id="zfit" aria-label="Fit to view" title="Fit to view"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button></div><div class="grp"><button id="gps" aria-label="Show my location" title="Show my location"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2v3M12 19v3M2 12h3M19 12h3M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z"/></svg></button><button id="cal" hidden aria-label="Calibrate GPS" title="Calibrate GPS (only you see this)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-6.2-7-12a7 7 0 0 1 14 0c0 5.8-7 12-7 12zM12 11.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z"/></svg></button><button id="edt" hidden title="Edit tags (only you see this)" aria-label="Edit tags"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16zM14 6l4 4"/></svg></button></div></div><div id="lyr" class="lyr" role="tablist" aria-label="Map layer"><button type="button" data-l="ug" class="on">Underground</button><button type="button" data-l="fdn">Foundation</button><button type="button" data-l="str">Structural</button><button type="button" data-l="arch">Architecture</button></div><div class="maplegend"><span>0%</span><div class="ramp"></div><span>100%</span></div>
     <div id="tip"></div><div id="gpsmsg"></div><div id="calbar" hidden><span id="calt"></span><button id="calu" type="button">Undo last point</button><button id="calx" type="button">Done</button></div>
-    <div id="pop" role="dialog" aria-label="Item status"><div class="hd"><b id="pid"></b><span class="pc" id="ppc"></span><button class="x" id="px" aria-label="Close">×</button></div><small id="ppart"></small><div id="pnote"></div><div id="pdb"></div><div id="pedit"><label for="ptag">Tag</label><input id="ptag" autocomplete="off"><button id="preset" title="Back to the drawing's tag text and place">Reset</button></div><div id="pf"></div><div id="pph" hidden><div class="phd"><b>Photos</b><input type="date" id="phd" aria-label="Photo date"><button id="phb" type="button">📷 Take photo</button><input type="file" id="phf" accept="image/*" capture="environment" hidden></div><input id="phc" placeholder="Caption for the next photo (optional)" autocomplete="off"><div id="phl"></div><small id="phs"></small></div><div class="q"><button data-v="✓" title="Set the next unfinished stage to 100%">100% next</button><button data-v="50%">50%</button><button data-v="">Clear</button></div></div>
+    <div id="pop" role="dialog" aria-label="Item status"><div class="hd"><b id="pid"></b><span class="pc" id="ppc"></span><button class="x" id="px" aria-label="Close">×</button></div><small id="ppart"></small><div id="pnote"></div><button id="pdr" type="button" hidden>📄 Foundation drawing</button><div id="pdb"></div><div id="pedit"><label for="ptag">Tag</label><input id="ptag" autocomplete="off"><button id="preset" title="Back to the drawing's tag text and place">Reset</button></div><div id="pf"></div><div id="pph" hidden><div class="phd"><b>Photos</b><input type="date" id="phd" aria-label="Photo date"><button id="phb" type="button">📷 Take photo</button><input type="file" id="phf" accept="image/*" capture="environment" hidden></div><input id="phc" placeholder="Caption for the next photo (optional)" autocomplete="off"><div id="phl"></div><small id="phs"></small></div><div class="q"><button data-v="✓" title="Set the next unfinished stage to 100%">100% next</button><button data-v="50%">50%</button><button data-v="">Clear</button></div></div>
   </div>
   <aside>
     <div class="tools">
@@ -274,12 +278,12 @@ function sv(v){
 function prog(s){const n=s.length;let t=0;for(let i=0;i<n;i++){t+=(i===n-2&&(s[n-1]||'').trim())?1:sv(s[i]);}return t/n;}
 const isTr=it=>it.ty==='CT'||it.ty==='ICT';
 const STG5=['Excavation','Subbase','Cast / installed','Protected','Backfilled'],STG6=['Excavation','Subbase','Base concrete','Wall concrete','Protection','Backfilling'];
-const GRP=[['MH','Manholes'],['CB','Catch basins'],['PIPE','Pipes'],['VAP','Valve pits'],['EDB','Electrical duct banks'],['IDB','Instrument duct banks'],['CT','Concrete cable trenches'],['ICT','Instrument concrete trenches'],['PPS','PPS']];
-const isP=it=>it.ty==='PIPE',STG3=['Excavation','Placement','Backfilling'];
-const stg=it=>isTr(it)?STG6:isP(it)?STG3:STG5;
+const GRP=[['MH','Manholes'],['CB','Catch basins'],['PIPE','Pipes'],['VAP','Valve pits'],['EDB','Electrical duct banks'],['IDB','Instrument duct banks'],['CT','Concrete cable trenches'],['ICT','Instrument concrete trenches'],['PPS','PPS'],['FEX','Foundation excavation']];
+const isP=it=>it.ty==='PIPE',STG3=['Excavation','Placement','Backfilling'],isX=it=>it.ty==='FEX',STG2=['Excavation','Backfilling'];
+const stg=it=>isX(it)?STG2:isTr(it)?STG6:isP(it)?STG3:STG5;
 function to3(a){a=a.map(x=>String(x??''));return a.length===3?a:[a[0]||'',a[2]||'',a[4]||''];}
 function to6(a){a=a.map(x=>String(x??''));if(a.length>=6)return a.slice(0,6);const c=a[2].trim();let b='',w='';if(/^(✓|✔)$/.test(c)){b=c;w=c;}else if(/^base$/i.test(c)){b='✓';}else if(/wall/i.test(c)){b='✓';w=c;}else b=c;return[a[0],a[1],b,w,a[3],a[4]];}
-const cols=it=>isTr(it)?[0,1,2,3,4,5]:isP(it)?[0,-1,1,-1,-1,2]:[0,1,2,-1,3,4];
+const cols=it=>isX(it)?[0,-1,-1,-1,-1,1]:isTr(it)?[0,1,2,3,4,5]:isP(it)?[0,-1,1,-1,-1,2]:[0,1,2,-1,3,4];
 function col(p){return `hsl(${Math.round(p*230)} ${p>.35&&p<.65?70:80}% ${p>.3&&p<.6?40:48}%)`;}
 const ck=a=>a.map(x=>/^(✓|✔)$/.test(String(x??'').trim())?'100%':String(x??''));
 function norm(v){v=v.trim(); if(/^(✓|✔|y|yes|x|ok|done|v)$/i.test(v)) return '100%'; if(/^\d+(\.\d+)?$/.test(v)&&+v>1&&+v<=100) return v+'%'; return v;}
@@ -438,7 +442,7 @@ $('q').addEventListener('input',()=>{drawTable();hotSave();});
 let popIt=null,lastF=0;
 function showPop(it,cx,cy){
   popIt=it;const pop=$('pop');
-  $('pid').textContent=it.id;$('ppart').textContent=it.g.length?'':'Not drawn on the plan';$('ppart').hidden=!!it.g.length;$('pnote').textContent=it.note||'';$('pdb').innerHTML=dbHtml(it);$('pedit').classList.toggle('on',editOn);$('ptag').value=txtOf(it);
+  $('pid').textContent=it.id;$('ppart').textContent=it.g.length?'':'Not drawn on the plan';$('ppart').hidden=!!it.g.length;$('pnote').textContent=it.note||'';$('pdr').hidden=!(isX(it)&&fdnB.some(x=>x.b.name===it.bn));$('pdb').innerHTML=dbHtml(it);$('pedit').classList.toggle('on',editOn);$('ptag').value=txtOf(it);
   $('pf').innerHTML=stg(it).map((n,i)=>`<label>${n}<input${RO()} list="opts" data-pi="${i}" autocomplete="off" value="${esc(it.s[i])}"></label>`).join('');
   photoPop(it);popPaint();pop.querySelector('.q').hidden=!isOwn;pop.classList.add('on');
   if(innerWidth>600){const r=$('mapwrap').getBoundingClientRect();let x=cx-r.left+16,y=cy-r.top-20;x=Math.min(x,r.width-pop.offsetWidth-8);if(x<8)x=8;y=Math.min(y,r.height-pop.offsetHeight-8);if(y<8)y=8;pop.style.left=x+'px';pop.style.top=y+'px';}
@@ -477,7 +481,7 @@ function applyRemote(snap){
   const newest=new Map();for(const d of snap.docs){const v=d.data(),it=look(d.id);if(!it||!Array.isArray(v.s))continue;const o=newest.get(it);if(!o||(+v.at||0)>=(+o.at||0))newest.set(it,v);}
   for(const[it,v]of newest){
     const ae=document.activeElement,editing=it.row&&it.row.contains(ae);
-    it.s=ck(isTr(it)?to6(v.s):isP(it)?to3(v.s):v.s.slice(0,5).map(x=>String(x??'')));
+    it.s=ck(isX(it)?[0,1].map(i=>String(v.s[i]??'')):isTr(it)?to6(v.s):isP(it)?to3(v.s):v.s.slice(0,5).map(x=>String(x??'')));
     if(it.row)it.row.querySelectorAll('input').forEach(inp=>{if(inp!==ae)inp.value=it.s[+inp.dataset.i];});if(popIt===it)$('pf').querySelectorAll('input').forEach(inp=>{if(inp!==ae)inp.value=it.s[+inp.dataset.pi];});popPaint();
     paint(it);}
   totals();
@@ -697,7 +701,10 @@ const dv=document.createElement('div');dv.id='dview';dv.hidden=true;
 dv.innerHTML='<div class="dvh"><button id="dvx" type="button" aria-label="Back to map">←</button><b id="dvt"></b><span id="dvs"></span><button id="dvzo" type="button" aria-label="Zoom out">−</button><button id="dvzi" type="button" aria-label="Zoom in">+</button><button id="dvd" type="button" title="Download the AutoCAD file">.dwg</button></div><div id="dvb"></div>';
 document.body.appendChild(dv);
 let bpB=null;
-function archTap(cx,cy){const[wx,wy]=toW(cx,cy),E=wx,N=-wy;const h=(document.body.classList.contains('fdnv')?fdnB:document.body.classList.contains('strv')?strB:archB).filter(x=>E>=x.e0&&E<=x.e1&&N>=x.n0&&N<=x.n1).sort((a,b)=>(a.e1-a.e0)*(a.n1-a.n0)-(b.e1-b.e0)*(b.n1-b.n0))[0];if(h)showBPop(h.b,cx,cy);else hideBPop();}
+function archTap(cx,cy){const[wx,wy]=toW(cx,cy),E=wx,N=-wy;if(document.body.classList.contains('fdnv')){const x=fexAt(E,N);if(x){hideBPop();select(x,false,true);showPop(x,cx,cy);return;}}hidePop();const h=(document.body.classList.contains('fdnv')?fdnB:document.body.classList.contains('strv')?strB:archB).filter(x=>E>=x.e0&&E<=x.e1&&N>=x.n0&&N<=x.n1).sort((a,b)=>(a.e1-a.e0)*(a.n1-a.n0)-(b.e1-b.e0)*(b.n1-b.n0))[0];if(h)showBPop(h.b,cx,cy);else hideBPop();}
+function inPoly(E,N,p){let c=false;for(let i=0,j=p.length-1;i<p.length;j=i++){const[a,b]=p[i],[u,v]=p[j];if((b>N)!==(v>N)&&E<(u-a)*(N-b)/(v-b)+a)c=!c;}return c;}
+function fexAt(E,N){let best=null,ba=1e18;for(const it of items){if(it.ty!=='FEX'||!it.g.length)continue;const p=it.g[0].p;if(!inPoly(E,N,p))continue;const b=bboxOf(it),a=(b.e1-b.e0)*(b.n1-b.n0);if(a<ba){ba=a;best=it;}}return best;}
+$('pdr').addEventListener('click',e=>{const it=popIt;if(!it)return;const f=fdnB.find(x=>x.b.name===it.bn);if(!f)return;const r=e.target.getBoundingClientRect();hidePop();showBPop(f.b,r.left,r.top);});
 function showBPop(b,cx,cy){bpB=b;$('bpn').textContent=b.name;$('bpr').textContent=b.dr?b.dr.ref:'No drawing file linked';$('bpm').textContent='';$('bpo').hidden=$('bpd').hidden=!b.dr;bpop.classList.add('on');
   if(innerWidth>600){const r=$('mapwrap').getBoundingClientRect();let x=cx-r.left+16,y=cy-r.top-20;x=Math.min(x,r.width-bpop.offsetWidth-8);if(x<8)x=8;y=Math.min(y,r.height-bpop.offsetHeight-8);if(y<8)y=8;bpop.style.left=x+'px';bpop.style.top=y+'px';}else{bpop.style.left='';bpop.style.top='';}}
 function hideBPop(){bpB=null;bpop.classList.remove('on');}

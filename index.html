@@ -85,6 +85,8 @@ td input:focus{outline:2px solid var(--acc);outline-offset:-1px}
 #pdb{display:grid;grid-template-columns:auto 1fr;gap:2px 10px;margin:6px 0 4px;padding:6px 8px;border:1px solid var(--line);border-radius:8px;font-size:13px;line-height:1.35}#pdb:empty{display:none}#pdb span{color:var(--mut,#8a93a3)}#pdb b{font-weight:600}#pdb small{grid-column:1/-1;opacity:.7}
 @media(max-width:600px){#pop{position:fixed;left:0;right:0;bottom:0;width:auto;border-radius:16px 16px 0 0;padding:14px 16px calc(14px + env(safe-area-inset-bottom))}}@media(max-width:900px){body{overflow:auto;height:auto}main{grid-template-columns:1fr}#mapwrap{height:62vh;border:0}aside{height:80vh}.legend{margin:0}}
 
+#bld path{fill:light-dark(#e6eaf2,#18264a);stroke:light-dark(#7d8594,#8e99b3);stroke-width:1.2px;vector-effect:non-scaling-stroke}
+#bld text{fill:light-dark(#4a5263,#aab4cc);font-family:Arial,sans-serif;font-weight:700;text-anchor:middle;dominant-baseline:central;pointer-events:none}
 #login{position:fixed;inset:0;z-index:50;background:var(--band);color:#fff;display:flex;align-items:center;justify-content:center;padding:20px}
 #login[hidden]{display:none}
 #login form{width:100%;max-width:340px;display:flex;flex-direction:column;gap:10px}
@@ -112,7 +114,7 @@ td input:focus{outline:2px solid var(--acc);outline-offset:-1px}
 </header>
 <main>
   <div id="mapwrap">
-    <svg id="map" xmlns="http://www.w3.org/2000/svg"><path id="bg"/><path id="bg2" class="bgp"/><g id="parts"></g><g id="items"></g><g id="labs"></g><g id="me"></g><g id="eqn"><text x="1393.75" y="-1592.7">GTG-1</text><text x="1393.74" y="-1638.51">GTG-2</text><text x="1393.74" y="-1681.8">GTG-3</text><text x="1393.75" y="-1728.71">GTG-4</text><text x="1393.74" y="-1778.48">GTG-5</text></g></svg>
+    <svg id="map" xmlns="http://www.w3.org/2000/svg"><path id="bg"/><path id="bg2" class="bgp"/><g id="bld"></g><g id="parts"></g><g id="items"></g><g id="labs"></g><g id="me"></g><g id="eqn"><text x="1393.75" y="-1592.7">GTG-1</text><text x="1393.74" y="-1638.51">GTG-2</text><text x="1393.74" y="-1681.8">GTG-3</text><text x="1393.75" y="-1728.71">GTG-4</text><text x="1393.74" y="-1778.48">GTG-5</text></g></svg>
     <div class="zb"><button id="zin" aria-label="Zoom in">+</button><button id="zout" aria-label="Zoom out">−</button><button id="zfit" aria-label="Fit to view">⤢</button><button id="gps" aria-label="Show my location" title="Show my location">📍</button><button id="cal" hidden aria-label="Calibrate GPS" title="Calibrate GPS (only you see this)">📌</button><button id="edt" hidden title="Edit tags (only you see this)" aria-label="Edit tags">✎</button></div>
     <div id="tip"></div><div id="gpsmsg"></div><div id="calbar" hidden><span id="calt"></span><button id="calu" type="button">Undo last point</button><button id="calx" type="button">Done</button></div>
     <div id="pop" role="dialog" aria-label="Item status"><div class="hd"><b id="pid"></b><span class="pc" id="ppc"></span><button class="x" id="px" aria-label="Close">×</button></div><small id="ppart"></small><div id="pnote"></div><div id="pdb"></div><div id="pedit"><label for="ptag">Tag</label><input id="ptag" autocomplete="off"><button id="preset" title="Back to the drawing's tag text and place">Reset</button></div><div id="pf"></div><div id="pph" hidden><div class="phd"><b>Photos</b><input type="date" id="phd" aria-label="Photo date"><button id="phb" type="button">📷 Take photo</button><input type="file" id="phf" accept="image/*" capture="environment" hidden></div><input id="phc" placeholder="Caption for the next photo (optional)" autocomplete="off"><div id="phl"></div><small id="phs"></small></div><div class="q"><button data-v="✓" title="Set the next unfinished stage to 100%">100% next</button><button data-v="50%">50%</button><button data-v="">Clear</button></div></div>
@@ -479,6 +481,14 @@ async function checkImport(){if(!isOwn)return;try{const{data}=await sb.from('doc
   }catch(err){txt.textContent='Copy stopped: '+(err&&err.message||'error')+'. Tap to try again.';btn.disabled=false;}});
 }catch(_){}}
 
+/* ---- OSA buildings (simple outlines from the unit plot plan) ---- */
+let blds=[];
+function drawBld(list){blds=list||[];let s='';for(const b of blds){const xs=b.p.map(q=>q[0]),ys=b.p.map(q=>q[1]),w=Math.max(...xs)-Math.min(...xs),h=Math.max(...ys)-Math.min(...ys),cx=(Math.max(...xs)+Math.min(...xs))/2,cy=(Math.max(...ys)+Math.min(...ys))/2;
+  const nm=`${b.no} ${b.name}`,fs=Math.min(3.2,w/(nm.length*0.6)),fsn=Math.min(3.2,w/2,h/1.5);
+  s+=`<path d="${b.p.map((q,i)=>(i?'L':'M')+q[0]+' '+(-q[1])).join('')}z"><title>${esc(nm)}</title></path>`+(fs>=1.4?`<text x="${cx}" y="${-cy}" font-size="${fs.toFixed(2)}">${esc(nm)}</text>`:`<text x="${cx}" y="${-cy}" font-size="${fsn.toFixed(2)}">${esc(b.no)}</text>`);}
+  $('bld').innerHTML=s;}
+function bldExtent(f){for(const b of blds)for(const[e,n]of b.p){f.e0=Math.min(f.e0,e-6);f.e1=Math.max(f.e1,e+6);f.n0=Math.min(f.n0,n-6);f.n1=Math.max(f.n1,n+6);}return f;}
+
 /* photos per element and date, daily report */
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');};
 let assets=null,downloads=null,photos=[],days=[];
@@ -535,9 +545,9 @@ const hot={snapshot:f=>{try{localStorage.setItem('gpp-hot',JSON.stringify(f()));
 function hotSave(){hot?.snapshot?.(()=>({part:$('part').value,q:$('q').value}));}
 
 async function start(state){
-  const d=JSON.parse(await loadEnc('data'));geoDatum=d.geo||null;fitGeo();parts=d.parts;items=d.items;
+  const d=JSON.parse(await loadEnc('data'));geoDatum=d.geo||null;fitGeo();drawBld(d.buildings);parts=d.parts;items=d.items;
   for(const it of items){byKey[key(it.id)]=it;if(it.aka)alias[key(it.aka)]=it;if(isTr(it))it.s=to6(it.s);else if(isP(it))it.s=to3(it.s);it.s=ck(it.s);}
-  full={e0:Math.min(...parts.map(p=>p.e0))-6,e1:Math.max(...parts.map(p=>p.e1))+6,n0:Math.min(...parts.map(p=>p.n0))-6,n1:Math.max(...parts.map(p=>p.n1))+6};
+  full={e0:Math.min(...parts.map(p=>p.e0))-6,e1:Math.max(...parts.map(p=>p.e1))+6,n0:Math.min(...parts.map(p=>p.n0))-6,n1:Math.max(...parts.map(p=>p.n1))+6};bldExtent(full);
   parts=GRP.map(([id,name])=>{const a=items.filter(i=>i.ty===id);let e0=1e9,n0=1e9,e1=-1e9,n1=-1e9;for(const i of a)for(const g of i.g)for(const[e,n]of g.p){e0=Math.min(e0,e);e1=Math.max(e1,e);n0=Math.min(n0,n);n1=Math.max(n1,n);}return a.length?(e0<1e9?{id,name,e0:e0-4,n0:n0-4,e1:e1+4,n1:n1+4}:{...full,id,name}):null;}).filter(Boolean);
   drawParts();
   if(state?.part)$('part').value=state.part; if(state?.q)$('q').value=state.q;

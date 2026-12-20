@@ -173,6 +173,12 @@ body.archv #items .it.t-FND.lk path.pl{fill:light-dark(#cbd5e1,#334155)!importan
 body.archv #items .it.t-FND.sel path.pl{stroke:var(--acc);stroke-width:3px}
 body.fdnv #fdn .ff{display:none}
 .lab.t-FND,.lab.t-FEX{display:none!important}body.fdnv svg.near .lab.t-FND{display:inline!important;fill:light-dark(#0f172a,#fff)}
+#lsp{fill:rgba(217,122,43,.14);stroke:#d97a2b;stroke-width:2px;stroke-dasharray:6 4;vector-effect:non-scaling-stroke;pointer-events:none}
+svg.lasso{cursor:crosshair}#lso svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#items .it.ls path.pl{stroke:#d97a2b!important;stroke-width:3px!important;stroke-dasharray:none}#items .it.ls path.ln{stroke-width:7px}#items .it.ls circle{stroke-width:4px}
+#lsbar{position:absolute;left:50%;transform:translateX(-50%);bottom:14px;z-index:5;max-width:calc(100% - 24px);background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:8px 10px;box-shadow:0 6px 22px rgba(0,0,0,.35);display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:14px}
+#lsbar[hidden],#lsbar [hidden]{display:none}#lsbar select,#lsbar button{height:38px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink);font:inherit;padding:0 10px;cursor:pointer}
+#lsbar .lsv{display:flex;gap:6px}#lsbar .lsv button{font-weight:700}#lsu{border-color:#d97a2b!important;color:#d97a2b!important}#lsbar small{flex-basis:100%;opacity:.8}#lsbar small:empty{display:none}
 #pdr{margin:4px 0 6px;height:36px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink);font:inherit;padding:0 10px;cursor:pointer}#pdr[hidden]{display:none}
 #bpop{position:absolute;z-index:6;width:290px;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:12px;box-shadow:0 8px 28px rgba(0,0,0,.35);padding:12px;display:none}
 #bpop.on{display:block}
@@ -402,11 +408,11 @@ svg.addEventListener('pointermove',e=>{
   if(!ptrs.has(e.pointerId)){hover(e);return;}
   const p=ptrs.get(e.pointerId),dx=e.clientX-p[0],dy=e.clientY-p[1];ptrs.set(e.pointerId,[e.clientX,e.clientY]);moved+=Math.abs(dx)+Math.abs(dy);
   if(drag){if(moved<6)return;const r0=svg.getBoundingClientRect(),s0=Math.max(vb.w/r0.width,vb.h/r0.height),L=drag.it.L;L.x+=dx*s0;L.y-=dy*s0;drag.el.setAttribute('x',L.x);drag.el.setAttribute('y',-L.y);if(L.r)drag.el.setAttribute('transform',`rotate(${-L.r} ${L.x} ${-L.y})`);return;}
-  if(ptrs.size===2){const[a,b]=[...ptrs.values()];const d=Math.hypot(a[0]-b[0],a[1]-b[1]);if(pinch){zoomAt(pinch/d,(a[0]+b[0])/2,(a[1]+b[1])/2);}pinch=d;return;}
-  const r=svg.getBoundingClientRect(),s=Math.max(vb.w/r.width,vb.h/r.height);setVB({...vb,x:vb.x-dx*s,y:vb.y-dy*s});
+  if(ptrs.size===2){lassoPts=null;const[a,b]=[...ptrs.values()];const d=Math.hypot(a[0]-b[0],a[1]-b[1]);if(pinch){zoomAt(pinch/d,(a[0]+b[0])/2,(a[1]+b[1])/2);}pinch=d;return;}
+  if(lassoOn){lassoMove(e);return;}const r=svg.getBoundingClientRect(),s=Math.max(vb.w/r.width,vb.h/r.height);setVB({...vb,x:vb.x-dx*s,y:vb.y-dy*s});
 });
 const up=e=>{ptrs.delete(e.pointerId);if(ptrs.size<2)pinch=null;if(!ptrs.size)svg.classList.remove('drag');};
-svg.addEventListener('pointerup',e=>{const was=moved;up(e);if(calOn&&was<6){calTap(e.clientX,e.clientY);return;}if(was<6&&document.body.classList.contains('archv')){archTap(e.clientX,e.clientY);return;}if(was>=6&&ptrs.size===0)follow=false;if(drag){const d=drag;drag=null;if(was>=6){const L=d.it.L;d.it.fix={x:+L.x.toFixed(2),y:+L.y.toFixed(2),j:L.j,r:L.r||0};saveTag(d.it);drawLabs();}else{select(d.it,false,true);showPop(d.it,e.clientX,e.clientY);}return;}if(was<6){const g=document.elementFromPoint(e.clientX,e.clientY)?.closest('.it');const it=g?byKey[g.dataset.k]:nearest(e.clientX,e.clientY);if(it){select(it,false,true);showPop(it,e.clientX,e.clientY);}else hidePop();}});
+svg.addEventListener('pointerup',e=>{const was=moved;up(e);if(lassoOn){lassoEnd(e,was);return;}if(calOn&&was<6){calTap(e.clientX,e.clientY);return;}if(was<6&&document.body.classList.contains('archv')){archTap(e.clientX,e.clientY);return;}if(was>=6&&ptrs.size===0)follow=false;if(drag){const d=drag;drag=null;if(was>=6){const L=d.it.L;d.it.fix={x:+L.x.toFixed(2),y:+L.y.toFixed(2),j:L.j,r:L.r||0};saveTag(d.it);drawLabs();}else{select(d.it,false,true);showPop(d.it,e.clientX,e.clientY);}return;}if(was<6){const g=document.elementFromPoint(e.clientX,e.clientY)?.closest('.it');const it=g?byKey[g.dataset.k]:nearest(e.clientX,e.clientY);if(it){select(it,false,true);showPop(it,e.clientX,e.clientY);}else hidePop();}});
 function nearest(cx,cy){const[wx,wy]=toW(cx,cy),E=wx,N=-wy,lim=16/pxPerM();let best=null,bd=lim;
   for(const it of items){for(const g of it.g){const p=g.p;for(let i=0;i<p.length;i++){const a=p[i],b=p[(i+1)%p.length];if(g.k==='l'&&i===p.length-1)break;const dx=b[0]-a[0],dy=b[1]-a[1],L=dx*dx+dy*dy;let t=L?((E-a[0])*dx+(N-a[1])*dy)/L:0;t=Math.max(0,Math.min(1,t));const d=Math.hypot(a[0]+t*dx-E,a[1]+t*dy-N);if(d<bd){bd=d;best=it;}}}}
   return best;}
@@ -552,8 +558,49 @@ async function boot(){
   const{data:k,error:ke}=await sb.from('docs').select('data').eq('coll','app').eq('id','key').maybeSingle();
   if(ke||!k){document.querySelector('main').innerHTML='<p style="padding:20px">Your account has no access to the map yet. Ask Ammar to add you.</p>';return;}
   cryptoKey=await crypto.subtle.importKey('raw',unhex(k.data.k),'AES-GCM',false,['decrypt']);
-  start(hot.data||{});startPresence(session.user);
+  start(hot.data||{});startPresence(session.user);if(isOwn)initLasso();
 }
+
+/* ---- lasso select: draw a loop on the map, then set one stage for every item inside ---- */
+let lassoOn=false,lassoPts=null,lsSel=new Set(),lsUndo=null;
+function lsEligible(it){if(!it.el||!it.g.length)return false;const f=document.body.classList.contains('fdnv');
+  if(document.body.classList.contains('archv')&&!f)return false;
+  return f?(it.ty==='FND'&&!locked(it)):(it.ty!=='FND'&&it.ty!=='FEX');}
+function lsCentre(it){const b=bboxOf(it);return[(b.e0+b.e1)/2,(b.n0+b.n1)/2];}
+function initLasso(){
+  const g=document.createElement('div');g.className='grp';g.innerHTML='<button id="lso" type="button" aria-label="Select items" title="Select items: draw a loop around them"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10c0-3.3 3.6-6 8-6s8 2.7 8 6-3.6 6-8 6c-1.2 0-2.3-.2-3.3-.5" stroke-dasharray="3 2.5"/><path d="M8.500 15.500c-1.500 0-2.500 1-2.500 2.200S7 20 8.500 20M6 17.700V22"/></svg></button>';
+  document.querySelector('.zb').append(g);
+  const bar=document.createElement('div');bar.id='lsbar';bar.hidden=true;
+  bar.innerHTML='<b id="lsn"></b><select id="lss" aria-label="Stage"></select><span class="lsv"><button type="button" data-v="100%">100%</button><button type="button" data-v="50%">50%</button><button type="button" data-v="">Clear</button></span><button type="button" id="lsu" hidden>Undo</button><button type="button" id="lsc">Deselect</button><small id="lsm"></small>';
+  $('mapwrap').append(bar);
+  const p=document.createElementNS('http://www.w3.org/2000/svg','path');p.id='lsp';svg.append(p);
+  $('lso').addEventListener('click',()=>setLasso(!lassoOn));
+  $('lsc').addEventListener('click',()=>{lsClear();lsBar();});
+  bar.querySelector('.lsv').addEventListener('click',e=>{const b=e.target.closest('button');if(b)lsApply($('lss').value,b.dataset.v);});
+  $('lsu').addEventListener('click',()=>{if(!lsUndo)return;const u=lsUndo;lsUndo=null;for(const[it,i,old]of u.c)setStage(it,i,old,true);$('lsm').textContent='Undone: '+u.c.length+' items back to how they were.';$('lsu').hidden=true;});
+  $('lyr').addEventListener('click',()=>{if(lassoOn){lsClear();lsBar();}});
+}
+function setLasso(on){lassoOn=on;$('lso').classList.toggle('on',on);svg.classList.toggle('lasso',on);if(!on){lsClear();$('lsp').setAttribute('d','');}else{hidePop();hideBPop();}lsBar();}
+function lsClear(){for(const it of lsSel)it.el&&it.el.classList.remove('ls');lsSel.clear();}
+function lsBar(){const bar=$('lsbar');bar.hidden=!lassoOn;if(!lassoOn)return;const n=lsSel.size;
+  $('lsn').textContent=n?n+' selected':'Draw a loop around items, or tap them';
+  const names=[];for(const it of lsSel)for(const s of stg(it))if(!names.includes(s))names.push(s);
+  const cur=$('lss').value;$('lss').innerHTML=names.map(s=>`<option>${esc(s)}</option>`).join('');if(names.includes(cur))$('lss').value=cur;
+  $('lss').hidden=bar.querySelector('.lsv').hidden=$('lsc').hidden=!n;if(!n&&!lsUndo)$('lsm').textContent='';}
+function lassoMove(e){const w=toW(e.clientX,e.clientY);if(!lassoPts)lassoPts=[];lassoPts.push([w[0],w[1]]);
+  $('lsp').setAttribute('d','M'+lassoPts.map(q=>q[0].toFixed(2)+' '+q[1].toFixed(2)).join('L')+'z');}
+function lassoEnd(e,was){const pts=lassoPts;lassoPts=null;$('lsp').setAttribute('d','');
+  if(was<6){const[wx,wy]=toW(e.clientX,e.clientY);let it=null;
+    if(document.body.classList.contains('fdnv'))it=fndAt(wx,-wy);else{const g=document.elementFromPoint(e.clientX,e.clientY)?.closest('.it');it=g?byKey[g.dataset.k]:nearest(e.clientX,e.clientY);}
+    if(it&&lsEligible(it)){if(lsSel.has(it)){lsSel.delete(it);it.el.classList.remove('ls');}else{lsSel.add(it);it.el.classList.add('ls');}}
+    else if(it&&locked(it))$('lsm').textContent='That footing is locked until Structural Fill is 100%.';
+    lsBar();return;}
+  if(!pts||pts.length<3)return;const poly=pts.map(q=>[q[0],-q[1]]);let lk=0;
+  for(const it of items){if(!it.el||!it.g.length)continue;const c=lsCentre(it);if(!inPoly(c[0],c[1],poly))continue;
+    if(lsEligible(it)){lsSel.add(it);it.el.classList.add('ls');}else if(locked(it)&&document.body.classList.contains('fdnv'))lk++;}
+  lsBar();$('lsm').textContent=lk?lk+' locked footings skipped (Structural Fill not 100% yet).':'';}
+function lsApply(name,v){const c=[];for(const it of lsSel){const i=stg(it).indexOf(name);if(i<0)continue;const old=it.s[i];if(old===v)continue;c.push([it,i,old]);setStage(it,i,v,true);}
+  lsUndo=c.length?{c}:null;$('lsu').hidden=!lsUndo;$('lsm').textContent=c.length?name+' set to '+(v||'empty')+' on '+c.length+' items.':'Nothing to change.';}
 
 /* ---- who else has the app open (Office-style circles, top right) ---- */
 function startPresence(u){

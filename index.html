@@ -144,6 +144,8 @@ body.listv #tw{max-width:1200px;width:100%;margin:0 auto}
 .lyr button{border:0;background:transparent;color:var(--mute);font:inherit;font-size:13px;font-weight:600;padding:6px 14px;border-radius:999px;cursor:pointer}
 .lyr button.on{background:var(--acc);color:#fff}
 #arch path{pointer-events:none;vector-effect:non-scaling-stroke}
+#arch .wm{fill:light-dark(#0b1f4b,#ffffff);opacity:.06;font-family:Arial,sans-serif;font-weight:800;text-anchor:middle;dominant-baseline:central;pointer-events:none;letter-spacing:.02em}
+body.archv #arch .wm{opacity:.13}
 #arch .wl,#arch .cl{fill:light-dark(#d5d9e0,#323a4d);stroke:none}
 #arch .ol,#arch .dr,#arch .wn{fill:none;stroke:light-dark(#cdd2da,#3a4256);stroke-width:.6px}
 body.archv #arch .wl{fill:light-dark(#3d4658,#c9d0de)}
@@ -639,7 +641,8 @@ function drawGtg(list){let s='';for(const b of list||[]){const d=b.p.map((q,i)=>
 /* ---- Architecture: Administration & Control Complex + Clinic (IQ-GMP-15-CPE1-244601 rev 03), walls only ---- */
 function drawArch(list){let s='';const P=q=>q[0]+' '+(-q[1]),all=[];const pl=(a,z)=>(a||[]).map(x=>'M'+x.map(P).join('L')+(z?'z':'')).join('');for(const b of list||[]){
   s+=`<path class="wl" d="${pl(b.w,1)}"><title>${esc(b.name)}</title></path><path class="cl" d="${pl(b.c,1)}"/><path class="ol" d="${pl(b.o)}"/><path class="dr" d="${pl(b.d)}"/><path class="wn" d="${pl(b.n)}"/>`;
-  for(const x of [...(b.w||[]),...(b.c||[])])all.push(...x);}
+  const bp=[...(b.w||[]),...(b.c||[])].flat();if(bp.length){const xs=bp.map(q=>q[0]),ys=bp.map(q=>q[1]),e0=Math.min(...xs),e1=Math.max(...xs),n0=Math.min(...ys),n1=Math.max(...ys),fs=Math.min((e1-e0)*0.9/(0.56*b.name.length),(n1-n0)*0.28);s=`<text class="wm" x="${(e0+e1)/2}" y="${-(n0+n1)/2}" font-size="${fs.toFixed(2)}">${esc(b.name)}</text>`+s;}
+  all.push(...bp);}
   $('arch').innerHTML=s;if(all.length)archExt={e0:Math.min(...all.map(q=>q[0]))-4,e1:Math.max(...all.map(q=>q[0]))+4,n0:Math.min(...all.map(q=>q[1]))-4,n1:Math.max(...all.map(q=>q[1]))+4};}
 let archExt=null;
 function setLayer(m){document.body.classList.toggle('archv',m==='arch');try{localStorage.setItem('gpp-layer',m);}catch(_){}document.querySelectorAll('#lyr button').forEach(b=>b.classList.toggle('on',b.dataset.l===m));}

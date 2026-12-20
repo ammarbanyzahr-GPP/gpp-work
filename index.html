@@ -637,7 +637,7 @@ async function makePdf(d){
       y+=phh+8;}
     y+=2;}
   const pages=doc.getNumberOfPages();for(let i=1;i<=pages;i++){doc.setPage(i);doc.setFontSize(7.5);doc.setTextColor(120);doc.text(`Page ${i} of ${pages}`,W-M,297-6,{align:'right'});doc.text('Generated '+new Date().toLocaleString('en-GB'),M,297-6);}
-  doc.save(`GPP-daily-report-${d}.pdf`);
+  saveFile(new Blob([doc.output('arraybuffer')],{type:'application/octet-stream'}),`GPP-daily-report-${d}.pdf`);
 }
 $('rpdf').addEventListener('click',async()=>{const d=$('rd').value||today();$('rpdf').disabled=true;$('rmsg').textContent='Preparing PDF…';
   try{const miss=photos.filter(p=>p.d===d&&!purls.has(p.a));if(miss.length)await signPhotos();await makePdf(d);$('rmsg').textContent='';}catch(err){$('rmsg').textContent='PDF not made: '+(err&&err.message||'error');}$('rpdf').disabled=false;});
@@ -668,6 +668,8 @@ function drawArch(list){let s='';archB=[];const P=q=>q[0]+' '+(-q[1]),all=[];con
   archB.push({b,e0:e0-1,e1:e1+1,n0:n0-1,n1:n1+1});all.push(...bp);}
   $('arch').innerHTML=s;if(all.length)archExt={e0:Math.min(...all.map(q=>q[0]))-4,e1:Math.max(...all.map(q=>q[0]))+4,n0:Math.min(...all.map(q=>q[1]))-4,n1:Math.max(...all.map(q=>q[1]))+4};}
 let archExt=null,archB=[];
+// Save a file without the browser opening it afterwards (generic binary type + download link, no new window)
+function saveFile(blob,name){const u=URL.createObjectURL(blob);const a=document.createElement('a');a.href=u;a.download=name;a.rel='noopener';a.style.display='none';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000);}
 // Building pop-up and in-app drawing viewer (drawings are AES-encrypted like the map data, so they only open after sign-in)
 const bpop=document.createElement('div');bpop.id='bpop';bpop.setAttribute('role','dialog');
 bpop.innerHTML='<div class="hd"><b id="bpn"></b><button class="x" id="bpx" type="button" aria-label="Close">×</button></div><small id="bpr"></small><div class="bb"><button id="bpo" type="button">Open drawing</button><button id="bpd" type="button">Download AutoCAD file (.dwg)</button></div><small id="bpm"></small>';
@@ -683,7 +685,7 @@ function hideBPop(){bpB=null;bpop.classList.remove('on');}
 $('bpx').addEventListener('click',hideBPop);
 async function encBytes(name){const r=await fetch('drawings/'+name+'.enc?v='+(CFG.dataVersion||1));if(!r.ok)throw new Error('the drawing file is missing');const b=new Uint8Array(await r.arrayBuffer());return new Uint8Array(await crypto.subtle.decrypt({name:'AES-GCM',iv:b.slice(0,12)},cryptoKey,b.slice(12)));}
 async function dlDwg(b,msg){if(!b||!b.dr)return;msg.textContent='Preparing '+b.dr.file+'.dwg…';
-  try{const d=await encBytes(b.dr.dwg);const u=URL.createObjectURL(new Blob([d],{type:'application/octet-stream'}));const a=document.createElement('a');a.href=u;a.download=b.dr.file+'.dwg';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000);msg.textContent='Saved '+b.dr.file+'.dwg ('+(d.length/1048576).toFixed(1)+' MB)';}
+  try{const d=await encBytes(b.dr.dwg);saveFile(new Blob([d],{type:'application/octet-stream'}),b.dr.file+'.dwg');msg.textContent='Saved '+b.dr.file+'.dwg ('+(d.length/1048576).toFixed(1)+' MB)';}
   catch(e){msg.textContent='Could not get the file: '+(e&&e.message||'error');}}
 $('bpd').addEventListener('click',()=>dlDwg(bpB,$('bpm')));
 let pdfjs=null,dvDoc=null,dvZ=1,dvObs=null,dvB=null,dvGen=0;const dvPages=[];

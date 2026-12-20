@@ -138,6 +138,17 @@ header{background:linear-gradient(180deg,#0d2457,#0a1c45);padding:8px 14px;gap:1
 .zb .grp button+button{border-top:1px solid var(--line)}
 .zb button svg{width:20px;height:20px;fill:none;stroke:var(--ink);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .zb button.on{background:var(--acc)}.zb button.on svg{stroke:#fff}
+.lyr{position:absolute;left:50%;top:12px;transform:translateX(-50%);z-index:3;display:flex;gap:2px;padding:3px;background:var(--panel);border:1px solid var(--line);border-radius:999px;box-shadow:var(--sh)}
+.lyr button{border:0;background:transparent;color:var(--mute);font:inherit;font-size:13px;font-weight:600;padding:6px 14px;border-radius:999px;cursor:pointer}
+.lyr button.on{background:var(--acc);color:#fff}
+#arch path{fill:none;stroke:light-dark(#c4c9d3,#3b4459);stroke-width:.8px;vector-effect:non-scaling-stroke;pointer-events:none}
+body.archv #arch path{stroke:light-dark(#1b2333,#e9edf6);stroke-width:1.1px}
+body.archv #items path,body.archv #items circle,body.archv #gtgf path,body.archv #bld path{fill:light-dark(#eceef2,#232a39)!important;stroke:light-dark(#d3d7de,#343c4e)!important}
+body.archv #items path.ln{fill:none!important}
+body.archv #items,body.archv #gtgf,body.archv #bld,body.archv #parts{pointer-events:none}
+body.archv #labs,body.archv #eqn,body.archv #gtgf text,body.archv #bld text{opacity:.25}
+body.archv .maplegend{display:none}
+body.archv #bg,body.archv #bg2{opacity:.45}
 .maplegend{position:absolute;left:12px;bottom:12px;z-index:2;display:flex;align-items:center;gap:6px;background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:5px 10px;font-size:11px;color:var(--mute);box-shadow:var(--sh)}
 .maplegend .ramp{width:90px;height:6px}
 #gpsmsg{background:var(--panel);color:var(--ink);border:1px solid var(--line);box-shadow:var(--sh);border-radius:999px;padding:5px 10px}
@@ -192,8 +203,8 @@ tbody tr:nth-child(even) td{background:color-mix(in srgb,var(--ink) 3%,transpare
 </header>
 <main>
   <div id="mapwrap">
-    <svg id="map" xmlns="http://www.w3.org/2000/svg"><path id="bg"/><path id="bg2" class="bgp"/><g id="bld"></g><g id="gtgf"></g><g id="parts"></g><g id="items"></g><g id="labs"></g><g id="me"></g><g id="eqn"></g></svg>
-    <div class="zb"><div class="grp"><button id="zin" aria-label="Zoom in" title="Zoom in"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button><button id="zout" aria-label="Zoom out" title="Zoom out"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg></button><button id="zfit" aria-label="Fit to view" title="Fit to view"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button></div><div class="grp"><button id="gps" aria-label="Show my location" title="Show my location"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2v3M12 19v3M2 12h3M19 12h3M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z"/></svg></button><button id="cal" hidden aria-label="Calibrate GPS" title="Calibrate GPS (only you see this)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-6.2-7-12a7 7 0 0 1 14 0c0 5.8-7 12-7 12zM12 11.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z"/></svg></button><button id="edt" hidden title="Edit tags (only you see this)" aria-label="Edit tags"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16zM14 6l4 4"/></svg></button></div></div><div class="maplegend"><span>0%</span><div class="ramp"></div><span>100%</span></div>
+    <svg id="map" xmlns="http://www.w3.org/2000/svg"><path id="bg"/><path id="bg2" class="bgp"/><g id="bld"></g><g id="gtgf"></g><g id="arch"></g><g id="parts"></g><g id="items"></g><g id="labs"></g><g id="me"></g><g id="eqn"></g></svg>
+    <div class="zb"><div class="grp"><button id="zin" aria-label="Zoom in" title="Zoom in"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button><button id="zout" aria-label="Zoom out" title="Zoom out"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg></button><button id="zfit" aria-label="Fit to view" title="Fit to view"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button></div><div class="grp"><button id="gps" aria-label="Show my location" title="Show my location"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2v3M12 19v3M2 12h3M19 12h3M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z"/></svg></button><button id="cal" hidden aria-label="Calibrate GPS" title="Calibrate GPS (only you see this)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-6.2-7-12a7 7 0 0 1 14 0c0 5.8-7 12-7 12zM12 11.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z"/></svg></button><button id="edt" hidden title="Edit tags (only you see this)" aria-label="Edit tags"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16zM14 6l4 4"/></svg></button></div></div><div id="lyr" class="lyr" role="tablist" aria-label="Map layer"><button type="button" data-l="ug" class="on">Underground</button><button type="button" data-l="arch">Architecture</button></div><div class="maplegend"><span>0%</span><div class="ramp"></div><span>100%</span></div>
     <div id="tip"></div><div id="gpsmsg"></div><div id="calbar" hidden><span id="calt"></span><button id="calu" type="button">Undo last point</button><button id="calx" type="button">Done</button></div>
     <div id="pop" role="dialog" aria-label="Item status"><div class="hd"><b id="pid"></b><span class="pc" id="ppc"></span><button class="x" id="px" aria-label="Close">×</button></div><small id="ppart"></small><div id="pnote"></div><div id="pdb"></div><div id="pedit"><label for="ptag">Tag</label><input id="ptag" autocomplete="off"><button id="preset" title="Back to the drawing's tag text and place">Reset</button></div><div id="pf"></div><div id="pph" hidden><div class="phd"><b>Photos</b><input type="date" id="phd" aria-label="Photo date"><button id="phb" type="button">📷 Take photo</button><input type="file" id="phf" accept="image/*" capture="environment" hidden></div><input id="phc" placeholder="Caption for the next photo (optional)" autocomplete="off"><div id="phl"></div><small id="phs"></small></div><div class="q"><button data-v="✓" title="Set the next unfinished stage to 100%">100% next</button><button data-v="50%">50%</button><button data-v="">Clear</button></div></div>
   </div>
@@ -617,6 +628,13 @@ function drawGtg(list){let s='';for(const b of list||[]){const d=b.p.map((q,i)=>
   if(b.k==='fdn'){const xs=b.p.map(q=>q[0]),ys=b.p.map(q=>q[1]);s+=`<text x="${(Math.min(...xs)+Math.max(...xs))/2-6}" y="${-(Math.min(...ys)+Math.max(...ys))/2+1.5}" font-size="3.2">${esc(b.no)}</text>`;}}
   $('gtgf').innerHTML=s;}
 
+/* ---- Architecture: Administration & Control Complex + Clinic (IQ-GMP-15-CPE1-244601 rev 03), walls only ---- */
+function drawArch(list){let s='';for(const b of list||[]){const d=b.s.map(q=>'M'+q[0]+' '+(-q[1])+'L'+q[2]+' '+(-q[3])).join('');s+=`<path d="${d}"><title>${esc(b.name)}</title></path>`;}$('arch').innerHTML=s;const a=(list||[]).flatMap(b=>b.s);if(a.length)archExt={e0:Math.min(...a.map(q=>Math.min(q[0],q[2])))-4,e1:Math.max(...a.map(q=>Math.max(q[0],q[2])))+4,n0:Math.min(...a.map(q=>Math.min(q[1],q[3])))-4,n1:Math.max(...a.map(q=>Math.max(q[1],q[3])))+4};}
+let archExt=null;
+function setLayer(m){document.body.classList.toggle('archv',m==='arch');try{localStorage.setItem('gpp-layer',m);}catch(_){}document.querySelectorAll('#lyr button').forEach(b=>b.classList.toggle('on',b.dataset.l===m));}
+$('lyr').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;setLayer(b.dataset.l);if(b.dataset.l==='arch'&&archExt)fit(archExt);});
+setLayer((()=>{try{return localStorage.getItem('gpp-layer')}catch(_){}})()==='arch'?'arch':'ug');
+
 /* photos per element and date, daily report */
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');};
 let assets=null,downloads=null,photos=[],days=[];
@@ -673,7 +691,7 @@ const hot={snapshot:f=>{try{localStorage.setItem('gpp-hot',JSON.stringify(f()));
 function hotSave(){hot?.snapshot?.(()=>({part:$('part').value,q:$('q').value}));}
 
 async function start(state){
-  const d=JSON.parse(await loadEnc('data'));geoDatum=d.geo||null;fitGeo();drawBld(d.buildings);drawGtg(d.gtg);parts=d.parts;items=d.items;
+  const d=JSON.parse(await loadEnc('data'));geoDatum=d.geo||null;fitGeo();drawBld(d.buildings);drawGtg(d.gtg);drawArch(d.arch);parts=d.parts;items=d.items;
   for(const it of items){byKey[key(it.id)]=it;for(const a of [].concat(it.aka||[]))alias[key(a)]=it;if(isTr(it))it.s=to6(it.s);else if(isP(it))it.s=to3(it.s);it.s=ck(it.s);}
   full={e0:Math.min(...parts.map(p=>p.e0))-6,e1:Math.max(...parts.map(p=>p.e1))+6,n0:Math.min(...parts.map(p=>p.n0))-6,n1:Math.max(...parts.map(p=>p.n1))+6};bldExtent(full);
   parts=GRP.map(([id,name])=>{const a=items.filter(i=>i.ty===id);let e0=1e9,n0=1e9,e1=-1e9,n1=-1e9;for(const i of a)for(const g of i.g)for(const[e,n]of g.p){e0=Math.min(e0,e);e1=Math.max(e1,e);n0=Math.min(n0,n);n1=Math.max(n1,n);}return a.length?(e0<1e9?{id,name,e0:e0-4,n0:n0-4,e1:e1+4,n1:n1+4}:{...full,id,name}):null;}).filter(Boolean);

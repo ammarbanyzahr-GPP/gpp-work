@@ -145,8 +145,8 @@ body.listv #tw{max-width:1200px;width:100%;margin:0 auto}
 .lyr button{border:0;background:transparent;color:var(--mute);font:inherit;font-size:13px;font-weight:600;padding:6px 14px;border-radius:999px;cursor:pointer}
 .lyr button.on{background:var(--acc);color:#fff}
 #arch path,#fdn path,#str path{pointer-events:none;vector-effect:non-scaling-stroke}
-#fdn,#str{display:none}body.fdnv #fdn,body.strv #str{display:inline}body.archv.fdnv #arch .bl,body.archv.strv #arch .bl{fill:light-dark(rgba(136,170,195,.22),rgba(124,155,180,.16));stroke:light-dark(rgba(29,78,216,.45),rgba(96,165,250,.4))}
-body.archv.fdnv #arch .bn,body.archv.strv #arch .bn{fill:light-dark(#1e3a8a,#bfdbfe);opacity:.22;stroke:none}
+#fdn,#str{display:none}body.fdnv #fdn,body.strv #str{display:inline}body.archv #arch .bl{fill:light-dark(rgba(136,170,195,.22),rgba(124,155,180,.16));stroke:light-dark(rgba(29,78,216,.45),rgba(96,165,250,.4));stroke-width:1px}
+body.archv #arch .bn{fill:light-dark(#1e3a8a,#bfdbfe);opacity:.22;stroke:none}
 #str .ff{fill:light-dark(#64748b,#94a3b8);stroke:none}
 #str .fp{fill:light-dark(#0f172a,#f1f5f9);stroke:none}
 #fdn .ff{fill-rule:evenodd;fill:light-dark(#9ca3af,#94a3b8);stroke:light-dark(#374151,#e2e8f0);stroke-width:.8px}
@@ -154,8 +154,13 @@ body.archv.fdnv #arch .bn,body.archv.strv #arch .bn{fill:light-dark(#1e3a8a,#bfd
 #fdn .fo{fill:none;stroke:light-dark(#374151,#e2e8f0);stroke-width:.8px}
 #arch .bl{fill:light-dark(#d5d9e0,#2a3245);stroke:light-dark(#c3c9d3,#3a4256);stroke-width:.6px;vector-effect:non-scaling-stroke;pointer-events:none}
 #arch .bn{fill:light-dark(#6b7485,#7d879c);font-family:Arial,sans-serif;font-weight:700;text-anchor:middle;dominant-baseline:central;pointer-events:none;opacity:.8}
-body.archv #arch .bl{fill:light-dark(#88aac3,#7c9bb4);stroke:light-dark(#1d4ed8,#60a5fa);stroke-width:1px}
-body.archv #arch .bn{fill:#0f172a;opacity:1;paint-order:stroke;stroke:light-dark(#88aac3,#7c9bb4);stroke-width:2px;stroke-linejoin:round}
+/* ground-floor plan (Architecture tab only): walls, columns, thin line work, doors, windows */
+#arch .apl{display:none}body.archv:not(.fdnv):not(.strv) #arch .apl{display:inline}
+#arch .aw{fill-rule:evenodd;fill:light-dark(#64748b,#94a3b8);stroke:light-dark(#334155,#cbd5e1);stroke-width:.5px}
+#arch .ac{fill-rule:evenodd;fill:light-dark(#0f172a,#f8fafc);stroke:light-dark(#0f172a,#f8fafc);stroke-width:.6px}
+#arch .ao{fill:none;stroke:light-dark(#475569,#cbd5e1);stroke-width:.6px}
+#arch .ad{fill:none;stroke:light-dark(#b45309,#fbbf24);stroke-width:.8px}
+#arch .an{fill:none;stroke:light-dark(#1d4ed8,#60a5fa);stroke-width:1px}
 body.archv #items .it:not(.t-FEX):not(.t-FND) path,body.archv #items circle,body.archv #gtgf path,body.archv #bld path{fill:light-dark(#eceef2,#232a39)!important;stroke:light-dark(#d3d7de,#343c4e)!important}
 body.archv #items path.ln{fill:none!important}
 body.archv #items,body.archv #gtgf,body.archv #bld,body.archv #parts{pointer-events:none}
@@ -737,18 +742,19 @@ function drawGtg(list){let s='';for(const b of list||[]){const d=b.p.map((q,i)=>
   if(b.k==='fdn'){const xs=b.p.map(q=>q[0]),ys=b.p.map(q=>q[1]);s+=`<text x="${(Math.min(...xs)+Math.max(...xs))/2-6}" y="${-(Math.min(...ys)+Math.max(...ys))/2+1.5}" font-size="3.2">${esc(b.no)}</text>`;}}
   $('gtgf').innerHTML=s;}
 
-/* ---- Architecture: Administration & Control Complex + Clinic (IQ-GMP-15-CPE1-244601 rev 03), walls only ---- */
-function drawArch(list){let s='';archB=[];const P=q=>q[0]+' '+(-q[1]),all=[];const pl=(a,z)=>(a||[]).map(x=>'M'+x.map(P).join('L')+(z?'z':'')).join('');for(const b of list||[]){
+/* ---- Architecture: building blocks with names; in the Architecture tab the ground-floor plan (walls, columns, doors, windows) is drawn on top ---- */
+function drawArch(list){let s='',t='';archB=[];const P=q=>q[0]+' '+(-q[1]),all=[];const pl=(a,z)=>(a||[]).map(x=>'M'+x.map(P).join('L')+(z?'z':'')).join('');for(const b of list||[]){
   const ol=b.ol||b.w||[];const bp=ol.flat();if(!bp.length)continue;
   const xs=bp.map(q=>q[0]),ys=bp.map(q=>q[1]),e0=Math.min(...xs),e1=Math.max(...xs),n0=Math.min(...ys),n1=Math.max(...ys);
-  // solid block following the building outline, with its name on top
+  // block following the building outline with its name; faint in the building tabs so the plan reads on top
   s+=`<path class="bl" d="${pl(ol,1)}"><title>${esc(b.name)}</title></path>`;
   const words=b.name.split(' '),rot=(n1-n0)>1.6*(e1-e0),w=rot?n1-n0:e1-e0,h=rot?e1-e0:n1-n0;let lines=[b.name];
   if(b.name.length*0.6*Math.min(h*0.3,6)>w*0.9&&words.length>1){const m=Math.ceil(words.length/2);lines=[words.slice(0,m).join(' '),words.slice(m).join(' ')];}
   const L=Math.max(...lines.map(x=>x.length));const fs=Math.max(2.2,Math.min(w*0.88/(0.58*L),h*0.7/(lines.length*1.25),7));
   s+=`<text class="bn" x="${(e0+e1)/2}" y="${-(n0+n1)/2}" font-size="${fs.toFixed(2)}"${rot?` transform="rotate(-90 ${(e0+e1)/2} ${-(n0+n1)/2})"`:''}>`+lines.map((t,i)=>`<tspan x="${(e0+e1)/2}" dy="${i?1.2:(-(lines.length-1)*0.6)}em">${esc(t)}</tspan>`).join('')+`</text>`;
+  for(const[c,k,z]of[['aw','w',1],['ao','o',0],['ad','d',0],['an','n',0],['ac','c',1]])if((b[k]||[]).length)t+=`<path class="${c}" d="${pl(b[k],z)}"/>`;
   archB.push({b,e0:e0-1,e1:e1+1,n0:n0-1,n1:n1+1});all.push(...bp);}
-  $('arch').innerHTML=s;if(all.length)archExt={e0:Math.min(...all.map(q=>q[0]))-4,e1:Math.max(...all.map(q=>q[0]))+4,n0:Math.min(...all.map(q=>q[1]))-4,n1:Math.max(...all.map(q=>q[1]))+4};}
+  $('arch').innerHTML=s+`<g class="apl">${t}</g>`;if(all.length)archExt={e0:Math.min(...all.map(q=>q[0]))-4,e1:Math.max(...all.map(q=>q[0]))+4,n0:Math.min(...all.map(q=>q[1]))-4,n1:Math.max(...all.map(q=>q[1]))+4};}
 let archExt=null,archB=[],fdnExt=null,fdnB=[],strExt=null,strB=[];
 // Foundations: filled footings/pedestals (f), outlines of beams, slabs, pits (o)
 function drawFdn(list){$('items').after($('fdn'));let s='';fdnB=[];const P=q=>q[0]+' '+(-q[1]),all=[];const pl=(a,z)=>(a||[]).map(x=>'M'+x.map(P).join('L')+(z?'z':'')).join('');

@@ -3,5 +3,5 @@
 window.GPP_CONFIG = {
   url: 'https://wczskfuqxkwmkinbcaex.supabase.co',
   anonKey: 'sb_publishable_iL6jUsFugh3gr1ZS_b6RwQ_jEOhTBVX',
-  dataVersion:18
+  dataVersion:19
 };

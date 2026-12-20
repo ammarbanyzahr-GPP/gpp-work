@@ -166,6 +166,7 @@ body.archv #map{cursor:pointer}
 #items .it[data-k^="FEX-"]{display:none}body.fdnv #items .it[data-k^="FEX-"]{display:inline}
 #items .it[data-k^="FEX-"] path.pl{fill-opacity:.2;stroke:light-dark(#7c2d12,#fdba74);stroke-width:1.4px;stroke-dasharray:6 4}
 #items .it.sel[data-k^="FEX-"] path.pl{stroke:var(--acc);stroke-width:3px;stroke-dasharray:none}
+#ppl{display:flex;align-items:center;margin-right:4px}#ppl:empty{display:none}#ppl .pp{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;color:#fff;font:700 12px/1 "Red Hat Display",sans-serif;border:2px solid var(--band,#0b1f4b);margin-left:-8px;cursor:default;user-select:none}#ppl .pp:first-child{margin-left:0}#ppl .pp.more{background:#475569}
 #pdr{margin:4px 0 6px;height:36px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink);font:inherit;padding:0 10px;cursor:pointer}#pdr[hidden]{display:none}
 #bpop{position:absolute;z-index:6;width:290px;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:12px;box-shadow:0 8px 28px rgba(0,0,0,.35);padding:12px;display:none}
 #bpop.on{display:block}
@@ -545,7 +546,20 @@ async function boot(){
   const{data:k,error:ke}=await sb.from('docs').select('data').eq('coll','app').eq('id','key').maybeSingle();
   if(ke||!k){document.querySelector('main').innerHTML='<p style="padding:20px">Your account has no access to the map yet. Ask Ammar to add you.</p>';return;}
   cryptoKey=await crypto.subtle.importKey('raw',unhex(k.data.k),'AES-GCM',false,['decrypt']);
-  start(hot.data||{});
+  start(hot.data||{});startPresence(session.user);
+}
+
+/* ---- who else has the app open (Office-style circles, top right) ---- */
+function startPresence(u){
+  const bar=document.createElement('div');bar.id='ppl';$('thm').before(bar);
+  const ini=e=>{const n=(e||'?').split('@')[0].split(/[._\-\s]+/).filter(Boolean);return((n[0]||'?')[0]+(n.length>1?n[n.length-1][0]:(n[0]||'')[1]||'')).toUpperCase();};
+  const hue=e=>{let h=0;for(const c of e||'')h=(h*31+c.charCodeAt(0))%360;return h;};
+  const ch=sb.channel('online',{config:{presence:{key:u.id}}});
+  const draw=()=>{const st=ch.presenceState(),o=Object.entries(st).filter(([k])=>k!==u.id).map(([k,v])=>v[0]).filter(Boolean);
+    bar.replaceChildren(...o.slice(0,5).map(p=>{const d=document.createElement('span');d.className='pp';d.textContent=ini(p.email);d.title=(p.email||'')+' is viewing now';d.style.background=`hsl(${hue(p.email)} 55% 42%)`;return d;}));
+    if(o.length>5){const d=document.createElement('span');d.className='pp more';d.textContent='+'+(o.length-5);d.title=o.slice(5).map(p=>p.email).join('\n');bar.append(d);}};
+  ch.on('presence',{event:'sync'},draw).on('presence',{event:'join'},draw).on('presence',{event:'leave'},draw)
+    .subscribe(async st=>{if(st==='SUBSCRIBED')await ch.track({email:u.email,at:new Date().toISOString()});});
 }
 
 /* ---- live GPS on the plan ---- */

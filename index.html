@@ -123,7 +123,9 @@ header{background:linear-gradient(180deg,#0d2457,#0a1c45);padding:8px 14px;gap:1
 .tabs button{display:flex;align-items:center;gap:6px;border:0;border-radius:9px;padding:7px 12px;font-size:14px;color:rgba(255,255,255,.8)}
 .tabs button svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .tabs button.on{background:#fff;color:var(--band);box-shadow:0 1px 4px rgba(0,0,0,.2)}
-.tabs .mob{display:none}
+.tabs .mob{display:flex}
+main{grid-template-columns:minmax(0,1fr)!important}aside{display:none!important}body.listv #mapwrap{display:none!important}body.listv aside{display:flex!important;height:auto}
+body.listv #tw{max-width:1200px;width:100%;margin:0 auto}
 .kpi{gap:10px;align-items:center;margin-inline-start:auto}
 .ring{--p:0;--c:#888;width:38px;height:38px;border-radius:50%;background:conic-gradient(var(--c) calc(var(--p)*1%),rgba(255,255,255,.15) 0);display:grid;place-items:center;flex:none}
 .ring::after{content:"";width:28px;height:28px;border-radius:50%;background:#0b1f4b}
@@ -142,11 +144,13 @@ header{background:linear-gradient(180deg,#0d2457,#0a1c45);padding:8px 14px;gap:1
 .lyr button{border:0;background:transparent;color:var(--mute);font:inherit;font-size:13px;font-weight:600;padding:6px 14px;border-radius:999px;cursor:pointer}
 .lyr button.on{background:var(--acc);color:#fff}
 #arch path{pointer-events:none;vector-effect:non-scaling-stroke}
-#arch .wl{fill:light-dark(#cfd4dc,#343c4f);stroke:none}
-#arch .dr,#arch .wn{fill:none;stroke:light-dark(#cfd4dc,#343c4f);stroke-width:.7px}
-body.archv #arch .wl{fill:light-dark(#1b2333,#e9edf6)}
-body.archv #arch .dr{stroke:light-dark(#c2410c,#fb923c);stroke-width:1px}
-body.archv #arch .wn{stroke:light-dark(#0369a1,#38bdf8);stroke-width:1px}
+#arch .wl,#arch .cl{fill:light-dark(#d5d9e0,#323a4d);stroke:none}
+#arch .ol,#arch .dr,#arch .wn{fill:none;stroke:light-dark(#cdd2da,#3a4256);stroke-width:.6px}
+body.archv #arch .wl{fill:light-dark(#3d4658,#c9d0de)}
+body.archv #arch .cl{fill:light-dark(#111827,#ffffff)}
+body.archv #arch .ol{stroke:light-dark(#111827,#f3f5fa);stroke-width:.8px}
+body.archv #arch .dr{stroke:light-dark(#c2410c,#fb923c);stroke-width:.9px}
+body.archv #arch .wn{stroke:light-dark(#0369a1,#38bdf8);stroke-width:.9px}
 body.archv #items path,body.archv #items circle,body.archv #gtgf path,body.archv #bld path{fill:light-dark(#eceef2,#232a39)!important;stroke:light-dark(#d3d7de,#343c4e)!important}
 body.archv #items path.ln{fill:none!important}
 body.archv #items,body.archv #gtgf,body.archv #bld,body.archv #parts{pointer-events:none}
@@ -201,7 +205,7 @@ tbody tr:nth-child(even) td{background:color-mix(in srgb,var(--ink) 3%,transpare
 <div id="login" hidden><form id="lf"><h2>GPP Work</h2><span>Sign in to see the zone 2 map.</span><input id="le" type="email" autocomplete="username" placeholder="Email" required><input id="lp" type="password" autocomplete="current-password" placeholder="Password" required><button type="submit">Sign in</button><small id="lm"></small></form></div>
 <header>
   <div class="brand"><span class="logo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-6.2-7-12a7 7 0 0 1 14 0c0 5.8-7 12-7 12zM12 11.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z"/></svg></span><div><h1>GPP Work</h1><small>Zone 02 · Underground works</small></div></div>
-  <nav class="tabs" role="tablist"><button role="tab" data-tab="map" class="on"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2zM9 4v14M15 6v14"/></svg><span>Map</span></button><button role="tab" data-tab="list" class="mob"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01"/></svg><span>List</span></button><button role="tab" data-tab="sum"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><span>Summary</span></button><button role="tab" data-tab="rep"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9zM14 3v6h6M8 13h8M8 17h5"/></svg><span>Report</span></button></nav>
+  <nav class="tabs" role="tablist"><button role="tab" data-tab="map" class="on"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2zM9 4v14M15 6v14"/></svg><span>Map</span></button><button role="tab" data-tab="list" class="mob"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01"/></svg><span>Table</span></button><button role="tab" data-tab="sum"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><span>Summary</span></button><button role="tab" data-tab="rep"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9zM14 3v6h6M8 13h8M8 17h5"/></svg><span>Report</span></button></nav>
   <div class="kpi"><div class="ring" id="ring"></div><div class="kt"><b id="tot">–</b><span id="totn">loading plan…</span></div></div>
   <div class="acts"><span id="sync"></span><button id="thm" type="button" class="ib" title="Switch light / dark mode" aria-label="Switch light or dark mode"></button><button id="who" type="button" class="ib" title="Sign out" aria-label="Sign out" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 16l-4-4 4-4M6 12h10"/></svg></button></div>
 </header>
@@ -633,11 +637,9 @@ function drawGtg(list){let s='';for(const b of list||[]){const d=b.p.map((q,i)=>
   $('gtgf').innerHTML=s;}
 
 /* ---- Architecture: Administration & Control Complex + Clinic (IQ-GMP-15-CPE1-244601 rev 03), walls only ---- */
-function drawArch(list){let s='';const P=q=>q[0]+' '+(-q[1]),all=[];for(const b of list||[]){
-  const w=(b.w||[]).map(pg=>'M'+pg.map(P).join('L')+'z').join('');s+=`<path class="wl" fill-rule="evenodd" d="${w}"><title>${esc(b.name)}</title></path>`;
-  const dr=(b.d||[]).map(x=>'M'+x.a.map(P).join('L')+'M'+P(x.l[0])+'L'+P(x.l[1])).join('');s+=`<path class="dr" d="${dr}"/>`;
-  const wn=(b.win||[]).map(x=>{const[e0,n0,e1,n1,h]=x;const m=h?`M${e0} ${-(n0+n1)/2}L${e1} ${-(n0+n1)/2}`:`M${(e0+e1)/2} ${-n0}L${(e0+e1)/2} ${-n1}`;return`M${e0} ${-n0}L${e1} ${-n0}L${e1} ${-n1}L${e0} ${-n1}z${m}`;}).join('');s+=`<path class="wn" d="${wn}"/>`;
-  for(const pg of b.w||[])all.push(...pg);}
+function drawArch(list){let s='';const P=q=>q[0]+' '+(-q[1]),all=[];const pl=(a,z)=>(a||[]).map(x=>'M'+x.map(P).join('L')+(z?'z':'')).join('');for(const b of list||[]){
+  s+=`<path class="wl" d="${pl(b.w,1)}"><title>${esc(b.name)}</title></path><path class="cl" d="${pl(b.c,1)}"/><path class="ol" d="${pl(b.o)}"/><path class="dr" d="${pl(b.d)}"/><path class="wn" d="${pl(b.n)}"/>`;
+  for(const x of [...(b.w||[]),...(b.c||[])])all.push(...x);}
   $('arch').innerHTML=s;if(all.length)archExt={e0:Math.min(...all.map(q=>q[0]))-4,e1:Math.max(...all.map(q=>q[0]))+4,n0:Math.min(...all.map(q=>q[1]))-4,n1:Math.max(...all.map(q=>q[1]))+4};}
 let archExt=null;
 function setLayer(m){document.body.classList.toggle('archv',m==='arch');try{localStorage.setItem('gpp-layer',m);}catch(_){}document.querySelectorAll('#lyr button').forEach(b=>b.classList.toggle('on',b.dataset.l===m));}

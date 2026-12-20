@@ -159,6 +159,27 @@ body.archv #items,body.archv #gtgf,body.archv #bld,body.archv #parts{pointer-eve
 body.archv #labs,body.archv #eqn,body.archv #gtgf text,body.archv #bld text{opacity:.25}
 body.archv .maplegend{display:none}
 body.archv #bg,body.archv #bg2{opacity:.45}
+body.archv #map{cursor:pointer}
+#bpop{position:absolute;z-index:6;width:290px;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:12px;box-shadow:0 8px 28px rgba(0,0,0,.35);padding:12px;display:none}
+#bpop.on{display:block}
+#bpop .hd{display:flex;align-items:flex-start;gap:8px}
+#bpop .hd b{font:700 17px/1.2 "Red Hat Display",sans-serif;flex:1}
+#bpop .x{border:0;background:transparent;color:var(--mute);font-size:22px;line-height:1;cursor:pointer;padding:0 4px}
+#bpop small{display:block;color:var(--mute);font-size:12.5px;margin-top:4px}
+#bpop .bb{display:flex;flex-direction:column;gap:8px;margin-top:12px}
+#bpop .bb button{border:1px solid var(--line);background:var(--panel);color:var(--ink);font:inherit;font-weight:600;font-size:14px;padding:10px 12px;border-radius:10px;cursor:pointer;text-align:left}
+#bpop #bpo{background:var(--acc);border-color:var(--acc);color:#fff}
+#dview{position:fixed;inset:0;z-index:50;background:light-dark(#e9ecf1,#0d1220);display:flex;flex-direction:column}
+#dview[hidden]{display:none}
+.dvh{display:flex;align-items:center;gap:8px;padding:8px 10px;padding-top:calc(8px + env(safe-area-inset-top));background:var(--panel);border-bottom:1px solid var(--line);color:var(--ink)}
+.dvh b{font:700 15px/1.2 "Red Hat Display",sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;flex:0 1 auto}
+.dvh span{flex:1;color:var(--mute);font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.dvh button{flex:none;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:inherit;font-weight:700;font-size:15px;min-width:38px;height:36px;border-radius:10px;cursor:pointer;padding:0 10px}
+#dvb{flex:1;overflow:auto;padding:10px;-webkit-overflow-scrolling:touch;touch-action:pan-x pan-y}
+#dvb .pg{margin:0 auto 12px;background:#fff;box-shadow:0 2px 10px rgba(0,0,0,.25);max-width:none}
+#dvb canvas{display:block;width:100%;height:100%}
+body.dvon{overflow:hidden}
+@media (max-width:600px){#bpop{left:8px!important;right:8px;width:auto;bottom:calc(62px + env(safe-area-inset-bottom));top:auto!important}}
 .maplegend{position:absolute;left:12px;bottom:12px;z-index:2;display:flex;align-items:center;gap:6px;background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:5px 10px;font-size:11px;color:var(--mute);box-shadow:var(--sh)}
 .maplegend .ramp{width:90px;height:6px}
 #gpsmsg{background:var(--panel);color:var(--ink);border:1px solid var(--line);box-shadow:var(--sh);border-radius:999px;padding:5px 10px}
@@ -370,7 +391,7 @@ svg.addEventListener('pointermove',e=>{
   const r=svg.getBoundingClientRect(),s=Math.max(vb.w/r.width,vb.h/r.height);setVB({...vb,x:vb.x-dx*s,y:vb.y-dy*s});
 });
 const up=e=>{ptrs.delete(e.pointerId);if(ptrs.size<2)pinch=null;if(!ptrs.size)svg.classList.remove('drag');};
-svg.addEventListener('pointerup',e=>{const was=moved;up(e);if(calOn&&was<6){calTap(e.clientX,e.clientY);return;}if(was>=6&&ptrs.size===0)follow=false;if(drag){const d=drag;drag=null;if(was>=6){const L=d.it.L;d.it.fix={x:+L.x.toFixed(2),y:+L.y.toFixed(2),j:L.j,r:L.r||0};saveTag(d.it);drawLabs();}else{select(d.it,false,true);showPop(d.it,e.clientX,e.clientY);}return;}if(was<6){const g=document.elementFromPoint(e.clientX,e.clientY)?.closest('.it');const it=g?byKey[g.dataset.k]:nearest(e.clientX,e.clientY);if(it){select(it,false,true);showPop(it,e.clientX,e.clientY);}else hidePop();}});
+svg.addEventListener('pointerup',e=>{const was=moved;up(e);if(calOn&&was<6){calTap(e.clientX,e.clientY);return;}if(was<6&&document.body.classList.contains('archv')){archTap(e.clientX,e.clientY);return;}if(was>=6&&ptrs.size===0)follow=false;if(drag){const d=drag;drag=null;if(was>=6){const L=d.it.L;d.it.fix={x:+L.x.toFixed(2),y:+L.y.toFixed(2),j:L.j,r:L.r||0};saveTag(d.it);drawLabs();}else{select(d.it,false,true);showPop(d.it,e.clientX,e.clientY);}return;}if(was<6){const g=document.elementFromPoint(e.clientX,e.clientY)?.closest('.it');const it=g?byKey[g.dataset.k]:nearest(e.clientX,e.clientY);if(it){select(it,false,true);showPop(it,e.clientX,e.clientY);}else hidePop();}});
 function nearest(cx,cy){const[wx,wy]=toW(cx,cy),E=wx,N=-wy,lim=16/pxPerM();let best=null,bd=lim;
   for(const it of items){for(const g of it.g){const p=g.p;for(let i=0;i<p.length;i++){const a=p[i],b=p[(i+1)%p.length];if(g.k==='l'&&i===p.length-1)break;const dx=b[0]-a[0],dy=b[1]-a[1],L=dx*dx+dy*dy;let t=L?((E-a[0])*dx+(N-a[1])*dy)/L:0;t=Math.max(0,Math.min(1,t));const d=Math.hypot(a[0]+t*dx-E,a[1]+t*dy-N);if(d<bd){bd=d;best=it;}}}}
   return best;}
@@ -639,13 +660,57 @@ function drawGtg(list){let s='';for(const b of list||[]){const d=b.p.map((q,i)=>
   $('gtgf').innerHTML=s;}
 
 /* ---- Architecture: Administration & Control Complex + Clinic (IQ-GMP-15-CPE1-244601 rev 03), walls only ---- */
-function drawArch(list){let s='';const P=q=>q[0]+' '+(-q[1]),all=[];const pl=(a,z)=>(a||[]).map(x=>'M'+x.map(P).join('L')+(z?'z':'')).join('');for(const b of list||[]){
+function drawArch(list){let s='';archB=[];const P=q=>q[0]+' '+(-q[1]),all=[];const pl=(a,z)=>(a||[]).map(x=>'M'+x.map(P).join('L')+(z?'z':'')).join('');for(const b of list||[]){
   s+=`<path class="wl" d="${pl(b.w,1)}"><title>${esc(b.name)}</title></path><path class="cl" d="${pl(b.c,1)}"/><path class="ol" d="${pl(b.o)}"/><path class="dr" d="${pl(b.d)}"/><path class="wn" d="${pl(b.n)}"/>`;
   const bp=[...(b.w||[]),...(b.c||[])].flat();if(bp.length){const xs=bp.map(q=>q[0]),ys=bp.map(q=>q[1]),e0=Math.min(...xs),e1=Math.max(...xs),n0=Math.min(...ys),n1=Math.max(...ys),fs=Math.min((e1-e0)*0.9/(0.56*b.name.length),(n1-n0)*0.28);s=`<text class="wm" x="${(e0+e1)/2}" y="${-(n0+n1)/2}" font-size="${fs.toFixed(2)}">${esc(b.name)}</text>`+s;}
+  if(bp.length)archB.push({b,e0:Math.min(...bp.map(q=>q[0]))-2,e1:Math.max(...bp.map(q=>q[0]))+2,n0:Math.min(...bp.map(q=>q[1]))-2,n1:Math.max(...bp.map(q=>q[1]))+2});
   all.push(...bp);}
   $('arch').innerHTML=s;if(all.length)archExt={e0:Math.min(...all.map(q=>q[0]))-4,e1:Math.max(...all.map(q=>q[0]))+4,n0:Math.min(...all.map(q=>q[1]))-4,n1:Math.max(...all.map(q=>q[1]))+4};}
-let archExt=null;
-function setLayer(m){document.body.classList.toggle('archv',m==='arch');try{localStorage.setItem('gpp-layer',m);}catch(_){}document.querySelectorAll('#lyr button').forEach(b=>b.classList.toggle('on',b.dataset.l===m));}
+let archExt=null,archB=[];
+// Building pop-up and in-app drawing viewer (drawings are AES-encrypted like the map data, so they only open after sign-in)
+const bpop=document.createElement('div');bpop.id='bpop';bpop.setAttribute('role','dialog');
+bpop.innerHTML='<div class="hd"><b id="bpn"></b><button class="x" id="bpx" type="button" aria-label="Close">×</button></div><small id="bpr"></small><div class="bb"><button id="bpo" type="button">Open drawing</button><button id="bpd" type="button">Download AutoCAD file (.dwg)</button></div><small id="bpm"></small>';
+$('mapwrap').appendChild(bpop);
+const dv=document.createElement('div');dv.id='dview';dv.hidden=true;
+dv.innerHTML='<div class="dvh"><button id="dvx" type="button" aria-label="Back to map">←</button><b id="dvt"></b><span id="dvs"></span><button id="dvzo" type="button" aria-label="Zoom out">−</button><button id="dvzi" type="button" aria-label="Zoom in">+</button><button id="dvd" type="button" title="Download the AutoCAD file">.dwg</button></div><div id="dvb"></div>';
+document.body.appendChild(dv);
+let bpB=null;
+function archTap(cx,cy){const[wx,wy]=toW(cx,cy),E=wx,N=-wy;const h=archB.filter(x=>E>=x.e0&&E<=x.e1&&N>=x.n0&&N<=x.n1).sort((a,b)=>(a.e1-a.e0)*(a.n1-a.n0)-(b.e1-b.e0)*(b.n1-b.n0))[0];if(h)showBPop(h.b,cx,cy);else hideBPop();}
+function showBPop(b,cx,cy){bpB=b;$('bpn').textContent=b.name;$('bpr').textContent=b.dr?b.dr.ref:'No drawing file linked';$('bpm').textContent='';$('bpo').hidden=$('bpd').hidden=!b.dr;bpop.classList.add('on');
+  if(innerWidth>600){const r=$('mapwrap').getBoundingClientRect();let x=cx-r.left+16,y=cy-r.top-20;x=Math.min(x,r.width-bpop.offsetWidth-8);if(x<8)x=8;y=Math.min(y,r.height-bpop.offsetHeight-8);if(y<8)y=8;bpop.style.left=x+'px';bpop.style.top=y+'px';}else{bpop.style.left='';bpop.style.top='';}}
+function hideBPop(){bpB=null;bpop.classList.remove('on');}
+$('bpx').addEventListener('click',hideBPop);
+async function encBytes(name){const r=await fetch('drawings/'+name+'.enc?v='+(CFG.dataVersion||1));if(!r.ok)throw new Error('the drawing file is missing');const b=new Uint8Array(await r.arrayBuffer());return new Uint8Array(await crypto.subtle.decrypt({name:'AES-GCM',iv:b.slice(0,12)},cryptoKey,b.slice(12)));}
+async function dlDwg(b,msg){if(!b||!b.dr)return;msg.textContent='Preparing '+b.dr.file+'.dwg…';
+  try{const d=await encBytes(b.dr.dwg);const u=URL.createObjectURL(new Blob([d],{type:'application/octet-stream'}));const a=document.createElement('a');a.href=u;a.download=b.dr.file+'.dwg';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000);msg.textContent='Saved '+b.dr.file+'.dwg ('+(d.length/1048576).toFixed(1)+' MB)';}
+  catch(e){msg.textContent='Could not get the file: '+(e&&e.message||'error');}}
+$('bpd').addEventListener('click',()=>dlDwg(bpB,$('bpm')));
+let pdfjs=null,dvDoc=null,dvZ=1,dvObs=null,dvB=null,dvGen=0;const dvPages=[];
+async function openDrawing(b){if(!b||!b.dr)return;dvB=b;const gen=++dvGen;hideBPop();dv.hidden=false;document.body.classList.add('dvon');$('dvt').textContent=b.name;$('dvs').textContent='Opening drawing…';$('dvb').innerHTML='';dvPages.length=0;dvZ=1;
+  try{if(!pdfjs){pdfjs=await import('./vendor/pdfjs/pdf.min.mjs');pdfjs.GlobalWorkerOptions.workerSrc=new URL('vendor/pdfjs/pdf.worker.min.mjs',location.href).href;}
+    const data=await encBytes(b.dr.pdf);if(gen!==dvGen)return;if(dvDoc){dvDoc.destroy();dvDoc=null;}
+    dvDoc=await pdfjs.getDocument({data,isEvalSupported:false}).promise;if(gen!==dvGen)return;
+    if(dvObs)dvObs.disconnect();dvObs=new IntersectionObserver(es=>{for(const e of es){const p=dvPages[+e.target.dataset.i];p.vis=e.isIntersecting;if(p.vis)dvRender(p);}},{root:$('dvb'),rootMargin:'300px'});
+    for(let i=1;i<=dvDoc.numPages;i++){const pg=await dvDoc.getPage(i);if(gen!==dvGen)return;const vp=pg.getViewport({scale:1});const el=document.createElement('div');el.className='pg';el.dataset.i=i-1;el.style.aspectRatio=vp.width+'/'+vp.height;const cv=document.createElement('canvas');el.appendChild(cv);$('dvb').appendChild(el);const p={pg,vp,el,cv,sc:0,task:null,vis:false};dvPages.push(p);dvObs.observe(el);}
+    dvSize();$('dvs').textContent=dvDoc.numPages+' sheets';}
+  catch(e){if(gen===dvGen)$('dvs').textContent='Could not open: '+(e&&e.message||'error');}}
+function dvSize(){for(const p of dvPages)p.el.style.width=(dvZ*100)+'%';}
+function dvRender(p){const dpr=Math.min(devicePixelRatio||1,2);let sc=p.el.clientWidth*dpr/p.vp.width;const cap=Math.sqrt(16e6/(p.vp.width*p.vp.height));sc=Math.min(sc,cap);if(Math.abs(sc-p.sc)<0.01*sc)return;
+  if(p.task){p.task.cancel();p.task=null;}p.sc=sc;const v=p.pg.getViewport({scale:sc}),c=document.createElement('canvas');c.width=Math.floor(v.width);c.height=Math.floor(v.height);
+  const t=p.pg.render({canvasContext:c.getContext('2d'),viewport:v,background:'#ffffff'});p.task=t;t.promise.then(()=>{if(p.task!==t)return;p.task=null;p.el.replaceChild(c,p.cv);p.cv=c;}).catch(()=>{});}
+function dvZoom(f,cx,cy){const B=$('dvb'),r=B.getBoundingClientRect();cx=cx??r.left+r.width/2;cy=cy??r.top+r.height/2;const ox=B.scrollLeft+cx-r.left,oy=B.scrollTop+cy-r.top;const z=Math.max(1,Math.min(8,dvZ*f));const k=z/dvZ;if(k===1)return;dvZ=z;dvSize();B.scrollLeft=ox*k-(cx-r.left);B.scrollTop=oy*k-(cy-r.top);clearTimeout(dvZoom.t);dvZoom.t=setTimeout(()=>{for(const p of dvPages)if(p.vis)dvRender(p);},150);}
+function closeDrawing(){dvGen++;dv.hidden=true;document.body.classList.remove('dvon');for(const p of dvPages)if(p.task)p.task.cancel();dvPages.length=0;$('dvb').innerHTML='';if(dvObs)dvObs.disconnect();if(dvDoc){dvDoc.destroy();dvDoc=null;}}
+$('bpo').addEventListener('click',()=>openDrawing(bpB));
+$('dvx').addEventListener('click',closeDrawing);
+$('dvzi').addEventListener('click',()=>dvZoom(1.5));$('dvzo').addEventListener('click',()=>dvZoom(1/1.5));
+$('dvd').addEventListener('click',()=>dlDwg(dvB,$('dvs')));
+addEventListener('keydown',e=>{if(e.key==='Escape'&&!dv.hidden)closeDrawing();});
+$('dvb').addEventListener('wheel',e=>{if(!e.ctrlKey)return;e.preventDefault();dvZoom(e.deltaY<0?1.25:0.8,e.clientX,e.clientY);},{passive:false});
+{let t0=null;const B=$('dvb');const d=t=>Math.hypot(t[0].clientX-t[1].clientX,t[0].clientY-t[1].clientY);
+  B.addEventListener('touchstart',e=>{if(e.touches.length===2){t0={d:d(e.touches),x:(e.touches[0].clientX+e.touches[1].clientX)/2,y:(e.touches[0].clientY+e.touches[1].clientY)/2};}},{passive:true});
+  B.addEventListener('touchmove',e=>{if(t0&&e.touches.length===2){e.preventDefault();const f=d(e.touches)/t0.d;if(f>1.15||f<0.87){dvZoom(f,t0.x,t0.y);t0.d=d(e.touches);}}},{passive:false});
+  B.addEventListener('touchend',()=>{t0=null;});}
+function setLayer(m){if(m!=='arch')hideBPop();document.body.classList.toggle('archv',m==='arch');try{localStorage.setItem('gpp-layer',m);}catch(_){}document.querySelectorAll('#lyr button').forEach(b=>b.classList.toggle('on',b.dataset.l===m));}
 $('lyr').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;setLayer(b.dataset.l);if(b.dataset.l==='arch'&&archExt)fit(archExt);});
 setLayer((()=>{try{return localStorage.getItem('gpp-layer')}catch(_){}})()==='arch'?'arch':'ug');
 

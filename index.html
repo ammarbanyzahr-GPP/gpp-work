@@ -11,6 +11,7 @@
 <link rel="icon" href="icon.svg">
 <script src="vendor/supabase.js"></script>
 <script src="config.js"></script>
+<script src="vendor/jspdf.umd.min.js" defer></script>
 <meta name="description" content="An interactive plan of underground works in one plant zone, where each manhole, catch basin, pipe, duct bank, cable trench and valve pit is coloured from red at 0% to blue at 100% complete. Pan and zoom the plan like a CAD viewer and edit the five construction stages of each item in a status table beside it; the colours update as you type. A construction progress tracker and colour-coded site map.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@700&family=Red+Hat+Text:wght@400;500;700&display=swap" rel="stylesheet">
@@ -130,7 +131,7 @@ td input:focus{outline:2px solid var(--acc);outline-offset:-1px}
   </aside>
 </main>
 <section id="sum" hidden><div id="sumc"></div></section>
-<section id="rep" hidden><div class="rpt"><b>Daily report</b><button type="button" id="rprev" aria-label="Previous day">‹</button><input type="date" id="rd" aria-label="Report date"><button type="button" id="rnext" aria-label="Next day">›</button><button id="rdl" type="button" hidden>Download report</button><small id="rmsg"></small></div><div id="rbody"></div></section>
+<section id="rep" hidden><div class="rpt"><b>Daily report</b><button type="button" id="rprev" aria-label="Previous day">‹</button><input type="date" id="rd" aria-label="Report date"><button type="button" id="rnext" aria-label="Next day">›</button><button id="rpdf" type="button">Download PDF</button><button id="rdl" type="button" hidden>Download report</button><small id="rmsg"></small></div><div id="rbody"></div></section>
 <datalist id="opts"><option value="100%"><option value="25%"><option value="50%"><option value="75%"></datalist>
 <script>
 {
@@ -488,6 +489,43 @@ function drawBld(list){blds=list||[];let s='';for(const b of blds){const xs=b.p.
   s+=`<path d="${b.p.map((q,i)=>(i?'L':'M')+q[0]+' '+(-q[1])).join('')}z"><title>${esc(nm)}</title></path>`+(fs>=1.4?`<text x="${cx}" y="${-cy}" font-size="${fs.toFixed(2)}">${esc(nm)}</text>`:`<text x="${cx}" y="${-cy}" font-size="${fsn.toFixed(2)}">${esc(b.no)}</text>`);}
   $('bld').innerHTML=s;}
 function bldExtent(f){for(const b of blds)for(const[e,n]of b.p){f.e0=Math.min(f.e0,e-6);f.e1=Math.max(f.e1,e+6);f.n0=Math.min(f.n0,n-6);f.n1=Math.max(f.n1,n+6);}return f;}
+
+/* ---- daily report as PDF ---- */
+function hslRgb(p){const h=Math.round(p*230)/360,s=(p>.35&&p<.65?70:80)/100,l=(p>.3&&p<.6?40:48)/100;const f=n=>{const k=(n+h*12)%12,a=s*Math.min(l,1-l);return Math.round(255*(l-a*Math.max(-1,Math.min(k-3,9-k,1))));};return[f(0),f(8),f(4)];}
+async function imgData(url){const b=await (await fetch(url)).blob();const bm=await createImageBitmap(b);const m=1400,s=Math.min(1,m/Math.max(bm.width,bm.height));const c=document.createElement('canvas');c.width=Math.round(bm.width*s);c.height=Math.round(bm.height*s);c.getContext('2d').drawImage(bm,0,0,c.width,c.height);return{u:c.toDataURL('image/jpeg',.78),w:c.width,h:c.height};}
+async function makePdf(d){
+  const{jsPDF}=window.jspdf;const doc=new jsPDF({unit:'mm',format:'a4'});const W=210,M=12,CW=W-2*M;let y=M;
+  const{rows,touched,ph}=repData(d);
+  const head=()=>{doc.setFillColor(11,31,75);doc.rect(0,0,W,20,'F');doc.setTextColor(255);doc.setFont('helvetica','bold');doc.setFontSize(15);doc.text('GPP Work · Zone 02 daily report',M,9);doc.setFontSize(10);doc.setFont('helvetica','normal');
+    doc.text(new Date(d+'T00:00').toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long',year:'numeric'}),M,15.5);doc.text(`${rows.length} element${rows.length===1?'':'s'} updated · ${ph.length} photo${ph.length===1?'':'s'}`,W-M,15.5,{align:'right'});doc.setTextColor(20);y=27;};
+  const need=h=>{if(y+h>297-M){doc.addPage();head();}};
+  head();
+  if(!rows.length){doc.setFontSize(12);doc.text('No updates or photos recorded on this day.',M,y+5);}
+  // summary table
+  if(rows.length){doc.setFont('helvetica','bold');doc.setFontSize(11);doc.text('Summary',M,y);y+=5;doc.setFontSize(8.5);
+    const cols=[[M,'Element'],[M+34,'Type'],[M+80,'Changes today'],[W-M-12,'Done']];doc.setFillColor(235,238,245);doc.rect(M,y-3.5,CW,5,'F');cols.forEach(([x,t])=>doc.text(t,x+1,y));y+=4;doc.setFont('helvetica','normal');
+    for(const it of rows){const x=touched.get(it.id),s=x?x.s:it.s,p0=prevState(it.id,d),names=stg(it);
+      const ch=x?names.map((n,i)=>{const a=String(p0[i]??'').trim(),b=String(s[i]??'').trim();return a!==b?`${n}: ${a?a+' > ':''}${b||'cleared'}`:null;}).filter(Boolean).join('; ')||'No stage change':'Photo only';
+      const lines=doc.splitTextToSize(ch,W-M-14-(M+80));const h=Math.max(1,lines.length)*3.6+1.6;need(h+2);
+      doc.setFont('helvetica','bold');doc.text(it.id,M+1,y+1);doc.setFont('helvetica','normal');doc.text(tn(it.ty),M+35,y+1);doc.text(lines,M+81,y+1);
+      const p=prog(s),[r,g,b]=hslRgb(p);doc.setFillColor(r,g,b);doc.roundedRect(W-M-12,y-2,12,4.4,1,1,'F');doc.setTextColor(255);doc.setFont('helvetica','bold');doc.text(Math.round(p*100)+'%',W-M-6,y+1.2,{align:'center'});doc.setTextColor(20);doc.setFont('helvetica','normal');
+      y+=h;doc.setDrawColor(220);doc.line(M,y-2,W-M,y-2);}
+    y+=4;}
+  // photos per element
+  const withPh=rows.filter(it=>ph.some(p=>p.id===it.id));
+  if(withPh.length){need(12);doc.setFont('helvetica','bold');doc.setFontSize(11);doc.text('Photos',M,y);y+=5;}
+  const pw=(CW-4)/2,phh=pw*0.75;let n=0;
+  for(const it of withPh){const mine=ph.filter(p=>p.id===it.id);need(8+phh+8);doc.setFont('helvetica','bold');doc.setFontSize(10);doc.text(`${it.id} · ${tn(it.ty)} · ${Math.round(prog((touched.get(it.id)||{}).s||it.s)*100)}%`,M,y+3);y+=6;
+    for(let i=0;i<mine.length;i+=2){need(phh+8);for(let j=0;j<2&&i+j<mine.length;j++){const p=mine[i+j],x=M+j*(pw+4);$('rmsg').textContent=`Adding photo ${++n} of ${ph.length}…`;
+        try{const u=blobUrl(p);if(!u)throw 0;const im=await imgData(u);const r=Math.min(pw/im.w,phh/im.h),w=im.w*r,h=im.h*r;doc.addImage(im.u,'JPEG',x+(pw-w)/2,y,w,h);}catch(_){doc.setDrawColor(200);doc.rect(x,y,pw,phh);doc.setFontSize(8);doc.text('Photo not available',x+pw/2,y+phh/2,{align:'center'});}
+        doc.setFont('helvetica','normal');doc.setFontSize(7.5);doc.setTextColor(90);doc.text(doc.splitTextToSize(new Date(p.at).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})+(p.c?' · '+p.c:''),pw).slice(0,2),x,y+phh+3.5);doc.setTextColor(20);}
+      y+=phh+8;}
+    y+=2;}
+  const pages=doc.getNumberOfPages();for(let i=1;i<=pages;i++){doc.setPage(i);doc.setFontSize(7.5);doc.setTextColor(120);doc.text(`Page ${i} of ${pages}`,W-M,297-6,{align:'right'});doc.text('Generated '+new Date().toLocaleString('en-GB'),M,297-6);}
+  doc.save(`GPP-daily-report-${d}.pdf`);
+}
+$('rpdf').addEventListener('click',async()=>{const d=$('rd').value||today();$('rpdf').disabled=true;$('rmsg').textContent='Preparing PDF…';
+  try{const miss=photos.filter(p=>p.d===d&&!purls.has(p.a));if(miss.length)await signPhotos();await makePdf(d);$('rmsg').textContent='';}catch(err){$('rmsg').textContent='PDF not made: '+(err&&err.message||'error');}$('rpdf').disabled=false;});
 
 /* photos per element and date, daily report */
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');};

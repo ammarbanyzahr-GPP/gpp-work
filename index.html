@@ -9,7 +9,8 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="icon.svg">
+<link rel="icon" type="image/png" sizes="32x32" href="icon-32.png">
+<link rel="apple-touch-icon" href="icon-180.png">
 <script src="vendor/supabase.js"></script>
 <script src="config.js"></script>
 <script src="vendor/jspdf.umd.min.js" defer></script>
@@ -145,7 +146,7 @@ body.listv #tw{max-width:1200px;width:100%;margin:0 auto}
 .lyr button.on{background:var(--acc);color:#fff}
 #arch path,#fdn path{pointer-events:none;vector-effect:non-scaling-stroke}
 #fdn{display:none}body.fdnv #fdn{display:inline}body.fdnv #arch{display:none}
-#fdn .ff{fill:light-dark(#9ca3af,#94a3b8);stroke:light-dark(#374151,#e2e8f0);stroke-width:.8px}
+#fdn .ff{fill-rule:evenodd;fill:light-dark(#9ca3af,#94a3b8);stroke:light-dark(#374151,#e2e8f0);stroke-width:.8px}
 #fdn .fp{fill:light-dark(#475569,#cbd5e1);stroke:light-dark(#1e293b,#f8fafc);stroke-width:.8px}
 #fdn .fo{fill:none;stroke:light-dark(#374151,#e2e8f0);stroke-width:.8px}
 #arch .bl{fill:light-dark(#d5d9e0,#2a3245);stroke:light-dark(#c3c9d3,#3a4256);stroke-width:.6px;vector-effect:non-scaling-stroke;pointer-events:none}

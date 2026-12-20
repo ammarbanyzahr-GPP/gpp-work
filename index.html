@@ -323,7 +323,7 @@ function showPop(it,cx,cy){
 }
 function hidePop(){if(!popIt)return;popIt=null;$('pop').classList.remove('on');}
 function popPaint(){if(!popIt)return;const p=prog(popIt.s),pc=$('ppc');pc.textContent=Math.round(p*100)+'%';pc.style.background=col(p);}
-function setStage(it,i,v,commit){if(!isOwn)return;it.s[i]=v;paint(it);totals();popPaint();
+function setStage(it,i,v,commit){if(!isOwn)return;dayBase(it);it.s[i]=v;paint(it);totals();popPaint();
   if(it.row){const inp=it.row.querySelector(`input[data-i="${i}"]`);if(inp&&inp!==document.activeElement)inp.value=v;}
   if(popIt===it){const inp=$('pf').querySelector(`input[data-pi="${i}"]`);if(inp&&inp!==document.activeElement)inp.value=v;}
   if(commit)save(it);}
@@ -339,7 +339,7 @@ $('preset').addEventListener('click',()=>{if(!popIt)return;const it=popIt;it.tag
 addEventListener('keydown',e=>{if(e.key==='Escape')hidePop();});
 document.addEventListener('pointerdown',e=>{if(!e.target.closest('#pop,#map,.zb'))hidePop();});/* shared saving */
 const pend=new Map();let busy=false;
-function save(it){const k=key(it.id),v={id:it.id,s:[...it.s],at:Date.now()};pend.set('status/'+k,v);pend.set('day/'+today()+'_'+k,{...v,d:today()});flush();}
+function save(it){const k=key(it.id),v={id:it.id,s:[...it.s],at:Date.now()};pend.set('status/'+k,v);pend.set('day/'+today()+'_'+k,{...v,d:today(),p:[...dayBase(it)]});flush();}
 async function flush(){
   if(busy||!db)return;busy=true;
   try{while(pend.size){const[k,v]=pend.entries().next().value;pend.delete(k);$('sync').textContent='saving…';await db.doc(k).set(v);}$('sync').textContent='saved';}
@@ -504,9 +504,9 @@ async function makePdf(d){
   // summary table
   if(rows.length){doc.setFont('helvetica','bold');doc.setFontSize(11);doc.text('Summary',M,y);y+=5;doc.setFontSize(8.5);
     const cols=[[M,'Element'],[M+34,'Type'],[M+80,'Changes today'],[W-M-12,'Done']];doc.setFillColor(235,238,245);doc.rect(M,y-3.5,CW,5,'F');cols.forEach(([x,t])=>doc.text(t,x+1,y));y+=4;doc.setFont('helvetica','normal');
-    for(const it of rows){const x=touched.get(it.id),s=x?x.s:it.s,p0=prevState(it.id,d),names=stg(it);
+    for(const it of rows){const x=touched.get(it.id),s=x?x.s:it.s,p0=x&&x.p?x.p:prevState(it.id,d),names=stg(it);
       const ch=x?names.map((n,i)=>{const a=String(p0[i]??'').trim(),b=String(s[i]??'').trim();return a!==b?`${n}: ${a?a+' > ':''}${b||'cleared'}`:null;}).filter(Boolean).join('; ')||'No stage change':'Photo only';
-      const lines=doc.splitTextToSize(ch,W-M-14-(M+80));const h=Math.max(1,lines.length)*3.6+1.6;need(h+2);
+      if(ch==='No stage change'&&!ph.some(q=>q.id===it.id))continue;const lines=doc.splitTextToSize(ch,W-M-14-(M+80));const h=Math.max(1,lines.length)*3.6+1.6;need(h+2);
       doc.setFont('helvetica','bold');doc.text(it.id,M+1,y+1);doc.setFont('helvetica','normal');doc.text(tn(it.ty),M+35,y+1);doc.text(lines,M+81,y+1);
       const p=prog(s),[r,g,b]=hslRgb(p);doc.setFillColor(r,g,b);doc.roundedRect(W-M-12,y-2,12,4.4,1,1,'F');doc.setTextColor(255);doc.setFont('helvetica','bold');doc.text(Math.round(p*100)+'%',W-M-6,y+1.2,{align:'center'});doc.setTextColor(20);doc.setFont('helvetica','normal');
       y+=h;doc.setDrawColor(220);doc.line(M,y-2,W-M,y-2);}
@@ -526,6 +526,9 @@ async function makePdf(d){
 }
 $('rpdf').addEventListener('click',async()=>{const d=$('rd').value||today();$('rpdf').disabled=true;$('rmsg').textContent='Preparing PDF…';
   try{const miss=photos.filter(p=>p.d===d&&!purls.has(p.a));if(miss.length)await signPhotos();await makePdf(d);$('rmsg').textContent='';}catch(err){$('rmsg').textContent='PDF not made: '+(err&&err.message||'error');}$('rpdf').disabled=false;});
+
+/* state of an element at the start of today, so reports show only what changed today */
+function dayBase(it){const t=today();if(it.base&&it.base.d===t)return it.base.s;const ex=days.find(x=>x.id===it.id&&x.d===t&&x.p);it.base={d:t,s:ex?[...ex.p]:[...it.s]};return it.base.s;}
 
 /* photos per element and date, daily report */
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');};
@@ -547,7 +550,7 @@ $('phf').addEventListener('change',async()=>{const file=$('phf').files[0];$('phf
   catch(err){$('phs').textContent='Photo not saved: '+(err&&err.message||'error');}
   $('phb').disabled=false;});
 function applyPhotos(snap){setTimeout(signPhotos,0);photos=snap.docs.map(d=>{const v=d.data();return{k:d.id,id:canon(String(v.id||'')),d:String(v.d||''),a:String(v.a||''),c:String(v.c||''),at:+v.at||0};}).filter(p=>p.a&&byKey[key(p.id)]).sort((a,b)=>a.at-b.at);if(popIt)drawPh();if(repOn)drawRep();}
-function applyDays(snap){days=snap.docs.map(d=>{const v=d.data();return{id:canon(String(v.id||'')),d:String(v.d||''),s:Array.isArray(v.s)?v.s.map(x=>String(x??'')):[],at:+v.at||0};}).filter(x=>byKey[key(x.id)]);if(repOn)drawRep();}
+function applyDays(snap){days=snap.docs.map(d=>{const v=d.data();return{id:canon(String(v.id||'')),d:String(v.d||''),s:Array.isArray(v.s)?v.s.map(x=>String(x??'')):[],p:Array.isArray(v.p)?v.p.map(x=>String(x??'')):null,at:+v.at||0};}).filter(x=>byKey[key(x.id)]);if(repOn)drawRep();}
 let repOn=false;
 const tn=ty=>(GRP.find(g=>g[0]===ty)||[ty,ty])[1];
 function repData(d){
@@ -556,7 +559,7 @@ function repData(d){
   const rows=[...touched.keys()].map(id=>byKey[key(id)]).filter(Boolean).sort((a,b)=>{const pa=ph.find(p=>p.id===a.id),pb=ph.find(p=>p.id===b.id);return (pa?pa.at:9e15)-(pb?pb.at:9e15)||a.id.localeCompare(b.id,undefined,{numeric:true});});
   return{rows,touched,ph};}
 function prevState(id,d){let best=null;for(const x of days)if(x.id===id&&x.d<d&&(!best||x.d>best.d))best=x;return best?best.s:[];}
-function upHtml(it,d,touched,ph,src){const x=touched.get(it.id),s=x?x.s:it.s,p0=prevState(it.id,d),names=stg(it),mine=ph.filter(p=>p.id===it.id),pc=v=>Math.round(v*100)+'%';
+function upHtml(it,d,touched,ph,src){const x=touched.get(it.id),s=x?x.s:it.s,p0=x&&x.p?x.p:prevState(it.id,d),names=stg(it),mine=ph.filter(p=>p.id===it.id),pc=v=>Math.round(v*100)+'%';
   const pics=mine.length?`<div class="pics${mine.length>1?' n2':''}">`+mine.map(p=>`<img src="${esc(src(p))}" alt="${esc(p.c||it.id)}" data-u="${esc(src(p))}">`).join('')+'</div>':'<div class="nopic">No photo</div>';
   const caps=mine.filter(p=>p.c).map(p=>`<div class="cap">${esc(new Date(p.at).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}))} · ${esc(p.c)}</div>`).join('');
   let chg='';if(x){const li=names.map((n,i)=>{const a=String(p0[i]??'').trim(),b=String(s[i]??'').trim();return a!==b?`<li>${esc(n)}: ${a?`<s>${esc(a)}</s> → `:''}<b>${esc(b||'cleared')}</b></li>`:'';}).filter(Boolean).join('');chg=li?`<ul class="chg">${li}</ul>`:'<ul class="chg"><li>No stage change</li></ul>';}

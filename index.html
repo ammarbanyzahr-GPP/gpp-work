@@ -397,7 +397,7 @@ async function connect(){
     if(isOwn){assets={async upload(blob){const p=new Date().toISOString().slice(0,10)+'/'+Date.now().toString(36)+Math.random().toString(36).slice(2,7)+'.jpg';const{error}=await sb.storage.from('photos').upload(p,blob,{contentType:'image/jpeg'});if(error)throw error;return{id:p};},
       async delete(p){await sb.storage.from('photos').remove([p]);}};$('edt').hidden=false;$('cal').hidden=false;}
     if(popIt)photoPop(popIt);if(repOn)drawRep();
-    db.collection('status').onSnapshot(s=>{clearTimeout(t);applyRemote(s);if(!busy)$('sync').textContent='live';flush();},err=>{clearTimeout(t);$('sync').textContent='offline: '+(err&&err.message||'error');});
+    checkImport();db.collection('status').onSnapshot(s=>{clearTimeout(t);applyRemote(s);if(!busy)$('sync').textContent='live';flush();},err=>{clearTimeout(t);$('sync').textContent='offline: '+(err&&err.message||'error');});
   }catch(err){$('sync').textContent='edits stay on this screen';}
 }
 const unhex=s=>new Uint8Array(s.match(/../g).map(x=>parseInt(x,16)));
@@ -459,6 +459,25 @@ async function calTap(cx,cy){if(!fix){calText();return;}const[wx,wy]=toW(cx,cy);
   const p={e:+wx.toFixed(2),n:+(-wy).toFixed(2),lat:fix.lat,lon:fix.lon,acc:Math.round(fix.acc*10)/10,at:Date.now()};geoPairs=[...geoPairs,p];fitGeo();calText();drawMe();saveGeo(geoPairs);}
 $('calu').addEventListener('click',()=>{geoPairs=geoPairs.slice(0,-1);fitGeo();calText();drawMe();saveGeo(geoPairs);});
 setInterval(()=>{if(calOn)calText();},3000);
+
+/* ---- one-time import of data from the Claude app ---- */
+async function decBytes(b){b=new Uint8Array(b);return new Uint8Array(await crypto.subtle.decrypt({name:'AES-GCM',iv:b.slice(0,12)},cryptoKey,b.slice(12)));}
+async function checkImport(){if(!isOwn)return;try{const{data}=await sb.from('docs').select('id').eq('coll','app').eq('id','imported').maybeSingle();if(data)return;
+  const r=await fetch('import/manifest.enc',{cache:'no-store'});if(!r.ok)return;const man=JSON.parse(new TextDecoder().decode(await decBytes(await r.arrayBuffer())));
+  const bar=document.createElement('div');bar.id='impbar';bar.style.cssText='position:fixed;left:12px;right:12px;bottom:12px;z-index:40;background:#2f6fed;color:#fff;border-radius:12px;padding:12px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;box-shadow:0 6px 24px rgba(0,0,0,.35)';
+  bar.innerHTML=`<span style="flex:1 1 200px">Copy ${man.docs.filter(d=>d.coll==='status').length} statuses and ${man.photos.length} photos from the Claude app into this one?</span><button type="button" style="height:44px;border:0;border-radius:8px;padding:0 16px;font:inherit;font-weight:700;cursor:pointer">Copy now</button>`;
+  document.body.appendChild(bar);const btn=bar.querySelector('button'),txt=bar.querySelector('span');
+  btn.addEventListener('click',async()=>{btn.disabled=true;try{let i=0;
+    for(const p of man.photos){txt.textContent=`Copying photo ${++i} of ${man.photos.length}…`;const b=await decBytes(await (await fetch('import/'+p.f)).arrayBuffer());
+      const{error}=await sb.storage.from('photos').upload(p.path,new Blob([b],{type:'image/jpeg'}),{contentType:'image/jpeg',upsert:true});if(error&&!/exists/i.test(error.message))throw error;}
+    txt.textContent='Copying statuses…';
+    const{data:cur}=await sb.from('docs').select('coll,id,data').in('coll',['status','tags','day','photos']);const have=new Map((cur||[]).map(r=>[r.coll+'/'+r.id,r.data]));
+    const rows=man.docs.filter(d=>{const h=have.get(d.coll+'/'+d.id);return!h||(+h.at||0)<(+d.data.at||0);}).map(d=>({...d,updated_at:new Date().toISOString()}));
+    for(let k=0;k<rows.length;k+=200){const{error}=await sb.from('docs').upsert(rows.slice(k,k+200));if(error)throw error;}
+    await sb.from('docs').upsert({coll:'app',id:'imported',data:{at:Date.now(),n:rows.length,p:man.photos.length}});
+    txt.textContent=`Done: ${rows.length} records and ${man.photos.length} photos copied.`;btn.textContent='Close';btn.disabled=false;btn.onclick=()=>bar.remove();
+  }catch(err){txt.textContent='Copy stopped: '+(err&&err.message||'error')+'. Tap to try again.';btn.disabled=false;}});
+}catch(_){}}
 
 /* photos per element and date, daily report */
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');};

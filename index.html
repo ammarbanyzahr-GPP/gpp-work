@@ -145,7 +145,8 @@ body.listv #tw{max-width:1200px;width:100%;margin:0 auto}
 .lyr button{border:0;background:transparent;color:var(--mute);font:inherit;font-size:13px;font-weight:600;padding:6px 14px;border-radius:999px;cursor:pointer}
 .lyr button.on{background:var(--acc);color:#fff}
 #arch path,#fdn path,#str path{pointer-events:none;vector-effect:non-scaling-stroke}
-#fdn,#str{display:none}body.fdnv #fdn,body.strv #str{display:inline}body.fdnv #arch,body.strv #arch{display:none}
+#fdn,#str{display:none}body.fdnv #fdn,body.strv #str{display:inline}body.archv.fdnv #arch .bl,body.archv.strv #arch .bl{fill:light-dark(rgba(136,170,195,.22),rgba(124,155,180,.16));stroke:light-dark(rgba(29,78,216,.45),rgba(96,165,250,.4))}
+body.archv.fdnv #arch .bn,body.archv.strv #arch .bn{fill:light-dark(#1e3a8a,#bfdbfe);opacity:.22;stroke:none}
 #str .ff{fill:light-dark(#64748b,#94a3b8);stroke:none}
 #str .fp{fill:light-dark(#0f172a,#f1f5f9);stroke:none}
 #fdn .ff{fill-rule:evenodd;fill:light-dark(#9ca3af,#94a3b8);stroke:light-dark(#374151,#e2e8f0);stroke-width:.8px}

@@ -1,7 +1,8 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="dark">
 <head>
 <meta charset="utf-8">
+<script>try{document.documentElement.dataset.theme=localStorage.getItem("gpp-theme")||"dark";}catch(_){}</script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>GPP Work</title>
 <meta name="theme-color" content="#0b1f4b">
@@ -77,7 +78,7 @@ td input:focus{outline:2px solid var(--acc);outline-offset:-1px}
 #pop label{display:grid;grid-template-columns:1fr 120px;align-items:center;gap:8px;padding:3px 0;font-size:15px}
 #pop label input{height:42px;font:inherit;font-size:16px;text-align:center;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink)}
 #pop label input:focus{outline:2px solid var(--acc);outline-offset:-1px}
-#pop{max-height:calc(100vh - 140px);overflow:auto}#pph{margin:8px 0 2px;padding-top:8px;border-top:1px solid var(--line)}.phd{display:flex;gap:6px;align-items:center}.phd b{flex:1}#phd,#rd{height:36px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink);font:inherit;padding:0 6px;color-scheme:dark}#phb,.rpt button{height:36px;border:0;border-radius:8px;background:#2f6fed;color:#fff;font:inherit;font-weight:700;padding:0 12px;cursor:pointer}#phc{width:100%;box-sizing:border-box;margin-top:6px;height:34px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink);font:inherit;padding:0 8px}#phl{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:6px}#phl:empty{display:none}.ph{position:relative}.ph img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:6px;display:block;cursor:zoom-in}.ph button{position:absolute;top:2px;right:2px;width:24px;height:24px;border:0;border-radius:12px;background:rgba(0,0,0,.6);color:#fff;cursor:pointer}#phs{display:block;opacity:.75;margin-top:4px}
+#pop{max-height:calc(100vh - 140px);overflow:auto}#pph{margin:8px 0 2px;padding-top:8px;border-top:1px solid var(--line)}.phd{display:flex;gap:6px;align-items:center}.phd b{flex:1}#phd,#rd{height:36px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink);font:inherit;padding:0 6px}#phb,.rpt button{height:36px;border:0;border-radius:8px;background:#2f6fed;color:#fff;font:inherit;font-weight:700;padding:0 12px;cursor:pointer}#phc{width:100%;box-sizing:border-box;margin-top:6px;height:34px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink);font:inherit;padding:0 8px}#phl{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:6px}#phl:empty{display:none}.ph{position:relative}.ph img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:6px;display:block;cursor:zoom-in}.ph button{position:absolute;top:2px;right:2px;width:24px;height:24px;border:0;border-radius:12px;background:rgba(0,0,0,.6);color:#fff;cursor:pointer}#phs{display:block;opacity:.75;margin-top:4px}
 #sumc{display:contents}.rpt{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:6px}#rbody table{width:100%;border-collapse:collapse;font-size:13px;margin-top:10px}#rbody th,#rbody td{border-bottom:1px solid var(--line);padding:4px 6px;text-align:left}#rbody h4{margin:14px 0 6px}.rph{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:8px}.rph figure{margin:0}.rph img{width:100%;border-radius:6px;display:block}.rph figcaption{font-size:12px;opacity:.8;margin-top:2px}
 #pop .q{display:flex;gap:6px;margin:8px 0 2px}
 #pop .q button{flex:1;height:44px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink);font:inherit;font-weight:700;cursor:pointer}
@@ -103,7 +104,8 @@ td input:focus{outline:2px solid var(--acc);outline-offset:-1px}
 #calbar button{height:36px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink);font:inherit;padding:0 10px;cursor:pointer}
 #gpsmsg{position:absolute;left:12px;top:12px;z-index:3;background:var(--band);color:#fff;font-size:12px;padding:4px 8px;border-radius:6px;max-width:calc(100% - 80px)}
 #gpsmsg:empty{display:none}
-#who{font-size:12px;opacity:.8;background:none;border:1px solid rgba(255,255,255,.35);color:#fff;border-radius:8px;padding:4px 8px;cursor:pointer;font:inherit;font-size:12px}
+#thm{background:none;border:1px solid rgba(255,255,255,.35);color:#fff;border-radius:8px;height:30px;min-width:34px;cursor:pointer;font-size:15px}
+#who{white-space:nowrap;font-size:12px;opacity:.8;background:none;border:1px solid rgba(255,255,255,.35);color:#fff;border-radius:8px;padding:4px 8px;cursor:pointer;font:inherit;font-size:12px}
 </style>
 </head>
 <body>
@@ -111,7 +113,7 @@ td input:focus{outline:2px solid var(--acc);outline-offset:-1px}
 <header>
   <h1>GPP Work</h1><nav class="tabs" role="tablist"><button role="tab" data-tab="map" class="on">Map</button><button role="tab" data-tab="sum">Summary</button><button role="tab" data-tab="rep">Daily report</button></nav>
   <div class="kpi"><b id="tot">–</b><span id="totn">loading plan…</span></div>
-  <div class="legend"><span>0%</span><div class="ramp"></div><span>100%</span><span id="sync"></span><button id="who" type="button" title="Sign out" hidden></button></div>
+  <div class="legend"><span>0%</span><div class="ramp"></div><span>100%</span><span id="sync"></span><button id="thm" type="button" title="Switch light / dark mode" aria-label="Switch light or dark mode"></button><button id="who" type="button" title="Sign out" hidden></button></div>
 </header>
 <main>
   <div id="mapwrap">
@@ -529,6 +531,11 @@ $('rpdf').addEventListener('click',async()=>{const d=$('rd').value||today();$('r
 
 /* state of an element at the start of today, so reports show only what changed today */
 function dayBase(it){const t=today();if(it.base&&it.base.d===t)return it.base.s;const ex=days.find(x=>x.id===it.id&&x.d===t&&x.p);it.base={d:t,s:ex?[...ex.p]:[...it.s]};return it.base.s;}
+
+/* light / dark mode (dark by default) */
+function setTheme(m){document.documentElement.dataset.theme=m;try{localStorage.setItem('gpp-theme',m);}catch(_){}$('thm').textContent=m==='dark'?'☀':'🌙';document.querySelector('meta[name=theme-color]')?.setAttribute('content','#0b1f4b');}
+setTheme(document.documentElement.dataset.theme==='light'?'light':'dark');
+$('thm').addEventListener('click',()=>setTheme(document.documentElement.dataset.theme==='dark'?'light':'dark'));
 
 /* photos per element and date, daily report */
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');};

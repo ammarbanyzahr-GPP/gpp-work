@@ -267,7 +267,7 @@ export function create(A) {
     for (const r of REC.values()) if (A.locked(r.it)) paintRec(r); inval(); }
   function tab() { const c = body.classList, all = c.contains('allv'), fdn = c.contains('fdnv'), str = c.contains('strv'), bt = c.contains('archv'), ar = bt && !fdn && !str, plv = c.contains('plv'), rfv = c.contains('rfv');
     M.ug.visible = !bt; M.fx.visible = M.ff.visible = M.fb.visible = all || (fdn && !plv); M.fp.visible = all || (fdn && plv); M.sc.visible = all || (str && !rfv); M.sr.visible = all || (str && rfv);
-    ctx.blk.visible = !bt && !all; ctx.gtg.visible = ctx.gtge.visible = !bt && !all; ctx.foot.visible = ctx.edge.visible = bt || all; ctx.wall.visible = ctx.colm.visible = ctx.glass.visible = ctx.leaf.visible = ctx.ol.visible = ctx.dl.visible = ar || all; ctx.lp.visible = all || (fdn && !plv); ctx.sf.visible = all || (str && !rfv);
+    ctx.blk.visible = false; ctx.gtg.visible = ctx.gtge.visible = !bt && !all; ctx.foot.visible = ctx.edge.visible = bt || all; ctx.wall.visible = ctx.colm.visible = ctx.glass.visible = ctx.leaf.visible = ctx.ol.visible = ctx.dl.visible = ar || all; ctx.lp.visible = all || (fdn && !plv); ctx.sf.visible = all || (str && !rfv);
     const sr = M.sr.material; if (sr.transparent !== all) { sr.transparent = all; sr.opacity = all ? 0.4 : 1; sr.depthWrite = !all; sr.side = all ? THREE.DoubleSide : THREE.FrontSide; sr.needsUpdate = true; M.sr.renderOrder = all ? 5 : 1; }
     drawHl(); inval(); }
 
@@ -296,7 +296,7 @@ export function create(A) {
   function tap(cx, cy) { const c = body.classList; let it = pick(cx, cy, A.inTab);
     if (it && it.ty === 'FND' && A.locked(it)) it = c.contains('plv') && !c.contains('allv') ? null : (A.byId(it.fx || '') || null);
     if (it) { A.hideBPop(); A.select(it, false, true); A.showPop(it, cx, cy); return; }
-    A.hidePop(); if (c.contains('archv') || c.contains('allv')) { const b = pickBld(cx, cy); if (b) A.showBPop(b, cx, cy); else A.hideBPop(); } }
+    if (A.desel) A.desel(); else A.hidePop(); if (c.contains('archv') || c.contains('allv')) { const b = pickBld(cx, cy); if (b) A.showBPop(b, cx, cy); else A.hideBPop(); } }
 
   /* ----- overlay: tags, names, warnings, GPS dot ----- */
   const NUG = new Set(['FEX', 'FND', 'COL', 'BM', 'SLB', 'PAR', 'RPD']);
@@ -304,7 +304,7 @@ export function create(A) {
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   function drawOv() { const c = body.classList, bt = c.contains('archv'), k = ppm();
     // watermark names: units always, buildings and GTG names per tab
-    let u = ''; for (const n of names) { if (n.cls === 'gn' && bt) continue; const top = n.cls === 'bn' && !bt && !c.contains('allv') ? n.top : 0, p = proj(n.p[0], n.p[1] + top, n.p[2]); if (!p || p[0] < -200 || p[0] > vw + 200 || p[1] < -100 || p[1] > vh + 100) continue; const d = camera.position.distanceTo(v3.set(n.p[0], n.p[1] + top, n.p[2])), s = vh / (2 * d * Math.tan(camera.fov * Math.PI / 360));
+    let u = ''; for (const n of names) { if (n.cls === 'gn' && bt) continue; const top = 0, p = proj(n.p[0], n.p[1] + top, n.p[2]); if (!p || p[0] < -200 || p[0] > vw + 200 || p[1] < -100 || p[1] > vh + 100) continue; const d = camera.position.distanceTo(v3.set(n.p[0], n.p[1] + top, n.p[2])), s = vh / (2 * d * Math.tan(camera.fov * Math.PI / 360));
       if (n.cls === 'un') { const fs = clamp(n.w * s * 0.16, 0, 40); if (fs < 9) continue; u += `<text class="un" style="--uh:${n.hue}" x="${p[0].toFixed(1)}" y="${p[1].toFixed(1)}" font-size="${fs.toFixed(1)}">${esc(n.t)}</text>`; if (fs > 16) u += `<text class="uq" style="--uh:${n.hue}" x="${p[0].toFixed(1)}" y="${(p[1] + fs * 0.75).toFixed(1)}" font-size="${(fs * 0.42).toFixed(1)}">${esc(n.s)}</text>`; }
       else { const fs = clamp((n.cls === 'bn' ? Math.min(n.W * 1.6 / n.t.length, n.w * 0.5) : n.w * 0.5) * s, 0, 18); if (fs < 8) continue; u += `<text class="${n.cls}" x="${p[0].toFixed(1)}" y="${p[1].toFixed(1)}" font-size="${fs.toFixed(1)}">${esc(n.t)}</text>`; } }
     $('m3u').innerHTML = u;

@@ -263,7 +263,7 @@ export function create(A) {
     const set = (o, c, op) => { if (!o) return; o.material.color.set(c); if (op != null) o.material.opacity = op; };
     set(ctx.gnd, css('--map') || (dk ? '#0a1430' : '#ffffff'), dk ? 0.34 : 0.4); set(ctx.roads, dk ? '#5b6886' : '#a3a9b5'); set(ctx.blk, dk ? '#55617c' : '#c4cad6', dk ? 0.5 : 0.55); set(ctx.foot, dk ? '#7c9bb4' : '#88aac3', dk ? 0.16 : 0.22); set(ctx.edge, dk ? '#60a5fa' : '#1d4ed8', 0.4);
     set(ctx.wall, dk ? '#a9b6c9' : '#7c8aa0'); set(ctx.colm, dk ? '#f1f5f9' : '#1e293b'); set(ctx.ol, dk ? '#cbd5e1' : '#475569', 0.7); set(ctx.dl, dk ? '#fbbf24' : '#b45309'); set(ctx.glass, dk ? '#60a5fa' : '#3b82f6'); set(ctx.leaf, dk ? '#fbbf24' : '#b45309');
-    set(ctx.gtg, dk ? '#1f2f58' : '#d9dfeb', 0.8); set(ctx.gtge, dk ? '#9aa4bb' : '#5a6275', 0.9); set(ctx.lp, dk ? '#9fb0c8' : '#64748b'); set(ctx.sf, dk ? '#94a3b8' : '#64748b', 0.8);
+    set(ctx.gtg, dk ? '#2a3c6c' : '#c9d1e2', 0.24); set(ctx.gtge, dk ? '#9aa4bb' : '#5a6275', 0.32);   // GTG foundation outlines: a faint watermark, only drawn in the Underground tab set(ctx.lp, dk ? '#9fb0c8' : '#64748b'); set(ctx.sf, dk ? '#94a3b8' : '#64748b', 0.8);
     for (const r of REC.values()) if (A.locked(r.it)) paintRec(r); inval(); }
   function tab() { const c = body.classList, all = c.contains('allv'), fdn = c.contains('fdnv'), str = c.contains('strv'), bt = c.contains('archv'), ar = bt && !fdn && !str, plv = c.contains('plv'), rfv = c.contains('rfv');
     M.ug.visible = !bt; M.fx.visible = M.ff.visible = M.fb.visible = all || (fdn && !plv); M.fp.visible = all || (fdn && plv); M.sc.visible = all || (str && !rfv); M.sr.visible = all || (str && rfv);

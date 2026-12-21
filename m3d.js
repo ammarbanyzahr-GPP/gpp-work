@@ -58,6 +58,7 @@ export function create(A) {
         for (const x of its) { if (c[0] < x.b[0] || c[0] > x.b[2] || c[1] < x.b[1] || c[1] > x.b[3]) continue; if (!x.i.g.some(g => g.k === 'p' && inPoly(c[0], c[1], g.p))) continue; if (!best || x.a < best.a) best = x; }
         if (best) { if (!peds.has(best.i)) peds.set(best.i, []); peds.get(best.i).push(r); } else loose.push({ r, f }); } } }
   const bld = it => LB[it.bn] || null;
+  const roofs = new Map(); function roofOf(bn) { if (!bn) return null; if (!roofs.has(bn)) { const sl = A.items.find(i => i.ty === 'SLB' && i.bn === bn); roofs.set(bn, sl ? elOf(sl.info || '') : null); } return roofs.get(bn); }
   function fthk(b, ring) { if (!b || !b.ft) return null; const q = box(ring), w = q[2] - q[0], h = q[3] - q[1], a = Math.min(w, h), c = Math.max(w, h); let best = null, bd = 0.08;
     for (const [x, y, t] of b.ft) { const d = Math.max(Math.abs(Math.min(x, y) - a), Math.abs(Math.max(x, y) - c)); if (d < bd) { bd = d; best = t; } } return best; }
   const mhPipes = m => String(m.pipes || '').split(',').map(s => { const x = /^\s*([NESW])\s+(\d+(?:\.\d+)?)@(\d+\.\d+)/.exec(s); return x ? { d: x[1], dia: +x[2], il: +x[3] } : null; }).filter(Boolean);
@@ -89,11 +90,12 @@ export function create(A) {
       case 'FEX': { const bof = b && b.bof != null ? b.bof : 98; z1 = FGL; z0 = Z ? Z[0] : bof - 0.35; if (!Z && !(b && b.bof != null)) as = 'formation level taken as EL +97.650 (typical: bottom of footing EL +98.000, 50 mm blinding, 300 mm structural fill)';
         rows.push(['ground', z1], ['formation (under the structural fill)', z0]); all(z0, z1, { open: 1 }); break; }
       case 'FND': {
-        if (it.pb) { z1 = Z ? Z[1] : elOf(info); if (z1 == null) { z1 = (b && b.toc) || 100.24; as = 'top level typical'; } let d = Z ? Z[1] - Z[0] : sz ? +sz[2] / 1000 : null; if (d == null) { d = (b && b.pbd) || 0.6; as += (as ? '; ' : '') + 'beam depth of ' + d.toFixed(2) + ' m assumed'; } z0 = z1 - d; all(z0, z1); break; }
-        if (it.bf) { z0 = Z ? Z[0] : (b && b.bof != null ? b.bof : 98) + 0.5; z1 = Z ? Z[1] : FGL; if (!Z) as = 'fill shown from the top of the footings up to ground level'; all(z0, z1); break; }
+        if (it.pb) { z1 = Z ? Z[1] : elOf(info); if (z1 == null) { z1 = (b && b.toc) || 100.24; as = 'top level typical'; } let d = Z ? Z[1] - Z[0] : sz ? +sz[2] / 1000 : null; const mk = /\b(PB\d+[A-Z]?)\b/.exec(info); if (d == null && b && b.pb && mk && b.pb[mk[1]]) d = b.pb[mk[1]];
+          if (d == null && b && b.pbd) { d = b.pbd; if (!b.pb || Object.keys(b.pb).length > 1) as += (as ? '; ' : '') + 'beam mark not read, depth of the typical plinth beam (' + d.toFixed(2) + ' m) used'; } if (d == null) { d = 0.6; as += (as ? '; ' : '') + 'beam depth of 0.60 m assumed'; } z0 = z1 - d; all(z0, z1); break; }
+        if (it.bf) { z0 = Z ? Z[0] : (b && b.bof != null ? b.bof : 98) + ((b && b.t) || 0.5); z1 = Z ? Z[1] : FGL; if (!Z && !(b && b.bof != null)) as = 'fill shown from the top of the footings up to ground level'; rows.push(['ground', z1], ['top of the footings', z0]); all(z0, z1); break; }
         const bof = Z ? Z[0] : b && b.bof != null ? b.bof : null, r0 = polys[0]; let t = Z && Z.length > 2 ? Z[1] - Z[0] : fthk(b, r0), toc = Z ? Z[Z.length - 1] : b && b.toc != null ? b.toc : null;
         z0 = bof != null ? bof : 98; if (bof == null) as = 'bottom of footing assumed at EL +98.000';
-        if (t == null) { t = (b && b.t) || 0.5; as += (as ? '; ' : '') + 'thickness of ' + t.toFixed(2) + ' m is typical'; }
+        if (t == null && b && b.t) t = b.t; if (t == null) { t = 0.5; as += (as ? '; ' : '') + 'thickness of ' + t.toFixed(2) + ' m is typical'; }
         const tof = z0 + t, pd = peds.get(it) || [], wl = (it.w || []);
         if (toc == null) { toc = 100.24; if (pd.length || wl.length) as += (as ? '; ' : '') + 'top of pedestal assumed at EL +100.240'; }
         z1 = pd.length || wl.length ? Math.max(toc, tof) : tof;
@@ -102,7 +104,7 @@ export function create(A) {
         rows.push(['bottom of footing', z0], ['top of footing', tof]); if (pd.length || wl.length) rows.push([wl.length ? 'top of wall' : 'top of pedestal', toc]); break; }
       case 'COL': { const top = elOf(info);
         if (Z) { z0 = Z[0]; z1 = Z[1]; } else { z0 = b && b.toc != null ? b.toc : it.stl ? FGL + 0.3 : it.u2c ? FGL + 0.15 : 100.24; if (!(b && b.toc != null)) as = 'base level assumed at ' + fmt(z0);
-          if (top != null && top > z0) z1 = top; else { z1 = z0 + (it.stl ? 6 : 3.5); as += (as ? '; ' : '') + 'height of ' + (z1 - z0).toFixed(1) + ' m assumed'; } }
+          const rf = roofOf(it.bn); if (top != null && top > z0) z1 = top; else if (rf != null && rf > z0 && !it.stl) { z1 = rf; as += (as ? '; ' : '') + 'top taken at the roof slab level of the building'; } else { z1 = z0 + (it.stl ? 6 : 3.5); as += (as ? '; ' : '') + 'height of ' + (z1 - z0).toFixed(1) + ' m assumed'; } }
         all(z0, z1); break; }
       case 'BM': { const top = elOf(info);
         if (Z) { z0 = Z[0]; z1 = Z[1]; } else if (/RC wall/i.test(info)) { z0 = (b && b.ffl) || 100.3; z1 = z0 + 3; as = 'wall height of 3.0 m assumed'; }

@@ -204,7 +204,7 @@ svg.lasso{cursor:crosshair}#lso svg{width:22px;height:22px;fill:none;stroke:curr
 #cam{position:fixed;inset:0;z-index:60;background:#000;display:flex;flex-direction:column}#cam[hidden]{display:none}
 #camv{flex:1;min-height:0;width:100%;object-fit:contain;background:#000}#camm{position:absolute;top:14px;left:0;right:0;text-align:center;color:#fff;font-size:14px}
 .camb{display:flex;align-items:center;justify-content:space-around;padding:14px 10px calc(14px + env(safe-area-inset-bottom));background:#000}
-.camb button{height:44px;min-width:92px;border-radius:10px;border:1px solid rgba(255,255,255,.4);background:transparent;color:#fff;font:inherit;font-size:14px;cursor:pointer}
+.camb{min-height:112px}.camb button{transform:rotate(var(--cr,0deg));transition:transform .25s;height:44px;min-width:92px;border-radius:10px;border:1px solid rgba(255,255,255,.4);background:transparent;color:#fff;font:inherit;font-size:14px;cursor:pointer}
 #cams{width:72px;height:72px;min-width:72px;border-radius:50%;border:4px solid #fff;background:#e0115f}
 #phe{display:block;margin-top:4px;font-weight:600;color:light-dark(#166534,#86efac)}#phe:empty{display:none}#phe.bad{color:light-dark(#b91c1c,#fca5a5)}
 body.histv main{display:none}#hist{flex:1;overflow:auto;padding:18px}#hist[hidden]{display:none}#hist h3{margin:18px 0 6px;font-size:15px}
@@ -638,7 +638,12 @@ async function drawHist(){const m=$('hmsg'),box=$('hbody');m.textContent='Loadin
 
 /* ---- camera inside the app: the page never goes to the background, so Android cannot reload it and lose the photo ---- */
 let camS=null;
-function camStop(){if(camS){for(const t of camS.getTracks())t.stop();camS=null;}const c=$('cam');if(c)c.hidden=true;}
+/* The page often cannot turn with the phone (auto-rotate off), so the camera reads how the phone is held from the motion sensor and turns the labels and the saved photo itself */
+let camRot=0;
+function camTilt(e){const g=e.accelerationIncludingGravity;if(!g||g.x==null)return;let x=g.x,y=g.y;if(/iP(hone|ad|od)/.test(navigator.userAgent)){x=-x;y=-y;}
+  let r=camRot;if(((screen.orientation&&screen.orientation.angle)||0)!==0)r=0;else if(Math.hypot(x,y)>=4.5){if(Math.abs(x)>Math.abs(y)*1.4)r=x>0?-90:90;else if(Math.abs(y)>Math.abs(x)*1.4)r=y>0?0:180;}
+  if(r!==camRot){camRot=r;const c=$('cam');if(c)c.style.setProperty('--cr',(-r)+'deg');}}
+function camStop(){removeEventListener('devicemotion',camTilt);if(camS){for(const t of camS.getTracks())t.stop();camS=null;}const c=$('cam');if(c)c.hidden=true;}
 async function camOpen(){
   if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){$('phf').click();return;}
   let c=$('cam');if(!c){c=document.createElement('div');c.id='cam';c.hidden=true;
@@ -647,10 +652,11 @@ async function camOpen(){
     $('camx').addEventListener('click',camStop);
     $('camo').addEventListener('click',()=>{camStop();$('phf').click();});
     $('cams').addEventListener('click',async()=>{const v=$('camv');if(!v.videoWidth){$('camm').textContent='The camera is not ready yet.';return;}
-      const k=document.createElement('canvas');k.width=v.videoWidth;k.height=v.videoHeight;k.getContext('2d').drawImage(v,0,0);
+      const k=document.createElement('canvas'),vw=v.videoWidth,vh=v.videoHeight,sw=camRot===90||camRot===-90;k.width=sw?vh:vw;k.height=sw?vw:vh;const x=k.getContext('2d');x.translate(k.width/2,k.height/2);x.rotate(camRot*Math.PI/180);x.drawImage(v,-vw/2,-vh/2);
       const b=await new Promise(r=>k.toBlob(r,'image/jpeg',.9));camStop();if(!b){phSay('Photo not saved: the camera gave no picture.');return;}
       phAdd({files:[new File([b],'camera.jpg',{type:'image/jpeg'})],value:''});});}
-  $('camm').textContent='Starting the camera…';c.hidden=false;
+  $('camm').textContent='Starting the camera…';c.hidden=false;camRot=0;c.style.setProperty('--cr','0deg');
+  addEventListener('devicemotion',camTilt);try{const M=window.DeviceMotionEvent;if(M&&typeof M.requestPermission==='function')M.requestPermission().catch(()=>{});}catch(_){}
   try{camS=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1080}}});
     if(c.hidden){camStop();return;}$('camv').srcObject=camS;$('camm').textContent='';}
   catch(err){camStop();phSay(err&&err.name==='NotAllowedError'?'Camera permission was refused for this site, so the phone camera app is used instead.':'The in-app camera could not start, so the phone camera app is used instead.');$('phf').click();}

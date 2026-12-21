@@ -382,7 +382,7 @@ function drawItems(){
   items.forEach(paint);
 }
 function paint(it){if(it.ty==='FEX')lockSoon();
-  const p=prog(it.s),c=col(p);
+  const p=prog(it.s),c=it.hold?'#8a9099':col(p);
   if(it.el) for(const e of it.el.children){ if(e.tagName==='circle') e.style.stroke=c; else if(e.classList.contains('ln')) e.style.stroke=c; else e.style.fill=c; }
   if(it.row){const pc=it.row.querySelector('.pc'); pc.textContent=Math.round(p*100)+'%'; pc.style.background=c;}
 }

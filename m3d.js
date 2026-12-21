@@ -64,6 +64,19 @@ export function create(A) {
   const tabD = (tab, mk, id) => { const e = tab && mk ? tab[mk] : null; if (e == null) return null; if (typeof e === 'number') return e; const m = /\/([^/]+)$/.exec(id || ''), v = m && e.s ? e.s[m[1]] : null; return v != null ? v : e.d != null ? e.d : null; };
   const mhPipes = m => String(m.pipes || '').split(',').map(s => { const x = /^\s*([NESW])\s+(\d+(?:\.\d+)?)@(\d+\.\d+)/.exec(s); return x ? { d: x[1], dia: +x[2], il: +x[3] } : null; }).filter(Boolean);
 
+  // Trench junctions: where the end of one trench meets another trench, the wall between the two is left open so the channel runs through.
+  // trOpen(it, ring) -> null, or per ring edge a list of openings {s0, s1 (m along the edge), zb (top of the other trench's base)}.
+  let TJ = null;
+  function trZ0(o) { if (Array.isArray(o.z)) return +o.z[0]; const m = /(\d{3,4})\s*W\s*[x×]\s*(\d{3,4})\s*D/i.exec(o.note || ''); return FGL + 0.15 - (m ? +m[2] / 1000 : 1.2); }
+  function trEdges() { if (TJ) return TJ; TJ = []; for (const o of A.items) if (o.ty === 'CT' || o.ty === 'ICT') for (const g of o.g || []) if (g.k === 'p') { const r = ccw(clean(g.p), true), L = r.map((p, i) => { const q = r[(i + 1) % r.length]; return Math.hypot(q[0] - p[0], q[1] - p[1]); }), mx = Math.max(...L);
+        for (let i = 0; i < r.length; i++) TJ.push({ o, a: r[i], b: r[(i + 1) % r.length], l: L[i], end: L[i] <= 2.6 && L[i] < mx - 0.01 }); } return TJ; }
+  function trOpen(it, r) { const E = trEdges(), n = r.length, L = r.map((p, i) => { const q = r[(i + 1) % n]; return Math.hypot(q[0] - p[0], q[1] - p[1]); }), mx = Math.max(...L), out = []; let any = false;
+    for (let i = 0; i < n; i++) { const a = r[i], b = r[(i + 1) % n], l = L[i], ops = []; out.push(ops); if (l < 0.45) continue; const ux = (b[0] - a[0]) / l, uy = (b[1] - a[1]) / l, mine = l <= 2.6 && l < mx - 0.01;
+      for (const e of E) { if (e.o === it) continue; if (Math.abs(a[0] - e.a[0]) > l + e.l + 1 || Math.abs(a[1] - e.a[1]) > l + e.l + 1) continue; if (Math.abs(ux * (e.a[1] - a[1]) - uy * (e.a[0] - a[0])) > 0.03 || Math.abs(ux * (e.b[1] - a[1]) - uy * (e.b[0] - a[0])) > 0.03) continue;
+        const sa = ux * (e.a[0] - a[0]) + uy * (e.a[1] - a[1]), sb = ux * (e.b[0] - a[0]) + uy * (e.b[1] - a[1]); if (sb >= sa) continue; const lo = Math.max(0, sb), hi = Math.min(l, sa); if (hi - lo < 0.45) continue;
+        if (!((mine && hi - lo >= l - 0.03) || (e.end && hi - lo >= e.l - 0.03))) continue; ops.push({ s0: lo + 0.2, s1: hi - 0.2, zb: trZ0(e.o) + 0.2 }); any = true; }
+      ops.sort((x, y) => x.s0 - y.s0); for (let k = ops.length - 1; k > 0; k--) if (ops[k].s0 < ops[k - 1].s1 + 0.01) ops.splice(k, 1); }
+    return any ? out : null; }
   function levels(it) {
     const ty = it.ty, info = it.info || '', polys = (it.g || []).filter(g => g.k === 'p').map(g => g.p), P = [], rows = []; let z0 = null, z1 = null, as = '';
     const Z = Array.isArray(it.z) ? it.z.map(Number) : null, b = bld(it);
@@ -85,7 +98,11 @@ export function create(A) {
         all(z0, z1); break; }
       case 'CT': case 'ICT': { const m = /(\d{3,4})\s*W\s*[x×]\s*(\d{3,4})\s*D/i.exec(it.note || ''); let dp = m ? +m[2] / 1000 : null;
         if (Z) { z0 = Z[0]; z1 = Z[1]; if (z1 - z0 > 0.45) rows.push(['top of cover', z1], ['top of base', z0 + 0.2], ['underside of base', z0]); } else { z1 = FGL + 0.15; as = 'top of the trench walls taken at paving level EL +100.150'; if (dp == null) { dp = 1.2; as += '; depth of 1.2 m assumed'; } z0 = z1 - dp; }
-        for (const r0 of polys) { const r = ccw(clean(r0), true), q = offset(r, 0.2); if (q && z1 - z0 > 0.45) { P.push({ k: 'x', rings: [r], z0, z1: z0 + 0.2 }); P.push({ k: 'x', rings: [r, q], z0: z0 + 0.2, z1 }); } else P.push({ k: 'x', rings: [r], z0, z1 }); }
+        for (const r0 of polys) { const r = ccw(clean(r0), true), q = offset(r, 0.2); if (q && q.length === r.length && z1 - z0 > 0.45) { P.push({ k: 'x', rings: [r], z0, z1: z0 + 0.2 }); const op = trOpen(it, r);
+            if (!op) P.push({ k: 'x', rings: [r, q], z0: z0 + 0.2, z1 });
+            else for (let i = 0; i < r.length; i++) { const j = (i + 1) % r.length, a = r[i], b = r[j], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, ux = (b[0] - a[0]) / l, uy = (b[1] - a[1]) / l, at = s => [a[0] + ux * s, a[1] + uy * s], inn = s => [a[0] + ux * s - uy * 0.2, a[1] + uy * s + ux * 0.2]; let po = a, pi = q[i];
+              for (const o of op[i]) { P.push({ k: 'x', rings: [[po, at(o.s0), inn(o.s0), pi]], z0: z0 + 0.2, z1, part: 1 }); if (o.zb > z0 + 0.21) P.push({ k: 'x', rings: [[at(o.s0), at(o.s1), inn(o.s1), inn(o.s0)]], z0: z0 + 0.2, z1: Math.min(o.zb, z1), part: 1 }); po = at(o.s1); pi = inn(o.s1); }
+              P.push({ k: 'x', rings: [[po, b, q[j], pi]], z0: z0 + 0.2, z1, part: 1 }); } } else P.push({ k: 'x', rings: [r], z0, z1 }); }
         break; }
       case 'PIPE': return null;                                  // placed afterwards, between the structures they join
       case 'FEX': { const bof = b && b.bof != null ? b.bof : 98; z1 = FGL; z0 = Z ? Z[0] : bof - 0.05 - ((b && b.fl) || 0.3); if (!Z && !(b && b.bof != null)) as = 'formation level taken as EL +97.650 (typical: bottom of footing EL +98.000, 50 mm blinding, 300 mm structural fill)';
@@ -191,7 +208,7 @@ export function create(A) {
       else if (!s.part) { const r = clean(s.rings[0]); for (let i = 0; i < r.length; i++) { const q = r[(i + 1) % r.length]; sk.push(...W(r[i][0], r[i][1], s.z1), ...W(q[0], q[1], s.z1)); } } }
     if (!c) { const q = box(it.g.flatMap(g => g.p)); let e = (q[0] + q[2]) / 2, n = (q[1] + q[3]) / 2; const r0 = it.g.find(g => g.k === 'p'); if (r0 && !it.ev && it.g.length === 1 && !inPoly(e, n, r0.p)) { const i = inner(ccw(clean(r0.p), true)); e = i[0]; n = i[1]; } c = W(e, n, L.z1); }
     REC.set(it, { it, k, v0, vn, bb, sk: new Float32Array(sk), c, flat: it.ty === 'FEX' || it.ty === 'SLB' || !!it.bf }); }
-  function build() {
+  function build() { TJ = null;
     for (const k of GK) B[k] = new Buf(); linkPeds();
     const structs = []; for (const it of A.items) { if (it.ty === 'PIPE') continue; let L = null; try { L = levels(it); } catch (e) { console.warn('3D levels', it.id, e); } if (!L) continue; record(it, L); if ((it.ty === 'MH' || it.ty === 'CB' || it.ty === 'VAP') && it.g.length) structs.push({ it, b: box(it.g.flatMap(g => g.p)) }); }
     for (const it of A.items) if (it.ty === 'PIPE') { let L = null; try { L = pipeLevels(it, structs); } catch (e) { console.warn('3D pipe', it.id, e); } if (L) record(it, L); }

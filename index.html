@@ -113,7 +113,8 @@ body.plv #fdn{opacity:.4}
 #items .it.t-PAR,#items .it.t-RPD{display:none}body.strv.rfv #items .it.t-PAR,body.strv.rfv #items .it.t-RPD{display:inline}body.strv.rfv #items .it.t-COL,body.strv.rfv #items .it.t-BM,body.strv:not(.rfv) #items .it.t-SLB{display:none}body.strv #items g.it.t-PAR path.pl{fill-opacity:.9;stroke:light-dark(#0f172a,#e2e8f0);stroke-width:.5px}body.strv #items g.it.t-RPD path.pl{fill-opacity:.9;stroke:light-dark(#0f172a,#e2e8f0);stroke-width:.6px}
 .lab.t-PAR,.lab.t-RPD{display:none!important}body.strv.rfv svg.near .lab.t-RPD{display:inline!important;opacity:1!important;fill:light-dark(#0f172a,#fff)}body.strv.rfv svg.near .lab.t-COL,body.strv:not(.rfv) svg.near .lab.t-SLB{display:none!important}
 #ssub{top:58px;display:none}body.strv #ssub{display:flex}#ssub button{font-size:12px;padding:5px 12px}
-.lab.t-COL{display:none!important}body.strv svg.near .lab.t-COL{display:inline!important;opacity:1!important;fill:light-dark(#0f172a,#fff)}
+.lab.t-COL{display:none!important}
+#items g.it.ifr path{stroke:#f59e0b!important;stroke-width:1.6px;stroke-dasharray:4 3}#items g.it.ifr path.pl{fill-opacity:.35}body.strv svg.near .lab.t-COL{display:inline!important;opacity:1!important;fill:light-dark(#0f172a,#fff)}
 #me .dot{fill:#2f6fed;stroke:#fff;stroke-width:2.5px;vector-effect:non-scaling-stroke}
 #me .cal{fill:none;stroke:#d97a2b;stroke-width:2px;vector-effect:non-scaling-stroke}
 #calbar{position:absolute;left:12px;right:68px;bottom:12px;z-index:4;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:8px 10px;font-size:14px;box-shadow:0 4px 18px rgba(0,0,0,.3);display:flex;flex-wrap:wrap;gap:6px;align-items:center}
@@ -380,7 +381,7 @@ function drawItems(){
   const gi=$('items'),gl=$('labs');let a='',b='';
   for(const it of items){
     const k=key(it.id);
-    a+=`<g class="it t-${it.ty}${it.bf?' bf':''}${it.pb?' pb':''}" data-k="${k}">`+(it.ev?`<path class="pl" fill-rule="evenodd" d="${it.g.map(pathOf).join('')}"/>`:'')+(it.ev?[]:it.g).map(g=>`<path class="${g.k==='p'?'pl':'ln'}" d="${pathOf(g)}"/>`).join('')+(it.w||[]).map(p=>`<path class="wl" d="${pathOf({k:'p',p})}"/>`).join('')+
+    a+=`<g class="it t-${it.ty}${it.ifr?' ifr':''}${it.hold?' hold':''}${it.bf?' bf':''}${it.pb?' pb':''}" data-k="${k}">`+(it.ev?`<path class="pl" fill-rule="evenodd" d="${it.g.map(pathOf).join('')}"/>`:'')+(it.ev?[]:it.g).map(g=>`<path class="${g.k==='p'?'pl':'ln'}" d="${pathOf(g)}"/>`).join('')+(it.w||[]).map(p=>`<path class="wl" d="${pathOf({k:'p',p})}"/>`).join('')+
       (!it.g.length&&it.lab?`<circle cx="${it.lab.x}" cy="${-it.lab.y}" r="2.5"/>`:'')+'</g>';
 
   }
@@ -493,7 +494,7 @@ $('q').addEventListener('input',()=>{drawTable();hotSave();});
 let popIt=null,lastF=0;
 function showPop(it,cx,cy){
   popIt=it;const pop=$('pop');
-  $('pid').textContent=it.id;$('ppart').textContent=it.g.length?(it.info||''):'Not drawn on the plan';$('ppart').hidden=!!it.g.length&&!it.info;$('pnote').textContent=it.note||'';$('pdr').hidden=!(it.dr||isX(it)&&!['COL','BM','SLB','PAR','RPD'].includes(it.ty)&&fdnB.some(x=>x.b.name===it.bn));$('pdr').textContent=it.dr?'📄 Drawing '+it.dr.ref:'📄 Foundation drawing';if(locked(it))$('pnote').textContent='Locked until Structural Fill is 100% for this building.';$('pdb').innerHTML=dbHtml(it);$('pedit').classList.toggle('on',editOn);$('ptag').value=txtOf(it);
+  $('pid').textContent=it.id;$('ppart').textContent=it.g.length?(it.info||''):'Not drawn on the plan';$('ppart').hidden=!!it.g.length&&!it.info;$('pnote').textContent=(it.ifr?'⚠ IFR DRAWING (not IFC). ':'')+(it.note||'');$('pdr').hidden=!(it.dr||isX(it)&&!['COL','BM','SLB','PAR','RPD'].includes(it.ty)&&fdnB.some(x=>x.b.name===it.bn));$('pdr').textContent=it.dr?'📄 Drawing '+it.dr.ref:'📄 Foundation drawing';if(locked(it))$('pnote').textContent='Locked until Structural Fill is 100% for this building.';$('pdb').innerHTML=dbHtml(it);$('pedit').classList.toggle('on',editOn);$('ptag').value=txtOf(it);
   $('pf').innerHTML=stg(it).map((n,i)=>`<label>${n}<input${RO()} list="opts" data-pi="${i}" autocomplete="off" value="${esc(it.s[i])}"></label>`).join('');
   photoPop(it);popPaint();pop.querySelector('.q').hidden=!isOwn;pop.classList.add('on');
   if(innerWidth>600){const r=$('mapwrap').getBoundingClientRect();let x=cx-r.left+16,y=cy-r.top-20;x=Math.min(x,r.width-pop.offsetWidth-8);if(x<8)x=8;y=Math.min(y,r.height-pop.offsetHeight-8);if(y<8)y=8;pop.style.left=x+'px';pop.style.top=y+'px';}

@@ -84,7 +84,7 @@ export function create(A) {
           z0 = z1 - h / 1000; rows.push(['top of concrete', z1], ['underside of concrete', z0]); }
         all(z0, z1); break; }
       case 'CT': case 'ICT': { const m = /(\d{3,4})\s*W\s*[x×]\s*(\d{3,4})\s*D/i.exec(it.note || ''); let dp = m ? +m[2] / 1000 : null;
-        if (Z) { z0 = Z[0]; z1 = Z[1]; } else { z1 = FGL + 0.15; as = 'top of the trench walls taken at paving level EL +100.150'; if (dp == null) { dp = 1.2; as += '; depth of 1.2 m assumed'; } z0 = z1 - dp; }
+        if (Z) { z0 = Z[0]; z1 = Z[1]; if (z1 - z0 > 0.45) rows.push(['top of cover', z1], ['top of base', z0 + 0.2], ['underside of base', z0]); } else { z1 = FGL + 0.15; as = 'top of the trench walls taken at paving level EL +100.150'; if (dp == null) { dp = 1.2; as += '; depth of 1.2 m assumed'; } z0 = z1 - dp; }
         for (const r0 of polys) { const r = ccw(clean(r0), true), q = offset(r, 0.2); if (q && z1 - z0 > 0.45) { P.push({ k: 'x', rings: [r], z0, z1: z0 + 0.2 }); P.push({ k: 'x', rings: [r, q], z0: z0 + 0.2, z1 }); } else P.push({ k: 'x', rings: [r], z0, z1 }); }
         break; }
       case 'PIPE': return null;                                  // placed afterwards, between the structures they join

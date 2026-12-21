@@ -187,6 +187,11 @@ svg.lasso{cursor:crosshair}#lso svg{width:22px;height:22px;fill:none;stroke:curr
 #lsbar .lsmode{display:flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}#lsbar .lsmode button{border:0;border-radius:0;display:flex;align-items:center;gap:6px;height:36px}#lsbar .lsmode button.on{background:#d97a2b;color:#fff}#lsbar .lsmode svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 #gpsmsg.warn{background:#b45309;font-size:13px;line-height:1.35;padding:8px 10px;max-width:min(420px,calc(100% - 80px))}
 #phg{height:36px;border:1px solid var(--line);border-radius:10px;background:var(--panel);color:var(--ink);font:inherit;padding:0 10px;cursor:pointer;white-space:nowrap}#phg[hidden]{display:none}.phd{flex-wrap:wrap}@media(max-width:600px){.phd b{flex:1 0 100%}}
+#cam{position:fixed;inset:0;z-index:60;background:#000;display:flex;flex-direction:column}#cam[hidden]{display:none}
+#camv{flex:1;min-height:0;width:100%;object-fit:contain;background:#000}#camm{position:absolute;top:14px;left:0;right:0;text-align:center;color:#fff;font-size:14px}
+.camb{display:flex;align-items:center;justify-content:space-around;padding:14px 10px calc(14px + env(safe-area-inset-bottom));background:#000}
+.camb button{height:44px;min-width:92px;border-radius:10px;border:1px solid rgba(255,255,255,.4);background:transparent;color:#fff;font:inherit;font-size:14px;cursor:pointer}
+#cams{width:72px;height:72px;min-width:72px;border-radius:50%;border:4px solid #fff;background:#e0115f}
 #pdr{margin:4px 0 6px;height:36px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink);font:inherit;padding:0 10px;cursor:pointer}#pdr[hidden]{display:none}
 #bpop{position:absolute;z-index:6;width:290px;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:12px;box-shadow:0 8px 28px rgba(0,0,0,.35);padding:12px;display:none}
 #bpop.on{display:block}
@@ -569,6 +574,27 @@ async function boot(){
   start(hot.data||{});startPresence(session.user);if(isOwn)initLasso();
 }
 
+/* ---- camera inside the app: the page never goes to the background, so Android cannot reload it and lose the photo ---- */
+let camS=null;
+function camStop(){if(camS){for(const t of camS.getTracks())t.stop();camS=null;}const c=$('cam');if(c)c.hidden=true;}
+async function camOpen(){
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){$('phf').click();return;}
+  let c=$('cam');if(!c){c=document.createElement('div');c.id='cam';c.hidden=true;
+    c.innerHTML='<video id="camv" autoplay playsinline muted></video><small id="camm"></small><div class="camb"><button type="button" id="camx">Cancel</button><button type="button" id="cams" aria-label="Take the photo"></button><button type="button" id="camo">Phone camera</button></div>';
+    document.body.append(c);
+    $('camx').addEventListener('click',camStop);
+    $('camo').addEventListener('click',()=>{camStop();$('phf').click();});
+    $('cams').addEventListener('click',async()=>{const v=$('camv');if(!v.videoWidth){$('camm').textContent='The camera is not ready yet.';return;}
+      const k=document.createElement('canvas');k.width=v.videoWidth;k.height=v.videoHeight;k.getContext('2d').drawImage(v,0,0);
+      const b=await new Promise(r=>k.toBlob(r,'image/jpeg',.9));camStop();if(!b){phSay('Photo not saved: the camera gave no picture.');return;}
+      phAdd({files:[new File([b],'camera.jpg',{type:'image/jpeg'})],value:''});});}
+  $('camm').textContent='Starting the camera…';c.hidden=false;
+  try{camS=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1080}}});
+    if(c.hidden){camStop();return;}$('camv').srcObject=camS;$('camm').textContent='';}
+  catch(err){camStop();phSay(err&&err.name==='NotAllowedError'?'Camera permission was refused for this site, so the phone camera app is used instead.':'The in-app camera could not start, so the phone camera app is used instead.');$('phf').click();}
+}
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&camS)camStop();});
+
 /* ---- lasso select: draw a loop on the map, then set one stage for every item inside ---- */
 let lassoOn=false,lsRect=localStorage.getItem('gpp-lsmode')==='rect',lassoPts=null,lsSel=new Set(),lsUndo=null;
 function lsEligible(it){if(!it.el||!it.g.length)return false;const f=document.body.classList.contains('fdnv');
@@ -852,7 +878,7 @@ function drawPh(){const it=popIt;if(!it)return;const d=$('phd').value||today(),m
   $('phl').innerHTML=on.map(p=>`<div class="ph"><img src="${esc(blobUrl(p))}" alt="${esc(p.c||it.id)}" data-u="${esc(blobUrl(p))}" loading="lazy">${assets?`<button type="button" data-del="${esc(p.k)}" aria-label="Delete photo">×</button>`:''}</div>`).join('');
   const other=mine.length-on.length;$('phs').textContent=(on.length?on.length+' photo'+(on.length>1?'s':'')+' on '+d:'No photos on '+d)+(other?` · ${other} on other days`:'')+(assets?'':' · only editors can add photos');}
 $('phd').addEventListener('change',drawPh);
-let phT=null;$('phb').addEventListener('click',()=>{phT=popIt;$('phf').click();});$('phg').addEventListener('click',()=>{phT=popIt;$('phf2').click();});
+let phT=null;$('phb').addEventListener('click',()=>{phT=popIt;camOpen();});$('phg').addEventListener('click',()=>{phT=popIt;$('phf2').click();});
 $('phl').addEventListener('click',async e=>{const del=e.target.closest('[data-del]');if(del){const p=photos.find(x=>x.k===del.dataset.del);if(!p||!confirm('Delete this photo for good?'))return;try{await db.doc('photos/'+p.k).delete();try{await assets.delete(p.a);}catch(_){}}catch(err){$('phs').textContent='Not deleted: '+(err&&err.message||'error');}return;}
   const im=e.target.closest('img');if(im)window.open(im.dataset.u,'_blank');});
 /* photos are always re-encoded small before upload: longest side 1280 px, JPEG ~70% (about 150-300 KB) */

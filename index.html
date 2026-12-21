@@ -200,7 +200,9 @@ body.fdnv #fdn .ff{display:none}
 svg.lasso{cursor:crosshair}#lso svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 #items .it.ls path.pl{stroke:#d97a2b!important;stroke-width:3px!important;stroke-dasharray:none}#items .it.ls path.ln{stroke-width:7px}#items .it.ls circle{stroke-width:4px}
 /* Ammar 21 Dec: no outline around elements, only the coloured fill (selection outlines, dashed excavation/backfill areas and line items keep theirs) */
-#items .it:not(.sel):not(.ls):not(.t-FEX):not(.bf) path.pl{stroke:none!important}#fdn .fp,#arch .aw{stroke:none}
+#items .it:not(.sel):not(.ls) path.pl{stroke:none!important}
+/* a tab shows only its own items: underground items, tags and part frames are hidden (not greyed) in the building tabs */
+body.archv #items .it:not(.t-FEX):not(.t-FND):not(.t-COL):not(.t-BM):not(.t-SLB):not(.t-PAR):not(.t-RPD),body.archv #gtgf,body.archv #bld,body.archv #parts,body.archv #eqn,body.archv #labs text:not(.t-FND):not(.t-FEX):not(.t-COL):not(.t-BM):not(.t-SLB):not(.t-PAR):not(.t-RPD),body.plv #fdn{display:none!important}#fdn .fp,#arch .aw{stroke:none}
 #lsbar{position:absolute;left:50%;transform:translateX(-50%);bottom:14px;z-index:5;max-width:calc(100% - 24px);background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:8px 10px;box-shadow:0 6px 22px rgba(0,0,0,.35);display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:14px}
 #lsbar[hidden],#lsbar [hidden]{display:none}#lsbar select,#lsbar button{height:38px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink);font:inherit;padding:0 10px;cursor:pointer}
 #lsbar .lsv{display:flex;gap:6px}#lsbar .lsv button{font-weight:700}#lsu{border-color:#d97a2b!important;color:#d97a2b!important}#lsbar small{flex-basis:100%;opacity:.8}#lsbar small:empty{display:none}
@@ -455,7 +457,7 @@ svg.addEventListener('pointermove',e=>{
 const up=e=>{ptrs.delete(e.pointerId);if(ptrs.size<2)pinch=null;if(!ptrs.size)svg.classList.remove('drag');};
 svg.addEventListener('pointerup',e=>{const was=moved;up(e);if(lassoOn){lassoEnd(e,was);return;}if(calOn&&was<6){calTap(e.clientX,e.clientY);return;}if(was<6&&document.body.classList.contains('archv')){archTap(e.clientX,e.clientY);return;}if(was>=6&&ptrs.size===0)follow=false;if(drag){const d=drag;drag=null;if(was>=6){const L=d.it.L;d.it.fix={x:+L.x.toFixed(2),y:+L.y.toFixed(2),j:L.j,r:L.r||0};saveTag(d.it);drawLabs();}else{select(d.it,false,true);showPop(d.it,e.clientX,e.clientY);}return;}if(was<6){const g=document.elementFromPoint(e.clientX,e.clientY)?.closest('.it');const it=g?byKey[g.dataset.k]:nearest(e.clientX,e.clientY);if(it){select(it,false,true);showPop(it,e.clientX,e.clientY);}else hidePop();}});
 function nearest(cx,cy){const[wx,wy]=toW(cx,cy),E=wx,N=-wy,lim=16/pxPerM();let best=null,bd=lim;
-  for(const it of items){for(const g of it.g){const p=g.p;for(let i=0;i<p.length;i++){const a=p[i],b=p[(i+1)%p.length];if(g.k==='l'&&i===p.length-1)break;const dx=b[0]-a[0],dy=b[1]-a[1],L=dx*dx+dy*dy;let t=L?((E-a[0])*dx+(N-a[1])*dy)/L:0;t=Math.max(0,Math.min(1,t));const d=Math.hypot(a[0]+t*dx-E,a[1]+t*dy-N);if(d<bd){bd=d;best=it;}}}}
+  for(const it of items){if(!inTab(it))continue;for(const g of it.g){const p=g.p;for(let i=0;i<p.length;i++){const a=p[i],b=p[(i+1)%p.length];if(g.k==='l'&&i===p.length-1)break;const dx=b[0]-a[0],dy=b[1]-a[1],L=dx*dx+dy*dy;let t=L?((E-a[0])*dx+(N-a[1])*dy)/L:0;t=Math.max(0,Math.min(1,t));const d=Math.hypot(a[0]+t*dx-E,a[1]+t*dy-N);if(d<bd){bd=d;best=it;}}}}
   return best;}
 svg.addEventListener('pointercancel',up);
 svg.addEventListener('dblclick',e=>zoomAt(0.5,e.clientX,e.clientY));
@@ -675,9 +677,11 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden&&camS)camSt
 
 /* ---- lasso select: draw a loop on the map, then set one stage for every item inside ---- */
 let lassoOn=false,lsRect=localStorage.getItem('gpp-lsmode')==='rect',lassoPts=null,lsSel=new Set(),lsUndo=null;
+const NUG=new Set(['FEX','FND','COL','BM','SLB','PAR','RPD']);
+function inTab(it){const c=document.body.classList;if(c.contains('strv'))return(c.contains('rfv')?['SLB','PAR','RPD']:['COL','BM']).includes(it.ty);if(c.contains('fdnv'))return it.ty==='FEX'?!c.contains('plv'):it.ty==='FND'&&!!it.pb===c.contains('plv');if(c.contains('archv'))return false;return!NUG.has(it.ty);}
 function lsEligible(it){if(!it.el||!it.g.length)return false;const f=document.body.classList.contains('fdnv');
   if(document.body.classList.contains('strv'))return(document.body.classList.contains('rfv')?['SLB','PAR','RPD']:['COL','BM']).includes(it.ty);if(document.body.classList.contains('archv')&&!f)return false;
-  return f?(it.ty==='FND'&&!locked(it)&&!!it.pb===document.body.classList.contains('plv')):(it.ty!=='FND'&&it.ty!=='FEX');}
+  return f?(it.ty==='FND'&&!locked(it)&&!!it.pb===document.body.classList.contains('plv')):!NUG.has(it.ty);}
 function lsCentre(it){const b=bboxOf(it);return[(b.e0+b.e1)/2,(b.n0+b.n1)/2];}
 function initLasso(){
   const g=document.createElement('div');g.className='grp';g.innerHTML='<button id="lso" type="button" aria-label="Select items" title="Select items: draw a loop around them"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10c0-3.3 3.6-6 8-6s8 2.7 8 6-3.6 6-8 6c-1.2 0-2.3-.2-3.3-.5" stroke-dasharray="3 2.5"/><path d="M8.500 15.500c-1.500 0-2.500 1-2.500 2.200S7 20 8.500 20M6 17.700V22"/></svg></button>';
@@ -808,35 +812,55 @@ function bldExtent(f){for(const b of [...blds,...items.flatMap(i=>i.g)])for(cons
 /* ---- daily report as PDF ---- */
 function hslRgb(p){const h=Math.round(p*230)/360,s=(p>.35&&p<.65?70:80)/100,l=(p>.3&&p<.6?40:48)/100;const f=n=>{const k=(n+h*12)%12,a=s*Math.min(l,1-l);return Math.round(255*(l-a*Math.max(-1,Math.min(k-3,9-k,1))));};return[f(0),f(8),f(4)];}
 async function imgData(url){const b=await (await fetch(url)).blob();const bm=await createImageBitmap(b);const m=1400,s=Math.min(1,m/Math.max(bm.width,bm.height));const c=document.createElement('canvas');c.width=Math.round(bm.width*s);c.height=Math.round(bm.height*s);c.getContext('2d').drawImage(bm,0,0,c.width,c.height);return{u:c.toDataURL('image/jpeg',.78),w:c.width,h:c.height};}
+/* Daily report PDF on the project document template (IQ-GMP-00-GMP1-900001): header box with both logos on every page, numbered sections, property footer. No cover, contents or revision tables (Ammar, 21 Dec). */
+let rptLogo=null;
 async function makePdf(d){
-  const{jsPDF}=window.jspdf;const doc=new jsPDF({unit:'mm',format:'a4'});const W=210,M=12,CW=W-2*M;let y=M;
+  const{jsPDF}=window.jspdf;const doc=new jsPDF({unit:'mm',format:'a4'});const L=17.5,R=192.5,CW=R-L,TOP=62,BOT=283;let y=TOP;
+  if(!rptLogo){try{rptLogo=JSON.parse(await loadEnc('rpt'));}catch(_){rptLogo={};}}
   const{rows,touched,ph}=repData(d);
-  const head=()=>{doc.setFillColor(11,31,75);doc.rect(0,0,W,20,'F');doc.setTextColor(255);doc.setFont('helvetica','bold');doc.setFontSize(15);doc.text('GPP Work · Unit 02 daily report',M,9);doc.setFontSize(10);doc.setFont('helvetica','normal');
-    doc.text(new Date(d+'T00:00').toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long',year:'numeric'}),M,15.5);doc.text(`${rows.length} element${rows.length===1?'':'s'} updated · ${ph.length} photo${ph.length===1?'':'s'}`,W-M,15.5,{align:'right'});doc.setTextColor(20);y=27;};
-  const need=h=>{if(y+h>297-M){doc.addPage();head();}};
-  head();
-  if(!rows.length){doc.setFontSize(12);doc.text('No updates or photos recorded on this day.',M,y+5);}
-  // summary table
-  if(rows.length){doc.setFont('helvetica','bold');doc.setFontSize(11);doc.text('Summary',M,y);y+=5;doc.setFontSize(8.5);
-    const cols=[[M,'Element'],[M+34,'Type'],[M+80,'Changes today'],[W-M-12,'Done']];doc.setFillColor(235,238,245);doc.rect(M,y-3.5,CW,5,'F');cols.forEach(([x,t])=>doc.text(t,x+1,y));y+=4;doc.setFont('helvetica','normal');
-    for(const it of rows){const x=touched.get(it.id),s=x?x.s:it.s,p0=x&&x.p?x.p:prevState(it.id,d),names=stg(it);
+  const dt=new Date(d+'T00:00'),mon=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'],rd=String(dt.getDate()).padStart(2,'0')+'-'+mon[dt.getMonth()]+'-'+dt.getFullYear();
+  const need=h=>{if(y+h>BOT){doc.addPage();y=TOP;}};
+  const sec=(n,t)=>{need(14);y+=2;doc.setFont('helvetica','bold');doc.setFontSize(11.5);doc.setTextColor(0);doc.text(n+'.',L,y);doc.text(t,L+12,y);y+=7;};
+  const kv=(k,v)=>{doc.setFont('helvetica','normal');doc.setFontSize(10);doc.text(k,L,y);doc.setFont('helvetica','bold');doc.text(String(v),L+42,y);y+=5.2;};
+  // 1. summary
+  const shown=rows.filter(it=>{const x=touched.get(it.id);if(!x)return true;const p0=x.p?x.p:prevState(it.id,d);return stg(it).some((n,i)=>String(p0[i]??'').trim()!==String(x.s[i]??'').trim())||ph.some(q=>q.id===it.id);});
+  sec(1,'SUMMARY');kv('Report date:',dt.toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long',year:'numeric'}));kv('Elements updated:',shown.length);kv('Photos:',ph.length);
+  const byT=new Map();for(const it of shown)byT.set(tn(it.ty),(byT.get(tn(it.ty))||0)+1);if(byT.size){doc.setFont('helvetica','normal');doc.setFontSize(10);const ln=doc.splitTextToSize([...byT].map(([t,n])=>n+' × '+t).join(', '),CW-42);doc.text('By type:',L,y);doc.text(ln,L+42,y);y+=ln.length*4.6+1;}
+  y+=3;
+  // 2. progress table
+  sec(2,'PROGRESS UPDATES');
+  if(!shown.length){doc.setFont('helvetica','normal');doc.setFontSize(10);doc.text('No updates or photos recorded on this day.',L,y);y+=6;}
+  else{const X=[L,L+34,L+78,R-13],hdr=()=>{doc.setFont('helvetica','bold');doc.setFontSize(8.5);doc.setFillColor(242,242,242);doc.setDrawColor(0);doc.setLineWidth(.2);doc.rect(L,y-4,CW,6,'FD');['Element','Type','Changes on this day','Done'].forEach((t,i)=>doc.text(t,X[i]+1.2,y));y+=5.5;};hdr();
+    for(const it of shown){const x=touched.get(it.id),s=x?x.s:it.s,p0=x&&x.p?x.p:prevState(it.id,d),names=stg(it);
       const ch=x?names.map((n,i)=>{const a=String(p0[i]??'').trim(),b=String(s[i]??'').trim();return a!==b?`${n}: ${a?a+' > ':''}${b||'cleared'}`:null;}).filter(Boolean).join('; ')||'No stage change':'Photo only';
-      if(ch==='No stage change'&&!ph.some(q=>q.id===it.id))continue;const lines=doc.splitTextToSize(ch,W-M-14-(M+80));const h=Math.max(1,lines.length)*3.6+1.6;need(h+2);
-      doc.setFont('helvetica','bold');doc.text(it.id,M+1,y+1);doc.setFont('helvetica','normal');doc.text(tn(it.ty),M+35,y+1);doc.text(lines,M+81,y+1);
-      const p=prog(s),[r,g,b]=hslRgb(p);doc.setFillColor(r,g,b);doc.roundedRect(W-M-12,y-2,12,4.4,1,1,'F');doc.setTextColor(255);doc.setFont('helvetica','bold');doc.text(Math.round(p*100)+'%',W-M-6,y+1.2,{align:'center'});doc.setTextColor(20);doc.setFont('helvetica','normal');
-      y+=h;doc.setDrawColor(220);doc.line(M,y-2,W-M,y-2);}
-    y+=4;}
-  // photos per element
+      doc.setFont('helvetica','normal');doc.setFontSize(8.5);const lines=doc.splitTextToSize(ch,X[3]-X[2]-2.5),tl=doc.splitTextToSize(tn(it.ty),X[2]-X[1]-2.5),h=Math.max(lines.length,tl.length,1)*3.7+2.2;
+      if(y+h>BOT){doc.addPage();y=TOP+2;hdr();}
+      doc.setFont('helvetica','bold');doc.text(it.id,X[0]+1.2,y);doc.setFont('helvetica','normal');doc.text(tl,X[1]+1.2,y);doc.text(lines,X[2]+1.2,y);
+      const p=prog(s),[r,g,b]=hslRgb(p);doc.setFillColor(r,g,b);doc.roundedRect(X[3]+.6,y-3,11.8,4.4,1,1,'F');doc.setTextColor(255);doc.setFont('helvetica','bold');doc.text(Math.round(p*100)+'%',X[3]+6.5,y+.2,{align:'center'});doc.setTextColor(0);
+      y+=h;doc.setDrawColor(190);doc.setLineWidth(.1);doc.line(L,y-3.6,R,y-3.6);}
+    y+=3;}
+  // 3. photos
   const withPh=rows.filter(it=>ph.some(p=>p.id===it.id));
-  if(withPh.length){need(12);doc.setFont('helvetica','bold');doc.setFontSize(11);doc.text('Photos',M,y);y+=5;}
-  const pw=(CW-4)/2,phh=pw*0.75;let n=0;
-  for(const it of withPh){const mine=ph.filter(p=>p.id===it.id);need(8+phh+8);doc.setFont('helvetica','bold');doc.setFontSize(10);doc.text(`${it.id} · ${tn(it.ty)} · ${Math.round(prog((touched.get(it.id)||{}).s||it.s)*100)}%`,M,y+3);y+=6;
-    for(let i=0;i<mine.length;i+=2){need(phh+8);for(let j=0;j<2&&i+j<mine.length;j++){const p=mine[i+j],x=M+j*(pw+4);$('rmsg').textContent=`Adding photo ${++n} of ${ph.length}…`;
-        try{const u=blobUrl(p);if(!u)throw 0;const im=await imgData(u);const r=Math.min(pw/im.w,phh/im.h),w=im.w*r,h=im.h*r;doc.addImage(im.u,'JPEG',x+(pw-w)/2,y,w,h);}catch(_){doc.setDrawColor(200);doc.rect(x,y,pw,phh);doc.setFontSize(8);doc.text('Photo not available',x+pw/2,y+phh/2,{align:'center'});}
-        doc.setFont('helvetica','normal');doc.setFontSize(7.5);doc.setTextColor(90);doc.text(doc.splitTextToSize(new Date(p.at).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})+(p.c?' · '+p.c:''),pw).slice(0,2),x,y+phh+3.5);doc.setTextColor(20);}
-      y+=phh+8;}
-    y+=2;}
-  const pages=doc.getNumberOfPages();for(let i=1;i<=pages;i++){doc.setPage(i);doc.setFontSize(7.5);doc.setTextColor(120);doc.text(`Page ${i} of ${pages}`,W-M,297-6,{align:'right'});doc.text('Generated '+new Date().toLocaleString('en-GB'),M,297-6);}
+  if(withPh.length){const pw=(CW-4)/2,phh=pw*0.75;let n=0;need(14+8+phh+8);sec(3,'PHOTOS');
+    for(const it of withPh){const mine=ph.filter(p=>p.id===it.id);need(8+phh+8);doc.setFont('helvetica','bold');doc.setFontSize(10);doc.setTextColor(0);doc.text(`${it.id} · ${tn(it.ty)} · ${Math.round(prog((touched.get(it.id)||{}).s||it.s)*100)}%`,L,y+3);y+=6;
+      for(let i=0;i<mine.length;i+=2){need(phh+8);for(let j=0;j<2&&i+j<mine.length;j++){const p=mine[i+j],x=L+j*(pw+4);$('rmsg').textContent=`Adding photo ${++n} of ${ph.length}…`;
+          try{const u=blobUrl(p);if(!u)throw 0;const im=await imgData(u);const r=Math.min(pw/im.w,phh/im.h),w=im.w*r,h=im.h*r;doc.addImage(im.u,'JPEG',x+(pw-w)/2,y,w,h);}catch(_){doc.setDrawColor(200);doc.rect(x,y,pw,phh);doc.setFontSize(8);doc.text('Photo not available',x+pw/2,y+phh/2,{align:'center'});}
+          doc.setFont('helvetica','normal');doc.setFontSize(7.5);doc.setTextColor(90);doc.text(doc.splitTextToSize(new Date(p.at).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})+(p.c?' · '+p.c:''),pw).slice(0,2),x,y+phh+3.5);doc.setTextColor(0);}
+        y+=phh+8;}
+      y+=2;}}
+  // template header and footer on every page
+  const pages=doc.getNumberOfPages(),X0=12,C=[45,45,45,25.75,25.75],x1=X0+C[0],x2=x1+C[1],x3=x2+C[2],x4=x3+C[3],x5=x4+C[4],Y=[10,33,39.7,46.4,51.2,56];
+  const cell=(k,v,x,yy)=>{doc.setFont('helvetica','normal');doc.setFontSize(8);doc.text(k,x+1.2,yy);doc.setFont('helvetica','bold');doc.text(v,x+1.2+doc.getTextWidth(k+' ')*1,yy);};
+  for(let i=1;i<=pages;i++){doc.setPage(i);doc.setDrawColor(0);doc.setTextColor(0);doc.setLineWidth(.35);doc.rect(X0,Y[0],x5-X0,Y[5]-Y[0]);doc.setLineWidth(.2);
+    [Y[1],Y[3],Y[4]].forEach(v=>doc.line(X0,v,x5,v));doc.line(x3,Y[2],x5,Y[2]);doc.line(x1,Y[0],x1,Y[1]);doc.line(x3,Y[0],x3,Y[5]);doc.line(x4,Y[2],x4,Y[3]);doc.line(x1,Y[3],x1,Y[5]);doc.line(x2,Y[3],x2,Y[4]);
+    try{if(rptLogo.a)doc.addImage(rptLogo.a,'PNG',X0+(C[0]-20)/2,Y[0]+1.5,20,20);if(rptLogo.b)doc.addImage(rptLogo.b,'PNG',x3+(x5-x3-33)/2,Y[0]+1.1,33,20.8);}catch(_){}
+    doc.setFont('helvetica','normal');doc.setFontSize(13);doc.text('TotalEnergies EP Ratawi Hub',(x1+x3)/2,Y[0]+9,{align:'center'});doc.setFont('helvetica','bold');doc.setFontSize(12);doc.text('TEPRH',(x1+x3)/2,Y[0]+17.5,{align:'center'});
+    doc.setFontSize(11);doc.text('GMP PROJECT',(X0+x3)/2,Y[1]+5.2,{align:'center'});doc.text('GPP DAILY PROGRESS REPORT',(X0+x3)/2,Y[1]+10.8,{align:'center'});
+    doc.setFont('helvetica','normal');doc.setFontSize(8);doc.text('Document number:',x3+1.2,Y[1]+2.9);doc.setFont('helvetica','bold');doc.text('GPP-DPR-'+d.replace(/-/g,''),x3+1.2,Y[1]+5.9);
+    cell('Revision:','00',x3,Y[2]+4.3);cell('Step:','IFI',x4,Y[2]+4.3);
+    cell('Document Type:','REP',X0,Y[3]+3.4);cell('System / Subsystem:','00',x1,Y[3]+3.4);cell('Discipline:','CIV',x2,Y[3]+3.4);cell('Rev. Date:',rd,x3,Y[3]+3.4);
+    cell('Phase:','EX',X0,Y[4]+3.4);cell('Class:','1',x1,Y[4]+3.4);cell('Page:',i+' of '+pages,x3,Y[4]+3.4);
+    doc.setFont('helvetica','normal');doc.setFontSize(6.5);doc.text('This document is the property of TOTALENERGIES. It must not be stored, reproduced or disclosed to others without written authorisation from the COMPANY.',105,290,{align:'center'});}
   saveFile(new Blob([doc.output('arraybuffer')],{type:'application/octet-stream'}),`GPP-daily-report-${d}.pdf`);
 }
 $('rpdf').addEventListener('click',async()=>{const d=$('rd').value||today();$('rpdf').disabled=true;$('rmsg').textContent='Preparing PDF…';
@@ -957,7 +981,7 @@ $('dvb').addEventListener('wheel',e=>{if(!e.ctrlKey)return;e.preventDefault();dv
   B.addEventListener('touchmove',e=>{if(t0&&e.touches.length===2){e.preventDefault();const f=d(e.touches)/t0.d;if(f>1.06||f<0.94){dvZoom(f,t0.x,t0.y);t0.d=d(e.touches);}}},{passive:false});
   B.addEventListener('touchend',()=>{t0=null;});
   for(const ev of ['gesturestart','gesturechange'])B.addEventListener(ev,e=>e.preventDefault(),{passive:false});}
-function setLayer(m){hideBPop();document.body.classList.toggle('archv',m==='arch'||m==='fdn'||m==='str');document.body.classList.toggle('fdnv',m==='fdn');document.body.classList.toggle('strv',m==='str');try{localStorage.setItem('gpp-layer',m);}catch(_){}document.querySelectorAll('#lyr button').forEach(b=>b.classList.toggle('on',b.dataset.l===m));}
+function setLayer(m){hideBPop();if(typeof hidePop==='function')hidePop();document.body.classList.toggle('archv',m==='arch'||m==='fdn'||m==='str');document.body.classList.toggle('fdnv',m==='fdn');document.body.classList.toggle('strv',m==='str');try{localStorage.setItem('gpp-layer',m);}catch(_){}document.querySelectorAll('#lyr button').forEach(b=>b.classList.toggle('on',b.dataset.l===m));}
 $('lyr').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;setLayer(b.dataset.l);if(b.dataset.l==='arch'&&archExt)fit(archExt);if(b.dataset.l==='fdn'&&(fdnExt||archExt))fit(fdnExt||archExt);if(b.dataset.l==='str'&&(strExt||archExt))fit(strExt||archExt);});
 setLayer((m=>m==='arch'||m==='fdn'||m==='str'?m:'ug')((()=>{try{return localStorage.getItem('gpp-layer')}catch(_){}})()));
 /* Foundation sub-tabs: Footings (footings, strips, backfill, excavation) | Plinth beams */

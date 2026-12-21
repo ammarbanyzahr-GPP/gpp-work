@@ -193,6 +193,9 @@ svg.lasso{cursor:crosshair}#lso svg{width:22px;height:22px;fill:none;stroke:curr
 .camb button{height:44px;min-width:92px;border-radius:10px;border:1px solid rgba(255,255,255,.4);background:transparent;color:#fff;font:inherit;font-size:14px;cursor:pointer}
 #cams{width:72px;height:72px;min-width:72px;border-radius:50%;border:4px solid #fff;background:#e0115f}
 #phe{display:block;margin-top:4px;font-weight:600;color:light-dark(#166534,#86efac)}#phe:empty{display:none}#phe.bad{color:light-dark(#b91c1c,#fca5a5)}
+body.histv main{display:none}#hist{flex:1;overflow:auto;padding:18px}#hist[hidden]{display:none}#hist h3{margin:18px 0 6px;font-size:15px}
+#hist .ht{width:100%;max-width:900px;border-collapse:collapse;font-size:14px}#hist .ht th,#hist .ht td{text-align:left;padding:7px 10px;border-bottom:1px solid var(--line)}#hist .ht th{color:var(--mute);font-weight:600;font-size:12px}
+#hist pre{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px;overflow:auto;font-size:12px;max-width:900px;user-select:all}#hist button{height:36px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink);font:inherit;padding:0 12px;cursor:pointer}#hist p{max-width:700px}
 #pdr{margin:4px 0 6px;height:36px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink);font:inherit;padding:0 10px;cursor:pointer}#pdr[hidden]{display:none}
 #bpop{position:absolute;z-index:6;width:290px;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:12px;box-shadow:0 8px 28px rgba(0,0,0,.35);padding:12px;display:none}
 #bpop.on{display:block}
@@ -563,7 +566,7 @@ async function loadEnc(name){const r=await fetch(name+'.enc?v='+(CFG.dataVersion
 async function boot(){
   if(!window.supabase||!CFG.url||!CFG.anonKey){document.body.innerHTML='<p style="padding:20px">The app is not configured yet.</p>';return;}
   sb=window.supabase.createClient(CFG.url,CFG.anonKey,{auth:{persistSession:true,autoRefreshToken:true}});
-  let{data:{session}}=await sb.auth.getSession();
+  let{data:{session}}=await sb.auth.getSession();const fresh=!session;
   if(!session){$('login').hidden=false;session=await new Promise(res=>{$('lf').addEventListener('submit',async e=>{e.preventDefault();$('lm').textContent='Signing in…';
     const{data,error}=await sb.auth.signInWithPassword({email:$('le').value.trim(),password:$('lp').value});if(error){$('lm').textContent=error.message;return;}res(data.session);});});}
   $('login').hidden=true;$('who').title=session.user.email;$('who').hidden=false;
@@ -572,8 +575,52 @@ async function boot(){
   const{data:k,error:ke}=await sb.from('docs').select('data').eq('coll','app').eq('id','key').maybeSingle();
   if(ke||!k){document.querySelector('main').innerHTML='<p style="padding:20px">Your account has no access to the map yet. Ask Ammar to add you.</p>';return;}
   cryptoKey=await crypto.subtle.importKey('raw',unhex(k.data.k),'AES-GCM',false,['decrypt']);
-  start(hot.data||{});startPresence(session.user);if(isOwn)initLasso();
+  start(hot.data||{});startPresence(session.user);logVisit(fresh);if(isOwn){initLasso();initHistory();}
 }
+
+/* ---- login history: every sign-in / app open is logged (table logins); only editors can read it ---- */
+const HIST_SQL=`create table if not exists logins (
+  id bigint generated always as identity primary key,
+  email text not null default (auth.jwt() ->> 'email'),
+  at timestamptz not null default now(),
+  kind text,
+  ua text
+);
+alter table logins enable row level security;
+grant select, insert on table logins to authenticated;
+drop policy if exists "log own visit" on logins;
+create policy "log own visit" on logins for insert to authenticated with check (lower(email) = lower(auth.jwt() ->> 'email'));
+drop policy if exists "editors read history" on logins;
+create policy "editors read history" on logins for select to authenticated using (is_editor());
+create index if not exists logins_at on logins (at desc);`;
+function devName(){const u=navigator.userAgent,os=/Android/.test(u)?'Android':/iPhone/.test(u)?'iPhone':/iPad/.test(u)?'iPad':/Windows/.test(u)?'Windows':/Mac OS X/.test(u)?'Mac':/Linux/.test(u)?'Linux':'Other',
+  br=/Edg\//.test(u)?'Edge':/SamsungBrowser/.test(u)?'Samsung Internet':/Firefox\//.test(u)?'Firefox':/Chrome\//.test(u)?'Chrome':/Safari\//.test(u)?'Safari':'browser';
+  return os+((/Android/.test(u)&&!/Mobile/.test(u))?' tablet':'')+' · '+br;}
+async function logVisit(fresh){try{const k='gpp-visit',last=+(localStorage.getItem(k)||0);if(!fresh&&Date.now()-last<30*60000)return;
+  const{error}=await sb.from('logins').insert({kind:fresh?'sign-in':'open',ua:devName()});if(!error)localStorage.setItem(k,String(Date.now()));}catch(_){}}
+function initHistory(){
+  const b=document.createElement('button');b.setAttribute('role','tab');b.dataset.tab='hist';b.title='Who opened the app and when (only you see this)';
+  b.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7M3 4v4h4M12 7v5l3 2"/></svg><span>History</span>';
+  document.querySelector('.tabs').append(b);
+  const s=document.createElement('section');s.id='hist';s.hidden=true;s.innerHTML='<div class="rpt"><b>Login history</b><button type="button" id="hre">Refresh</button><small id="hmsg"></small></div><div id="hbody"></div>';
+  $('rep').after(s);
+  document.querySelector('.tabs').addEventListener('click',e=>{const x=e.target.closest('button');if(!x)return;const h=x.dataset.tab==='hist';document.body.classList.toggle('histv',h);s.hidden=!h;if(h)drawHist();});
+  $('hre').addEventListener('click',drawHist);
+}
+async function drawHist(){const m=$('hmsg'),box=$('hbody');m.textContent='Loading…';
+  const{data,error}=await sb.from('logins').select('email,at,kind,ua').order('at',{ascending:false}).limit(1000);
+  if(error){m.textContent='';box.innerHTML='<p>The history table is not set up yet ('+esc(error.message)+'). Open Supabase, go to SQL Editor, paste this and press Run. It only needs doing once.</p><pre id="hsql"></pre><button type="button" id="hcp">Copy the SQL</button>';
+    $('hsql').textContent=HIST_SQL;$('hcp').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(HIST_SQL);$('hcp').textContent='Copied';}catch(_){}});return;}
+  m.textContent=data.length?data.length+' entries'+(data.length===1000?' (latest 1000)':''):'';
+  if(!data.length){box.innerHTML='<p>No visits recorded yet. They appear here from now on, each time someone signs in or opens the app.</p>';return;}
+  const tf=new Intl.DateTimeFormat(undefined,{hour:'2-digit',minute:'2-digit'}),df=new Intl.DateTimeFormat(undefined,{weekday:'short',day:'numeric',month:'short',year:'numeric'});
+  const per=new Map();for(const r of data){const p=per.get(r.email)||{n:0,last:r.at,ua:r.ua};p.n++;per.set(r.email,p);}
+  let h='<table class="ht"><thead><tr><th>Account</th><th>Last seen</th><th>Visits</th><th>Last device</th></tr></thead><tbody>';
+  for(const[e,p]of per)h+=`<tr><td>${esc(e)}</td><td>${esc(df.format(new Date(p.last)))} ${esc(tf.format(new Date(p.last)))}</td><td>${p.n}</td><td>${esc(p.ua||'')}</td></tr>`;
+  h+='</tbody></table>';let day='';
+  for(const r of data){const t=new Date(r.at),dn=df.format(t);if(dn!==day){if(day)h+='</tbody></table>';day=dn;h+=`<h3>${esc(dn)}</h3><table class="ht"><thead><tr><th>Time</th><th>Account</th><th>What</th><th>Device</th></tr></thead><tbody>`;}
+    h+=`<tr><td>${esc(tf.format(t))}</td><td>${esc(r.email)}</td><td>${r.kind==='sign-in'?'Signed in':'Opened the app'}</td><td>${esc(r.ua||'')}</td></tr>`;}
+  box.innerHTML=h+'</tbody></table>';}
 
 /* ---- camera inside the app: the page never goes to the background, so Android cannot reload it and lose the photo ---- */
 let camS=null;

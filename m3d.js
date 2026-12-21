@@ -243,7 +243,7 @@ export function create(A) {
       const sill = Math.min(H.ffl + 0.9, H.top - 0.4), head = Math.min(H.ffl + 2.1, H.top - 0.1);
       for (const w of winRects(b.n || [])) { if (w.r) { const [a0, b0, a1, b1] = w.r, r = [[a0, b0], [a1, b0], [a1, b1], [a0, b1]]; prism(wall, [r], H.ffl, sill); prism(wall, [r], head, H.top); if (w.h) quadV(glass, [a0, (b0 + b1) / 2], [a1, (b0 + b1) / 2], sill, head); else quadV(glass, [(a0 + a1) / 2, b0], [(a0 + a1) / 2, b1], sill, head); } else quadV(glass, w.p, w.q, sill, head); }
       for (const pl of b.d || []) if (pl.length === 2) { const l = Math.hypot(pl[1][0] - pl[0][0], pl[1][1] - pl[0][1]); if (l > 0.55 && l < 1.25) quadV(leaf, pl[0], pl[1], H.ffl, Math.min(H.ffl + 2.1, H.top)); } }
-    ctx.blk = meshOf(blk, 0xffffff, 0.42); ctx.blk.renderOrder = 4; ctx.foot = meshOf(foot, 0xffffff, 0.16); ctx.edge = lineSeg(edge, 0x808080, 0.6); ctx.wall = meshOf(wall, 0xffffff, 1); ctx.colm = meshOf(colm, 0xffffff, 1); ctx.glass = meshOf(glass, 0x60a5fa, 0.45); ctx.glass.renderOrder = 6; ctx.leaf = meshOf(leaf, 0xfbbf24, 0.6); ctx.leaf.renderOrder = 6; ctx.ol = lineSeg(ol, 0x808080, 0.9); ctx.dl = lineSeg(dl, 0xfbbf24, 1);
+    ctx.blk = meshOf(blk, 0xffffff, 0.42); ctx.blk.renderOrder = 4; ctx.foot = meshOf(foot, 0xffffff, 0.16); ctx.edge = lineSeg(edge, 0x808080, 0.6); ctx.wall = meshOf(wall, 0xffffff, 1, { polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 2 }); ctx.colm = meshOf(colm, 0xffffff, 1, { polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 2 }); ctx.glass = meshOf(glass, 0x60a5fa, 0.45); ctx.glass.renderOrder = 6; ctx.leaf = meshOf(leaf, 0xfbbf24, 0.6); ctx.leaf.renderOrder = 6; ctx.ol = lineSeg(ol, 0x808080, 0.9); ctx.dl = lineSeg(dl, 0xfbbf24, 1);
     // GTG foundation outlines (context in the Underground tab)
     const gt = new Buf(), ge = []; for (const g of D.gtg || []) { const r = clean(g.p); if (r.length < 3) continue; if (g.k !== 'pit') flat(gt, r, FGL + (g.k === 'ped' ? 0.03 : 0.01)); for (let i = 0; i < r.length; i++) { const q = r[(i + 1) % r.length]; ge.push(...W(r[i][0], r[i][1], FGL + 0.04), ...W(q[0], q[1], FGL + 0.04)); }
       if (g.k === 'fdn' && g.no) { const q = box(r); names.push({ t: g.no, p: W((q[0] + q[2]) / 2, (q[1] + q[3]) / 2, FGL), w: Math.min(q[2] - q[0], q[3] - q[1]), cls: 'gn' }); } }
@@ -265,9 +265,10 @@ export function create(A) {
     set(ctx.wall, dk ? '#a9b6c9' : '#7c8aa0'); set(ctx.colm, dk ? '#f1f5f9' : '#1e293b'); set(ctx.ol, dk ? '#cbd5e1' : '#475569', 0.7); set(ctx.dl, dk ? '#fbbf24' : '#b45309'); set(ctx.glass, dk ? '#60a5fa' : '#3b82f6'); set(ctx.leaf, dk ? '#fbbf24' : '#b45309');
     set(ctx.gtg, dk ? '#1f2f58' : '#d9dfeb', 0.8); set(ctx.gtge, dk ? '#9aa4bb' : '#5a6275', 0.9); set(ctx.lp, dk ? '#9fb0c8' : '#64748b'); set(ctx.sf, dk ? '#94a3b8' : '#64748b', 0.8);
     for (const r of REC.values()) if (A.locked(r.it)) paintRec(r); inval(); }
-  function tab() { const c = body.classList, fdn = c.contains('fdnv'), str = c.contains('strv'), bt = c.contains('archv'), ar = bt && !fdn && !str, plv = c.contains('plv'), rfv = c.contains('rfv');
-    M.ug.visible = !bt; M.fx.visible = M.ff.visible = M.fb.visible = fdn && !plv; M.fp.visible = fdn && plv; M.sc.visible = str && !rfv; M.sr.visible = str && rfv;
-    ctx.blk.visible = !bt; ctx.gtg.visible = ctx.gtge.visible = !bt; ctx.foot.visible = ctx.edge.visible = bt; ctx.wall.visible = ctx.colm.visible = ctx.glass.visible = ctx.leaf.visible = ctx.ol.visible = ctx.dl.visible = ar; ctx.lp.visible = fdn && !plv; ctx.sf.visible = str && !rfv;
+  function tab() { const c = body.classList, all = c.contains('allv'), fdn = c.contains('fdnv'), str = c.contains('strv'), bt = c.contains('archv'), ar = bt && !fdn && !str, plv = c.contains('plv'), rfv = c.contains('rfv');
+    M.ug.visible = !bt; M.fx.visible = M.ff.visible = M.fb.visible = all || (fdn && !plv); M.fp.visible = all || (fdn && plv); M.sc.visible = all || (str && !rfv); M.sr.visible = all || (str && rfv);
+    ctx.blk.visible = !bt && !all; ctx.gtg.visible = ctx.gtge.visible = !bt && !all; ctx.foot.visible = ctx.edge.visible = bt || all; ctx.wall.visible = ctx.colm.visible = ctx.glass.visible = ctx.leaf.visible = ctx.ol.visible = ctx.dl.visible = ar || all; ctx.lp.visible = all || (fdn && !plv); ctx.sf.visible = all || (str && !rfv);
+    const sr = M.sr.material; if (sr.transparent !== all) { sr.transparent = all; sr.opacity = all ? 0.4 : 1; sr.depthWrite = !all; sr.side = all ? THREE.DoubleSide : THREE.FrontSide; sr.needsUpdate = true; M.sr.renderOrder = all ? 5 : 1; }
     drawHl(); inval(); }
 
   /* ----- selection outlines: the selected item (blue) and the lasso set (orange) ----- */
@@ -284,26 +285,26 @@ export function create(A) {
     const qx = sy * e1z - sz * e1y, qy = sz * e1x - sx * e1z, qz = sx * e1y - sy * e1x, v = f * (d.x * qx + d.y * qy + d.z * qz); if (v < 0 || u + v > 1) return -1; return f * (e2x * qx + e2y * qy + e2z * qz); }
   function hitBox(o, d, b) { let t0 = 0, t1 = 1e9; const O = [o.x, o.y, o.z], Dr = [d.x, d.y, d.z]; for (let k = 0; k < 3; k++) { if (Math.abs(Dr[k]) < 1e-12) { if (O[k] < b[k] || O[k] > b[k + 3]) return false; continue; } let a = (b[k] - O[k]) / Dr[k], c = (b[k + 3] - O[k]) / Dr[k]; if (a > c) { const t = a; a = c; c = t; } if (a > t0) t0 = a; if (c < t1) t1 = c; if (t0 > t1) return false; } return true; }
   // the item under a screen point: nearest surface along the view ray; thin items also answer within 16 px
-  function pick(cx, cy, ok) { const q = ray(cx, cy), o = q.origin, d = q.direction; let best = null, bt = 1e12, flat = null, ft = 1e12;
-    for (const r of REC.values()) { if (!M[r.k].visible || !ok(r.it) || !hitBox(o, d, r.bb)) continue; const p = B[r.k].pos; for (let i = r.v0 * 3, e = (r.v0 + r.vn) * 3; i < e; i += 9) { const t = hitTri(o, d, p, i); if (t > 0) { if (r.flat) { if (t < ft) { ft = t; flat = r.it; } } else if (t < bt) { bt = t; best = r.it; } } } }
+  function pick(cx, cy, ok) { const q = ray(cx, cy), o = q.origin, d = q.direction, thru = body.classList.contains('allv'); let best = null, bt = 1e12, flat = null, ft = 1e12;
+    for (const r of REC.values()) { if (!M[r.k].visible || !ok(r.it) || !hitBox(o, d, r.bb)) continue; const p = B[r.k].pos; for (let i = r.v0 * 3, e = (r.v0 + r.vn) * 3; i < e; i += 9) { const t = hitTri(o, d, p, i); if (t > 0) { if (r.flat || (thru && r.k === 'sr')) { if (t < ft) { ft = t; flat = r.it; } } else if (t < bt) { bt = t; best = r.it; } } } }
     if (best) return best;
     const R = canvas.getBoundingClientRect(), x = cx - R.left, y = cy - R.top; let nb = null, nd = 16;
-    for (const r of REC.values()) { if (r.flat || !M[r.k].visible || !ok(r.it)) continue; const c = proj(r.c[0], r.c[1], r.c[2]); if (!c) continue; const lim = 16 + Math.hypot(r.bb[3] - r.bb[0], r.bb[5] - r.bb[2]) * ppm() * 1.2; if (Math.abs(c[0] - x) > lim || Math.abs(c[1] - y) > lim) continue;
+    for (const r of REC.values()) { if (r.flat || (thru && r.k === 'sr') || !M[r.k].visible || !ok(r.it)) continue; const c = proj(r.c[0], r.c[1], r.c[2]); if (!c) continue; const lim = 16 + Math.hypot(r.bb[3] - r.bb[0], r.bb[5] - r.bb[2]) * ppm() * 1.2; if (Math.abs(c[0] - x) > lim || Math.abs(c[1] - y) > lim) continue;
       const s = r.sk; for (let i = 0; i < s.length; i += 6) { const a = proj(s[i], s[i + 1], s[i + 2]); if (!a) continue; const ax = a[0], ay = a[1], b = proj(s[i + 3], s[i + 4], s[i + 5]); if (!b) continue; const dx = b[0] - ax, dy = b[1] - ay, l = dx * dx + dy * dy; let t = l ? ((x - ax) * dx + (y - ay) * dy) / l : 0; t = clamp(t, 0, 1); const dd = Math.hypot(ax + t * dx - x, ay + t * dy - y); if (dd < nd) { nd = dd; nb = r.it; } } }
     return nb || flat; }
   function pickBld(cx, cy) { const q = ray(cx, cy); let best = null, bt = 1e12; for (const x of A.blds()) { const H = bH.get(x.b) || { top: FGL + 4 }, bb = [x.e0 - E0, -0.5, -(x.n1 - N0), x.e1 - E0, H.top - FGL, -(x.n0 - N0)]; if (!hitBox(q.origin, q.direction, bb)) continue; const a = (x.e1 - x.e0) * (x.n1 - x.n0); if (a < bt) { bt = a; best = x.b; } } return best; }
   function tap(cx, cy) { const c = body.classList; let it = pick(cx, cy, A.inTab);
-    if (it && it.ty === 'FND' && A.locked(it)) it = c.contains('plv') ? null : (A.byId(it.fx || '') || null);
+    if (it && it.ty === 'FND' && A.locked(it)) it = c.contains('plv') && !c.contains('allv') ? null : (A.byId(it.fx || '') || null);
     if (it) { A.hideBPop(); A.select(it, false, true); A.showPop(it, cx, cy); return; }
-    A.hidePop(); if (c.contains('archv')) { const b = pickBld(cx, cy); if (b) A.showBPop(b, cx, cy); else A.hideBPop(); } }
+    A.hidePop(); if (c.contains('archv') || c.contains('allv')) { const b = pickBld(cx, cy); if (b) A.showBPop(b, cx, cy); else A.hideBPop(); } }
 
   /* ----- overlay: tags, names, warnings, GPS dot ----- */
   const NUG = new Set(['FEX', 'FND', 'COL', 'BM', 'SLB', 'PAR', 'RPD']);
-  function labOk(it) { const c = body.classList; if (c.contains('strv')) return c.contains('rfv') ? (it.ty === 'RPD' || it.ty === 'SLB') : it.ty === 'COL'; if (c.contains('fdnv')) return it.ty === 'FND' && !!it.pb === c.contains('plv'); if (c.contains('archv')) return false; return !NUG.has(it.ty); }
+  function labOk(it) { const c = body.classList; if (c.contains('allv')) return !NUG.has(it.ty) || (it.ty === 'FND' && !it.pb && !it.bf); if (c.contains('strv')) return c.contains('rfv') ? (it.ty === 'RPD' || it.ty === 'SLB') : it.ty === 'COL'; if (c.contains('fdnv')) return it.ty === 'FND' && !!it.pb === c.contains('plv'); if (c.contains('archv')) return false; return !NUG.has(it.ty); }
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   function drawOv() { const c = body.classList, bt = c.contains('archv'), k = ppm();
     // watermark names: units always, buildings and GTG names per tab
-    let u = ''; for (const n of names) { if (n.cls === 'gn' && bt) continue; const top = n.cls === 'bn' && !bt ? n.top : 0, p = proj(n.p[0], n.p[1] + top, n.p[2]); if (!p || p[0] < -200 || p[0] > vw + 200 || p[1] < -100 || p[1] > vh + 100) continue; const d = camera.position.distanceTo(v3.set(n.p[0], n.p[1] + top, n.p[2])), s = vh / (2 * d * Math.tan(camera.fov * Math.PI / 360));
+    let u = ''; for (const n of names) { if (n.cls === 'gn' && bt) continue; const top = n.cls === 'bn' && !bt && !c.contains('allv') ? n.top : 0, p = proj(n.p[0], n.p[1] + top, n.p[2]); if (!p || p[0] < -200 || p[0] > vw + 200 || p[1] < -100 || p[1] > vh + 100) continue; const d = camera.position.distanceTo(v3.set(n.p[0], n.p[1] + top, n.p[2])), s = vh / (2 * d * Math.tan(camera.fov * Math.PI / 360));
       if (n.cls === 'un') { const fs = clamp(n.w * s * 0.16, 0, 40); if (fs < 9) continue; u += `<text class="un" style="--uh:${n.hue}" x="${p[0].toFixed(1)}" y="${p[1].toFixed(1)}" font-size="${fs.toFixed(1)}">${esc(n.t)}</text>`; if (fs > 16) u += `<text class="uq" style="--uh:${n.hue}" x="${p[0].toFixed(1)}" y="${(p[1] + fs * 0.75).toFixed(1)}" font-size="${(fs * 0.42).toFixed(1)}">${esc(n.s)}</text>`; }
       else { const fs = clamp((n.cls === 'bn' ? Math.min(n.W * 1.6 / n.t.length, n.w * 0.5) : n.w * 0.5) * s, 0, 18); if (fs < 8) continue; u += `<text class="${n.cls}" x="${p[0].toFixed(1)}" y="${p[1].toFixed(1)}" font-size="${fs.toFixed(1)}">${esc(n.t)}</text>`; } }
     $('m3u').innerHTML = u;
@@ -365,7 +366,7 @@ export function create(A) {
   function lassoEnd(cx, cy, was) { const pts = lasso; lasso = null; lassoDraw(); const S = A.lsSel, mark = (it, v) => { if (v) S.add(it); else S.delete(it); if (it.el) it.el.classList.toggle('ls', v); };
     if (was < 6) { place(); let it = pick(cx, cy, A.inTab); if (it && A.lsEligible(it)) mark(it, !S.has(it)); else if (it && A.locked(it)) A.lsMsg('That footing is locked until Structural Fill is 100%.'); A.lsBar(); return; }
     if (!pts || pts.length < 3) return; place(); let lk = 0;
-    for (const r of REC.values()) { if (!M[r.k].visible) continue; const q = proj(r.c[0], (r.bb[1] + r.bb[4]) / 2, r.c[2]); if (!q || !inPoly(q[0], q[1], pts)) continue; if (A.lsEligible(r.it)) mark(r.it, true); else if (A.locked(r.it) && body.classList.contains('fdnv')) lk++; }
+    for (const r of REC.values()) { if (!M[r.k].visible) continue; const q = proj(r.c[0], (r.bb[1] + r.bb[4]) / 2, r.c[2]); if (!q || !inPoly(q[0], q[1], pts)) continue; if (A.lsEligible(r.it)) mark(r.it, true); else if (A.locked(r.it) && (body.classList.contains('fdnv') || body.classList.contains('allv'))) lk++; }
     A.lsBar(); A.lsMsg(lk ? lk + ' locked footings skipped (Structural Fill not 100% yet).' : ''); }
 
   /* ----- view buttons: compass (tap = north up) and 3D / top view ----- */
@@ -390,7 +391,7 @@ export function create(A) {
     paint(it) { const r = REC.get(it); if (r) { paintRec(r); inval(); } },
     lock() { for (const r of REC.values()) if (r.it.ty === 'FND') paintRec(r); inval(); },
     sel() { drawHl(); }, ls() { root.classList.toggle('lasso', !!A.lassoOn); drawHl(); }, labs() { inval(); },
-    _dbg: { REC, LVL, M, B, ctx, pick, proj, place, scene, camera, renderer }
+    _dbg: { A, REC, LVL, M, B, ctx, pick, proj, place, scene, camera, renderer }
   };
   window.__g3 = api;                                           // handle for checks from the console
   return api;

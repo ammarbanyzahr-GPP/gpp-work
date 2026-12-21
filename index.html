@@ -637,7 +637,7 @@ async function boot(){
   const{data:k,error:ke}=await sb.from('docs').select('data').eq('coll','app').eq('id','key').maybeSingle();
   if(ke||!k){document.querySelector('main').innerHTML='<p style="padding:20px">Your account has no access to the map yet. Ask Ammar to add you.</p>';return;}
   cryptoKey=await crypto.subtle.importKey('raw',unhex(k.data.k),'AES-GCM',false,['decrypt']);
-  start(hot.data||{});startPresence(session.user);logVisit(fresh);if(isOwn){initLasso();initHistory();}
+  open3();start(hot.data||{});startPresence(session.user);logVisit(fresh);if(isOwn){initLasso();initHistory();}
 }
 
 /* ---- login history: every sign-in / app open is logged (table logins); only editors can read it ---- */
@@ -1116,6 +1116,8 @@ async function start(state){
 }
 /* ---- 3D tab: the same items, tabs and tools as the map, drawn in 3D at their levels. The view is m3d.js (loaded the first time the tab is opened); G3 is its bridge to the map's state. ---- */
 let g3=null,g3p=null,D3=null;const v3=()=>document.body.classList.contains('v3d');
+/* the app opens on the 3D tab (Ammar 21 Dec: "make the 3d the default view when opening the app"); on a device where 3D cannot start it goes back to the Map by itself */
+let auto3=false;function open3(){const b=document.querySelector('.tabs button[data-tab="3d"]');if(b&&!v3()){auto3=true;b.click();}}
 const G3={get items(){return items},get data(){return D3},get full(){return full},get sel(){return sel},get lsSel(){return lsSel},get lassoOn(){return lassoOn},get lsRect(){return lsRect},get calOn(){return calOn},get isOwn(){return isOwn},get fix(){return fix},get geoPairs(){return geoPairs},get ok(){return!!geoT},GPS_ROUGH,
   key,prog,txtOf,inTab,lsEligible,locked,select,desel,showPop,hidePop,showBPop,hideBPop,toPlant,calAt,
   byId:id=>byKey[key(id)],lsBar:()=>{if($('lsbar'))lsBar();},lsMsg:t=>{if($('lsm'))$('lsm').textContent=t;},unfollow(){follow=false;},
@@ -1127,7 +1129,7 @@ function load3(){return g3p||(g3p=(async()=>{while(!D3||!full)await new Promise(
 document.querySelector('.tabs').addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;
   if(b.dataset.tab!=='3d'){if(v3()){document.body.classList.remove('v3d');if(g3)g3.hide();}return;}
   if(v3())return;document.body.classList.add('v3d');hidePop();hideBPop();$('tip').style.display='none';if(!g3)$('m3msg').textContent='Loading the 3D view…';
-  try{await load3();if(v3())g3.show();}catch(err){g3p=null;$('m3msg').hidden=false;$('m3msg').textContent='The 3D view could not start: '+(err&&err.message||'error')+'.';}});
+  try{await load3();const first=auto3;auto3=false;if(v3()){g3.show();if(first&&full)g3.fit(full,1.25);}}catch(err){g3p=null;if(auto3){auto3=false;document.querySelector('.tabs button[data-tab="map"]').click();return;}$('m3msg').hidden=false;$('m3msg').textContent='The 3D view could not start: '+(err&&err.message||'error')+'.';}});
 boot();
 document.querySelector('.tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;document.body.classList.toggle('listv',b.dataset.tab==='list');if(b.dataset.tab==='map'&&vb)setTimeout(()=>setVB(vb),0);});
 let fitted=0;new MutationObserver(()=>{if(!fitted&&full){fitted=1;setTimeout(()=>fit(parts.find(q=>q.id===$('part').value)||full),250);}const v=parseInt($('tot').textContent)||0;$('ring').style.setProperty('--p',v);$('ring').style.setProperty('--c',col(v/100));}).observe($('tot'),{childList:true,characterData:true,subtree:true});

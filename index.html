@@ -102,6 +102,10 @@ td input:focus{outline:2px solid var(--acc);outline-offset:-1px}
 #me .acc{fill:rgba(47,111,237,.15);stroke:rgba(47,111,237,.6);stroke-width:1px;vector-effect:non-scaling-stroke}
 #items .it path.wl{fill:light-dark(#1e293b,#e2e8f0)!important;fill-opacity:.9!important;stroke:none!important;pointer-events:none}
 body #items .it.t-FND.bf path.pl{fill-opacity:.28!important;stroke-dasharray:6 4;stroke-width:1.2px}
+body.fdnv.plv #items .it.t-FND:not(.pb),body.fdnv.plv #items .it.t-FEX,body.fdnv:not(.plv) #items .it.t-FND.pb{display:none}
+body.plv svg.near .lab.t-FND:not(.pb),body.fdnv:not(.plv) svg.near .lab.t-FND.pb{display:none!important}
+body.plv #fdn{opacity:.4}
+#fsub{top:58px;display:none}body.fdnv #fsub{display:flex}#fsub button{font-size:12px;padding:5px 12px}
 #me .dot{fill:#2f6fed;stroke:#fff;stroke-width:2.5px;vector-effect:non-scaling-stroke}
 #me .cal{fill:none;stroke:#d97a2b;stroke-width:2px;vector-effect:non-scaling-stroke}
 #calbar{position:absolute;left:12px;right:68px;bottom:12px;z-index:4;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:8px 10px;font-size:14px;box-shadow:0 4px 18px rgba(0,0,0,.3);display:flex;flex-wrap:wrap;gap:6px;align-items:center}
@@ -311,8 +315,8 @@ function prog(s){const n=s.length;let t=0;for(let i=0;i<n;i++){t+=(i===n-2&&(s[n
 const isTr=it=>it.ty==='CT'||it.ty==='ICT';
 const STG5=['Excavation','Subbase','Cast / installed','Protected','Backfilled'],STG6=['Excavation','Subbase','Base concrete','Wall concrete','Protection','Backfilling'];
 const GRP=[['MH','Manholes'],['CB','Catch basins'],['PIPE','Pipes'],['VAP','Valve pits'],['EDB','Electrical duct banks'],['IDB','Instrument duct banks'],['CT','Concrete cable trenches'],['ICT','Instrument concrete trenches'],['PPS','PPS'],['FEX','Foundation excavation'],['FND','Foundations']];
-const isP=it=>it.ty==='PIPE',STG3=['Excavation','Placement','Backfilling'],isX=it=>it.ty==='FEX'||it.ty==='FND',STGX=['Excavation','Well Compacted Subgrade','Structural Fill'],STGF=['Blinding','Base Concrete','Pedestal Concrete'],STGW=['Blinding','Base Concrete','Wall Concrete','Concrete Protection'],STGB=['Backfilling'];
-const stg=it=>isX(it)?(it.ty==='FEX'?STGX:it.bf?STGB:it.sf?STGW:STGF):isTr(it)?STG6:isP(it)?STG3:STG5;
+const isP=it=>it.ty==='PIPE',STG3=['Excavation','Placement','Backfilling'],isX=it=>it.ty==='FEX'||it.ty==='FND',STGX=['Excavation','Well Compacted Subgrade','Structural Fill'],STGF=['Blinding','Base Concrete','Pedestal Concrete'],STGW=['Blinding','Base Concrete','Wall Concrete','Concrete Protection'],STGB=['Backfilling'],STGP=['Blinding','Concrete','Concrete Protection'];
+const stg=it=>isX(it)?(it.ty==='FEX'?STGX:it.bf?STGB:it.pb?STGP:it.sf?STGW:STGF):isTr(it)?STG6:isP(it)?STG3:STG5;
 function to3(a){a=a.map(x=>String(x??''));return a.length===3?a:[a[0]||'',a[2]||'',a[4]||''];}
 function to6(a){a=a.map(x=>String(x??''));if(a.length>=6)return a.slice(0,6);const c=a[2].trim();let b='',w='';if(/^(✓|✔)$/.test(c)){b=c;w=c;}else if(/^base$/i.test(c)){b='✓';}else if(/wall/i.test(c)){b='✓';w=c;}else b=c;return[a[0],a[1],b,w,a[3],a[4]];}
 const cols=it=>isX(it)?(it.bf?[0,-1,-1,-1,-1,-1]:it.sf?[0,1,2,3,-1,-1]:[0,1,2,-1,-1,-1]):isTr(it)?[0,1,2,3,4,5]:isP(it)?[0,-1,1,-1,-1,2]:[0,1,2,-1,3,4];
@@ -356,12 +360,12 @@ function placeLabels(){
     it.L=best;placed.push(lbox(best,w));
   }
 }
-function drawLabs(){placeLabels();let b='';for(const it of items){if(it.L){const L=it.L,y=-L.y;b+=`<text class="lab t-${it.ty}${it.ty==='PIPE'?' pt':''}${it.fix||it.tagT?' fx':''}" data-k="${key(it.id)}" x="${L.x}" y="${y}" font-size="${L.h}" text-anchor="${L.j===1?'middle':'start'}" dominant-baseline="${L.j===0?'alphabetic':'central'}"${L.r?` transform="rotate(${-L.r} ${L.x} ${y})"`:''}>${esc(txtOf(it))}</text>`;}}$('labs').innerHTML=b;}
+function drawLabs(){placeLabels();let b='';for(const it of items){if(it.L){const L=it.L,y=-L.y;b+=`<text class="lab t-${it.ty}${it.pb?' pb':''}${it.ty==='PIPE'?' pt':''}${it.fix||it.tagT?' fx':''}" data-k="${key(it.id)}" x="${L.x}" y="${y}" font-size="${L.h}" text-anchor="${L.j===1?'middle':'start'}" dominant-baseline="${L.j===0?'alphabetic':'central'}"${L.r?` transform="rotate(${-L.r} ${L.x} ${y})"`:''}>${esc(txtOf(it))}</text>`;}}$('labs').innerHTML=b;}
 function drawItems(){
   const gi=$('items'),gl=$('labs');let a='',b='';
   for(const it of items){
     const k=key(it.id);
-    a+=`<g class="it t-${it.ty}${it.bf?' bf':''}" data-k="${k}">`+(it.ev?`<path class="pl" fill-rule="evenodd" d="${it.g.map(pathOf).join('')}"/>`:'')+(it.ev?[]:it.g).map(g=>`<path class="${g.k==='p'?'pl':'ln'}" d="${pathOf(g)}"/>`).join('')+(it.w||[]).map(p=>`<path class="wl" d="${pathOf({k:'p',p})}"/>`).join('')+
+    a+=`<g class="it t-${it.ty}${it.bf?' bf':''}${it.pb?' pb':''}" data-k="${k}">`+(it.ev?`<path class="pl" fill-rule="evenodd" d="${it.g.map(pathOf).join('')}"/>`:'')+(it.ev?[]:it.g).map(g=>`<path class="${g.k==='p'?'pl':'ln'}" d="${pathOf(g)}"/>`).join('')+(it.w||[]).map(p=>`<path class="wl" d="${pathOf({k:'p',p})}"/>`).join('')+
       (!it.g.length&&it.lab?`<circle cx="${it.lab.x}" cy="${-it.lab.y}" r="2.5"/>`:'')+'</g>';
 
   }
@@ -380,9 +384,9 @@ function drawParts(){
 }
 function drawTable(){
   const pf=$('part').value,q=$('q').value.trim().toLowerCase();let h='';
-  for(const p of parts.flatMap(p=>p.id==='FND'?[p,{...p,name:'Strip footings + walls',sf:1},{...p,name:'Foundation backfill',bf:1}]:[p])){
+  for(const p of parts.flatMap(p=>p.id==='FND'?[p,{...p,name:'Strip footings + walls',sf:1},{...p,name:'Foundation backfill',bf:1},{...p,name:'Plinth beams',pb:1}]:[p])){
     if(pf&&p.id!==pf) continue;
-    const its=items.filter(i=>i.ty===p.id&&!!i.sf===!!p.sf&&!!i.bf===!!p.bf&&(!q||i.id.toLowerCase().includes(q))).sort((a,b)=>a.id.localeCompare(b.id,undefined,{numeric:true}));
+    const its=items.filter(i=>i.ty===p.id&&!!i.sf===!!p.sf&&!!i.bf===!!p.bf&&!!i.pb===!!p.pb&&(!q||i.id.toLowerCase().includes(q))).sort((a,b)=>a.id.localeCompare(b.id,undefined,{numeric:true}));
     if(!its.length) continue;
     const nc=stg(its[0]).length+2;h+=`<table><colgroup><col style="width:92px">${'<col>'.repeat(nc-2)}<col style="width:52px"></colgroup><thead><tr class="ph" data-p="${esc(p.id)}"><td colspan="${nc}">${esc(p.name)} <span data-pp="${esc(p.id)}"></span></td></tr><tr class="ch"><th>Item</th>${stg(its[0]).map(n=>`<th>${n.replace(/^(Exca|Back|Pro|Sub)/,'$1&shy;')}</th>`).join('')}<th>%</th></tr></thead><tbody>`;
     for(const it of its){
@@ -649,7 +653,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden&&camS)camSt
 let lassoOn=false,lsRect=localStorage.getItem('gpp-lsmode')==='rect',lassoPts=null,lsSel=new Set(),lsUndo=null;
 function lsEligible(it){if(!it.el||!it.g.length)return false;const f=document.body.classList.contains('fdnv');
   if(document.body.classList.contains('archv')&&!f)return false;
-  return f?(it.ty==='FND'&&!locked(it)):(it.ty!=='FND'&&it.ty!=='FEX');}
+  return f?(it.ty==='FND'&&!locked(it)&&!!it.pb===document.body.classList.contains('plv')):(it.ty!=='FND'&&it.ty!=='FEX');}
 function lsCentre(it){const b=bboxOf(it);return[(b.e0+b.e1)/2,(b.n0+b.n1)/2];}
 function initLasso(){
   const g=document.createElement('div');g.className='grp';g.innerHTML='<button id="lso" type="button" aria-label="Select items" title="Select items: draw a loop around them"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10c0-3.3 3.6-6 8-6s8 2.7 8 6-3.6 6-8 6c-1.2 0-2.3-.2-3.3-.5" stroke-dasharray="3 2.5"/><path d="M8.500 15.500c-1.500 0-2.500 1-2.500 2.200S7 20 8.500 20M6 17.700V22"/></svg></button>';
@@ -862,12 +866,12 @@ const dv=document.createElement('div');dv.id='dview';dv.hidden=true;
 dv.innerHTML='<div class="dvh"><button id="dvx" type="button" aria-label="Back to map">←</button><b id="dvt"></b><span id="dvs"></span><button id="dvzo" type="button" aria-label="Zoom out">−</button><button id="dvzi" type="button" aria-label="Zoom in">+</button><button id="dvd" type="button" title="Download the AutoCAD file">.dwg</button></div><div id="dvb"></div>';
 document.body.appendChild(dv);
 let bpB=null;
-function archTap(cx,cy){const[wx,wy]=toW(cx,cy),E=wx,N=-wy;if(document.body.classList.contains('fdnv')){const f=fndAt(E,N),x=f&&!locked(f)?f:fexAt(E,N);if(x){hideBPop();select(x,false,true);showPop(x,cx,cy);return;}}hidePop();const h=(document.body.classList.contains('fdnv')?fdnB:document.body.classList.contains('strv')?strB:archB).filter(x=>E>=x.e0&&E<=x.e1&&N>=x.n0&&N<=x.n1).sort((a,b)=>(a.e1-a.e0)*(a.n1-a.n0)-(b.e1-b.e0)*(b.n1-b.n0))[0];if(h)showBPop(h.b,cx,cy);else hideBPop();}
+function archTap(cx,cy){const[wx,wy]=toW(cx,cy),E=wx,N=-wy;if(document.body.classList.contains('fdnv')){const f=fndAt(E,N),x=f&&!locked(f)?f:document.body.classList.contains('plv')?null:fexAt(E,N);if(x){hideBPop();select(x,false,true);showPop(x,cx,cy);return;}}hidePop();const h=(document.body.classList.contains('fdnv')?fdnB:document.body.classList.contains('strv')?strB:archB).filter(x=>E>=x.e0&&E<=x.e1&&N>=x.n0&&N<=x.n1).sort((a,b)=>(a.e1-a.e0)*(a.n1-a.n0)-(b.e1-b.e0)*(b.n1-b.n0))[0];if(h)showBPop(h.b,cx,cy);else hideBPop();}
 function inPoly(E,N,p){let c=false;for(let i=0,j=p.length-1;i<p.length;j=i++){const[a,b]=p[i],[u,v]=p[j];if((b>N)!==(v>N)&&E<(u-a)*(N-b)/(v-b)+a)c=!c;}return c;}
 const locked=it=>{if(!it||it.ty!=='FND')return false;const x=byKey[key(it.fx||'')];return !!x&&sv(x.s[2])<1;};
 let lockT=0;function lockSoon(){clearTimeout(lockT);lockT=setTimeout(lockUpd,30);}
 function lockUpd(){for(const it of items)if(it.ty==='FND'&&it.el)it.el.classList.toggle('lk',locked(it));}
-function fndAt(E,N){let best=null,ba=1e18;for(const it of items){if(it.ty!=='FND'||!it.g.length)continue;const b=bboxOf(it);if(E<b.e0+6||E>b.e1-6||N<b.n0+6||N>b.n1-6)continue;if(!it.ev&&!inPoly(E,N,it.g[0].p))continue;if(it.ev&&inPoly(E,N,it.g[0].p)===inPoly(E,N,it.g[it.g.length-1].p))continue;const a=(b.e1-b.e0)*(b.n1-b.n0);if(a<ba){ba=a;best=it;}}return best;}
+function fndAt(E,N){let best=null,ba=1e18;for(const it of items){if(it.ty!=='FND'||!it.g.length)continue;if(!!it.pb!==document.body.classList.contains('plv'))continue;const b=bboxOf(it);if(E<b.e0+6||E>b.e1-6||N<b.n0+6||N>b.n1-6)continue;if(!it.ev&&!inPoly(E,N,it.g[0].p))continue;if(it.ev&&inPoly(E,N,it.g[0].p)===inPoly(E,N,it.g[it.g.length-1].p))continue;const a=(b.e1-b.e0)*(b.n1-b.n0);if(a<ba){ba=a;best=it;}}return best;}
 function fexAt(E,N){let best=null,ba=1e18;for(const it of items){if(it.ty!=='FEX'||!it.g.length)continue;const p=it.g[0].p;if(!inPoly(E,N,p))continue;const b=bboxOf(it),a=(b.e1-b.e0)*(b.n1-b.n0);if(a<ba){ba=a;best=it;}}return best;}
 $('pdr').addEventListener('click',e=>{const it=popIt;if(!it)return;const f=fdnB.find(x=>x.b.name===it.bn);if(!f)return;const r=e.target.getBoundingClientRect();hidePop();showBPop(f.b,r.left,r.top);});
 function showBPop(b,cx,cy){bpB=b;$('bpn').textContent=b.name;$('bpr').textContent=b.dr?b.dr.ref:'No drawing file linked';$('bpm').textContent='';$('bpo').hidden=$('bpd').hidden=!b.dr;bpop.classList.add('on');
@@ -920,6 +924,8 @@ $('dvb').addEventListener('wheel',e=>{if(!e.ctrlKey)return;e.preventDefault();dv
 function setLayer(m){hideBPop();document.body.classList.toggle('archv',m==='arch'||m==='fdn'||m==='str');document.body.classList.toggle('fdnv',m==='fdn');document.body.classList.toggle('strv',m==='str');try{localStorage.setItem('gpp-layer',m);}catch(_){}document.querySelectorAll('#lyr button').forEach(b=>b.classList.toggle('on',b.dataset.l===m));}
 $('lyr').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;setLayer(b.dataset.l);if(b.dataset.l==='arch'&&archExt)fit(archExt);if(b.dataset.l==='fdn'&&(fdnExt||archExt))fit(fdnExt||archExt);if(b.dataset.l==='str'&&(strExt||archExt))fit(strExt||archExt);});
 setLayer((m=>m==='arch'||m==='fdn'||m==='str'?m:'ug')((()=>{try{return localStorage.getItem('gpp-layer')}catch(_){}})()));
+/* Foundation sub-tabs: Footings (footings, strips, backfill, excavation) | Plinth beams */
+(()=>{const d=document.createElement('div');d.id='fsub';d.className='lyr';d.setAttribute('role','tablist');d.innerHTML='<button type="button" data-s="f">Footings</button><button type="button" data-s="p">Plinth beams</button>';$('lyr').after(d);const set=s=>{document.body.classList.toggle('plv',s==='p');d.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.s===s));try{localStorage.setItem('gpp-fsub',s)}catch(_){}};d.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;hidePop();if(lassoOn||lsSel.size){lsClear();lsBar();}set(b.dataset.s);});set((()=>{try{return localStorage.getItem('gpp-fsub')}catch(_){}})()==='p'?'p':'f');})();
 
 /* photos per element and date, daily report */
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');};

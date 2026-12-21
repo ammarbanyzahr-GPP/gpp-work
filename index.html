@@ -358,14 +358,20 @@ function sv(v){
   return 0.5;
 }
 function prog(s){const n=s.length;let t=0;for(let i=0;i<n;i++){t+=(i===n-2&&(s[n-1]||'').trim())?1:sv(s[i]);}return t/n;}
-/* Concrete quantity drives the progress percentages (Ammar 21 Dec: "the quantity will dictate the construction progress percentage, not the number of items").
-   it.q = m³ of concrete, stored in data.enc from the 3D solids (m3d.js vol()); an item without one gets it from the 3D model once that is loaded.
-   Pipes, excavation, backfill zones and steel have no concrete: a set with no concrete in it is still averaged by item count. */
-const noCon=it=>it.ty==='PIPE'||it.ty==='FEX'||!!it.bf||!!it.stl;
-function qOf(it){if(noCon(it))return 0;if(it.q>0)return+it.q;if(it._q==null&&g3&&g3.vol){let v=null;try{v=g3.vol(it);}catch(_){}it._q=v?v.q:0;}return it._q||0;}
-function wavg(a,f){f=f||(i=>prog(i.s));let w=0,t=0;for(const i of a){const q=qOf(i);if(q>0){w+=q;t+=q*f(i);}}if(w>0)return t/w;return a.length?a.reduce((x,i)=>x+f(i),0)/a.length:0;}
-const qSum=a=>a.reduce((t,i)=>t+qOf(i),0),pourOf=it=>{let k=0,t=0;stg(it).forEach((n,i)=>{if(/concrete|^Cast/i.test(n)&&!/protect/i.test(n)){k++;t+=sv(it.s[i]);}});return k?t/k:0;},qPour=a=>a.reduce((t,i)=>t+qOf(i)*pourOf(i),0);
-const m3=v=>(!(v>0)?'0':v>=100?Math.round(v).toLocaleString('en-US'):v>=10?v.toFixed(1):v.toFixed(2))+' m³';
+/* Quantities drive the progress percentages, not the number of items (Ammar 21 Dec).
+   it.q = m³ of structural concrete (no blinding, junctions counted once), it.qe = m³ of earthwork (excavation areas, backfill zones); both are stored in data.enc
+   from the 3D solids (m3d.js vol()), and an item without one gets it from the 3D model once that is loaded. Pipes count by their length in metres.
+   One progress figure mixes them through WQ: the weight of 1 m³ of earthwork and of 1 m of 12" pipe (in proportion to diameter), each against 1 m³ of reinforced concrete
+   (rough cost and effort in place). Steel has no quantity yet: it has no weight and is shown by item count on its own card. */
+const WQ={earth:0.04,pipe:0.3};
+function q3(it){if(it._q===undefined){it._q=null;if(g3&&g3.vol){try{it._q=g3.vol(it)||null;}catch(_){}}else it._q=undefined;}return it._q||null;}
+function qOf(it){if(it.ty==='PIPE'||it.ty==='FEX'||it.bf||it.stl)return 0;if(it.q>0)return+it.q;const v=q3(it);return v&&v.k==='c'?v.q:0;}
+function eOf(it){if(!(it.ty==='FEX'||it.bf))return 0;if(it.qe>0)return+it.qe;const v=q3(it);return v&&v.k==='e'?v.q:0;}
+function lOf(it){if(it.ty!=='PIPE')return 0;const l=+(it.pp&&it.pp.len);if(l>0)return l;if(it._l==null){let t=0;for(const g of it.g||[])for(let i=1;i<g.p.length;i++)t+=Math.hypot(g.p[i][0]-g.p[i-1][0],g.p[i][1]-g.p[i-1][1]);it._l=t;}return it._l;}
+function wOf(it){if(it.ty==='PIPE')return lOf(it)*WQ.pipe*Math.max(4,+(it.pp&&it.pp.dia)||12)/12;if(it.ty==='FEX'||it.bf)return eOf(it)*WQ.earth;return qOf(it);}
+function wavg(a,f){f=f||(i=>prog(i.s));let w=0,t=0;for(const i of a){const q=wOf(i);if(q>0){w+=q;t+=q*f(i);}}if(w>0)return t/w;return a.length?a.reduce((x,i)=>x+f(i),0)/a.length:0;}
+const sumBy=(a,f)=>a.reduce((t,i)=>t+f(i),0),qSum=a=>sumBy(a,qOf),pourOf=it=>{let k=0,t=0;stg(it).forEach((n,i)=>{if(/concrete|^Cast/i.test(n)&&!/protect/i.test(n)){k++;t+=sv(it.s[i]);}});return k?t/k:0;},qPour=a=>a.reduce((t,i)=>t+qOf(i)*pourOf(i),0);
+const num3=v=>!(v>0)?'0':v>=100?Math.round(v).toLocaleString('en-US'):v>=10?v.toFixed(1):v.toFixed(2),m3=v=>num3(v)+' m³';
 const isTr=it=>it.ty==='CT'||it.ty==='ICT';
 const STG5=['Excavation','Subbase','Cast / installed','Protected','Backfilled'],STG6=['Excavation','Subbase','Blinding','Base concrete','Wall concrete','Protection','Backfilling'];
 const GRP=[['MH','Manholes'],['CB','Catch basins'],['PIPE','Pipes'],['VAP','Valve pits'],['EDB','Electrical duct banks'],['IDB','Instrument duct banks'],['CT','Concrete cable trenches'],['ICT','Instrument concrete trenches'],['PPS','PPS'],['FEX','Foundation excavation'],['FND','Foundations'],['COL','Columns'],['BM','Beams'],['SLB','Roof slab'],['PAR','Parapet walls'],['RPD','Roof pedestals']];
@@ -458,22 +464,25 @@ function drawTable(){
   totals();
 }
 function drawSum(){const box=$('sumc');if(!box)return;const pc=v=>Math.round(v*100)+'%',bar=(v)=>`<div class="bar"><i style="width:${(v*100).toFixed(1)}%;background:${col(v)}"></i></div>`;
-  const card=(name,a,cls)=>{if(!a.length)return'';const p=wavg(a),done=a.filter(i=>prog(i.s)>=.999).length,none=a.filter(i=>prog(i.s)<=0).length,Q=qSum(a);
+  const card=(name,a,cls,note)=>{if(!a.length)return'';const p=wavg(a),done=a.filter(i=>prog(i.s)>=.999).length,none=a.filter(i=>prog(i.s)<=0).length,Q=qSum(a),E=sumBy(a,eOf),Lm=sumBy(a,lOf),W=sumBy(a,wOf);
     let st='';if(cls!=='all'){const names=stg(a[0]);st='<div class="st">'+names.map((n,k)=>{const v=wavg(a,i=>(k===names.length-2&&(i.s[names.length-1]||'').trim())?1:sv(i.s[k]));return`<span>${n}</span>${bar(v)}<b>${pc(v)}</b>`;}).join('')+'</div>';}
-    return`<div class="sc ${cls||''}"><h3><span>${name}</span><span class="big" style="color:${col(p)}">${pc(p)}</span></h3>${bar(p)}<small>${Q>0?`${m3(Q)} of concrete · ${m3(qPour(a))} poured · `:''}${a.length} items · ${done} complete · ${a.length-done-none} in progress · ${none} not started${Q>0?' · weighted by concrete quantity':' · by item count'}</small>${st}</div>`;};
-  const con=items.filter(i=>qOf(i)>0),oth=items.filter(i=>!(qOf(i)>0)),G=[];
+    const qt=[Q>0?`${m3(Q)} of concrete, ${m3(qPour(a))} poured`:'',E>0?`${m3(E)} of earthwork`:'',Lm>0?`${num3(Lm)} m of pipe`:''].filter(Boolean).join(' · ');
+    return`<div class="sc ${cls||''}"><h3><span>${name}</span><span class="big" style="color:${col(p)}">${pc(p)}</span></h3>${bar(p)}<small>${qt?qt+' · ':''}${a.length} items · ${done} complete · ${a.length-done-none} in progress · ${none} not started${W>0?'':' · by item count'}${note?'<br>'+note:''}</small>${st}</div>`;};
+  const wtd=items.filter(i=>wOf(i)>0),con=items.filter(i=>qOf(i)>0),G=[];
   for(const[ty,n]of GRP){const a=items.filter(i=>i.ty===ty);if(ty==='FND')G.push([n,a.filter(i=>!i.bf)],['Backfill zones',a.filter(i=>i.bf)]);else if(ty==='COL')G.push(['Concrete columns',a.filter(i=>!i.stl)],['Steel structures',a.filter(i=>i.stl)]);else G.push([n,a]);}
-  const um=new Map();for(const i of con){const u=unitOf(i);if(!um.has(u.n))um.set(u.n,{t:u.t,a:[]});um.get(u.n).a.push(i);}
-  const ub=um.size>1?`<div class="sc all"><h3><span>Concrete by unit</span></h3><div class="st uq">${[...um].sort((x,y)=>x[0]<y[0]?-1:1).map(([,u])=>{const v=wavg(u.a);return`<span>${esc(u.t)}</span>${bar(v)}<b>${pc(v)}</b><small>${m3(qPour(u.a))} of ${m3(qSum(u.a))}</small>`;}).join('')}</div></div>`:'';
-  box.innerHTML=card('Concrete works',con,'all')+ub+card('Other works (pipes, excavation, backfill, steel)',oth,'all')+G.map(([n,a])=>card(n,a)).join('');}
+  const um=new Map();for(const i of wtd){const u=unitOf(i);if(!um.has(u.n))um.set(u.n,{t:u.t,a:[]});um.get(u.n).a.push(i);}
+  const ub=um.size>1?`<div class="sc all"><h3><span>Progress by unit</span></h3><div class="st uq">${[...um].sort((x,y)=>x[0]<y[0]?-1:1).map(([,u])=>{const v=wavg(u.a);return`<span>${esc(u.t)}</span>${bar(v)}<b>${pc(v)}</b><small>${m3(qPour(u.a))} of ${m3(qSum(u.a))} concrete</small>`;}).join('')}</div></div>`:'';
+  const W=sumBy(wtd,wOf),share=f=>W>0?Math.round(sumBy(wtd.filter(f),wOf)/W*100)+'%':'0%';
+  box.innerHTML=card('Overall progress',wtd,'all',`Weighted by quantity: 1 m³ of concrete = 1, 1 m³ of earthwork = ${WQ.earth}, 1 m of 12" pipe = ${WQ.pipe} (other sizes in proportion to diameter). Share of the total: concrete ${share(i=>qOf(i)>0)}, earthwork ${share(i=>eOf(i)>0)}, pipes ${share(i=>i.ty==='PIPE')}. Steel is not in this figure yet.`)
+    +card('Concrete works',con,'all','Structural concrete only: no blinding, and beam, column, pedestal and slab junctions are counted once.')+card('Earthworks (foundation excavation and backfill)',items.filter(i=>eOf(i)>0),'all')+card('Pipes',items.filter(i=>i.ty==='PIPE'),'all')+ub+G.map(([n,a])=>card(n,a)).join('');}
 document.querySelector('.tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const tb=b.dataset.tab,s=tb==='sum',r=tb==='rep';document.querySelectorAll('.tabs button').forEach(x=>x.classList.toggle('on',x===b));document.body.classList.toggle('sumv',s);document.body.classList.toggle('repv',r);$('sum').hidden=!s;$('rep').hidden=!r;repOn=r;if(s)drawSum();if(r)drawRep();});
 function totals(){drawSum();
   const avg=wavg;
   const all=avg(items); $('tot').textContent=Math.round(all*100)+'%';{const Q=qSum(items);
-  $('totn').textContent=Q>0?`of ${m3(Q)} of concrete, ${m3(qPour(items))} poured`:`overall, ${items.length} items, ${items.filter(i=>prog(i.s)>=.999).length} complete`;$('tot').parentNode.title=Q>0?'Concrete progress, weighted by concrete quantity (m³). Pipes, excavation, backfill and steel are listed separately in the Summary.':'';}
+  $('totn').textContent=Q>0?`overall by quantity · ${m3(qPour(items))} of ${m3(Q)} concrete poured`:`overall, ${items.length} items, ${items.filter(i=>prog(i.s)>=.999).length} complete`;$('tot').parentNode.title=Q>0?'Overall progress weighted by quantity: concrete (m³), earthwork (m³) and pipes (m). The weights are listed in the Summary.':'';}
   for(const el of document.querySelectorAll('[data-pp]')){el.textContent='· '+Math.round(avg(items.filter(i=>i.ty===el.dataset.pp))*100)+'%';}
   const pf=$('part').value;
-  if(editOn)$('partinfo').textContent='Tag edit mode: drag a tag to move it, or tap it to change its text. Turn off with ✎.';else if(pf){const a=items.filter(i=>i.ty===pf);$('partinfo').textContent=`${parts.find(p=>p.id===pf)?.name||pf}: ${Math.round(avg(a)*100)}% across ${a.length} items${qSum(a)>0?', '+m3(qSum(a))+' of concrete':''}`;}
+  if(editOn)$('partinfo').textContent='Tag edit mode: drag a tag to move it, or tap it to change its text. Turn off with ✎.';else if(pf){const a=items.filter(i=>i.ty===pf);$('partinfo').textContent=`${parts.find(p=>p.id===pf)?.name||pf}: ${Math.round(avg(a)*100)}% across ${a.length} items${qSum(a)>0?', '+m3(qSum(a))+' of concrete':sumBy(a,eOf)>0?', '+m3(sumBy(a,eOf))+' of earthwork':sumBy(a,lOf)>0?', '+num3(sumBy(a,lOf))+' m of pipe':''}`;}
   else $('partinfo').textContent='Tap an item on the plan to fill in its stages, or click its name in the table. '+(isOwn?'Edits save for everyone who opens this page.':'View only.');
 }
 
@@ -548,7 +557,7 @@ $('q').addEventListener('input',()=>{drawTable();hotSave();});
 let popIt=null,lastF=0;
 function showPop(it,cx,cy){
   popIt=it;const pop=$('pop');
-  $('pid').textContent=it.id;$('plv').textContent=g3?g3.lvText(it):'';$('ppart').textContent=it.g.length?(it.info||''):'Not drawn on the plan';{const q=qOf(it);if(q>0)$('ppart').textContent+=($('ppart').textContent?' · ':'')+'Concrete '+m3(q);$('ppart').hidden=!!it.g.length&&!it.info&&!(q>0);}$('pnote').textContent=(it.ifr?'⚠ IFR DRAWING (not IFC). ':'')+(it.note||'');$('pdr').hidden=!(it.dr||isX(it)&&!['COL','BM','SLB','PAR','RPD'].includes(it.ty)&&fdnB.some(x=>x.b.name===it.bn));$('pdr').textContent=it.dr?'📄 Drawing '+it.dr.ref:'📄 Foundation drawing';if(locked(it))$('pnote').textContent='Locked until Structural Fill is 100% for this building.';$('pdb').innerHTML=dbHtml(it);$('pedit').classList.toggle('on',editOn);$('ptag').value=txtOf(it);
+  $('pid').textContent=it.id;$('plv').textContent=g3?g3.lvText(it):'';$('ppart').textContent=it.g.length?(it.info||''):'Not drawn on the plan';{const q=qOf(it),e=eOf(it),l=lOf(it),t=q>0?'Concrete '+m3(q):e>0?(it.bf?'Backfill ':'Excavation ')+m3(e):l>0?'Length '+num3(l)+' m':'';if(t)$('ppart').textContent+=($('ppart').textContent?' · ':'')+t;$('ppart').hidden=!!it.g.length&&!it.info&&!t;}$('pnote').textContent=(it.ifr?'⚠ IFR DRAWING (not IFC). ':'')+(it.note||'');$('pdr').hidden=!(it.dr||isX(it)&&!['COL','BM','SLB','PAR','RPD'].includes(it.ty)&&fdnB.some(x=>x.b.name===it.bn));$('pdr').textContent=it.dr?'📄 Drawing '+it.dr.ref:'📄 Foundation drawing';if(locked(it))$('pnote').textContent='Locked until Structural Fill is 100% for this building.';$('pdb').innerHTML=dbHtml(it);$('pedit').classList.toggle('on',editOn);$('ptag').value=txtOf(it);
   $('pf').innerHTML=stg(it).map((n,i)=>`<label>${n}<input${RO()} list="opts" data-pi="${i}" autocomplete="off" value="${esc(it.s[i])}"></label>`).join('');
   photoPop(it);popPaint();pop.querySelector('.q').hidden=!isOwn;pop.classList.add('on');
   if(innerWidth>600){const r=$('mapwrap').getBoundingClientRect();let x=cx-r.left+16,y=cy-r.top-20;x=Math.min(x,r.width-pop.offsetWidth-8);if(x<8)x=8;y=Math.min(y,r.height-pop.offsetHeight-8);if(y<8)y=8;pop.style.left=x+'px';pop.style.top=y+'px';}

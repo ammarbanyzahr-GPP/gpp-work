@@ -145,21 +145,54 @@ export function create(A) {
   function ringsArea(rings) { let a = 0; for (const g of nest(rings)) { a += Math.abs(area(g[0])); for (let i = 1; i < g.length; i++) a -= Math.abs(area(g[i])); } return a; }
   // plan area of the walls of a chamber or trench with outline r and wall thickness t
   function shell(r, t) { const A0 = Math.abs(area(r)), o = offset(r, t); if (o && o.length === r.length) return A0 - Math.abs(area(o)); let per = 0; for (let i = 0; i < r.length; i++) { const b = r[(i + 1) % r.length]; per += Math.hypot(b[0] - r[i][0], b[1] - r[i][1]); } return Math.max(0, Math.min(A0, per * t - 4 * t * t)); }
+  // Standard chamber thicknesses (m): manholes 230043 rev 04 Table-1, catch basins 230044 rev 03 Table-1, valve pits 230042 rev 03 Table-1 (steel tear-drop cover, no concrete cover slab).
+  const MHT = { 'TYPE-1': [0.2, 0.2, 0.2], 'TYPE-2': [0.25, 0.25, 0.2], 'TYPE-3': [0.25, 0.25, 0.2], 'TYPE-4': [0.25, 0.25, 0.25], 'TYPE-5': [0.25, 0.25, 0.25], 'TYPE-6': [0.3, 0.3, 0.25] };
+  function chamber(it, r) { const b = box(r), s = Math.max(b[2] - b[0], b[3] - b[1]), near = v => Math.abs(s - v) < 0.06;
+    if (it.ty === 'VAP') return { t: 0.25, tb: 0.35, tc: 0, src: '250 mm walls and 350 mm base from the valve pit standard 230042' };
+    if (it.ty === 'CB') { const c = it.cb || {}, ty = String(c.type || ''), a = num(c.a); let t = /TYPE-1$/.test(ty) || a === 600 ? 0.15 : /TYPE-3/.test(ty) || a === 1000 ? 0.25 : /TYPE-2/.test(ty) || a === 700 ? 0.2 : null, std = t != null;
+      if (t == null) { if (near(0.9) || near(1.0)) { t = 0.15; std = true; } else if (near(1.1) || near(1.2)) { t = 0.2; std = true; } else t = 0.25; }
+      return { t, tb: t, tc: 0, side: a && !/2A/.test(ty) ? a / 1000 + 2 * t : null, src: (t * 1000) + ' mm walls and base ' + (std ? 'from the catch basin standard 230044' : 'taken (not a standard catch basin size)') }; }
+    const m = it.mh || {}; let T = MHT[m.type], std = !!T;
+    if (!T) { if (near(1.6)) T = MHT['TYPE-1']; else if (near(1.7)) T = MHT['TYPE-4']; else if (near(2.0)) T = MHT['TYPE-5']; else if (near(2.5)) T = MHT['TYPE-3']; else if (near(2.6)) T = MHT['TYPE-6']; std = !!T; if (!T) T = [0.25, 0.25, 0.25]; }
+    return { t: T[0], tb: T[1], tc: T[2], hole: Math.PI * 0.35 * 0.35, src: 'walls ' + T[0] * 1000 + ', base ' + T[1] * 1000 + ', cover slab ' + T[2] * 1000 + ' mm ' + (std ? 'from the manhole standard 230043' : 'taken (not a standard manhole size)') }; }
+  // convex polygon intersection area (Sutherland-Hodgman); both rings counter-clockwise
+  function clipArea(sub, clipr) { let out = sub; for (let i = 0; i < clipr.length && out.length; i++) { const a = clipr[i], b = clipr[(i + 1) % clipr.length], inp = out; out = []; const side = p => (b[0] - a[0]) * (p[1] - a[1]) - (b[1] - a[1]) * (p[0] - a[0]);
+      for (let j = 0; j < inp.length; j++) { const p = inp[j], q = inp[(j + 1) % inp.length], sp = side(p), sq = side(q); if (sp >= 0) out.push(p); if ((sp >= 0) !== (sq >= 0)) { const t = sp / (sp - sq); out.push([p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t]); } } }
+    return out.length >= 3 ? { a: Math.abs(area(out)), c: cen(out) } : null; }
+  // Junctions are counted once: a column keeps its full height, a beam loses the part inside a column and one of two crossing beams loses the crossing,
+  // a plinth beam loses the part inside a pedestal, and a roof slab loses the plan area of the beams cast with it.
+  let DED = null;
+  function deductions() { if (DED) return DED; DED = new Map(); const by = new Map(), sub = (it, v) => DED.set(it, (DED.get(it) || 0) + v);
+    const rec = (it, k) => { let L = null; try { L = levels(it); } catch (e) { } if (!L) return; const rs = []; for (const p of L.P) if (p.k === 'x') for (const r0 of p.rings) { const r = ccw(clean(r0), true); if (r.length >= 3) rs.push({ r, b: box(r), z0: p.z0, z1: p.z1 }); } if (!rs.length) return; const key = it.bn || ''; if (!by.has(key)) by.set(key, { COL: [], BM: [], PB: [], SLB: [], PED: [] }); by.get(key)[k].push({ it, rs, z0: L.z0, z1: L.z1, net: rs.reduce((t, x) => t + Math.abs(area(x.r)), 0) }); };
+    for (const it of A.items) { if (!it.bn || it.stl) continue; if (it.ty === 'COL') rec(it, 'COL'); else if (it.ty === 'BM') rec(it, 'BM'); else if (it.ty === 'SLB') rec(it, 'SLB'); else if (it.ty === 'FND' && it.pb) rec(it, 'PB'); }
+    for (const [f, list] of peds) { const g = by.get(f.bn || ''); if (!g) continue; let L = null; try { L = levels(f); } catch (e) { } if (!L) continue; for (const p of L.P) if (p.part && p.k === 'x') { const r = ccw(clean(p.rings[0]), true); g.PED.push({ rs: [{ r, b: box(r), z0: p.z0, z1: p.z1 }] }); } }
+    const hit = (x, y) => x.b[0] < y.b[2] && y.b[0] < x.b[2] && x.b[1] < y.b[3] && y.b[1] < x.b[3] ? clipArea(x.r, y.r) : null, zov = (x, y) => Math.min(x.z1, y.z1) - Math.max(x.z0, y.z0);
+    const run = (beams, posts) => {
+      for (const bm of beams) for (const x of bm.rs) for (const c of posts) for (const y of c.rs) { const dz = zov(x, y); if (dz <= 0.01) continue; const h = hit(x, y); if (h && h.a > 1e-4) { sub(bm.it, h.a * dz); } }
+      for (let i = 0; i < beams.length; i++) for (let j = i + 1; j < beams.length; j++) { const p = beams[i], q = beams[j]; for (const x of p.rs) for (const y of q.rs) { const dz = zov(x, y); if (dz <= 0.01) continue; const h = hit(x, y); if (!h || h.a < 1e-4) continue;
+            const lose = (x.z1 - x.z0) < (y.z1 - y.z0) ? p : q; lose.net -= h.a; if (posts.some(c => c.rs.some(r => zov(r, x) > 0.01 && inPoly(h.c[0], h.c[1], r.r)))) continue; sub(lose.it, h.a * dz); } } };
+    for (const g of by.values()) { run(g.BM, g.COL); run(g.PB, g.PED);
+      for (const sl of g.SLB) { const t = sl.z1 - sl.z0; let a = 0; for (const bm of g.BM) { if (Math.abs(bm.z1 - sl.z1) > 0.06 || bm.z1 - bm.z0 <= t) continue; const c = cen(bm.rs[0].r); if (sl.rs.some(r => inPoly(c[0], c[1], r.r))) a += Math.max(0, bm.net); } if (a > 0) sub(sl.it, a * t); } }
+    return DED; }
+  // vol(it) -> {q, as, k}: k 'c' = concrete m³ (structural concrete only, no blinding), k 'e' = earthwork m³ (excavation areas and backfill zones); null for pipes and steel.
   function vol(it) {
-    const ty = it.ty; if (ty === 'PIPE' || ty === 'FEX' || it.bf || it.stl) return null;
+    const ty = it.ty; if (ty === 'PIPE' || it.stl) return null;
     let L = null; try { L = levels(it); } catch (e) { return null; } if (!L || !L.P.length) return null;
     const H = L.z1 - L.z0; let q = 0, as = L.as || '';
     const add = t => { as += (as ? '; ' : '') + t; };
-    if (ty === 'MH' || ty === 'CB' || ty === 'VAP') { const t = ty === 'MH' ? (/^TYPE-[45]$/.test((it.mh || {}).type || '') ? 0.25 : 0.2) : 0.25, tc = ty === 'MH' ? 0.2 : 0;
-      for (const p of L.P) for (const r0 of p.rings) { const r = ccw(clean(r0), true), A0 = Math.abs(area(r)); q += A0 * (t + tc) + shell(r, t) * Math.max(0, H - t - tc); }
-      add((t * 1000) + ' mm walls and base' + (tc ? ' and a 200 mm cover slab' : '') + ' taken for the quantity'); }
+    if (ty === 'FEX' || it.bf) { for (const p of L.P) if (p.k === 'x') q += ringsArea(p.rings) * Math.max(0, p.z1 - p.z0); return q > 0 ? { q, as, k: 'e' } : null; }
+    if (ty === 'MH' || ty === 'CB' || ty === 'VAP') { let src = '';
+      for (const p of L.P) for (const r0 of p.rings) { const r = ccw(clean(r0), true), c = chamber(it, r); let A0 = Math.abs(area(r)), w = shell(r, c.t); if (c.side) { A0 = c.side * c.side; w = A0 - (c.side - 2 * c.t) ** 2; }
+        q += A0 * c.tb + Math.max(0, A0 - (c.hole || 0)) * c.tc + w * Math.max(0, H - c.tb - c.tc); src = c.src; }
+      add(src); }
     else if ((ty === 'CT' || ty === 'ICT') && H > 0.45) { for (const g of it.g || []) if (g.k === 'p') { const r = ccw(clean(g.p), true); q += Math.abs(area(r)) * 0.2 + shell(r, 0.2) * (H - 0.2); } }   // base + two walls; the covers are precast
     else { for (const p of L.P) if (p.k === 'x' && !p.open) q += ringsArea(p.rings) * Math.max(0, p.z1 - p.z0);
       if (ty === 'EDB' || ty === 'IDB') { const d = it.db || {}, n = (num(d.r) || 0) * (num(d.c) || 0), dia = (num(d.dia) || 0) / 1000; let len = num(d.l);
         if (len == null) { len = 0; for (const p of L.P) for (const r of p.rings) { const b = box(r); len += Math.max(b[2] - b[0], b[3] - b[1]); } }
         if (!(q > 0)) { q = (num(d.w) || 800) / 1000 * 0.8 * len; add('duct bank depth of 0.8 m taken for the quantity'); }
-        else if (n && dia) q = Math.max(q * 0.3, q - n * Math.PI * dia * dia / 4 * len); } }
-    return q > 0 ? { q, as } : null;
+        else if (n && dia) q = Math.max(q * 0.3, q - n * Math.PI * dia * dia / 4 * len); }
+      const d = deductions().get(it); if (d > 0) q = Math.max(q * 0.1, q - d); }
+    return q > 0 ? { q, as, k: 'c' } : null;
   }
   // Pipes: invert levels come from the manholes they join (their schedule lists each pipe by side and invert level)
   function pipeLevels(it, structs) {

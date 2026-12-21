@@ -454,7 +454,7 @@ function mhHtml(it){const d=it.mh,row=(k,v)=>`<span>${k}</span><b>${v}</b>`,m=v=
    +row('Top level','EL +'+d.top)+row('Invert level','EL +'+d.inv)+(t?row('Dig to','EL +'+dig.toFixed(3)+' (with 50 mm lean concrete)'):'')+row('Pipes (inch @ IL)',pp)+`<small>Source: ${d.src}${t?'; walls from 230043 Table-1':''}</small>`;}
 function ppHtml(it){const d=it.pp,row=(k,v)=>`<span>${k}</span><b>${v}</b>`;return row('Diameter',d.dia+'" ('+Math.round(d.dia*25.4)+' mm)')+(d.len?row('Length',d.len+' m'):'')+row('Line no.',d.line)+`<small>Source: ${d.src}</small>`;}
 function dbHtml(it){if(it.mh)return mhHtml(it);if(it.pp)return ppHtml(it);const d=it.db;if(!d)return'';const m=v=>(v/1000).toFixed(2)+' m',bot=(+d.toc)-(d.h+50)/1000,ok=+d.toc>90,row=(k,v)=>`<span>${k}</span><b>${v}</b>`;
-  return row('Ducts',`${d.r} row${d.r>1?'s':''} × ${d.c} · Ø${d.dia} mm`)+row('Width',m(d.w))+row('Length',d.l+' m')+row('Depth',m(d.h)+' concrete + 50 mm blinding')+row('Top of concrete','EL +'+d.toc)+(ok?row('Dig to','EL +'+bot.toFixed(3)+` (${(100-bot).toFixed(2)} m below +100.000)`):'')+`<small>Source: ${d.src}</small>`;}
+  return (d.r?row('Ducts',`${d.r} row${d.r>1?'s':''} × ${d.c} · Ø${d.dia} mm`):'')+(d.w?row('Width',m(d.w)):'')+(d.l?row('Length',d.l+' m'):'')+(d.h?row('Depth',m(d.h)+' concrete + 50 mm blinding'):'')+(d.toc?row('Top of concrete','EL +'+d.toc):'')+(ok&&d.h?row('Dig to','EL +'+bot.toFixed(3)+` (${(100-bot).toFixed(2)} m below +100.000)`):'')+`<small>Source: ${d.src}</small>`;}
 function select(it,zoom,scroll){
   if(sel?.el)sel.el.classList.remove('sel');if(sel?.row)sel.row.classList.remove('sel');
   sel=it;if(!it)return;

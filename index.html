@@ -31,7 +31,7 @@ h1{font:700 22px/1.1 "Red Hat Display",sans-serif;margin:0}
 .legend{display:flex;align-items:center;gap:8px;font-size:13px;margin-inline-start:auto}
 .ramp{width:160px;height:10px;border-radius:5px;background:linear-gradient(90deg,hsl(0 80% 48%),hsl(57 80% 48%),hsl(115 70% 40%),hsl(172 75% 40%),hsl(230 80% 50%))}
 #sync{font-size:12px;opacity:.75}
-body.sumv main,body.repv main{display:none}#rep{flex:1;overflow:auto;padding:18px}#rep[hidden]{display:none}.rpt b{font-size:18px;margin-right:6px}.ups{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:14px;margin-top:12px}.up{border:1px solid var(--line);border-radius:12px;background:var(--panel);overflow:hidden;display:flex;flex-direction:column}.up .pics{display:grid;grid-template-columns:1fr;gap:2px}.up .pics.n2{grid-template-columns:1fr 1fr}.up img{width:100%;aspect-ratio:4/3;object-fit:cover;display:block;cursor:zoom-in}.up .nopic{aspect-ratio:4/3;display:flex;align-items:center;justify-content:center;opacity:.5;font-size:13px;background:color-mix(in srgb,var(--ink) 6%,transparent)}.up .tx{padding:10px 12px;font-size:13px;line-height:1.45}.up .tx h4{margin:0 0 2px;font-size:15px;display:flex;justify-content:space-between;gap:8px}.up .cap{opacity:.8;font-style:italic}.up .chg{margin:6px 0 0;padding:0;list-style:none}.up .chg li{padding:2px 0;border-top:1px solid var(--line)}.up .chg s{opacity:.6}.tabs{display:flex;gap:4px}.tabs button{background:transparent;color:#fff;border:1px solid rgba(255,255,255,.35);border-radius:8px;padding:6px 14px;font:inherit;font-weight:600;cursor:pointer}.tabs button.on{background:#fff;color:var(--band)}
+body.sumv main,body.repv main{display:none}#rep{flex:1;overflow:auto;padding:18px}#rep[hidden]{display:none}.rpt b{font-size:18px;margin-right:6px}.ru{margin:18px 0 0;padding:7px 10px;border-radius:8px;font-size:15px;text-transform:uppercase;letter-spacing:.03em;background:color-mix(in srgb,var(--ink) 10%,transparent)}.rb{margin:12px 0 0;padding-bottom:3px;font-size:14px;border-bottom:1px solid var(--line)}.ups{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:10px;margin-top:8px}.up{border:1px solid var(--line);border-radius:12px;background:var(--panel);overflow:hidden;display:flex;flex-direction:row;align-items:flex-start}.up .pics{display:grid;grid-template-columns:1fr;gap:2px;flex:0 0 104px}.up .pics.n2{flex-basis:168px}.up .nopic{flex:0 0 104px}.up .tx{flex:1;min-width:0}.up img{width:100%;aspect-ratio:4/3;object-fit:cover;display:block;cursor:zoom-in}.up .nopic{aspect-ratio:4/3;display:flex;align-items:center;justify-content:center;opacity:.5;font-size:13px;background:color-mix(in srgb,var(--ink) 6%,transparent)}.up .tx{padding:10px 12px;font-size:13px;line-height:1.45}.up .tx h4{margin:0 0 2px;font-size:15px;display:flex;justify-content:space-between;gap:8px}.up .cap{opacity:.8;font-style:italic}.up .chg{margin:6px 0 0;padding:0;list-style:none}.up .chg li{padding:2px 0;border-top:1px solid var(--line)}.up .chg s{opacity:.6}.tabs{display:flex;gap:4px}.tabs button{background:transparent;color:#fff;border:1px solid rgba(255,255,255,.35);border-radius:8px;padding:6px 14px;font:inherit;font-weight:600;cursor:pointer}.tabs button.on{background:#fff;color:var(--band)}
 #sum{flex:1;overflow:auto;padding:18px;display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:14px;align-content:start}#sum[hidden]{display:none}.sc{border:1px solid var(--line);border-radius:12px;padding:14px;background:var(--panel)}.sc h3{margin:0 0 4px;font-size:16px;display:flex;justify-content:space-between}.sc .big{font-size:30px;font-weight:800}.sc small{opacity:.75}.bar{height:10px;border-radius:5px;background:color-mix(in srgb,var(--ink) 12%,transparent);overflow:hidden;margin:8px 0}.bar i{display:block;height:100%}.st{display:grid;grid-template-columns:110px 1fr 44px;gap:4px 8px;align-items:center;font-size:13px;margin-top:8px}.st .bar{margin:0;height:8px}.sc.all{grid-column:1/-1}
 main{flex:1;display:grid;grid-template-columns:minmax(0,1fr) 520px;min-height:0}
 #mapwrap{position:relative;background:var(--map);border-inline-end:1px solid var(--line);overflow:hidden;touch-action:none}
@@ -812,6 +812,17 @@ function bldExtent(f){for(const b of [...blds,...items.flatMap(i=>i.g)])for(cons
 /* ---- daily report as PDF ---- */
 function hslRgb(p){const h=Math.round(p*230)/360,s=(p>.35&&p<.65?70:80)/100,l=(p>.3&&p<.6?40:48)/100;const f=n=>{const k=(n+h*12)%12,a=s*Math.min(l,1-l);return Math.round(255*(l-a*Math.max(-1,Math.min(k-3,9-k,1))));};return[f(0),f(8),f(4)];}
 async function imgData(url){const b=await (await fetch(url)).blob();const bm=await createImageBitmap(b);const m=1400,s=Math.min(1,m/Math.max(bm.width,bm.height));const c=document.createElement('canvas');c.width=Math.round(bm.width*s);c.height=Math.round(bm.height*s);c.getContext('2d').drawImage(bm,0,0,c.width,c.height);return{u:c.toDataURL('image/jpeg',.78),w:c.width,h:c.height};}
+/* small 4:3 centre-cropped photo for the report */
+async function thumbData(url){const bm=await createImageBitmap(await (await fetch(url)).blob());const W=480,H=360,k=Math.max(W/bm.width,H/bm.height),w=bm.width*k,h=bm.height*k;const c=document.createElement('canvas');c.width=W;c.height=H;c.getContext('2d').drawImage(bm,(W-w)/2,(H-h)/2,w,h);return c.toDataURL('image/jpeg',.8);}
+/* report grouping: unit, then building (or part / general area for site-wide items) */
+let unitList=[];
+function unitOf(it){const p=String(it.part||'');let m=/^(?:Unit|Zone) (\d\d)$/.exec(p)||/^(\d\d)-\d\d$/.exec(p),n=m?m[1]:p==='OSA'?'01':'';
+  if(!n){let e=0,nn=0,c=0;for(const g of it.g||[])for(const q of g.p||[]){e+=q[0];nn+=q[1];c++;}if(c){e/=c;nn/=c;const u=unitList.find(u=>e>=u.r[0]&&e<=u.r[2]&&nn>=u.r[1]&&nn<=u.r[3]);if(u)n=u.n;}}
+  if(!n)return{n:'zz',t:'Other areas'};if(n==='00')return{n,t:'Unit 00 · General'};const u=unitList.find(u=>u.n===n);return{n,t:'Unit '+n+(u&&u.name?' · '+u.name:'')};}
+function locOf(it){if(it.bn)return String(it.bn);const p=String(it.part||'');return /^\d\d-\d\d$/.test(p)?'Underground and site works · Part '+p:'Underground and site works';}
+function repGroups(rows){const U=new Map();for(const it of rows){const u=unitOf(it);if(!U.has(u.n))U.set(u.n,{n:u.n,t:u.t,m:new Map()});const m=U.get(u.n).m,l=locOf(it);if(!m.has(l))m.set(l,[]);m.get(l).push(it);}
+  const ord=t=>{const i=GRP.findIndex(g=>g[0]===t);return i<0?99:i;},cmp=(a,b)=>a.localeCompare(b,undefined,{numeric:true});
+  return[...U.values()].sort((a,b)=>cmp(a.n,b.n)).map(u=>({t:u.t,g:[...u.m].sort((a,b)=>cmp(a[0],b[0])).map(([t,r])=>({t,rows:r.sort((a,b)=>ord(a.ty)-ord(b.ty)||cmp(a.id,b.id))}))}));}
 /* Daily report PDF on the project document template (IQ-GMP-00-GMP1-900001): header box with both logos on every page, numbered sections, property footer. No cover, contents or revision tables (Ammar, 21 Dec). */
 let rptLogo=null;
 async function makePdf(d){
@@ -827,27 +838,28 @@ async function makePdf(d){
   sec(1,'SUMMARY');kv('Report date:',dt.toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long',year:'numeric'}));kv('Elements updated:',shown.length);kv('Photos:',ph.length);
   const byT=new Map();for(const it of shown)byT.set(tn(it.ty),(byT.get(tn(it.ty))||0)+1);if(byT.size){doc.setFont('helvetica','normal');doc.setFontSize(10);const ln=doc.splitTextToSize([...byT].map(([t,n])=>n+' × '+t).join(', '),CW-42);doc.text('By type:',L,y);doc.text(ln,L+42,y);y+=ln.length*4.6+1;}
   y+=3;
-  // 2. progress table
-  sec(2,'PROGRESS UPDATES');
+  sec(2,'PROGRESS BY UNIT');
+  // 2. progress by unit, then by building / location; small photos to the left of each activity
   if(!shown.length){doc.setFont('helvetica','normal');doc.setFontSize(10);doc.text('No updates or photos recorded on this day.',L,y);y+=6;}
-  else{const X=[L,L+34,L+78,R-13],hdr=()=>{doc.setFont('helvetica','bold');doc.setFontSize(8.5);doc.setFillColor(242,242,242);doc.setDrawColor(0);doc.setLineWidth(.2);doc.rect(L,y-4,CW,6,'FD');['Element','Type','Changes on this day','Done'].forEach((t,i)=>doc.text(t,X[i]+1.2,y));y+=5.5;};hdr();
-    for(const it of shown){const x=touched.get(it.id),s=x?x.s:it.s,p0=x&&x.p?x.p:prevState(it.id,d),names=stg(it);
-      const ch=x?names.map((n,i)=>{const a=String(p0[i]??'').trim(),b=String(s[i]??'').trim();return a!==b?`${n}: ${a?a+' > ':''}${b||'cleared'}`:null;}).filter(Boolean).join('; ')||'No stage change':'Photo only';
-      doc.setFont('helvetica','normal');doc.setFontSize(8.5);const lines=doc.splitTextToSize(ch,X[3]-X[2]-2.5),tl=doc.splitTextToSize(tn(it.ty),X[2]-X[1]-2.5),h=Math.max(lines.length,tl.length,1)*3.7+2.2;
-      if(y+h>BOT){doc.addPage();y=TOP+2;hdr();}
-      doc.setFont('helvetica','bold');doc.text(it.id,X[0]+1.2,y);doc.setFont('helvetica','normal');doc.text(tl,X[1]+1.2,y);doc.text(lines,X[2]+1.2,y);
-      const p=prog(s),[r,g,b]=hslRgb(p);doc.setFillColor(r,g,b);doc.roundedRect(X[3]+.6,y-3,11.8,4.4,1,1,'F');doc.setTextColor(255);doc.setFont('helvetica','bold');doc.text(Math.round(p*100)+'%',X[3]+6.5,y+.2,{align:'center'});doc.setTextColor(0);
-      y+=h;doc.setDrawColor(190);doc.setLineWidth(.1);doc.line(L,y-3.6,R,y-3.6);}
-    y+=3;}
-  // 3. photos
-  const withPh=rows.filter(it=>ph.some(p=>p.id===it.id));
-  if(withPh.length){const pw=(CW-4)/2,phh=pw*0.75;let n=0;need(14+8+phh+8);sec(3,'PHOTOS');
-    for(const it of withPh){const mine=ph.filter(p=>p.id===it.id);need(8+phh+8);doc.setFont('helvetica','bold');doc.setFontSize(10);doc.setTextColor(0);doc.text(`${it.id} · ${tn(it.ty)} · ${Math.round(prog((touched.get(it.id)||{}).s||it.s)*100)}%`,L,y+3);y+=6;
-      for(let i=0;i<mine.length;i+=2){need(phh+8);for(let j=0;j<2&&i+j<mine.length;j++){const p=mine[i+j],x=L+j*(pw+4);$('rmsg').textContent=`Adding photo ${++n} of ${ph.length}…`;
-          try{const u=blobUrl(p);if(!u)throw 0;const im=await imgData(u);const r=Math.min(pw/im.w,phh/im.h),w=im.w*r,h=im.h*r;doc.addImage(im.u,'JPEG',x+(pw-w)/2,y,w,h);}catch(_){doc.setDrawColor(200);doc.rect(x,y,pw,phh);doc.setFontSize(8);doc.text('Photo not available',x+pw/2,y+phh/2,{align:'center'});}
-          doc.setFont('helvetica','normal');doc.setFontSize(7.5);doc.setTextColor(90);doc.text(doc.splitTextToSize(new Date(p.at).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})+(p.c?' · '+p.c:''),pw).slice(0,2),x,y+phh+3.5);doc.setTextColor(0);}
-        y+=phh+8;}
-      y+=2;}}
+  else{const TW=28,TH=21,TG=2,TX=L+2*TW+TG+3,TXW=R-TX-15;let n=0;
+    for(const U of repGroups(shown)){need(48);doc.setFillColor(222,228,238);doc.setDrawColor(0);doc.setLineWidth(.2);doc.rect(L,y,CW,7,'FD');doc.setFont('helvetica','bold');doc.setFontSize(11);doc.setTextColor(0);doc.text(U.t.toUpperCase(),L+2,y+4.9);
+      const na=U.g.reduce((a,g)=>a+g.rows.length,0);doc.setFont('helvetica','normal');doc.setFontSize(8.5);doc.text(na+(na===1?' activity':' activities'),R-2,y+4.7,{align:'right'});y+=11;
+      for(const G of U.g){need(36);doc.setFont('helvetica','bold');doc.setFontSize(9.5);doc.setTextColor(0);doc.text(G.t,L,y+1.5);doc.setDrawColor(120);doc.setLineWidth(.25);doc.line(L,y+3,R,y+3);y+=7;
+        for(const it of G.rows){const x=touched.get(it.id),s=x?x.s:it.s,p0=x&&x.p?x.p:prevState(it.id,d),names=stg(it),mine=ph.filter(p=>p.id===it.id);
+          const ch=x?names.map((nm,k)=>{const a=String(p0[k]??'').trim(),b=String(s[k]??'').trim();const tk=v=>v.replace(/✓/g,'Done');return a!==b?`${nm}: ${a?tk(a)+' > ':''}${tk(b)||'cleared'}`:null;}).filter(Boolean):[];if(!ch.length)ch.push(x?'No stage change':'Photo only, no stage change');
+          doc.setFont('helvetica','normal');doc.setFontSize(8.5);const cl=ch.map(c=>doc.splitTextToSize('- '+c,TXW+13));doc.setFontSize(7.5);const caps=mine.filter(p=>p.c).map(p=>doc.splitTextToSize(new Date(p.at).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})+' · '+p.c,TXW+13));
+          const th=5+cl.reduce((a,l)=>a+l.length*3.8,0)+caps.reduce((a,l)=>a+l.length*3.3,0),rows=Math.ceil(mine.length/2),ih=rows?rows*(TH+TG)-TG:0;
+          need(Math.min(Math.max(th,ih),TH*2+TG)+3);let ty=y+3.2;
+          doc.setFont('helvetica','bold');doc.setFontSize(9.5);doc.setTextColor(0);doc.text(it.id,TX,ty);const iw=doc.getTextWidth(it.id);doc.setFont('helvetica','normal');doc.setFontSize(8);doc.setTextColor(90);doc.text(doc.splitTextToSize(tn(it.ty),TXW-iw-3)[0],TX+iw+2.5,ty);
+          const p=prog(s),[r,g,b]=hslRgb(p);doc.setFillColor(r,g,b);doc.roundedRect(R-12.4,ty-3.2,12.4,4.6,1,1,'F');doc.setTextColor(255);doc.setFont('helvetica','bold');doc.setFontSize(8.5);doc.text(Math.round(p*100)+'%',R-6.2,ty+.1,{align:'center'});
+          ty+=4.6;doc.setTextColor(0);doc.setFont('helvetica','normal');doc.setFontSize(8.5);for(const l of cl){doc.text(l,TX,ty);ty+=l.length*3.8;}
+          doc.setFontSize(7.5);doc.setTextColor(90);for(const l of caps){doc.text(l,TX,ty);ty+=l.length*3.3;}doc.setTextColor(0);
+          let iy=y,broke=false;for(let k=0;k<mine.length;k++){const c=k%2;if(c===0&&k&&iy+TH>BOT){doc.addPage();iy=TOP;broke=true;}const px=L+c*(TW+TG);$('rmsg').textContent=`Adding photo ${++n} of ${ph.length}…`;
+            try{const u=blobUrl(mine[k]);if(!u)throw 0;doc.addImage(await thumbData(u),'JPEG',px,iy,TW,TH);}catch(_){doc.setDrawColor(200);doc.setLineWidth(.2);doc.rect(px,iy,TW,TH);doc.setFontSize(6.5);doc.setTextColor(120);doc.text('Photo not available',px+TW/2,iy+TH/2,{align:'center'});doc.setTextColor(0);}
+            if(c===1||k===mine.length-1)iy+=TH+TG;}
+          y=(broke?iy:Math.max(iy-(mine.length?TG:0),ty-2.5))+2.5;doc.setDrawColor(200);doc.setLineWidth(.1);doc.line(L,y-1,R,y-1);y+=1.5;}
+        y+=2;}
+      y+=3;}}
   // template header and footer on every page
   const pages=doc.getNumberOfPages(),X0=12,C=[45,45,45,25.75,25.75],x1=X0+C[0],x2=x1+C[1],x3=x2+C[2],x4=x3+C[3],x5=x4+C[4],Y=[10,33,39.7,46.4,51.2,56];
   const cell=(k,v,x,yy)=>{doc.setFont('helvetica','normal');doc.setFontSize(8);doc.text(k,x+1.2,yy);doc.setFont('helvetica','bold');doc.text(v,x+1.2+doc.getTextWidth(k+' ')*1,yy);};
@@ -1032,7 +1044,7 @@ function upHtml(it,d,touched,ph,src){const x=touched.get(it.id),s=x?x.s:it.s,p0=
   return`<div class="up">${pics}<div class="tx"><h4><span>${esc(it.id)}</span><span style="color:${col(prog(s))}">${pc(prog(s))}</span></h4><small>${esc(tn(it.ty))}</small>${caps}${chg}</div></div>`;}
 function repHtml(d,src){const{rows,touched,ph}=repData(d);
   if(!rows.length)return`<p>No updates or photos recorded on ${esc(d)}.</p>`;
-  return`<p>${rows.length} element${rows.length>1?'s':''} updated · ${ph.length} photo${ph.length===1?'':'s'}</p><div class="ups">`+rows.map(it=>upHtml(it,d,touched,ph,src)).join('')+'</div>';}
+  return`<p>${rows.length} element${rows.length>1?'s':''} updated · ${ph.length} photo${ph.length===1?'':'s'}</p>`+repGroups(rows).map(U=>`<h3 class="ru">${esc(U.t)}</h3>`+U.g.map(G=>`<h4 class="rb">${esc(G.t)}</h4><div class="ups">`+G.rows.map(it=>upHtml(it,d,touched,ph,src)).join('')+'</div>').join('')).join('');}
 function drawRep(){const d=$('rd').value||today();$('rbody').innerHTML=db?repHtml(d,blobUrl):'<p>The report needs the shared data, which is not available here.</p>';$('rdl').hidden=!downloads;}
 $('rd').value=today();
 $('rd').addEventListener('change',drawRep);
@@ -1043,7 +1055,7 @@ $('rdl').addEventListener('click',async()=>{const d=$('rd').value||today();$('rm
   try{const{ph}=repData(d),map=new Map();
     for(const p of ph){try{const b=await (await fetch(blobUrl(p))).blob();map.set(p.k,await new Promise(r=>{const fr=new FileReader();fr.onload=()=>r(fr.result);fr.readAsDataURL(b);}));}catch(_){map.set(p.k,'');}}
     const body=repHtml(d,p=>map.get(p.k)||'');
-    const html=`<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>GPP Work daily report ${esc(d)}</title><style>body{font-family:system-ui,sans-serif;margin:24px;color:#111}.ups{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px}.up{border:1px solid #ccc;border-radius:10px;overflow:hidden;break-inside:avoid}.up img{width:100%;aspect-ratio:4/3;object-fit:cover;display:block}.pics.n2{display:grid;grid-template-columns:1fr 1fr;gap:2px}.nopic{aspect-ratio:4/3;display:flex;align-items:center;justify-content:center;background:#f2f2f2;color:#888}.tx{padding:8px 10px;font-size:13px}.tx h4{margin:0;display:flex;justify-content:space-between}.cap{font-style:italic;color:#555}.chg{list-style:none;padding:0;margin:6px 0 0}.chg li{border-top:1px solid #ddd;padding:2px 0}.chg s{color:#888}</style></head><body><h1>GPP Work · Unit 02 daily report</h1><h2>${esc(d)}</h2>${body}</body></html>`;
+    const html=`<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>GPP Work daily report ${esc(d)}</title><style>body{font-family:system-ui,sans-serif;margin:24px;color:#111}.ru{margin:20px 0 0;padding:6px 10px;background:#dee4ee;font-size:15px;text-transform:uppercase}.rb{margin:12px 0 6px;padding-bottom:3px;font-size:14px;border-bottom:1px solid #999}.ups{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:10px}.up{border:1px solid #ccc;border-radius:10px;overflow:hidden;break-inside:avoid;display:flex;align-items:flex-start}.pics,.nopic{flex:0 0 104px}.pics.n2{flex-basis:168px}.tx{flex:1;min-width:0}.up img{width:100%;aspect-ratio:4/3;object-fit:cover;display:block}.pics.n2{display:grid;grid-template-columns:1fr 1fr;gap:2px}.nopic{aspect-ratio:4/3;display:flex;align-items:center;justify-content:center;background:#f2f2f2;color:#888}.tx{padding:8px 10px;font-size:13px}.tx h4{margin:0;display:flex;justify-content:space-between}.cap{font-style:italic;color:#555}.chg{list-style:none;padding:0;margin:6px 0 0}.chg li{border-top:1px solid #ddd;padding:2px 0}.chg s{color:#888}</style></head><body><h1>GPP Work · Daily report</h1><h2>${esc(d)}</h2>${body}</body></html>`;
     await downloads.save({filename:`GPP-daily-report-${d}.html`,data:new Blob([html],{type:'text/html'})});$('rmsg').textContent='';}
   catch(err){$('rmsg').textContent='Not downloaded: '+(err&&err.message||'cancelled');}});
 /* remember part filter and search across reloads */
@@ -1051,7 +1063,7 @@ const hot={snapshot:f=>{try{localStorage.setItem('gpp-hot',JSON.stringify(f()));
 function hotSave(){hot?.snapshot?.(()=>({part:$('part').value,q:$('q').value}));}
 
 async function start(state){
-  const d=JSON.parse(await loadEnc('data'));geoDatum=d.geo||null;fitGeo();drawBld(d.buildings);drawGtg(d.gtg);drawUnits(d.units);drawWarns(d.warn);drawArch(d.arch);drawFdn(d.fdn);drawStr(d.str);parts=d.parts;items=d.items;
+  const d=JSON.parse(await loadEnc('data'));geoDatum=d.geo||null;fitGeo();drawBld(d.buildings);drawGtg(d.gtg);drawUnits(d.units);unitList=d.units||[];drawWarns(d.warn);drawArch(d.arch);drawFdn(d.fdn);drawStr(d.str);parts=d.parts;items=d.items;
   for(const it of items){byKey[key(it.id)]=it;for(const a of [].concat(it.aka||[]))alias[key(a)]=it;if(isTr(it))it.s=to6(it.s);else if(isP(it))it.s=to3(it.s);else if(isX(it))it.s=(it.bf?[0]:it.sf?[0,1,2,3]:[0,1,2]).map(i=>String(it.s[i]??''));it.s=ck(it.s);}
   full={e0:Math.min(...parts.map(p=>p.e0))-6,e1:Math.max(...parts.map(p=>p.e1))+6,n0:Math.min(...parts.map(p=>p.n0))-6,n1:Math.max(...parts.map(p=>p.n1))+6};bldExtent(full);
   parts=GRP.map(([id,name])=>{const a=items.filter(i=>i.ty===id);let e0=1e9,n0=1e9,e1=-1e9,n1=-1e9;for(const i of a)for(const g of i.g)for(const[e,n]of g.p){e0=Math.min(e0,e);e1=Math.max(e1,e);n0=Math.min(n0,n);n1=Math.max(n1,n);}return a.length?(e0<1e9?{id,name,e0:e0-4,n0:n0-4,e1:e1+4,n1:n1+4}:{...full,id,name}):null;}).filter(Boolean);

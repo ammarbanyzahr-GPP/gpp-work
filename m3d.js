@@ -74,7 +74,7 @@ export function create(A) {
         if (Z) { z0 = Z[0]; z1 = Z[1]; } else if (top != null && inv != null && top > inv) { z1 = top; z0 = inv - t; rows.push(['cover', top], ['invert', inv], ['underside of base', z0]); }
         else { z1 = FGL + 0.15; z0 = z1 - 2.5 - t; as = 'cover level and depth are typical values'; }
         all(z0, z1); break; }
-      case 'CB': if (Z) { z0 = Z[0]; z1 = Z[1]; } else { z1 = FGL; z0 = FGL - 1.5; as = 'top at ground level and 1.5 m depth are typical values'; } all(z0, z1); break;
+      case 'CB': { const c = it.cb || {}, top = num(c.top), inv = num(c.inv); if (Z) { z0 = Z[0]; z1 = Z[1]; } else if (top != null && inv != null && top > inv) { z1 = top; z0 = inv - 0.2; rows.push(['top', top], ['invert', inv], ['underside of base (200 mm slab taken)', z0]); } else { z1 = FGL; z0 = FGL - 1.5; as = 'top at ground level and 1.5 m depth are typical values'; } all(z0, z1); break; }
       case 'VAP': if (Z) { z0 = Z[0]; z1 = Z[1]; } else { z1 = FGL + 0.15; z0 = FGL - 1.65; as = 'top level and 1.8 m depth are typical values'; } all(z0, z1); break;
       case 'PPS': if (Z) { z0 = Z[0]; z1 = Z[1]; } else { z1 = FGL - 0.5; z0 = z1 - 0.2; as = 'a 200 mm slab 0.5 m below ground is assumed'; } all(z0, z1); break;
       case 'EDB': case 'IDB': { const d = it.db || {}, toc = num(d.toc); let h = num(d.h);
@@ -127,7 +127,7 @@ export function create(A) {
     const g = (it.g || []).find(x => x.k === 'l' && x.p.length > 1); if (!g) return null; const pts = g.p, d = it.pp || {}, Z = Array.isArray(it.z) ? it.z.map(Number) : null;
     let as = ''; let dia = num(d.dia); if (!dia) { dia = 12; as = 'diameter of 12" assumed'; } const r = dia * 0.0254 / 2;
     const end = (p, o) => { let best = null, bd = 0.8; for (const s of structs) { const dd = Math.hypot(Math.max(s.b[0] - p[0], 0, p[0] - s.b[2]), Math.max(s.b[1] - p[1], 0, p[1] - s.b[3])); if (dd < bd) { bd = dd; best = s; } }
-      if (!best) return null; const m = best.it.mh || {}, c = [(best.b[0] + best.b[2]) / 2, (best.b[1] + best.b[3]) / 2], dx = o[0] - c[0], dy = o[1] - c[1], dir = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'E' : 'W') : (dy > 0 ? 'N' : 'S');
+      if (!best) return null; const m = best.it.mh || best.it.cb || {}, c = [(best.b[0] + best.b[2]) / 2, (best.b[1] + best.b[3]) / 2], dx = o[0] - c[0], dy = o[1] - c[1], dir = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'E' : 'W') : (dy > 0 ? 'N' : 'S');
       const pl = mhPipes(m), hit = pl.find(x => x.d === dir && Math.abs(x.dia - dia) < 0.6) || pl.find(x => x.d === dir); if (hit) return { il: hit.il, k: 2 }; const inv = num(m.inv); if (inv != null && inv > 80) return { il: inv + 0.3, k: 1 }; return null; };
     let a = Z ? { il: Z[0], k: 3 } : end(pts[0], pts[pts.length - 1]), c = Z ? { il: Z[Z.length - 1], k: 3 } : end(pts[pts.length - 1], pts[0]);
     if (!Z) { if (a && c) { if (a.k < 2 || c.k < 2) as += (as ? '; ' : '') + 'invert taken 300 mm above the manhole invert where the schedule gives no pipe level'; }

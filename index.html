@@ -301,6 +301,8 @@ body.v3d #m3{display:block}body.v3d svg#map{visibility:hidden}
 #plv{display:block;font-size:12.5px;line-height:1.35;margin:2px 0 4px;padding:5px 8px;border-radius:8px;background:color-mix(in srgb,var(--acc) 10%,transparent)}#plv:empty{display:none}
 /* Underground tab (Ammar 21 Dec: "hide the buildings blocks"): no building block, only its name as a faint watermark */
 body:not(.archv):not(.allv) #arch .bl{display:none}body:not(.archv):not(.allv) #arch .bn{fill:light-dark(#1e3a8a,#bfdbfe);opacity:.22}
+/* ... and the GTG foundation outlines and the 3D names are faint watermarks too (Ammar 21 Dec: "keep them as a faint water marks") */
+body:not(.archv):not(.allv) #gtgf{opacity:.3}body:not(.archv):not(.allv) #m3u .bn,body:not(.archv):not(.allv) #m3u .gn{opacity:.34}
 /* All tab (Ammar 21 Dec: "a tab to show everything"): the Underground view with every other tab's items and the ground-floor plans on top */
 body.allv #items .it.t-FEX,body.allv #items .it.t-FND,body.allv #items .it.t-COL,body.allv #items .it.t-BM,body.allv #items .it.t-SLB,body.allv #items .it.t-PAR,body.allv #items .it.t-RPD{display:inline}
 body.allv #items .it.t-FND path.pl,body.allv #items g.it.t-BM path.pl{fill-opacity:.8}body.allv #items g.it.t-COL path.pl,body.allv #items g.it.t-PAR path.pl,body.allv #items g.it.t-RPD path.pl{fill-opacity:.9}body.allv #items g.it.t-SLB path.pl{fill-opacity:.1}

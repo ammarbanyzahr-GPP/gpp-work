@@ -54,7 +54,7 @@ export function create(A) {
   const loose = [];                  // pedestals of the foundation drawings that sit on no footing item
   function linkPeds() { for (const f of D.fdn || []) { const its = A.items.filter(i => i.ty === 'FND' && i.bn === f.name && !i.pb && !i.bf && i.g.length).map(i => ({ i, b: box(i.g.flatMap(g => g.p)), a: 0 }));
       for (const x of its) x.a = (x.b[2] - x.b[0]) * (x.b[3] - x.b[1]);
-      for (const raw of f.p || []) { const r = clean(raw); if (r.length < 3) continue; const c = cen(r); let best = null;
+      for (const [pi, raw] of (f.p || []).entries()) { const r = clean(raw); if (r.length < 3) continue; if (f.pz && f.pz[pi] != null) r.top = f.pz[pi]; const c = cen(r); let best = null;
         for (const x of its) { if (c[0] < x.b[0] || c[0] > x.b[2] || c[1] < x.b[1] || c[1] > x.b[3]) continue; if (!x.i.g.some(g => g.k === 'p' && inPoly(c[0], c[1], g.p))) continue; if (!best || x.a < best.a) best = x; }
         if (best) { if (!peds.has(best.i)) peds.set(best.i, []); peds.get(best.i).push(r); } else loose.push({ r, f }); } } }
   const bld = it => LB[it.bn] || null;
@@ -103,7 +103,7 @@ export function create(A) {
         if (toc == null) { toc = 100.24; if (pd.length || wl.length) as += (as ? '; ' : '') + 'top of pedestal assumed at EL +100.240'; }
         z1 = pd.length || wl.length ? Math.max(toc, tof) : tof;
         if (Z && Z.length === 2 && !pd.length && !wl.length) { z1 = Z[1]; all(z0, z1); rows.push(['top', z1], ['bottom', z0]); break; }
-        all(z0, tof); for (const r of pd) P.push({ k: 'x', rings: [r], z0: tof, z1: toc, part: 1 }); for (const r of wl) P.push({ k: 'x', rings: [r], z0: tof, z1: toc, part: 1 });
+        all(z0, tof); for (const r of pd) P.push({ k: 'x', rings: [r], z0: tof, z1: r.top != null ? r.top : toc, part: 1 }); for (const r of wl) P.push({ k: 'x', rings: [r], z0: tof, z1: toc, part: 1 });
         rows.push(['bottom of footing', z0], ['top of footing', tof]); if (pd.length || wl.length) rows.push([wl.length ? 'top of wall' : 'top of pedestal', toc]); break; }
       case 'COL': { const top = elOf(info);
         if (Z) { z0 = Z[0]; z1 = Z[1]; } else { z0 = b && b.toc != null ? b.toc : it.stl ? FGL + 0.3 : it.u2c ? FGL + 0.15 : 100.24; if (!(b && b.toc != null)) as = 'base level assumed at ' + fmt(z0);

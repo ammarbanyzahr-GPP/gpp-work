@@ -485,7 +485,7 @@ $('q').addEventListener('input',()=>{drawTable();hotSave();});
 let popIt=null,lastF=0;
 function showPop(it,cx,cy){
   popIt=it;const pop=$('pop');
-  $('pid').textContent=it.id;$('ppart').textContent=it.g.length?'':'Not drawn on the plan';$('ppart').hidden=!!it.g.length;$('pnote').textContent=it.note||'';$('pdr').hidden=!(isX(it)&&!['COL','BM','SLB'].includes(it.ty)&&fdnB.some(x=>x.b.name===it.bn));if(locked(it))$('pnote').textContent='Locked until Structural Fill is 100% for this building.';$('pdb').innerHTML=dbHtml(it);$('pedit').classList.toggle('on',editOn);$('ptag').value=txtOf(it);
+  $('pid').textContent=it.id;$('ppart').textContent=it.g.length?'':'Not drawn on the plan';$('ppart').hidden=!!it.g.length;$('pnote').textContent=it.note||'';$('pdr').hidden=!(it.dr||isX(it)&&!['COL','BM','SLB'].includes(it.ty)&&fdnB.some(x=>x.b.name===it.bn));$('pdr').textContent=it.dr?'📄 Drawing '+it.dr.ref:'📄 Foundation drawing';if(locked(it))$('pnote').textContent='Locked until Structural Fill is 100% for this building.';$('pdb').innerHTML=dbHtml(it);$('pedit').classList.toggle('on',editOn);$('ptag').value=txtOf(it);
   $('pf').innerHTML=stg(it).map((n,i)=>`<label>${n}<input${RO()} list="opts" data-pi="${i}" autocomplete="off" value="${esc(it.s[i])}"></label>`).join('');
   photoPop(it);popPaint();pop.querySelector('.q').hidden=!isOwn;pop.classList.add('on');
   if(innerWidth>600){const r=$('mapwrap').getBoundingClientRect();let x=cx-r.left+16,y=cy-r.top-20;x=Math.min(x,r.width-pop.offsetWidth-8);if(x<8)x=8;y=Math.min(y,r.height-pop.offsetHeight-8);if(y<8)y=8;pop.style.left=x+'px';pop.style.top=y+'px';}
@@ -890,7 +890,7 @@ let lockT=0;function lockSoon(){clearTimeout(lockT);lockT=setTimeout(lockUpd,30)
 function lockUpd(){for(const it of items)if(it.ty==='FND'&&it.el)it.el.classList.toggle('lk',locked(it));}
 function fndAt(E,N){let best=null,ba=1e18;for(const it of items){if(it.ty!=='FND'||!it.g.length)continue;if(!!it.pb!==document.body.classList.contains('plv'))continue;const b=bboxOf(it);if(E<b.e0+6||E>b.e1-6||N<b.n0+6||N>b.n1-6)continue;if(!it.ev&&!inPoly(E,N,it.g[0].p))continue;if(it.ev&&inPoly(E,N,it.g[0].p)===inPoly(E,N,it.g[it.g.length-1].p))continue;const a=(b.e1-b.e0)*(b.n1-b.n0);if(a<ba){ba=a;best=it;}}return best;}
 function fexAt(E,N){let best=null,ba=1e18;for(const it of items){if(it.ty!=='FEX'||!it.g.length)continue;const p=it.g[0].p;if(!inPoly(E,N,p))continue;const b=bboxOf(it),a=(b.e1-b.e0)*(b.n1-b.n0);if(a<ba){ba=a;best=it;}}return best;}
-$('pdr').addEventListener('click',e=>{const it=popIt;if(!it)return;const f=fdnB.find(x=>x.b.name===it.bn);if(!f)return;const r=e.target.getBoundingClientRect();hidePop();showBPop(f.b,r.left,r.top);});
+$('pdr').addEventListener('click',e=>{const it=popIt;if(!it)return;if(it.dr){hidePop();openDrawing({name:it.dr.ref,dr:it.dr});return;}const f=fdnB.find(x=>x.b.name===it.bn);if(!f)return;const r=e.target.getBoundingClientRect();hidePop();showBPop(f.b,r.left,r.top);});
 function showBPop(b,cx,cy){bpB=b;$('bpn').textContent=b.name;$('bpr').textContent=b.dr?b.dr.ref:'No drawing file linked';$('bpm').textContent='';$('bpo').hidden=$('bpd').hidden=!b.dr;bpop.classList.add('on');
   if(innerWidth>600){const r=$('mapwrap').getBoundingClientRect();let x=cx-r.left+16,y=cy-r.top-20;x=Math.min(x,r.width-bpop.offsetWidth-8);if(x<8)x=8;y=Math.min(y,r.height-bpop.offsetHeight-8);if(y<8)y=8;bpop.style.left=x+'px';bpop.style.top=y+'px';}else{bpop.style.left='';bpop.style.top='';}}
 function hideBPop(){bpB=null;bpop.classList.remove('on');}
@@ -901,7 +901,7 @@ async function dlDwg(b,msg){if(!b||!b.dr)return;msg.textContent='Preparing '+b.d
   catch(e){msg.textContent='Could not get the file: '+(e&&e.message||'error');}}
 $('bpd').addEventListener('click',()=>dlDwg(bpB,$('bpm')));
 let pdfjs=null,dvDoc=null,dvZ=1,dvObs=null,dvB=null,dvGen=0;const dvPages=[];
-async function openDrawing(b){if(!b||!b.dr)return;dvB=b;const gen=++dvGen;hideBPop();dv.hidden=false;document.body.classList.add('dvon');dvVP(true);$('dvt').textContent=b.name;$('dvs').textContent='Opening drawing…';$('dvb').innerHTML='';dvPages.length=0;dvZ=1;
+async function openDrawing(b){if(!b||!b.dr)return;dvB=b;$('dvd').hidden=!b.dr.dwg;const gen=++dvGen;hideBPop();dv.hidden=false;document.body.classList.add('dvon');dvVP(true);$('dvt').textContent=b.name;$('dvs').textContent='Opening drawing…';$('dvb').innerHTML='';dvPages.length=0;dvZ=1;
   try{if(!pdfjs){pdfjs=await import('./vendor/pdfjs/pdf.min.mjs');pdfjs.GlobalWorkerOptions.workerSrc=new URL('vendor/pdfjs/pdf.worker.min.mjs',location.href).href;}
     const data=await encBytes(b.dr.pdf);if(gen!==dvGen)return;if(dvDoc){dvDoc.destroy();dvDoc=null;}
     dvDoc=await pdfjs.getDocument({data,isEvalSupported:false}).promise;if(gen!==dvGen)return;

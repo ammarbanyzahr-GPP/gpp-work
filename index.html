@@ -175,6 +175,9 @@ body.archv #items,body.archv #gtgf,body.archv #bld,body.archv #parts{pointer-eve
 body.archv #labs text:not(.t-FND),body.archv #eqn,body.archv #gtgf text,body.archv #bld text{opacity:.25}
 body.archv .maplegend{display:none}
 body.archv #bg,body.archv #bg2{opacity:.45}
+#units{pointer-events:none}#units .ur{fill:hsl(var(--uh) 70% 50%/.07);stroke:hsl(var(--uh) 60% 50%/.4);stroke-width:1px;stroke-dasharray:6 4;vector-effect:non-scaling-stroke}
+#units text{font-family:Arial,sans-serif;font-weight:700;text-anchor:middle;dominant-baseline:central;fill:light-dark(hsl(var(--uh) 55% 32%),hsl(var(--uh) 60% 75%))}
+#units .un{opacity:.2;letter-spacing:.04em}#units .uq{opacity:.26}
 body.archv #map{cursor:pointer}
 #items .it.t-FEX{display:none}body.fdnv #items .it.t-FEX{display:inline}
 #items .it.t-FEX path.pl{fill-opacity:.2;stroke:light-dark(#7c2d12,#fdba74);stroke-width:1.4px;stroke-dasharray:6 4}
@@ -280,7 +283,7 @@ tbody tr:nth-child(even) td{background:color-mix(in srgb,var(--ink) 3%,transpare
 </header>
 <main>
   <div id="mapwrap">
-    <svg id="map" xmlns="http://www.w3.org/2000/svg"><path id="bg"/><path id="bg2" class="bgp"/><g id="bld"></g><g id="gtgf"></g><g id="arch"></g><g id="fdn"></g><g id="str"></g><g id="parts"></g><g id="items"></g><g id="labs"></g><g id="me"></g><g id="eqn"></g></svg>
+    <svg id="map" xmlns="http://www.w3.org/2000/svg"><g id="units"></g><path id="bg"/><path id="bg2" class="bgp"/><g id="bld"></g><g id="gtgf"></g><g id="arch"></g><g id="fdn"></g><g id="str"></g><g id="parts"></g><g id="items"></g><g id="labs"></g><g id="me"></g><g id="eqn"></g></svg>
     <div class="zb"><div class="grp"><button id="zin" aria-label="Zoom in" title="Zoom in"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button><button id="zout" aria-label="Zoom out" title="Zoom out"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg></button><button id="zfit" aria-label="Fit to view" title="Fit to view"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button></div><div class="grp"><button id="gps" aria-label="Show my location" title="Show my location"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2v3M12 19v3M2 12h3M19 12h3M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z"/></svg></button><button id="cal" hidden aria-label="Calibrate GPS" title="Calibrate GPS (only you see this)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-6.2-7-12a7 7 0 0 1 14 0c0 5.8-7 12-7 12zM12 11.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z"/></svg></button><button id="edt" hidden title="Edit tags (only you see this)" aria-label="Edit tags"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16zM14 6l4 4"/></svg></button></div></div><div id="lyr" class="lyr" role="tablist" aria-label="Map layer"><button type="button" data-l="ug" class="on">Underground</button><button type="button" data-l="fdn">Foundation</button><button type="button" data-l="str">Structural</button><button type="button" data-l="arch">Architecture</button></div><div class="maplegend"><span>0%</span><div class="ramp"></div><span>100%</span></div>
     <div id="tip"></div><div id="gpsmsg"></div><div id="calbar" hidden><span id="calt"></span><button id="calu" type="button">Undo last point</button><button id="calx" type="button">Done</button></div>
     <div id="pop" role="dialog" aria-label="Item status"><div class="hd"><b id="pid"></b><span class="pc" id="ppc"></span><button class="x" id="px" aria-label="Close">×</button></div><small id="ppart"></small><div id="pnote"></div><button id="pdr" type="button" hidden>📄 Foundation drawing</button><div id="pdb"></div><div id="pedit"><label for="ptag">Tag</label><input id="ptag" autocomplete="off"><button id="preset" title="Back to the drawing's tag text and place">Reset</button></div><div id="pf"></div><div id="pph" hidden><div class="phd"><b>Photos</b><input type="date" id="phd" aria-label="Photo date"><button id="phb" type="button">📷 Take photo</button><button id="phg" type="button" title="Choose photos already on this device">🖼 Gallery</button><input type="file" id="phf" accept="image/*" capture="environment" hidden><input type="file" id="phf2" accept="image/*" multiple hidden></div><input id="phc" placeholder="Caption for the next photo (optional)" autocomplete="off"><div id="phl"></div><small id="phs"></small><small id="phe"></small></div><div class="q"><button data-v="✓" title="Set the next unfinished stage to 100%">100% next</button><button data-v="50%">50%</button><button data-v="">Clear</button></div></div>
@@ -834,6 +837,13 @@ function drawGtg(list){let s='';for(const b of list||[]){const d=b.p.map((q,i)=>
   $('gtgf').innerHTML=s;}
 
 /* ---- Architecture: building blocks with names; in the Architecture tab the ground-floor plan (walls, columns, doors, windows) is drawn on top ---- */
+// Units (Key Plan for Unit Plot Plan 150006): transparent tinted area + "UNIT NN" and name as a watermark, behind everything
+function drawUnits(list){let s='';(list||[]).forEach((u,i)=>{const[e0,n0,e1,n1]=u.r,cx=(e0+e1)/2,cy=-(n0+n1)/2,rot=(n1-n0)>1.5*(e1-e0),w=rot?n1-n0:e1-e0,h=rot?e1-e0:n1-n0,hue=(i*67+205)%360;
+  const fs=Math.min(w*0.8/4.4,h*0.3,46),f2=Math.max(fs*0.3,Math.min(5,fs*0.5)),per=Math.max(8,Math.floor(w*0.86/(0.56*f2))),lines=[];let cur='';
+  for(const x of u.name.split(' ')){if(cur&&(cur+' '+x).length>per){lines.push(cur);cur=x;}else cur=cur?cur+' '+x:x;}if(cur)lines.push(cur);
+  const tot=fs+lines.length*f2*1.2,y0=cy-tot/2+fs*0.5;
+  s+=`<g style="--uh:${hue}"><rect class="ur" x="${e0}" y="${-n1}" width="${(e1-e0).toFixed(1)}" height="${(n1-n0).toFixed(1)}"/><g${rot?` transform="rotate(-90 ${cx} ${cy})"`:''}><text class="un" x="${cx}" y="${y0.toFixed(1)}" font-size="${fs.toFixed(1)}">UNIT ${esc(u.n)}</text>`+lines.map((t,k)=>`<text class="uq" x="${cx}" y="${(y0+fs*0.62+f2*0.7+k*f2*1.2).toFixed(1)}" font-size="${f2.toFixed(1)}">${esc(t)}</text>`).join('')+`</g></g>`;});
+  $('units').innerHTML=s;}
 function drawArch(list){let s='',t='';archB=[];const P=q=>q[0]+' '+(-q[1]),all=[];const pl=(a,z)=>(a||[]).map(x=>'M'+x.map(P).join('L')+(z?'z':'')).join('');for(const b of list||[]){
   const ol=b.ol||b.w||[];const bp=ol.flat();if(!bp.length)continue;
   const xs=bp.map(q=>q[0]),ys=bp.map(q=>q[1]),e0=Math.min(...xs),e1=Math.max(...xs),n0=Math.min(...ys),n1=Math.max(...ys);
@@ -993,7 +1003,7 @@ const hot={snapshot:f=>{try{localStorage.setItem('gpp-hot',JSON.stringify(f()));
 function hotSave(){hot?.snapshot?.(()=>({part:$('part').value,q:$('q').value}));}
 
 async function start(state){
-  const d=JSON.parse(await loadEnc('data'));geoDatum=d.geo||null;fitGeo();drawBld(d.buildings);drawGtg(d.gtg);drawArch(d.arch);drawFdn(d.fdn);drawStr(d.str);parts=d.parts;items=d.items;
+  const d=JSON.parse(await loadEnc('data'));geoDatum=d.geo||null;fitGeo();drawBld(d.buildings);drawGtg(d.gtg);drawUnits(d.units);drawArch(d.arch);drawFdn(d.fdn);drawStr(d.str);parts=d.parts;items=d.items;
   for(const it of items){byKey[key(it.id)]=it;for(const a of [].concat(it.aka||[]))alias[key(a)]=it;if(isTr(it))it.s=to6(it.s);else if(isP(it))it.s=to3(it.s);else if(isX(it))it.s=(it.bf?[0]:it.sf?[0,1,2,3]:[0,1,2]).map(i=>String(it.s[i]??''));it.s=ck(it.s);}
   full={e0:Math.min(...parts.map(p=>p.e0))-6,e1:Math.max(...parts.map(p=>p.e1))+6,n0:Math.min(...parts.map(p=>p.n0))-6,n1:Math.max(...parts.map(p=>p.n1))+6};bldExtent(full);
   parts=GRP.map(([id,name])=>{const a=items.filter(i=>i.ty===id);let e0=1e9,n0=1e9,e1=-1e9,n1=-1e9;for(const i of a)for(const g of i.g)for(const[e,n]of g.p){e0=Math.min(e0,e);e1=Math.max(e1,e);n0=Math.min(n0,n);n1=Math.max(n1,n);}return a.length?(e0<1e9?{id,name,e0:e0-4,n0:n0-4,e1:e1+4,n1:n1+4}:{...full,id,name}):null;}).filter(Boolean);

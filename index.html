@@ -663,11 +663,13 @@ function initLasso(){
   $('lsc').addEventListener('click',()=>{lsClear();lsBar();});
   bar.querySelector('.lsv').addEventListener('click',e=>{const b=e.target.closest('button');if(b)lsApply($('lss').value,b.dataset.v);});
   $('lsu').addEventListener('click',()=>{if(!lsUndo)return;const u=lsUndo;lsUndo=null;for(const[it,i,old]of u.c)setStage(it,i,old,true);$('lsm').textContent='Undone: '+u.c.length+' items back to how they were.';$('lsu').hidden=true;});
-  $('lyr').addEventListener('click',()=>{if(lassoOn){lsClear();lsBar();}});
+  $('lyr').addEventListener('click',()=>{if(lassoOn||lsSel.size){lsClear();lsBar();}});
+  /* Ctrl (or Cmd) + click adds or removes one item at a time, without switching the selection tool on */
+  $('mapwrap').addEventListener('pointerup',e=>{if(!(e.ctrlKey||e.metaKey)||lassoOn||moved>=6||!e.target.closest('#map'))return;e.stopPropagation();const was=moved;up(e);hidePop();hideBPop();lassoEnd(e,was);},true);
 }
 function setLasso(on){lassoOn=on;$('lso').classList.toggle('on',on);svg.classList.toggle('lasso',on);if(!on){lsClear();$('lsp').setAttribute('d','');}else{hidePop();hideBPop();}lsBar();}
 function lsClear(){for(const it of lsSel)it.el&&it.el.classList.remove('ls');lsSel.clear();}
-function lsBar(){const bar=$('lsbar');bar.hidden=!lassoOn;if(!lassoOn)return;const n=lsSel.size;
+function lsBar(){const bar=$('lsbar'),act=lassoOn||lsSel.size>0;bar.hidden=!act;bar.querySelector('.lsmode').hidden=!lassoOn;if(!act)return;const n=lsSel.size;
   $('lsn').textContent=n?n+' selected':lsRect?'Drag a box over items, or tap them':'Draw a loop around items, or tap them';
   const names=[];for(const it of lsSel)for(const s of stg(it))if(!names.includes(s))names.push(s);
   const cur=$('lss').value;$('lss').innerHTML=names.map(s=>`<option>${esc(s)}</option>`).join('');if(names.includes(cur))$('lss').value=cur;

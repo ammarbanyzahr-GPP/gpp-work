@@ -1,0 +1,394 @@
+// GPP Work · 3D tab.
+// The same items, tabs, sub-tabs and tools as the 2D map (index.html), drawn in 3D at their real levels.
+// Loaded on first use of the 3D tab: index.html calls create(G3) with a small bridge to the map's own state and functions,
+// so status, selection, lasso, photos, pop-ups and GPS are shared and never duplicated.
+// World: x = E - E0, y = EL - 100 (finished ground level FGL = EL +100.000), z = -(N - N0). Units are metres.
+import * as THREE from './vendor/three/three.module.min.js';
+
+const FGL = 100;
+const num = v => { const n = parseFloat(v); return Number.isFinite(n) ? n : null; };
+const elOf = s => { const m = /EL\.?\s*\+?\s*(\d{2,3}\.\d+)/.exec(s || ''); return m ? +m[1] : null; };
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const fmt = z => 'EL +' + z.toFixed(3);
+
+/* ---------- plan geometry helpers (E, N) ---------- */
+function clean(r) { const o = []; for (const p of r) { const q = o[o.length - 1]; if (!q || Math.abs(q[0] - p[0]) > 1e-4 || Math.abs(q[1] - p[1]) > 1e-4) o.push(p); }
+  if (o.length > 1) { const a = o[0], b = o[o.length - 1]; if (Math.abs(a[0] - b[0]) < 1e-4 && Math.abs(a[1] - b[1]) < 1e-4) o.pop(); } return o; }
+function area(r) { let s = 0; for (let i = 0, j = r.length - 1; i < r.length; j = i++) s += r[j][0] * r[i][1] - r[i][0] * r[j][1]; return s / 2; }
+function ccw(r, want) { return (area(r) > 0) === want ? r : r.slice().reverse(); }
+function box(r) { let a = 1e9, b = 1e9, c = -1e9, d = -1e9; for (const p of r) { if (p[0] < a) a = p[0]; if (p[0] > c) c = p[0]; if (p[1] < b) b = p[1]; if (p[1] > d) d = p[1]; } return [a, b, c, d]; }
+function inPoly(x, y, p) { let c = false; for (let i = 0, j = p.length - 1; i < p.length; j = i++) { const xi = p[i][0], yi = p[i][1], xj = p[j][0], yj = p[j][1]; if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) c = !c; } return c; }
+function cen(r) { let x = 0, y = 0; for (const p of r) { x += p[0]; y += p[1]; } return [x / r.length, y / r.length]; }
+// a point safely inside a ring (CCW): middle of the longest edge, pushed 2 cm inward
+function inner(r) { let bi = 0, bl = -1; for (let i = 0; i < r.length; i++) { const q = r[(i + 1) % r.length], l = Math.hypot(q[0] - r[i][0], q[1] - r[i][1]); if (l > bl) { bl = l; bi = i; } }
+  const p = r[bi], q = r[(bi + 1) % r.length], l = bl || 1; return [(p[0] + q[0]) / 2 - (q[1] - p[1]) / l * 0.02, (p[1] + q[1]) / 2 + (q[0] - p[0]) / l * 0.02]; }
+// parallel offset of a CCW ring; d > 0 moves the edges inward. null when the result is not a clean ring.
+function offset(r, d) { const n = r.length, o = []; if (n < 3) return null;
+  for (let i = 0; i < n; i++) { const a = r[(i - 1 + n) % n], p = r[i], b = r[(i + 1) % n]; let ax = p[0] - a[0], ay = p[1] - a[1], bx = b[0] - p[0], by = b[1] - p[1]; const la = Math.hypot(ax, ay) || 1, lb = Math.hypot(bx, by) || 1; ax /= la; ay /= la; bx /= lb; by /= lb;
+    const k = 1 + (-ay) * (-by) + ax * bx; if (k < 0.08) o.push([p[0] - ay * d, p[1] + ax * d]); else o.push([p[0] + d * (-ay - by) / k, p[1] + d * (ax + bx) / k]); }
+  for (let i = 0; i < n; i++) { const j = (i + 1) % n; if ((o[j][0] - o[i][0]) * (r[j][0] - r[i][0]) + (o[j][1] - o[i][1]) * (r[j][1] - r[i][1]) <= 0) return null; }
+  const a0 = area(r), a1 = area(o); if (!(a1 > 0) || (d > 0 && a1 >= a0)) return null; return o; }
+// even-odd ring soup -> polygons with holes
+function nest(rings) { const R = rings.map(r => ccw(clean(r), true)).filter(r => r.length >= 3 && Math.abs(area(r)) > 1e-4).map(r => ({ r, a: Math.abs(area(r)), b: box(r), q: inner(r), d: 0, par: null, h: [] })).sort((x, y) => y.a - x.a);
+  for (let i = 0; i < R.length; i++) { const x = R[i]; for (let j = i - 1; j >= 0; j--) { const y = R[j]; if (x.q[0] < y.b[0] || x.q[0] > y.b[2] || x.q[1] < y.b[1] || x.q[1] > y.b[3]) continue; if (inPoly(x.q[0], x.q[1], y.r)) { if (!x.par || y.a < x.par.a) x.par = y; } } if (x.par) { x.d = x.par.d + 1; } }
+  for (const x of R) if (x.d % 2 === 1 && x.par) x.par.h.push(x.r); return R.filter(x => x.d % 2 === 0).map(x => [x.r, ...x.h]); }
+
+/* ---------- triangle buffers with baked directional shading ---------- */
+const LX = 0.5, LY = 0.8, LZ = 0.33;
+const shade = (x, y, z) => 0.34 + 0.66 * clamp((x * LX + y * LY + z * LZ) / 0.8, 0, 1);
+class Buf { constructor() { this.p = []; this.s = []; }
+  get n() { return this.p.length / 3; }
+  tri(a, b, c, nx, ny, nz) { const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], vx = c[0] - a[0], vy = c[1] - a[1], vz = c[2] - a[2];
+    if ((uy * vz - uz * vy) * nx + (uz * vx - ux * vz) * ny + (ux * vy - uy * vx) * nz < 0) { const t = b; b = c; c = t; }
+    const s = shade(nx, ny, nz); this.p.push(a[0], a[1], a[2], b[0], b[1], b[2], c[0], c[1], c[2]); this.s.push(s, s, s); } }
+
+export function create(A) {
+  const $ = id => document.getElementById(id), body = document.body, wrap = $('mapwrap'), root = $('m3'), msg = $('m3msg');
+  const D = A.data || {}, LV = D.lv3 || {}, LB = LV.b || {}, LT = LV.t || {};
+  const full = A.full, E0 = (full.e0 + full.e1) / 2, N0 = (full.n0 + full.n1) / 2;
+  const W = (e, n, z) => [e - E0, z - FGL, -(n - N0)];
+
+  /* ================= levels: where every element sits, from the drawing data the app already holds ================= */
+  // Each solid: {k:'x', rings:[outer,...holes], z0, z1, open?} (vertical prism) or {k:'t', p:[[E,N,z]...], r} (round pipe)
+  const peds = new Map();            // footing item -> pedestal rings standing on it
+  const loose = [];                  // pedestals of the foundation drawings that sit on no footing item
+  function linkPeds() { for (const f of D.fdn || []) { const its = A.items.filter(i => i.ty === 'FND' && i.bn === f.name && !i.pb && !i.bf && i.g.length).map(i => ({ i, b: box(i.g.flatMap(g => g.p)), a: 0 }));
+      for (const x of its) x.a = (x.b[2] - x.b[0]) * (x.b[3] - x.b[1]);
+      for (const raw of f.p || []) { const r = clean(raw); if (r.length < 3) continue; const c = cen(r); let best = null;
+        for (const x of its) { if (c[0] < x.b[0] || c[0] > x.b[2] || c[1] < x.b[1] || c[1] > x.b[3]) continue; if (!x.i.g.some(g => g.k === 'p' && inPoly(c[0], c[1], g.p))) continue; if (!best || x.a < best.a) best = x; }
+        if (best) { if (!peds.has(best.i)) peds.set(best.i, []); peds.get(best.i).push(r); } else loose.push({ r, f }); } } }
+  const bld = it => LB[it.bn] || null;
+  const roofs = new Map(); function roofOf(bn) { if (!bn) return null; if (!roofs.has(bn)) { const sl = A.items.find(i => i.ty === 'SLB' && i.bn === bn); roofs.set(bn, sl ? elOf(sl.info || '') : null); } return roofs.get(bn); }
+  function fthk(b, ring) { if (!b || !b.ft) return null; const q = box(ring), w = q[2] - q[0], h = q[3] - q[1], a = Math.min(w, h), c = Math.max(w, h); let best = null, bd = 0.08;
+    for (const [x, y, t] of b.ft) { const d = Math.max(Math.abs(Math.min(x, y) - a), Math.abs(Math.max(x, y) - c)); if (d < bd) { bd = d; best = t; } } return best; }
+  const mhPipes = m => String(m.pipes || '').split(',').map(s => { const x = /^\s*([NESW])\s+(\d+(?:\.\d+)?)@(\d+\.\d+)/.exec(s); return x ? { d: x[1], dia: +x[2], il: +x[3] } : null; }).filter(Boolean);
+
+  function levels(it) {
+    const ty = it.ty, info = it.info || '', polys = (it.g || []).filter(g => g.k === 'p').map(g => g.p), P = [], rows = []; let z0 = null, z1 = null, as = '';
+    const Z = Array.isArray(it.z) ? it.z.map(Number) : null, b = bld(it);
+    const all = (a, c, o) => { if (it.ev) P.push({ k: 'x', rings: polys, eo: 1, z0: a, z1: c, ...o }); else for (const r of polys) P.push({ k: 'x', rings: [r], z0: a, z1: c, ...o }); };
+    const sz = /(\d{3,4})\s*[x×]\s*(\d{3,4})\s*mm/.exec(info);
+    if (!polys.length && ty !== 'PIPE') return null;
+    switch (ty) {
+      case 'MH': { const m = it.mh || {}, top = num(m.top), inv = num(m.inv), t = /^TYPE-[45]$/.test(m.type || '') ? 0.25 : 0.2;
+        if (Z) { z0 = Z[0]; z1 = Z[1]; } else if (top != null && inv != null && top > inv) { z1 = top; z0 = inv - t; rows.push(['cover', top], ['invert', inv], ['underside of base', z0]); }
+        else { z1 = FGL + 0.15; z0 = z1 - 2.5 - t; as = 'cover level and depth are typical values'; }
+        all(z0, z1); break; }
+      case 'CB': if (Z) { z0 = Z[0]; z1 = Z[1]; } else { z1 = FGL; z0 = FGL - 1.5; as = 'top at ground level and 1.5 m depth are typical values'; } all(z0, z1); break;
+      case 'VAP': if (Z) { z0 = Z[0]; z1 = Z[1]; } else { z1 = FGL + 0.15; z0 = FGL - 1.65; as = 'top level and 1.8 m depth are typical values'; } all(z0, z1); break;
+      case 'PPS': if (Z) { z0 = Z[0]; z1 = Z[1]; } else { z1 = FGL - 0.5; z0 = z1 - 0.2; as = 'a 200 mm slab 0.5 m below ground is assumed'; } all(z0, z1); break;
+      case 'EDB': case 'IDB': { const d = it.db || {}, toc = num(d.toc); let h = num(d.h);
+        if (Z) { z0 = Z[0]; z1 = Z[1]; } else { z1 = toc != null && toc > 80 ? toc : null; if (z1 == null) { z1 = FGL - 1; as = 'top of concrete assumed 1.0 m below ground'; }
+          if (h == null) { h = d.r ? (d.dia >= 150 ? 200 + 300 * d.r : 200 + 100 * d.r) : 800; as += (as ? '; ' : '') + (d.r ? 'depth from the typical section for ' + d.r + ' row' + (d.r > 1 ? 's' : '') : 'depth of 0.8 m assumed'); }
+          z0 = z1 - h / 1000; rows.push(['top of concrete', z1], ['underside of concrete', z0]); }
+        all(z0, z1); break; }
+      case 'CT': case 'ICT': { const m = /(\d{3,4})\s*W\s*[x×]\s*(\d{3,4})\s*D/i.exec(it.note || ''); let dp = m ? +m[2] / 1000 : null;
+        if (Z) { z0 = Z[0]; z1 = Z[1]; } else { z1 = FGL + 0.15; as = 'top of the trench walls taken at paving level EL +100.150'; if (dp == null) { dp = 1.2; as += '; depth of 1.2 m assumed'; } z0 = z1 - dp; }
+        for (const r0 of polys) { const r = ccw(clean(r0), true), q = offset(r, 0.2); if (q && z1 - z0 > 0.45) { P.push({ k: 'x', rings: [r], z0, z1: z0 + 0.2 }); P.push({ k: 'x', rings: [r, q], z0: z0 + 0.2, z1 }); } else P.push({ k: 'x', rings: [r], z0, z1 }); }
+        break; }
+      case 'PIPE': return null;                                  // placed afterwards, between the structures they join
+      case 'FEX': { const bof = b && b.bof != null ? b.bof : 98; z1 = FGL; z0 = Z ? Z[0] : bof - 0.35; if (!Z && !(b && b.bof != null)) as = 'formation level taken as EL +97.650 (typical: bottom of footing EL +98.000, 50 mm blinding, 300 mm structural fill)';
+        rows.push(['ground', z1], ['formation (under the structural fill)', z0]); all(z0, z1, { open: 1 }); break; }
+      case 'FND': {
+        if (it.pb) { z1 = Z ? Z[1] : elOf(info); if (z1 == null) { z1 = (b && b.toc) || 100.24; as = 'top level typical'; } let d = Z ? Z[1] - Z[0] : sz ? +sz[2] / 1000 : null; const mk = /\b(PB\d+[A-Z]?)\b/.exec(info); if (d == null && b && b.pb && mk && b.pb[mk[1]]) d = b.pb[mk[1]];
+          if (d == null && b && b.pbd) { d = b.pbd; if (!b.pb || Object.keys(b.pb).length > 1) as += (as ? '; ' : '') + 'beam mark not read, depth of the typical plinth beam (' + d.toFixed(2) + ' m) used'; } if (d == null) { d = 0.6; as += (as ? '; ' : '') + 'beam depth of 0.60 m assumed'; } z0 = z1 - d; all(z0, z1); break; }
+        if (it.bf) { z0 = Z ? Z[0] : (b && b.bof != null ? b.bof : 98) + ((b && b.t) || 0.5); z1 = Z ? Z[1] : FGL; if (!Z && !(b && b.bof != null)) as = 'fill shown from the top of the footings up to ground level'; rows.push(['ground', z1], ['top of the footings', z0]); all(z0, z1); break; }
+        const bof = Z ? Z[0] : b && b.bof != null ? b.bof : null, r0 = polys[0]; let t = Z && Z.length > 2 ? Z[1] - Z[0] : fthk(b, r0), toc = Z ? Z[Z.length - 1] : b && b.toc != null ? b.toc : null;
+        z0 = bof != null ? bof : 98; if (bof == null) as = 'bottom of footing assumed at EL +98.000';
+        if (t == null && b && b.t) t = b.t; if (t == null) { t = 0.5; as += (as ? '; ' : '') + 'thickness of ' + t.toFixed(2) + ' m is typical'; }
+        const tof = z0 + t, pd = peds.get(it) || [], wl = (it.w || []);
+        if (toc == null) { toc = 100.24; if (pd.length || wl.length) as += (as ? '; ' : '') + 'top of pedestal assumed at EL +100.240'; }
+        z1 = pd.length || wl.length ? Math.max(toc, tof) : tof;
+        if (Z && Z.length === 2 && !pd.length && !wl.length) { z1 = Z[1]; all(z0, z1); rows.push(['top', z1], ['bottom', z0]); break; }
+        all(z0, tof); for (const r of pd) P.push({ k: 'x', rings: [r], z0: tof, z1: toc, part: 1 }); for (const r of wl) P.push({ k: 'x', rings: [r], z0: tof, z1: toc, part: 1 });
+        rows.push(['bottom of footing', z0], ['top of footing', tof]); if (pd.length || wl.length) rows.push([wl.length ? 'top of wall' : 'top of pedestal', toc]); break; }
+      case 'COL': { const top = elOf(info);
+        if (Z) { z0 = Z[0]; z1 = Z[1]; } else { z0 = b && b.toc != null ? b.toc : it.stl ? FGL + 0.3 : it.u2c ? FGL + 0.15 : 100.24; if (!(b && b.toc != null)) as = 'base level assumed at ' + fmt(z0);
+          const rf = roofOf(it.bn); if (top != null && top > z0) z1 = top; else if (rf != null && rf > z0 && !it.stl) { z1 = rf; as += (as ? '; ' : '') + 'top taken at the roof slab level of the building'; } else { z1 = z0 + (it.stl ? 6 : 3.5); as += (as ? '; ' : '') + 'height of ' + (z1 - z0).toFixed(1) + ' m assumed'; } }
+        all(z0, z1); break; }
+      case 'BM': { const top = elOf(info);
+        if (Z) { z0 = Z[0]; z1 = Z[1]; } else if (/RC wall/i.test(info)) { z0 = (b && b.ffl) || 100.3; z1 = z0 + 3; as = 'wall height of 3.0 m assumed'; }
+        else { z1 = top; if (z1 == null) { z1 = (b && b.roof) || FGL + 4; as = 'top level assumed'; } let d = sz ? +sz[2] / 1000 : null; if (d == null) { d = 0.5; as += (as ? '; ' : '') + 'beam depth of 0.50 m assumed'; } z0 = z1 - d; }
+        all(z0, z1); break; }
+      case 'SLB': { const m = /(\d{2,4})\s*mm thick/.exec(info); z1 = Z ? Z[1] : elOf(info); if (z1 == null) { z1 = FGL + 4; as = 'level assumed'; } z0 = Z ? Z[0] : z1 - (m ? +m[1] / 1000 : 0.175); P.push({ k: 'x', rings: polys, eo: 1, z0, z1 }); break; }
+      case 'PAR': { z0 = Z ? Z[0] : elOf(info); if (z0 == null) { z0 = FGL + 4; as = 'roof level assumed'; } const h = b && b.par; z1 = Z ? Z[1] : z0 + (h || 1); if (!Z && !h) as += (as ? '; ' : '') + 'parapet height of 1.0 m assumed'; all(z0, z1); break; }
+      case 'RPD': { let h = null, m = /(\d{2,4})\s*mm high/.exec(info); if (m) h = +m[1] / 1000; else if ((m = /(\d{2,4})\s*[x×]\s*(\d{2,4})\s*[x×]\s*(\d{2,4})\s*mm/.exec(info))) h = +m[3] / 1000;
+        z0 = Z ? Z[0] : elOf(info); if (z0 == null) { z0 = FGL + 4; as = 'roof level assumed'; } if (h == null) { h = 0.3; as += (as ? '; ' : '') + 'height of 0.3 m assumed'; } z1 = Z ? Z[1] : z0 + h; all(z0, z1); break; }
+      default: z1 = FGL; z0 = FGL - 1; as = 'level assumed'; all(z0, z1);
+    }
+    if (it.zn) as = String(it.zn);                               // note written with the levels when they were read from a drawing
+    if (!rows.length) rows.push(['top', z1], ['bottom', z0]);
+    return { P, z0, z1, as, rows };
+  }
+  // Pipes: invert levels come from the manholes they join (their schedule lists each pipe by side and invert level)
+  function pipeLevels(it, structs) {
+    const g = (it.g || []).find(x => x.k === 'l' && x.p.length > 1); if (!g) return null; const pts = g.p, d = it.pp || {}, Z = Array.isArray(it.z) ? it.z.map(Number) : null;
+    let as = ''; let dia = num(d.dia); if (!dia) { dia = 12; as = 'diameter of 12" assumed'; } const r = dia * 0.0254 / 2;
+    const end = (p, o) => { let best = null, bd = 0.8; for (const s of structs) { const dd = Math.hypot(Math.max(s.b[0] - p[0], 0, p[0] - s.b[2]), Math.max(s.b[1] - p[1], 0, p[1] - s.b[3])); if (dd < bd) { bd = dd; best = s; } }
+      if (!best) return null; const m = best.it.mh || {}, c = [(best.b[0] + best.b[2]) / 2, (best.b[1] + best.b[3]) / 2], dx = o[0] - c[0], dy = o[1] - c[1], dir = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'E' : 'W') : (dy > 0 ? 'N' : 'S');
+      const pl = mhPipes(m), hit = pl.find(x => x.d === dir && Math.abs(x.dia - dia) < 0.6) || pl.find(x => x.d === dir); if (hit) return { il: hit.il, k: 2 }; const inv = num(m.inv); if (inv != null && inv > 80) return { il: inv + 0.3, k: 1 }; return null; };
+    let a = Z ? { il: Z[0], k: 3 } : end(pts[0], pts[pts.length - 1]), c = Z ? { il: Z[Z.length - 1], k: 3 } : end(pts[pts.length - 1], pts[0]);
+    if (!Z) { if (a && c) { if (a.k < 2 || c.k < 2) as += (as ? '; ' : '') + 'invert taken 300 mm above the manhole invert where the schedule gives no pipe level'; }
+      else if (a || c) { a = a || c; c = c || a; as += (as ? '; ' : '') + 'invert known at one end only, shown level'; }
+      else { a = c = { il: FGL - 1.7 }; as += (as ? '; ' : '') + 'invert level assumed 1.7 m below ground'; } }
+    let L = 0; const cum = [0]; for (let i = 1; i < pts.length; i++) { L += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]); cum.push(L); }
+    const p3 = pts.map((p, i) => [p[0], p[1], a.il + (c.il - a.il) * (L ? cum[i] / L : 0) + r]);
+    return { P: [{ k: 't', p: p3, r }], z0: Math.min(a.il, c.il), z1: Math.max(a.il, c.il) + 2 * r, as, rows: a.il === c.il ? [['invert', a.il], ['diameter (mm)', null, Math.round(dia * 25.4)]] : [['invert, first end', a.il], ['invert, other end', c.il]] };
+  }
+  const LVL = new Map();
+  function lvText(it) { const L = LVL.get(it); if (!L) return ''; const t = L.rows.map(r => r[0] + ' ' + (r[1] == null ? r[2] : fmt(r[1]))).join(' · ');
+    return (L.as ? 'Levels (partly assumed): ' : 'Levels: ') + t + (L.as ? '. Not read from a drawing yet: ' + L.as + '.' : ''); }
+
+  /* ================= scene ================= */
+  root.insertAdjacentHTML('beforeend', '<canvas></canvas><svg id="m3o" xmlns="http://www.w3.org/2000/svg"><g id="m3u"></g><g id="m3w"></g><g id="m3l"></g><g id="m3me"></g><path id="m3p"/></svg>');
+  const canvas = root.querySelector('canvas'), ov = $('m3o');
+  let renderer; try { renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' }); } catch (e) { msg.textContent = '3D needs WebGL, which this browser or device has switched off.'; throw e; }
+  renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
+  const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(36, 1, 1, 20000);
+  const cam = { x: 0, z: 0, az: 0, tilt: 0.95, dist: 900 };
+  let on = false, dirty = false, raf = 0, vw = 1, vh = 1;
+  const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+  const dark = () => document.documentElement.dataset.theme !== 'light';
+
+  function place() { camera.quaternion.setFromEuler(new THREE.Euler(-Math.PI / 2 + cam.tilt, -cam.az, 0, 'YXZ')); const f = new THREE.Vector3(0, 0, 1).applyQuaternion(camera.quaternion);
+    camera.position.set(cam.x + f.x * cam.dist, f.y * cam.dist, cam.z + f.z * cam.dist); camera.near = Math.max(0.2, cam.dist / 60); camera.far = Math.max(9000, cam.dist * 14); camera.updateProjectionMatrix(); camera.updateMatrixWorld(true); }
+  function inval() { dirty = true; if (on && !raf) raf = requestAnimationFrame(frame); }
+  let hlD = 0;
+  function frame(t) { raf = 0; if (!on || !dirty) return; dirty = false; place(); if (hl.n && Math.abs(Math.log(cam.dist / hlD)) > 0.22) drawHl(); renderer.render(scene, camera); drawOv(); compass(); }
+  const rc = new THREE.Raycaster(), v2 = new THREE.Vector2(), v3 = new THREE.Vector3();
+  function ray(cx, cy) { const r = canvas.getBoundingClientRect(); v2.set((cx - r.left) / r.width * 2 - 1, -((cy - r.top) / r.height * 2 - 1)); rc.setFromCamera(v2, camera); return rc.ray; }
+  function ground(cx, cy, y = 0) { const q = ray(cx, cy); if (q.direction.y > -1e-4) return null; const t = (y - q.origin.y) / q.direction.y; if (t <= 0 || t > 60000) return null; return [q.origin.x + q.direction.x * t, q.origin.z + q.direction.z * t]; }
+  function proj(x, y, z) { v3.set(x, y, z).project(camera); return v3.z > 1 || v3.z < -1 ? null : [(v3.x + 1) / 2 * vw, (1 - v3.y) / 2 * vh, v3.z]; }
+  const ppm = () => vh / (2 * cam.dist * Math.tan(camera.fov * Math.PI / 360));
+
+  /* ----- build the items ----- */
+  const GK = ['ug', 'ff', 'fp', 'sc', 'sr', 'fx', 'fb'], TRANS = { fx: 0.3, fb: 0.3 };
+  const grpOf = it => it.ty === 'FEX' ? 'fx' : it.ty === 'FND' ? (it.bf ? 'fb' : it.pb ? 'fp' : 'ff') : (it.ty === 'COL' || it.ty === 'BM') ? 'sc' : (it.ty === 'SLB' || it.ty === 'PAR' || it.ty === 'RPD') ? 'sr' : 'ug';
+  const B = {}, M = {}, REC = new Map();
+  function tris(rings) { const c = rings[0]; if (rings.length === 1) { if (c.length === 3) return { v: c, f: [[0, 1, 2]] };
+      if (c.length === 4) { const s = i => { const a = c[i], b = c[(i + 1) % 4], d = c[(i + 2) % 4]; return (b[0] - a[0]) * (d[1] - b[1]) - (b[1] - a[1]) * (d[0] - b[0]) > 0; }; if (s(0) === s(1) && s(1) === s(2) && s(2) === s(3)) return { v: c, f: [[0, 1, 2], [0, 2, 3]] }; } }
+    const V = r => r.map(p => new THREE.Vector2(p[0], p[1])); let f = []; try { f = THREE.ShapeUtils.triangulateShape(V(c), rings.slice(1).map(V)); } catch (_) { } return { v: rings.flat(), f }; }
+  function prism(buf, rings, z0, z1, o) { const y0 = z0 - FGL, y1 = z1 - FGL, R = [ccw(clean(rings[0]), true), ...rings.slice(1).map(r => ccw(clean(r), false))].filter(r => r.length >= 3); if (!R.length || !(y1 > y0)) return;
+    for (const r of R) for (let i = 0; i < r.length; i++) { const p = r[i], q = r[(i + 1) % r.length], dx = q[0] - p[0], dy = q[1] - p[1], l = Math.hypot(dx, dy); if (l < 1e-5) continue; const nx = dy / l, nz = dx / l, px = p[0] - E0, pz = -(p[1] - N0), qx = q[0] - E0, qz = -(q[1] - N0);
+      const a = [px, y0, pz], b = [qx, y0, qz], c = [qx, y1, qz], d = [px, y1, pz]; buf.tri(a, b, c, nx, 0, nz); buf.tri(a, c, d, nx, 0, nz); }
+    const T = tris(R); for (const [i, j, k] of T.f) { const a = T.v[i], b = T.v[j], c = T.v[k]; if (!(o && o.open)) buf.tri([a[0] - E0, y1, -(a[1] - N0)], [b[0] - E0, y1, -(b[1] - N0)], [c[0] - E0, y1, -(c[1] - N0)], 0, 1, 0);
+      buf.tri([a[0] - E0, y0, -(a[1] - N0)], [b[0] - E0, y0, -(b[1] - N0)], [c[0] - E0, y0, -(c[1] - N0)], 0, o && o.open ? 1 : -1, 0); } }
+  function tube(buf, pts, r, S = 10) { for (let s = 1; s < pts.length; s++) { const a = W(...pts[s - 1]), b = W(...pts[s]); let dx = b[0] - a[0], dy = b[1] - a[1], dz = b[2] - a[2]; const l = Math.hypot(dx, dy, dz); if (l < 1e-4) continue; dx /= l; dy /= l; dz /= l;
+      let ux = -dz, uy = 0, uz = dx; const ul = Math.hypot(ux, uz); if (ul < 1e-4) { ux = 1; uz = 0; } else { ux /= ul; uz /= ul; } const wx = dy * uz - dz * uy, wy = dz * ux - dx * uz, wz = dx * uy - dy * ux;
+      const pt = (c, k) => { const t = k / S * 2 * Math.PI, cs = Math.cos(t) * r, sn = Math.sin(t) * r; return [c[0] + ux * cs + wx * sn, c[1] + uy * cs + wy * sn, c[2] + uz * cs + wz * sn]; };
+      for (let k = 0; k < S; k++) { const t = (k + 0.5) / S * 2 * Math.PI, nx = ux * Math.cos(t) + wx * Math.sin(t), ny = uy * Math.cos(t) + wy * Math.sin(t), nz = uz * Math.cos(t) + wz * Math.sin(t), p0 = pt(a, k), p1 = pt(a, k + 1), q0 = pt(b, k), q1 = pt(b, k + 1);
+        buf.tri(p0, p1, q1, nx, ny, nz); buf.tri(p0, q1, q0, nx, ny, nz); if (s === 1) buf.tri(a, p0, p1, -dx, -dy, -dz); if (s === pts.length - 1) buf.tri(b, q0, q1, dx, dy, dz); } } }
+  function emit(buf, P, grow = 0) { for (const s of P) { if (s.k === 't') { tube(buf, s.p, s.r + grow); continue; }
+      const polys = s.eo ? nest(s.rings) : [s.rings]; for (let rr of polys) { if (grow) { const o = ccw(clean(rr[0]), true), g = offset(o, -grow); rr = [g || o]; } prism(buf, rr, s.z0 - grow, s.z1 + grow, grow ? null : s); } } }
+  function record(it, L) { const k = grpOf(it), buf = B[k], v0 = buf.n; emit(buf, L.P); const vn = buf.n - v0; if (!vn) return; LVL.set(it, L);
+    const bb = [1e9, 1e9, 1e9, -1e9, -1e9, -1e9], p = buf.p; for (let i = v0 * 3; i < (v0 + vn) * 3; i += 3) { if (p[i] < bb[0]) bb[0] = p[i]; if (p[i] > bb[3]) bb[3] = p[i]; if (p[i + 1] < bb[1]) bb[1] = p[i + 1]; if (p[i + 1] > bb[4]) bb[4] = p[i + 1]; if (p[i + 2] < bb[2]) bb[2] = p[i + 2]; if (p[i + 2] > bb[5]) bb[5] = p[i + 2]; }
+    // skeleton for near-miss taps and the label anchor
+    const sk = []; let c;
+    for (const s of L.P) { if (s.k === 't') { for (let i = 1; i < s.p.length; i++) sk.push(...W(...s.p[i - 1]), ...W(...s.p[i])); const m = s.p[Math.floor((s.p.length - 1) / 2)], n = s.p[Math.ceil((s.p.length - 1) / 2)]; c = W((m[0] + n[0]) / 2, (m[1] + n[1]) / 2, (m[2] + n[2]) / 2 + s.r); }
+      else if (!s.part) { const r = clean(s.rings[0]); for (let i = 0; i < r.length; i++) { const q = r[(i + 1) % r.length]; sk.push(...W(r[i][0], r[i][1], s.z1), ...W(q[0], q[1], s.z1)); } } }
+    if (!c) { const q = box(it.g.flatMap(g => g.p)); let e = (q[0] + q[2]) / 2, n = (q[1] + q[3]) / 2; const r0 = it.g.find(g => g.k === 'p'); if (r0 && !it.ev && it.g.length === 1 && !inPoly(e, n, r0.p)) { const i = inner(ccw(clean(r0.p), true)); e = i[0]; n = i[1]; } c = W(e, n, L.z1); }
+    REC.set(it, { it, k, v0, vn, bb, sk: new Float32Array(sk), c, flat: it.ty === 'FEX' || it.ty === 'SLB' || !!it.bf }); }
+  function build() {
+    for (const k of GK) B[k] = new Buf(); linkPeds();
+    const structs = []; for (const it of A.items) { if (it.ty === 'PIPE') continue; let L = null; try { L = levels(it); } catch (e) { console.warn('3D levels', it.id, e); } if (!L) continue; record(it, L); if ((it.ty === 'MH' || it.ty === 'CB' || it.ty === 'VAP') && it.g.length) structs.push({ it, b: box(it.g.flatMap(g => g.p)) }); }
+    for (const it of A.items) if (it.ty === 'PIPE') { let L = null; try { L = pipeLevels(it, structs); } catch (e) { console.warn('3D pipe', it.id, e); } if (L) record(it, L); }
+    for (const k of GK) { const b = B[k], g = new THREE.BufferGeometry(); b.pos = new Float32Array(b.p); b.sh = new Float32Array(b.s); b.col = new Float32Array(b.pos.length); b.p = b.s = null;
+      g.setAttribute('position', new THREE.BufferAttribute(b.pos, 3)); g.setAttribute('color', new THREE.BufferAttribute(b.col, 3)); g.computeBoundingSphere();
+      const t = TRANS[k], m = new THREE.Mesh(g, new THREE.MeshBasicMaterial(t ? { vertexColors: true, transparent: true, opacity: t, depthWrite: false, side: THREE.DoubleSide } : { vertexColors: true })); m.renderOrder = t ? 5 : 1; m.frustumCulled = false; M[k] = m; scene.add(m); }
+    for (const r of REC.values()) paintRec(r);
+  }
+  const tc = new THREE.Color();
+  function colour(it) { if (it.hold) return tc.set('#8a9099'); if (A.locked(it)) return tc.set(dark() ? '#3b4a63' : '#c3cedc'); const p = A.prog(it.s); return tc.setHSL(Math.round(p * 230) / 360, (p > .35 && p < .65 ? 70 : 80) / 100, (p > .3 && p < .6 ? 40 : 48) / 100, THREE.SRGBColorSpace); }
+  function paintRec(r) { const b = B[r.k], c = colour(r.it), cr = c.r, cg = c.g, cb = c.b, col = b.col, sh = b.sh; for (let v = r.v0, e = r.v0 + r.vn; v < e; v++) { const s = sh[v]; col[v * 3] = cr * s; col[v * 3 + 1] = cg * s; col[v * 3 + 2] = cb * s; } M[r.k].geometry.attributes.color.needsUpdate = true; }
+
+  /* ----- context: roads, unit areas, buildings, GTG foundations, architecture plans ----- */
+  const ctx = {};
+  function lineSeg(arr, color, op) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(arr), 3)); const m = new THREE.LineSegments(g, new THREE.LineBasicMaterial({ color, transparent: op < 1, opacity: op, depthWrite: false })); m.frustumCulled = false; return m; }
+  function meshOf(buf, color, op, o) { const g = new THREE.BufferGeometry(), pos = new Float32Array(buf.p), sh = buf.s, col = new Float32Array(pos.length); for (let i = 0; i < sh.length; i++) { col[i * 3] = col[i * 3 + 1] = col[i * 3 + 2] = sh[i]; }
+    g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.BufferAttribute(col, 3)); const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, color, transparent: op < 1, opacity: op, depthWrite: op >= 1, side: op < 1 ? THREE.DoubleSide : THREE.FrontSide, ...o })); m.frustumCulled = false; return m; }
+  function flat(buf, ring, z) { const r = ccw(clean(ring), true); if (r.length < 3) return; const T = tris([r]); for (const [i, j, k] of T.f) buf.tri(W(T.v[i][0], T.v[i][1], z), W(T.v[j][0], T.v[j][1], z), W(T.v[k][0], T.v[k][1], z), 0, 1, 0); }
+  const names = [];                 // watermark names shown over the view: {t, s, p:[x,y,z], w (metres across), cls, show()}
+  const bH = new Map();             // building -> {ffl, top}
+  function bldLevels(b) { const t = LB[b.name] || {}, ffl = t.ffl != null ? t.ffl : 100.3; let top = t.wt != null ? t.wt : null; if (top == null) { let roof = t.roof; if (roof == null) for (const it of A.items) if (it.ty === 'SLB' && it.bn === b.name) { const L = LVL.get(it); if (L) roof = L.z0; } top = roof != null ? roof : ffl + 4; } return { ffl, top }; }
+  // a standing quad over the plan line p-q, from level z0 to z1
+  function quadV(buf, p, q, z0, z1) { const l = Math.hypot(q[0] - p[0], q[1] - p[1]); if (l < 0.05) return; const nx = (q[1] - p[1]) / l, nz = (q[0] - p[0]) / l, a = W(p[0], p[1], z0), c = W(q[0], q[1], z0), e = W(q[0], q[1], z1), f = W(p[0], p[1], z1); buf.tri(a, c, e, nx, 0, nz); buf.tri(a, e, f, nx, 0, nz); }
+  // window openings of a plan: the parallel lines (or the frame rectangle) of one window joined into one rectangle {r:[e0,n0,e1,n1], h: runs east-west}; lines off the plant axes come back as {p,q}
+  function winRects(n) { const S = [], out = [];
+    for (const pl of n) { const cl = pl.length >= 4 && Math.hypot(pl[0][0] - pl[pl.length - 1][0], pl[0][1] - pl[pl.length - 1][1]) < 0.01; if (cl) { const q = box(pl); S.push({ q, h: q[2] - q[0] >= q[3] - q[1] }); continue; }
+      for (let i = 1; i < pl.length; i++) { const p = pl[i - 1], q = pl[i], dx = Math.abs(q[0] - p[0]), dy = Math.abs(q[1] - p[1]); if (Math.max(dx, dy) < 0.25) continue; if (dy < 0.03 || dx < 0.03) S.push({ q: [Math.min(p[0], q[0]), Math.min(p[1], q[1]), Math.max(p[0], q[0]), Math.max(p[1], q[1])], h: dy < 0.03 }); else out.push({ p, q }); } }
+    const par = S.map((_, i) => i), find = i => { while (par[i] !== i) i = par[i] = par[par[i]]; return i; };
+    for (let i = 0; i < S.length; i++) for (let j = i + 1; j < S.length; j++) { const a = S[i], b = S[j]; if (a.h !== b.h) continue; const k = a.h ? 0 : 1, c = 1 - k, ov = Math.min(a.q[k + 2], b.q[k + 2]) - Math.max(a.q[k], b.q[k]), gap = Math.max(a.q[c], b.q[c]) - Math.min(a.q[c + 2], b.q[c + 2]); if (ov > 0.5 * Math.min(a.q[k + 2] - a.q[k], b.q[k + 2] - b.q[k]) && gap < 0.45) par[find(i)] = find(j); }
+    const G = new Map(); S.forEach((x, i) => { const r = find(i), g = G.get(r); if (!g) G.set(r, { r: x.q.slice(), h: x.h }); else { g.r[0] = Math.min(g.r[0], x.q[0]); g.r[1] = Math.min(g.r[1], x.q[1]); g.r[2] = Math.max(g.r[2], x.q[2]); g.r[3] = Math.max(g.r[3], x.q[3]); } });
+    for (const g of G.values()) { const c = g.h ? 1 : 0; if (g.r[c + 2] - g.r[c] < 0.12) { const m = (g.r[c] + g.r[c + 2]) / 2; g.r[c] = m - 0.1; g.r[c + 2] = m + 0.1; } out.push(g); } return out; }
+  function buildCtx() {
+    // roads and site lines (the grey background of the map), drawn on the ground
+    buildCtxRoads();
+    // unit areas: tinted ground + dashed edge
+    const ub = new THREE.Group(); (D.units || []).forEach((u, i) => { const [e0, n0, e1, n1] = u.r, hue = (i * 67 + 205) % 360, col = new THREE.Color().setHSL(hue / 360, 0.65, 0.5, THREE.SRGBColorSpace);
+      const g = new THREE.PlaneGeometry(e1 - e0, n1 - n0); g.rotateX(-Math.PI / 2); const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.06, depthWrite: false })); m.position.set((e0 + e1) / 2 - E0, -0.06, -((n0 + n1) / 2 - N0)); m.renderOrder = 0; ub.add(m);
+      const y = -0.03, P = [[e0, n0], [e1, n0], [e1, n1], [e0, n1]], a = []; for (let k = 0; k < 4; k++) { const p = P[k], q = P[(k + 1) % 4], L = Math.hypot(q[0] - p[0], q[1] - p[1]), n = Math.max(1, Math.round(L / 10)); for (let s = 0; s < n; s++) { const t0 = s / n, t1 = (s + 0.6) / n; a.push(p[0] + (q[0] - p[0]) * t0 - E0, y, -(p[1] + (q[1] - p[1]) * t0 - N0), p[0] + (q[0] - p[0]) * t1 - E0, y, -(p[1] + (q[1] - p[1]) * t1 - N0)); } }
+      ub.add(lineSeg(a, col, 0.45)); names.push({ t: 'UNIT ' + u.n, s: u.name, p: W((e0 + e1) / 2, (n0 + n1) / 2, FGL), w: Math.min(e1 - e0, n1 - n0), hue, cls: 'un' }); }); ctx.units = ub; scene.add(ub);
+    // buildings: a block in the Underground tab; a faint footprint with the name in the building tabs; the ground-floor plan standing up in the Architecture tab
+    const blk = new Buf(), foot = new Buf(), edge = [], wall = new Buf(), colm = new Buf(), glass = new Buf(), leaf = new Buf(), ol = [], dl = [];
+    for (const b of D.arch || []) { const rings = (b.ol || b.w || []).map(clean).filter(r => r.length >= 3); if (!rings.length) continue; const H = bldLevels(b); bH.set(b, H);
+      for (const r of rings) { prism(blk, [r], FGL, H.top + 0.2); flat(foot, r, FGL + 0.01); for (let i = 0; i < r.length; i++) { const q = r[(i + 1) % r.length]; edge.push(...W(r[i][0], r[i][1], FGL + 0.02), ...W(q[0], q[1], FGL + 0.02)); } }
+      const q = box(rings.flat()); names.push({ t: b.name, p: W((q[0] + q[2]) / 2, (q[1] + q[3]) / 2, FGL), top: H.top + 0.2 - FGL, w: Math.min(q[2] - q[0], q[3] - q[1]), W: Math.max(q[2] - q[0], q[3] - q[1]), cls: 'bn' });
+      for (const rr of nest(b.w || [])) prism(wall, rr, H.ffl, H.top); for (const rr of nest(b.c || [])) prism(colm, rr, H.ffl, H.top);
+      const fl = H.ffl + 0.02 - FGL, seg = (arr, pl, y) => { for (let i = 1; i < pl.length; i++) arr.push(pl[i - 1][0] - E0, y, -(pl[i - 1][1] - N0), pl[i][0] - E0, y, -(pl[i][1] - N0)); };
+      for (const pl of b.o || []) seg(ol, pl, fl); for (const pl of b.d || []) seg(dl, pl, fl);
+      // windows: the opening gets a sill wall below and a lintel wall above, with glass between; door leaves stand open
+      const sill = Math.min(H.ffl + 0.9, H.top - 0.4), head = Math.min(H.ffl + 2.1, H.top - 0.1);
+      for (const w of winRects(b.n || [])) { if (w.r) { const [a0, b0, a1, b1] = w.r, r = [[a0, b0], [a1, b0], [a1, b1], [a0, b1]]; prism(wall, [r], H.ffl, sill); prism(wall, [r], head, H.top); if (w.h) quadV(glass, [a0, (b0 + b1) / 2], [a1, (b0 + b1) / 2], sill, head); else quadV(glass, [(a0 + a1) / 2, b0], [(a0 + a1) / 2, b1], sill, head); } else quadV(glass, w.p, w.q, sill, head); }
+      for (const pl of b.d || []) if (pl.length === 2) { const l = Math.hypot(pl[1][0] - pl[0][0], pl[1][1] - pl[0][1]); if (l > 0.55 && l < 1.25) quadV(leaf, pl[0], pl[1], H.ffl, Math.min(H.ffl + 2.1, H.top)); } }
+    ctx.blk = meshOf(blk, 0xffffff, 0.42); ctx.blk.renderOrder = 4; ctx.foot = meshOf(foot, 0xffffff, 0.16); ctx.edge = lineSeg(edge, 0x808080, 0.6); ctx.wall = meshOf(wall, 0xffffff, 1); ctx.colm = meshOf(colm, 0xffffff, 1); ctx.glass = meshOf(glass, 0x60a5fa, 0.45); ctx.glass.renderOrder = 6; ctx.leaf = meshOf(leaf, 0xfbbf24, 0.6); ctx.leaf.renderOrder = 6; ctx.ol = lineSeg(ol, 0x808080, 0.9); ctx.dl = lineSeg(dl, 0xfbbf24, 1);
+    // GTG foundation outlines (context in the Underground tab)
+    const gt = new Buf(), ge = []; for (const g of D.gtg || []) { const r = clean(g.p); if (r.length < 3) continue; if (g.k !== 'pit') flat(gt, r, FGL + (g.k === 'ped' ? 0.03 : 0.01)); for (let i = 0; i < r.length; i++) { const q = r[(i + 1) % r.length]; ge.push(...W(r[i][0], r[i][1], FGL + 0.04), ...W(q[0], q[1], FGL + 0.04)); }
+      if (g.k === 'fdn' && g.no) { const q = box(r); names.push({ t: g.no, p: W((q[0] + q[2]) / 2, (q[1] + q[3]) / 2, FGL), w: Math.min(q[2] - q[0], q[3] - q[1]), cls: 'gn' }); } }
+    ctx.gtg = meshOf(gt, 0xffffff, 0.5); ctx.gtge = lineSeg(ge, 0x808080, 0.9);
+    // pedestals of the foundation drawings that stand on no footing item, and raw traced framing of the steel buildings (context, grey)
+    const lp = new Buf(); for (const x of loose) { const t = LB[x.f.name] || {}, bof = t.bof != null ? t.bof : 98; prism(lp, [x.r], bof + (t.t || 0.5), t.toc != null ? t.toc : 100.24); } ctx.lp = meshOf(lp, 0xffffff, 1);
+    const sf = new Buf(); for (const s of D.str || []) { const t = LB[s.name] || {}, y = (t.ffl != null ? t.ffl : 100.3); for (const r of s.f || []) flat(sf, r, y + 0.02); for (const r of s.p || []) prism(sf, [clean(r)], t.toc != null ? t.toc : 100.24, y + 0.5); } ctx.sf = meshOf(sf, 0xffffff, 0.8);
+    for (const k of ['blk', 'foot', 'edge', 'wall', 'colm', 'glass', 'leaf', 'ol', 'dl', 'gtg', 'gtge', 'lp', 'sf']) scene.add(ctx[k]);
+    // the ground: a sheet of tinted glass at FGL, so what is below ground reads as below and what stands on it as above
+    const gg = new THREE.PlaneGeometry(1, 1); gg.rotateX(-Math.PI / 2); ctx.gnd = new THREE.Mesh(gg, new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.3, depthWrite: false })); ctx.gnd.scale.set(full.e1 - full.e0 + 1600, 1, full.n1 - full.n0 + 1600); ctx.gnd.position.set(0, -0.01, 0); ctx.gnd.renderOrder = 3; scene.add(ctx.gnd);
+    // GPS accuracy disc
+    const dg = new THREE.CircleGeometry(1, 64); dg.rotateX(-Math.PI / 2); ctx.acc = new THREE.Mesh(dg, new THREE.MeshBasicMaterial({ color: 0x2f6fed, transparent: true, opacity: 0.16, depthWrite: false, depthTest: false })); ctx.acc.renderOrder = 8; ctx.acc.visible = false; scene.add(ctx.acc);
+    const rg = new THREE.RingGeometry(0.985, 1, 64); rg.rotateX(-Math.PI / 2); ctx.accr = new THREE.Mesh(rg, new THREE.MeshBasicMaterial({ color: 0x2f6fed, transparent: true, opacity: 0.6, depthWrite: false, depthTest: false })); ctx.accr.renderOrder = 8; ctx.accr.visible = false; scene.add(ctx.accr);
+  }
+  function buildCtxRoads() { if (ctx.roads) return; const d = ($('bg') && $('bg').getAttribute('d')) || ''; if (!d) { setTimeout(buildCtxRoads, 1500); return; } const a = []; let px = 0, py = 0; for (const m of d.matchAll(/([ML])\s*(-?[\d.]+)[ ,](-?[\d.]+)/g)) { const x = +m[2], y = +m[3]; if (m[1] === 'L') a.push(px - E0, 0, py + N0, x - E0, 0, y + N0); px = x; py = y; } ctx.roads = lineSeg(a, 0x808080, 1); scene.add(ctx.roads); if (ctx.blk) theme(); }
+  function theme() { const dk = dark(); renderer.setClearColor(new THREE.Color(css('--map') || (dk ? '#0a1430' : '#ffffff')), 1);
+    const set = (o, c, op) => { if (!o) return; o.material.color.set(c); if (op != null) o.material.opacity = op; };
+    set(ctx.gnd, css('--map') || (dk ? '#0a1430' : '#ffffff'), dk ? 0.34 : 0.4); set(ctx.roads, dk ? '#5b6886' : '#a3a9b5'); set(ctx.blk, dk ? '#55617c' : '#c4cad6', dk ? 0.5 : 0.55); set(ctx.foot, dk ? '#7c9bb4' : '#88aac3', dk ? 0.16 : 0.22); set(ctx.edge, dk ? '#60a5fa' : '#1d4ed8', 0.4);
+    set(ctx.wall, dk ? '#a9b6c9' : '#7c8aa0'); set(ctx.colm, dk ? '#f1f5f9' : '#1e293b'); set(ctx.ol, dk ? '#cbd5e1' : '#475569', 0.7); set(ctx.dl, dk ? '#fbbf24' : '#b45309'); set(ctx.glass, dk ? '#60a5fa' : '#3b82f6'); set(ctx.leaf, dk ? '#fbbf24' : '#b45309');
+    set(ctx.gtg, dk ? '#1f2f58' : '#d9dfeb', 0.8); set(ctx.gtge, dk ? '#9aa4bb' : '#5a6275', 0.9); set(ctx.lp, dk ? '#9fb0c8' : '#64748b'); set(ctx.sf, dk ? '#94a3b8' : '#64748b', 0.8);
+    for (const r of REC.values()) if (A.locked(r.it)) paintRec(r); inval(); }
+  function tab() { const c = body.classList, fdn = c.contains('fdnv'), str = c.contains('strv'), bt = c.contains('archv'), ar = bt && !fdn && !str, plv = c.contains('plv'), rfv = c.contains('rfv');
+    M.ug.visible = !bt; M.fx.visible = M.ff.visible = M.fb.visible = fdn && !plv; M.fp.visible = fdn && plv; M.sc.visible = str && !rfv; M.sr.visible = str && rfv;
+    ctx.blk.visible = !bt; ctx.gtg.visible = ctx.gtge.visible = !bt; ctx.foot.visible = ctx.edge.visible = bt; ctx.wall.visible = ctx.colm.visible = ctx.glass.visible = ctx.leaf.visible = ctx.ol.visible = ctx.dl.visible = ar; ctx.lp.visible = fdn && !plv; ctx.sf.visible = str && !rfv;
+    drawHl(); inval(); }
+
+  /* ----- selection outlines: the selected item (blue) and the lasso set (orange) ----- */
+  const hl = { n: 0, m: [] };
+  function drawHl() { for (const m of hl.m) { scene.remove(m); m.geometry.dispose(); } hl.m = []; hl.n = 0; hlD = cam.dist; const grow = clamp(cam.dist * 0.0035, 0.03, 6);
+    const add = (list, color) => { const buf = new Buf(); for (const it of list) { const L = LVL.get(it), r = REC.get(it); if (!L || !r || !M[r.k].visible) continue; emit(buf, L.P, grow); hl.n++; } if (!buf.n) return;
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(buf.p), 3));
+      const a = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color, side: THREE.BackSide })); a.renderOrder = 2; a.frustumCulled = false; const b = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color, side: THREE.BackSide, transparent: true, opacity: 0.22, depthTest: false, depthWrite: false })); b.renderOrder = 9; b.frustumCulled = false; scene.add(a, b); hl.m.push(a, b); };
+    const ls = A.lsSel; if (ls && ls.size) add(ls, 0xd97a2b); if (A.sel && !(ls && ls.has(A.sel))) add([A.sel], dark() ? 0xffffff : 0x0b1f4b); inval(); }
+
+  /* ----- picking ----- */
+  function hitTri(o, d, p, i) { const ax = p[i], ay = p[i + 1], az = p[i + 2], e1x = p[i + 3] - ax, e1y = p[i + 4] - ay, e1z = p[i + 5] - az, e2x = p[i + 6] - ax, e2y = p[i + 7] - ay, e2z = p[i + 8] - az;
+    const hx = d.y * e2z - d.z * e2y, hy = d.z * e2x - d.x * e2z, hz = d.x * e2y - d.y * e2x, det = e1x * hx + e1y * hy + e1z * hz; if (det > -1e-9 && det < 1e-9) return -1; const f = 1 / det, sx = o.x - ax, sy = o.y - ay, sz = o.z - az, u = f * (sx * hx + sy * hy + sz * hz); if (u < 0 || u > 1) return -1;
+    const qx = sy * e1z - sz * e1y, qy = sz * e1x - sx * e1z, qz = sx * e1y - sy * e1x, v = f * (d.x * qx + d.y * qy + d.z * qz); if (v < 0 || u + v > 1) return -1; return f * (e2x * qx + e2y * qy + e2z * qz); }
+  function hitBox(o, d, b) { let t0 = 0, t1 = 1e9; const O = [o.x, o.y, o.z], Dr = [d.x, d.y, d.z]; for (let k = 0; k < 3; k++) { if (Math.abs(Dr[k]) < 1e-12) { if (O[k] < b[k] || O[k] > b[k + 3]) return false; continue; } let a = (b[k] - O[k]) / Dr[k], c = (b[k + 3] - O[k]) / Dr[k]; if (a > c) { const t = a; a = c; c = t; } if (a > t0) t0 = a; if (c < t1) t1 = c; if (t0 > t1) return false; } return true; }
+  // the item under a screen point: nearest surface along the view ray; thin items also answer within 16 px
+  function pick(cx, cy, ok) { const q = ray(cx, cy), o = q.origin, d = q.direction; let best = null, bt = 1e12, flat = null, ft = 1e12;
+    for (const r of REC.values()) { if (!M[r.k].visible || !ok(r.it) || !hitBox(o, d, r.bb)) continue; const p = B[r.k].pos; for (let i = r.v0 * 3, e = (r.v0 + r.vn) * 3; i < e; i += 9) { const t = hitTri(o, d, p, i); if (t > 0) { if (r.flat) { if (t < ft) { ft = t; flat = r.it; } } else if (t < bt) { bt = t; best = r.it; } } } }
+    if (best) return best;
+    const R = canvas.getBoundingClientRect(), x = cx - R.left, y = cy - R.top; let nb = null, nd = 16;
+    for (const r of REC.values()) { if (r.flat || !M[r.k].visible || !ok(r.it)) continue; const c = proj(r.c[0], r.c[1], r.c[2]); if (!c) continue; const lim = 16 + Math.hypot(r.bb[3] - r.bb[0], r.bb[5] - r.bb[2]) * ppm() * 1.2; if (Math.abs(c[0] - x) > lim || Math.abs(c[1] - y) > lim) continue;
+      const s = r.sk; for (let i = 0; i < s.length; i += 6) { const a = proj(s[i], s[i + 1], s[i + 2]); if (!a) continue; const ax = a[0], ay = a[1], b = proj(s[i + 3], s[i + 4], s[i + 5]); if (!b) continue; const dx = b[0] - ax, dy = b[1] - ay, l = dx * dx + dy * dy; let t = l ? ((x - ax) * dx + (y - ay) * dy) / l : 0; t = clamp(t, 0, 1); const dd = Math.hypot(ax + t * dx - x, ay + t * dy - y); if (dd < nd) { nd = dd; nb = r.it; } } }
+    return nb || flat; }
+  function pickBld(cx, cy) { const q = ray(cx, cy); let best = null, bt = 1e12; for (const x of A.blds()) { const H = bH.get(x.b) || { top: FGL + 4 }, bb = [x.e0 - E0, -0.5, -(x.n1 - N0), x.e1 - E0, H.top - FGL, -(x.n0 - N0)]; if (!hitBox(q.origin, q.direction, bb)) continue; const a = (x.e1 - x.e0) * (x.n1 - x.n0); if (a < bt) { bt = a; best = x.b; } } return best; }
+  function tap(cx, cy) { const c = body.classList; let it = pick(cx, cy, A.inTab);
+    if (it && it.ty === 'FND' && A.locked(it)) it = c.contains('plv') ? null : (A.byId(it.fx || '') || null);
+    if (it) { A.hideBPop(); A.select(it, false, true); A.showPop(it, cx, cy); return; }
+    A.hidePop(); if (c.contains('archv')) { const b = pickBld(cx, cy); if (b) A.showBPop(b, cx, cy); else A.hideBPop(); } }
+
+  /* ----- overlay: tags, names, warnings, GPS dot ----- */
+  const NUG = new Set(['FEX', 'FND', 'COL', 'BM', 'SLB', 'PAR', 'RPD']);
+  function labOk(it) { const c = body.classList; if (c.contains('strv')) return c.contains('rfv') ? (it.ty === 'RPD' || it.ty === 'SLB') : it.ty === 'COL'; if (c.contains('fdnv')) return it.ty === 'FND' && !!it.pb === c.contains('plv'); if (c.contains('archv')) return false; return !NUG.has(it.ty); }
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  function drawOv() { const c = body.classList, bt = c.contains('archv'), k = ppm();
+    // watermark names: units always, buildings and GTG names per tab
+    let u = ''; for (const n of names) { if (n.cls === 'gn' && bt) continue; const top = n.cls === 'bn' && !bt ? n.top : 0, p = proj(n.p[0], n.p[1] + top, n.p[2]); if (!p || p[0] < -200 || p[0] > vw + 200 || p[1] < -100 || p[1] > vh + 100) continue; const d = camera.position.distanceTo(v3.set(n.p[0], n.p[1] + top, n.p[2])), s = vh / (2 * d * Math.tan(camera.fov * Math.PI / 360));
+      if (n.cls === 'un') { const fs = clamp(n.w * s * 0.16, 0, 40); if (fs < 9) continue; u += `<text class="un" style="--uh:${n.hue}" x="${p[0].toFixed(1)}" y="${p[1].toFixed(1)}" font-size="${fs.toFixed(1)}">${esc(n.t)}</text>`; if (fs > 16) u += `<text class="uq" style="--uh:${n.hue}" x="${p[0].toFixed(1)}" y="${(p[1] + fs * 0.75).toFixed(1)}" font-size="${(fs * 0.42).toFixed(1)}">${esc(n.s)}</text>`; }
+      else { const fs = clamp((n.cls === 'bn' ? Math.min(n.W * 1.6 / n.t.length, n.w * 0.5) : n.w * 0.5) * s, 0, 18); if (fs < 8) continue; u += `<text class="${n.cls}" x="${p[0].toFixed(1)}" y="${p[1].toFixed(1)}" font-size="${fs.toFixed(1)}">${esc(n.t)}</text>`; } }
+    $('m3u').innerHTML = u;
+    // warnings of the Underground tab
+    let w = ''; if (!bt) for (const x of D.warn || []) { const p = proj(x.p[0] - E0, 0, -(x.p[1] - N0)); if (!p || p[0] < 0 || p[0] > vw || p[1] < 0 || p[1] > vh) continue; w += `<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="5"/>`; if (k > 2.5) String('⚠ ' + x.t).split('\n').forEach((ln, i) => { w += `<text x="${(p[0] + 9).toFixed(1)}" y="${(p[1] + 4 + i * 14).toFixed(1)}">${esc(ln)}</text>`; }); else w += `<text x="${(p[0] + 9).toFixed(1)}" y="${(p[1] + 4).toFixed(1)}">⚠</text>`; }
+    $('m3w').innerHTML = w;
+    // tags: nearest first, no overlaps
+    let l = ''; if (k > 4) { const cand = [], cp = camera.position; for (const r of REC.values()) { if (!M[r.k].visible || !labOk(r.it)) continue; const dx = r.c[0] - cp.x, dy = r.c[1] - cp.y, dz = r.c[2] - cp.z, d2 = dx * dx + dy * dy + dz * dz; if (d2 > 640000) continue; cand.push([d2, r]); }
+      cand.sort((a, b) => a[0] - b[0]); const used = []; let n = 0;
+      for (const [d2, r] of cand) { if (n >= 150) break; const s = vh / (2 * Math.sqrt(d2) * Math.tan(camera.fov * Math.PI / 360)); if (s < 5) break; const p = proj(r.c[0], r.c[1], r.c[2]); if (!p || p[0] < 0 || p[0] > vw || p[1] < 0 || p[1] > vh) continue; const t = A.txtOf(r.it), w2 = t.length * 3.4 + 4, x = p[0], y = p[1] - 6, bx = [x - w2, y - 12, x + w2, y + 3];
+        if (used.some(q => bx[0] < q[2] && bx[2] > q[0] && bx[1] < q[3] && bx[3] > q[1])) continue; used.push(bx); n++; l += `<text x="${x.toFixed(1)}" y="${y.toFixed(1)}">${esc(t)}</text>`; } }
+    $('m3l').innerHTML = l; drawMe(); }
+  let meP = null;
+  function drawMe() { const f = A.fix, g = $('m3me'); let s = '';
+    if (A.calOn) for (const p of A.geoPairs || []) { const q = proj(p.e - E0, 0, -(p.n - N0)); if (q) s += `<circle class="cal" cx="${q[0].toFixed(1)}" cy="${q[1].toFixed(1)}" r="7"/>`; }
+    if (meP && f) { const q = proj(meP[0] - E0, 0, -(meP[1] - N0)); if (q && f.acc <= A.GPS_ROUGH) s += `<circle class="dot" cx="${q[0].toFixed(1)}" cy="${q[1].toFixed(1)}" r="8"/>`; }
+    g.innerHTML = s; }
+  function me() { const f = A.fix; meP = f && A.ok ? A.toPlant(f.lat, f.lon) : null; const v = !!meP; ctx.acc.visible = ctx.accr.visible = v; if (v) { const r = Math.max(f.acc, 0.5); for (const m of [ctx.acc, ctx.accr]) { m.position.set(meP[0] - E0, 0.05, -(meP[1] - N0)); m.scale.set(r, 1, r); } } inval(); }
+
+  /* ----- camera moves ----- */
+  const lim = () => { cam.tilt = clamp(cam.tilt, 0, 1.5); cam.dist = clamp(cam.dist, 4, 9000); cam.x = clamp(cam.x, full.e0 - E0 - 400, full.e1 - E0 + 400); cam.z = clamp(cam.z, -(full.n1 - N0) - 400, -(full.n0 - N0) + 400); };
+  // keep the ground point g under the screen point after a change of the camera
+  function hold(g, cx, cy) { if (!g) return; place(); const h = ground(cx, cy); if (h) { cam.x += g[0] - h[0]; cam.z += g[1] - h[1]; } }
+  function zoomAt(f, cx, cy) { const R = canvas.getBoundingClientRect(); if (cx == null) { cx = R.left + R.width / 2; cy = R.top + R.height / 2; } const g = ground(cx, cy), d0 = cam.dist; cam.dist = clamp(cam.dist * f, 4, 9000); if (g && Math.hypot(g[0] - cam.x, g[1] - cam.z) < d0 * 6) hold(g, cx, cy); lim(); inval(); }
+  function fit(b, pad = 1.08) { if (!b) return; const w = (b.e1 - b.e0) * pad, h = (b.n1 - b.n0) * pad, vf = Math.tan(camera.fov * Math.PI / 360), hf = vf * camera.aspect; cam.x = (b.e0 + b.e1) / 2 - E0; cam.z = -((b.n0 + b.n1) / 2 - N0); cam.dist = Math.max(w / (2 * hf), h * Math.max(Math.cos(cam.tilt), 0.45) / (2 * vf), 8) * 1.05; lim(); inval(); }
+  function centre(e, n) { cam.x = e - E0; cam.z = -(n - N0); const w = 80 / (2 * Math.tan(camera.fov * Math.PI / 360) * camera.aspect); if (cam.dist > w) cam.dist = Math.max(w, 30); lim(); inval(); }
+  function fromMap() { const v = A.view(); if (!v) return; cam.x = v.e - E0; cam.z = -(v.n - N0); cam.dist = v.w / (2 * Math.tan(camera.fov * Math.PI / 360) * camera.aspect); lim(); }
+  function toMap() { A.setView({ e: cam.x + E0, n: -cam.z + N0, w: 2 * cam.dist * Math.tan(camera.fov * Math.PI / 360) * camera.aspect }); }
+
+  /* ----- pointer input: one finger or left button moves, two fingers pinch / twist / tilt, right button or Shift turns ----- */
+  const P = new Map(); let moved = 0, anchor = null, turn = false, multi = false, g2 = null, lasso = null, hovT = 0;
+  const two = () => { const [a, b] = [...P.values()]; return { d: Math.hypot(a.x - b.x, a.y - b.y) || 1, a: Math.atan2(b.y - a.y, b.x - a.x), x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }; };
+  root.addEventListener('contextmenu', e => e.preventDefault());
+  root.addEventListener('pointerdown', e => { if (e.target.closest('#m3msg')) return; root.setPointerCapture(e.pointerId); P.set(e.pointerId, { x: e.clientX, y: e.clientY }); root.classList.add('drag');
+    if (P.size === 1) { moved = 0; multi = false; turn = e.pointerType === 'mouse' && (e.button === 2 || e.shiftKey || e.altKey); place(); anchor = turn ? null : ground(e.clientX, e.clientY); lasso = null; }
+    else if (P.size === 2) { multi = true; lasso = null; lassoDraw(); const t = two(); g2 = { ...t, sd: 0, sa: 0, sy: 0, sx: 0, mode: null }; } });
+  root.addEventListener('pointermove', e => { const p = P.get(e.pointerId); if (!p) { if (e.pointerType === 'mouse') hover(e); return; } const dx = e.clientX - p.x, dy = e.clientY - p.y; p.x = e.clientX; p.y = e.clientY; moved += Math.abs(dx) + Math.abs(dy);
+    if (P.size >= 2) { if (!g2) return; const t = two(); let da = t.a - g2.a; if (da > Math.PI) da -= 2 * Math.PI; if (da < -Math.PI) da += 2 * Math.PI; const dd = t.d - g2.d, my = t.y - g2.y, mx = t.x - g2.x; g2.sd += dd; g2.sa += da; g2.sy += my; g2.sx += mx;
+      if (!g2.mode) { const tw = Math.abs(g2.sa) * t.d / 2; if (Math.abs(g2.sy) > 14 && Math.abs(g2.sy) > 2 * Math.abs(g2.sd) && Math.abs(g2.sy) > 2 * tw && Math.abs(g2.sy) > 1.5 * Math.abs(g2.sx)) g2.mode = 'tilt'; else if (Math.abs(g2.sd) > 8 || tw > 8 || Math.abs(g2.sx) > 14) g2.mode = 'pz'; }
+      if (g2.mode === 'tilt') { cam.tilt -= my * 0.006; lim(); inval(); }
+      else if (g2.mode === 'pz') { place(); const g = ground(g2.x, g2.y); cam.dist = clamp(cam.dist * g2.d / t.d, 4, 9000); cam.az -= da; hold(g, t.x, t.y); lim(); inval(); }
+      g2.d = t.d; g2.a = t.a; g2.x = t.x; g2.y = t.y; A.unfollow(); return; }
+    if (A.lassoOn && !turn) { const R = canvas.getBoundingClientRect(), q = [e.clientX - R.left, e.clientY - R.top]; if (!lasso) lasso = []; if (A.lsRect && lasso.length) { const a = lasso[0]; lasso = [a, [q[0], a[1]], q, [a[0], q[1]]]; } else lasso.push(q); lassoDraw(); return; }
+    if (turn) { cam.az += dx * 0.006; cam.tilt -= dy * 0.006; lim(); inval(); return; }
+    if (moved < 4) return; if (anchor) { hold(anchor, e.clientX, e.clientY); } else { const s = 1 / ppm(), c = Math.cos(cam.az), sn = Math.sin(cam.az); cam.x -= (dx * c + dy * sn) * s; cam.z -= (-dx * sn + dy * c) * s; } lim(); inval(); });
+  const up = e => { if (!P.has(e.pointerId)) return false; P.delete(e.pointerId); if (!P.size) root.classList.remove('drag'); if (P.size < 2) g2 = null; return true; };
+  root.addEventListener('pointercancel', e => { up(e); lasso = null; lassoDraw(); });
+  root.addEventListener('pointerup', e => { if (!up(e) || P.size) return; const was = moved, cx = e.clientX, cy = e.clientY; if (multi) { multi = false; return; }
+    if (A.lassoOn) { lassoEnd(cx, cy, was); return; }
+    if ((e.ctrlKey || e.metaKey) && was < 6 && A.isOwn) { A.hidePop(); A.hideBPop(); lassoEnd(cx, cy, was); return; }
+    if (was >= 6) { A.unfollow(); return; }
+    if (A.calOn) { place(); const g = ground(cx, cy); if (g) A.calAt(+(g[0] + E0).toFixed(2), +(-g[1] + N0).toFixed(2)); return; }
+    place(); tap(cx, cy); });
+  root.addEventListener('wheel', e => { e.preventDefault(); place(); zoomAt(Math.exp(e.deltaY * (e.deltaMode ? 0.05 : 0.0015)), e.clientX, e.clientY); }, { passive: false });
+  root.addEventListener('dblclick', e => { place(); zoomAt(0.5, e.clientX, e.clientY); });
+  root.addEventListener('pointerleave', () => A.tip(null));
+  function hover(e) { const t = performance.now(); if (t - hovT < 70) return; hovT = t; if (!on) return; place(); const it = pick(e.clientX, e.clientY, A.inTab); A.tip(it, e.clientX, e.clientY); }
+  function lassoDraw() { $('m3p').setAttribute('d', lasso && lasso.length > 1 ? 'M' + lasso.map(q => q[0].toFixed(1) + ' ' + q[1].toFixed(1)).join('L') + 'z' : ''); }
+  function lassoEnd(cx, cy, was) { const pts = lasso; lasso = null; lassoDraw(); const S = A.lsSel, mark = (it, v) => { if (v) S.add(it); else S.delete(it); if (it.el) it.el.classList.toggle('ls', v); };
+    if (was < 6) { place(); let it = pick(cx, cy, A.inTab); if (it && A.lsEligible(it)) mark(it, !S.has(it)); else if (it && A.locked(it)) A.lsMsg('That footing is locked until Structural Fill is 100%.'); A.lsBar(); return; }
+    if (!pts || pts.length < 3) return; place(); let lk = 0;
+    for (const r of REC.values()) { if (!M[r.k].visible) continue; const q = proj(r.c[0], (r.bb[1] + r.bb[4]) / 2, r.c[2]); if (!q || !inPoly(q[0], q[1], pts)) continue; if (A.lsEligible(r.it)) mark(r.it, true); else if (A.locked(r.it) && body.classList.contains('fdnv')) lk++; }
+    A.lsBar(); A.lsMsg(lk ? lk + ' locked footings skipped (Structural Fill not 100% yet).' : ''); }
+
+  /* ----- view buttons: compass (tap = north up) and 3D / top view ----- */
+  const grp = document.createElement('div'); grp.className = 'grp'; grp.id = 'g3grp';
+  grp.innerHTML = '<button id="g3n" type="button" aria-label="North up" title="Turn the view north up"><svg viewBox="0 0 24 24" aria-hidden="true"><g id="g3na"><path d="M12 3l4 9H8z" fill="#e0115f" stroke="#e0115f"/><path d="M12 21l-4-9h8z"/></g></svg></button><button id="g3t" type="button" aria-label="Top view or tilted view" title="Switch between top view and tilted view"><b id="g3tt">2D</b></button>';
+  document.querySelector('.zb').append(grp);
+  const spin = (to, k) => { const from = cam[k], t0 = performance.now(); let d = to - from; if (k === 'az') { d = ((d + Math.PI) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI) - Math.PI; } const step = t => { const u = clamp((t - t0) / 260, 0, 1), s = u * u * (3 - 2 * u); cam[k] = from + d * s; inval(); if (u < 1 && on) requestAnimationFrame(step); else if (k === 'az') cam.az = ((cam.az + Math.PI) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI) - Math.PI; }; requestAnimationFrame(step); };
+  $('g3n').addEventListener('click', () => spin(0, 'az'));
+  $('g3t').addEventListener('click', () => spin(cam.tilt > 0.2 ? 0 : 0.95, 'tilt'));
+  function compass() { $('g3na').setAttribute('transform', `rotate(${(-cam.az * 180 / Math.PI).toFixed(1)} 12 12)`); $('g3tt').textContent = cam.tilt > 0.2 ? '2D' : '3D'; }
+
+  /* ----- start ----- */
+  build(); buildCtx(); theme(); tab(); me(); msg.hidden = true;
+  new ResizeObserver(() => { const r = root.getBoundingClientRect(); if (!r.width || !r.height) return; vw = r.width; vh = r.height; renderer.setSize(vw, vh, false); camera.aspect = vw / vh; ov.setAttribute('viewBox', `0 0 ${vw} ${vh}`); inval(); }).observe(root);
+  new MutationObserver(() => { if (on) tab(); }).observe(body, { attributes: true, attributeFilter: ['class'] });
+  new MutationObserver(theme).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+  canvas.addEventListener('webglcontextlost', e => e.preventDefault()); canvas.addEventListener('webglcontextrestored', inval);
+  const api = {
+    get on() { return on; }, cam, E0, N0, redraw: inval, lvText, fit, centre, me, zoom: f => { place(); zoomAt(f); },
+    show() { on = true; const r = root.getBoundingClientRect(); if (r.width) { vw = r.width; vh = r.height; renderer.setSize(vw, vh, false); camera.aspect = vw / vh; ov.setAttribute('viewBox', `0 0 ${vw} ${vh}`); } fromMap(); tab(); me(); inval(); },
+    hide() { if (!on) return; on = false; toMap(); },
+    paint(it) { const r = REC.get(it); if (r) { paintRec(r); inval(); } },
+    lock() { for (const r of REC.values()) if (r.it.ty === 'FND') paintRec(r); inval(); },
+    sel() { drawHl(); }, ls() { root.classList.toggle('lasso', !!A.lassoOn); drawHl(); }, labs() { inval(); },
+    _dbg: { REC, LVL, M, B, ctx, pick, proj, place, scene, camera, renderer }
+  };
+  window.__g3 = api;                                           // handle for checks from the console
+  return api;
+}

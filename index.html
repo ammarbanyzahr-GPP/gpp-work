@@ -284,22 +284,37 @@ tbody tr:nth-child(even) td{background:color-mix(in srgb,var(--ink) 3%,transpare
   #tw th:first-child{position:sticky;left:0;z-index:3}
   .legend{display:none}
 }
+/* ---- 3D tab (m3d.js): same tabs, pop-ups and tools as the map, drawn over the hidden plan ---- */
+#m3{position:absolute;inset:0;display:none;touch-action:none;background:var(--map);user-select:none;-webkit-user-select:none;overflow:hidden}
+body.v3d #m3{display:block}body.v3d svg#map{visibility:hidden}
+#m3 canvas{position:absolute;inset:0;width:100%;height:100%;display:block;cursor:grab;outline:none}#m3.drag canvas{cursor:grabbing}#m3.lasso canvas{cursor:crosshair}
+#m3o{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#m3o text{font-family:Arial,"Liberation Sans",sans-serif;font-weight:700;text-anchor:middle;paint-order:stroke;stroke-linejoin:round}
+#m3l text{font-size:11px;fill:var(--ink);stroke:var(--map);stroke-width:3px}
+#m3u text{stroke:none;dominant-baseline:central}#m3u .un{fill:light-dark(hsl(var(--uh) 55% 32%),hsl(var(--uh) 60% 75%));opacity:.34;letter-spacing:.04em}#m3u .uq{fill:light-dark(hsl(var(--uh) 55% 32%),hsl(var(--uh) 60% 75%));opacity:.4}
+#m3u .bn{fill:light-dark(#1e3a8a,#dbeafe);opacity:.75;stroke:var(--map);stroke-width:3px}#m3u .gn{fill:light-dark(#3b4357,#c3cbe0);opacity:.8;stroke:var(--map);stroke-width:3px}
+#m3w text{font-size:11px;fill:#dc2626;stroke:var(--map);stroke-width:3px;text-anchor:start}#m3w circle{fill:#dc2626;stroke:#fff;stroke-width:1.5px}
+#m3me .dot{fill:#2f6fed;stroke:#fff;stroke-width:2.5px}#m3me .cal{fill:none;stroke:#d97a2b;stroke-width:2px}
+#m3p{fill:rgba(217,122,43,.14);stroke:#d97a2b;stroke-width:2px;stroke-dasharray:6 4}
+#m3msg{position:absolute;inset:0;z-index:1;display:flex;align-items:center;justify-content:center;padding:24px;text-align:center;color:var(--mute);font-size:15px}#m3msg[hidden]{display:none}
+#g3grp{display:none}body.v3d #g3grp{display:flex}body.v3d #edt{display:none}#g3t b{font:700 13px/1 "Red Hat Display",sans-serif;color:var(--ink)}#g3n svg path{stroke-width:1.2}
+#plv{display:block;font-size:12.5px;line-height:1.35;margin:2px 0 4px;padding:5px 8px;border-radius:8px;background:color-mix(in srgb,var(--acc) 10%,transparent)}#plv:empty{display:none}
 </style>
 </head>
 <body>
 <div id="login" hidden><form id="lf"><h2>GPP Work</h2><span>Sign in to see the Unit 2 map.</span><input id="le" type="email" autocomplete="username" placeholder="Email" required><input id="lp" type="password" autocomplete="current-password" placeholder="Password" required><button type="submit">Sign in</button><small id="lm"></small></form></div>
 <header>
   <div class="brand"><span class="logo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-6.2-7-12a7 7 0 0 1 14 0c0 5.8-7 12-7 12zM12 11.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z"/></svg></span><div><h1>GPP Work</h1></div></div>
-  <nav class="tabs" role="tablist"><button role="tab" data-tab="map" class="on"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2zM9 4v14M15 6v14"/></svg><span>Map</span></button><button role="tab" data-tab="list" class="mob"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01"/></svg><span>Table</span></button><button role="tab" data-tab="sum"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><span>Summary</span></button><button role="tab" data-tab="rep"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9zM14 3v6h6M8 13h8M8 17h5"/></svg><span>Report</span></button></nav>
+  <nav class="tabs" role="tablist"><button role="tab" data-tab="map" class="on"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2zM9 4v14M15 6v14"/></svg><span>Map</span></button><button role="tab" data-tab="3d"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 3.5 7.5v9L12 21l8.500-4.500v-9zM3.500 7.500 12 12l8.500-4.500M12 12v9"/></svg><span>3D</span></button><button role="tab" data-tab="list" class="mob"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01"/></svg><span>Table</span></button><button role="tab" data-tab="sum"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><span>Summary</span></button><button role="tab" data-tab="rep"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9zM14 3v6h6M8 13h8M8 17h5"/></svg><span>Report</span></button></nav>
   <div class="kpi"><div class="ring" id="ring"></div><div class="kt"><b id="tot">–</b><span id="totn">loading plan…</span></div></div>
   <div class="acts"><span id="sync"></span><button id="thm" type="button" class="ib" title="Switch light / dark mode" aria-label="Switch light or dark mode"></button><button id="who" type="button" class="ib" title="Sign out" aria-label="Sign out" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 16l-4-4 4-4M6 12h10"/></svg></button></div>
 </header>
 <main>
   <div id="mapwrap">
-    <svg id="map" xmlns="http://www.w3.org/2000/svg"><g id="units"></g><path id="bg"/><path id="bg2" class="bgp"/><g id="bld"></g><g id="gtgf"></g><g id="arch"></g><g id="fdn"></g><g id="str"></g><g id="parts"></g><g id="items"></g><g id="labs"></g><g id="warns"></g><g id="me"></g><g id="eqn"></g></svg>
+    <svg id="map" xmlns="http://www.w3.org/2000/svg"><g id="units"></g><path id="bg"/><path id="bg2" class="bgp"/><g id="bld"></g><g id="gtgf"></g><g id="arch"></g><g id="fdn"></g><g id="str"></g><g id="parts"></g><g id="items"></g><g id="labs"></g><g id="warns"></g><g id="me"></g><g id="eqn"></g></svg><div id="m3"><div id="m3msg"></div></div>
     <div class="zb"><div class="grp"><button id="zin" aria-label="Zoom in" title="Zoom in"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button><button id="zout" aria-label="Zoom out" title="Zoom out"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg></button><button id="zfit" aria-label="Fit to view" title="Fit to view"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button></div><div class="grp"><button id="gps" aria-label="Show my location" title="Show my location"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2v3M12 19v3M2 12h3M19 12h3M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z"/></svg></button><button id="cal" hidden aria-label="Calibrate GPS" title="Calibrate GPS (only you see this)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-6.2-7-12a7 7 0 0 1 14 0c0 5.8-7 12-7 12zM12 11.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z"/></svg></button><button id="edt" hidden title="Edit tags (only you see this)" aria-label="Edit tags"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16zM14 6l4 4"/></svg></button></div></div><div id="lyr" class="lyr" role="tablist" aria-label="Map layer"><button type="button" data-l="ug" class="on">Underground</button><button type="button" data-l="fdn">Foundation</button><button type="button" data-l="str">Structural</button><button type="button" data-l="arch">Architecture</button></div><div class="maplegend"><span>0%</span><div class="ramp"></div><span>100%</span></div>
     <div id="tip"></div><div id="gpsmsg"></div><div id="calbar" hidden><span id="calt"></span><button id="calu" type="button">Undo last point</button><button id="calx" type="button">Done</button></div>
-    <div id="pop" role="dialog" aria-label="Item status"><div class="hd"><b id="pid"></b><span class="pc" id="ppc"></span><button class="x" id="px" aria-label="Close">×</button></div><small id="ppart"></small><div id="pnote"></div><button id="pdr" type="button" hidden>📄 Foundation drawing</button><div id="pdb"></div><div id="pedit"><label for="ptag">Tag</label><input id="ptag" autocomplete="off"><button id="preset" title="Back to the drawing's tag text and place">Reset</button></div><div id="pf"></div><div id="pph" hidden><div class="phd"><b>Photos</b><input type="date" id="phd" aria-label="Photo date"><button id="phb" type="button">📷 Take photo</button><button id="phg" type="button" title="Choose photos already on this device">🖼 Gallery</button><input type="file" id="phf" accept="image/*" capture="environment" hidden><input type="file" id="phf2" accept="image/*" multiple hidden></div><input id="phc" placeholder="Caption for the next photo (optional)" autocomplete="off"><div id="phl"></div><small id="phs"></small><small id="phe"></small></div><div class="q"><button data-v="✓" title="Set the next unfinished stage to 100%">100% next</button><button data-v="50%">50%</button><button data-v="">Clear</button></div></div>
+    <div id="pop" role="dialog" aria-label="Item status"><div class="hd"><b id="pid"></b><span class="pc" id="ppc"></span><button class="x" id="px" aria-label="Close">×</button></div><small id="ppart"></small><small id="plv"></small><div id="pnote"></div><button id="pdr" type="button" hidden>📄 Foundation drawing</button><div id="pdb"></div><div id="pedit"><label for="ptag">Tag</label><input id="ptag" autocomplete="off"><button id="preset" title="Back to the drawing's tag text and place">Reset</button></div><div id="pf"></div><div id="pph" hidden><div class="phd"><b>Photos</b><input type="date" id="phd" aria-label="Photo date"><button id="phb" type="button">📷 Take photo</button><button id="phg" type="button" title="Choose photos already on this device">🖼 Gallery</button><input type="file" id="phf" accept="image/*" capture="environment" hidden><input type="file" id="phf2" accept="image/*" multiple hidden></div><input id="phc" placeholder="Caption for the next photo (optional)" autocomplete="off"><div id="phl"></div><small id="phs"></small><small id="phe"></small></div><div class="q"><button data-v="✓" title="Set the next unfinished stage to 100%">100% next</button><button data-v="50%">50%</button><button data-v="">Clear</button></div></div>
   </div>
   <aside>
     <div class="tools">
@@ -380,7 +395,7 @@ function placeLabels(){
     it.L=best;placed.push(lbox(best,w));
   }
 }
-function drawLabs(){placeLabels();let b='';for(const it of items){if(it.L){const L=it.L,y=-L.y;b+=`<text class="lab t-${it.ty}${it.pb?' pb':''}${it.ty==='PIPE'?' pt':''}${it.fix||it.tagT?' fx':''}" data-k="${key(it.id)}" x="${L.x}" y="${y}" font-size="${L.h}" text-anchor="${L.j===1?'middle':'start'}" dominant-baseline="${L.j===0?'alphabetic':'central'}"${L.r?` transform="rotate(${-L.r} ${L.x} ${y})"`:''}>${esc(txtOf(it))}</text>`;}}$('labs').innerHTML=b;}
+function drawLabs(){if(g3)g3.labs();placeLabels();let b='';for(const it of items){if(it.L){const L=it.L,y=-L.y;b+=`<text class="lab t-${it.ty}${it.pb?' pb':''}${it.ty==='PIPE'?' pt':''}${it.fix||it.tagT?' fx':''}" data-k="${key(it.id)}" x="${L.x}" y="${y}" font-size="${L.h}" text-anchor="${L.j===1?'middle':'start'}" dominant-baseline="${L.j===0?'alphabetic':'central'}"${L.r?` transform="rotate(${-L.r} ${L.x} ${y})"`:''}>${esc(txtOf(it))}</text>`;}}$('labs').innerHTML=b;}
 function drawItems(){
   const gi=$('items'),gl=$('labs');let a='',b='';
   for(const it of items){
@@ -393,7 +408,7 @@ function drawItems(){
   for(const el of gi.children){byKey[el.dataset.k].el=el;}
   items.forEach(paint);
 }
-function paint(it){if(it.ty==='FEX')lockSoon();
+function paint(it){if(it.ty==='FEX')lockSoon();if(g3)g3.paint(it);
   const p=prog(it.s),c=it.hold?'#8a9099':col(p);
   if(it.el) for(const e of it.el.children){ if(e.tagName==='circle') e.style.stroke=c; else if(e.classList.contains('ln')) e.style.stroke=c; else e.style.fill=c; }
   if(it.row){const pc=it.row.querySelector('.pc'); pc.textContent=Math.round(p*100)+'%'; pc.style.background=c;}
@@ -440,7 +455,7 @@ function totals(){drawSum();
 const svg=$('map');
 function setVB(v){vb=v;svg.setAttribute('viewBox',`${v.x} ${v.y} ${v.w} ${v.h}`);const ppm=svg.clientWidth/v.w*(Math.min(1,svg.clientWidth/v.w*v.h/svg.clientHeight)>0?1:1);svg.classList.toggle('near',pxPerM()>4);drawMe();}
 function pxPerM(){const r=svg.getBoundingClientRect();return Math.min(r.width/vb.w,r.height/vb.h);}
-function fit(b,pad=1.08){const r=svg.getBoundingClientRect();const w=(b.e1-b.e0)*pad,h=(b.n1-b.n0)*pad;const s=Math.max(w/r.width,h/r.height);const W=r.width*s,H=r.height*s;setVB({x:(b.e0+b.e1)/2-W/2,y:-(b.n0+b.n1)/2-H/2,w:W,h:H});}
+function fit(b,pad=1.08){if(g3&&v3())g3.fit(b,pad);const r=svg.getBoundingClientRect();const w=(b.e1-b.e0)*pad,h=(b.n1-b.n0)*pad;const s=Math.max(w/r.width,h/r.height);const W=r.width*s,H=r.height*s;setVB({x:(b.e0+b.e1)/2-W/2,y:-(b.n0+b.n1)/2-H/2,w:W,h:H});}
 function toW(cx,cy){const r=svg.getBoundingClientRect();const s=Math.max(vb.w/r.width,vb.h/r.height);const ox=vb.x+vb.w/2-(r.width*s)/2,oy=vb.y+vb.h/2-(r.height*s)/2;return[ox+(cx-r.left)*s,oy+(cy-r.top)*s];}
 function zoomAt(f,cx,cy){const[wx,wy]=toW(cx,cy);setVB({x:wx-(wx-vb.x)*f,y:wy-(wy-vb.y)*f,w:vb.w*f,h:vb.h*f});}
 svg.addEventListener('wheel',e=>{e.preventDefault();zoomAt(Math.exp(e.deltaY*(e.deltaMode?0.05:0.0015)),e.clientX,e.clientY);},{passive:false});
@@ -463,8 +478,8 @@ svg.addEventListener('pointercancel',up);
 svg.addEventListener('dblclick',e=>zoomAt(0.5,e.clientX,e.clientY));
 svg.addEventListener('pointerleave',()=>$('tip').style.display='none');
 function hover(e){const g=e.target.closest?.('.it'),t=$('tip');if(!g){t.style.display='none';return;}const it=byKey[g.dataset.k],r=$('mapwrap').getBoundingClientRect();t.textContent=`${it.id} · ${Math.round(prog(it.s)*100)}% · ${/^Zone /.test(it.part)?it.part.replace(/^Zone /,'Unit '):'part '+it.part}`;t.style.display='block';t.style.left=(e.clientX-r.left+14)+'px';t.style.top=(e.clientY-r.top+10)+'px';}
-$('zin').onclick=()=>{const r=svg.getBoundingClientRect();zoomAt(0.6,r.left+r.width/2,r.top+r.height/2);};
-$('zout').onclick=()=>{const r=svg.getBoundingClientRect();zoomAt(1/0.6,r.left+r.width/2,r.top+r.height/2);};
+$('zin').onclick=()=>{if(v3()){if(g3)g3.zoom(0.6);return;}const r=svg.getBoundingClientRect();zoomAt(0.6,r.left+r.width/2,r.top+r.height/2);};
+$('zout').onclick=()=>{if(v3()){if(g3)g3.zoom(1/0.6);return;}const r=svg.getBoundingClientRect();zoomAt(1/0.6,r.left+r.width/2,r.top+r.height/2);};
 $('zfit').onclick=()=>{const p=parts.find(p=>p.id===$('part').value);fit(p||full);};
 
 function bboxOf(it){let e0=1e9,n0=1e9,e1=-1e9,n1=-1e9;const pts=it.g.flatMap(g=>g.p);if(!pts.length&&it.lab)pts.push([it.lab.x,it.lab.y]);for(const[e,n]of pts){e0=Math.min(e0,e);e1=Math.max(e1,e);n0=Math.min(n0,n);n1=Math.max(n1,n);}return{e0:e0-6,e1:e1+6,n0:n0-6,n1:n1+6};}
@@ -477,7 +492,7 @@ function dbHtml(it){if(it.mh)return mhHtml(it);if(it.pp)return ppHtml(it);const 
   return (d.r?row('Ducts',`${d.r} row${d.r>1?'s':''} × ${d.c} · Ø${d.dia} mm`):'')+(d.w?row('Width',m(d.w)):'')+(d.l?row('Length',d.l+' m'):'')+(d.h?row('Depth',m(d.h)+' concrete + 50 mm blinding'):'')+(d.toc?row('Top of concrete','EL +'+d.toc):'')+(ok&&d.h?row('Dig to','EL +'+bot.toFixed(3)+` (${(100-bot).toFixed(2)} m below +100.000)`):'')+`<small>Source: ${d.src}</small>`;}
 function select(it,zoom,scroll){
   if(sel?.el)sel.el.classList.remove('sel');if(sel?.row)sel.row.classList.remove('sel');
-  sel=it;if(!it)return;
+  sel=it;if(g3)g3.sel();if(!it)return;
   if(it.el){it.el.classList.add('sel');it.el.parentNode.appendChild(it.el);}
   if(!it.row&&($('part').value&&$('part').value!==it.ty||$('q').value)){$('part').value='';$('q').value='';drawTable();}
   if(it.row){it.row.classList.add('sel');if(scroll){const tw=$('tw');tw.scrollTop+=it.row.getBoundingClientRect().top-tw.getBoundingClientRect().top-tw.clientHeight/2;}}
@@ -498,7 +513,7 @@ $('q').addEventListener('input',()=>{drawTable();hotSave();});
 let popIt=null,lastF=0;
 function showPop(it,cx,cy){
   popIt=it;const pop=$('pop');
-  $('pid').textContent=it.id;$('ppart').textContent=it.g.length?(it.info||''):'Not drawn on the plan';$('ppart').hidden=!!it.g.length&&!it.info;$('pnote').textContent=(it.ifr?'⚠ IFR DRAWING (not IFC). ':'')+(it.note||'');$('pdr').hidden=!(it.dr||isX(it)&&!['COL','BM','SLB','PAR','RPD'].includes(it.ty)&&fdnB.some(x=>x.b.name===it.bn));$('pdr').textContent=it.dr?'📄 Drawing '+it.dr.ref:'📄 Foundation drawing';if(locked(it))$('pnote').textContent='Locked until Structural Fill is 100% for this building.';$('pdb').innerHTML=dbHtml(it);$('pedit').classList.toggle('on',editOn);$('ptag').value=txtOf(it);
+  $('pid').textContent=it.id;$('plv').textContent=g3?g3.lvText(it):'';$('ppart').textContent=it.g.length?(it.info||''):'Not drawn on the plan';$('ppart').hidden=!!it.g.length&&!it.info;$('pnote').textContent=(it.ifr?'⚠ IFR DRAWING (not IFC). ':'')+(it.note||'');$('pdr').hidden=!(it.dr||isX(it)&&!['COL','BM','SLB','PAR','RPD'].includes(it.ty)&&fdnB.some(x=>x.b.name===it.bn));$('pdr').textContent=it.dr?'📄 Drawing '+it.dr.ref:'📄 Foundation drawing';if(locked(it))$('pnote').textContent='Locked until Structural Fill is 100% for this building.';$('pdb').innerHTML=dbHtml(it);$('pedit').classList.toggle('on',editOn);$('ptag').value=txtOf(it);
   $('pf').innerHTML=stg(it).map((n,i)=>`<label>${n}<input${RO()} list="opts" data-pi="${i}" autocomplete="off" value="${esc(it.s[i])}"></label>`).join('');
   photoPop(it);popPaint();pop.querySelector('.q').hidden=!isOwn;pop.classList.add('on');
   if(innerWidth>600){const r=$('mapwrap').getBoundingClientRect();let x=cx-r.left+16,y=cy-r.top-20;x=Math.min(x,r.width-pop.offsetWidth-8);if(x<8)x=8;y=Math.min(y,r.height-pop.offsetHeight-8);if(y<8)y=8;pop.style.left=x+'px';pop.style.top=y+'px';}
@@ -520,7 +535,7 @@ $('px').addEventListener('click',hidePop);
 $('ptag').addEventListener('change',()=>{if(!popIt||!isOwn)return;const it=popIt,v=$('ptag').value.trim();it.tagT=null;it.tagT=(v&&v!==txtOf(it))?v:null;$('ptag').value=txtOf(it);saveTag(it);drawLabs();});
 $('preset').addEventListener('click',()=>{if(!popIt)return;const it=popIt;it.tagT=null;it.fix=null;$('ptag').value=txtOf(it);saveTag(it);drawLabs();});
 addEventListener('keydown',e=>{if(e.key==='Escape')hidePop();});
-document.addEventListener('pointerdown',e=>{if(!e.target.closest('#pop,#map,.zb,#cam'))hidePop();});/* shared saving */
+document.addEventListener('pointerdown',e=>{if(!e.target.closest('#pop,#map,#m3,.zb,#cam'))hidePop();});/* shared saving */
 const pend=new Map();let busy=false;
 function save(it){const k=key(it.id),v={id:it.id,s:[...it.s],at:Date.now()};pend.set('status/'+k,v);pend.set('day/'+today()+'_'+k,{...v,d:today(),p:[...dayBase(it)]});flush();}
 async function flush(){
@@ -702,7 +717,7 @@ function initLasso(){
 }
 function setLasso(on){lassoOn=on;$('lso').classList.toggle('on',on);svg.classList.toggle('lasso',on);if(!on){lsClear();$('lsp').setAttribute('d','');}else{hidePop();hideBPop();}lsBar();}
 function lsClear(){for(const it of lsSel)it.el&&it.el.classList.remove('ls');lsSel.clear();}
-function lsBar(){const bar=$('lsbar'),act=lassoOn||lsSel.size>0;bar.hidden=!act;bar.querySelector('.lsmode').hidden=!lassoOn;if(!act)return;const n=lsSel.size;
+function lsBar(){if(g3)g3.ls();const bar=$('lsbar'),act=lassoOn||lsSel.size>0;bar.hidden=!act;bar.querySelector('.lsmode').hidden=!lassoOn;if(!act)return;const n=lsSel.size;
   $('lsn').textContent=n?n+' selected':lsRect?'Drag a box over items, or tap them':'Draw a loop around items, or tap them';
   const names=[];for(const it of lsSel)for(const s of stg(it))if(!names.includes(s))names.push(s);
   const cur=$('lss').value;$('lss').innerHTML=names.map(s=>`<option>${esc(s)}</option>`).join('');if(names.includes(cur))$('lss').value=cur;
@@ -757,11 +772,11 @@ function gpsNote(){const m=$('gpsmsg');m.classList.remove('warn');if(!gpsW){m.te
   if(fix.acc>GPS_ROUGH){m.classList.add('warn');m.textContent=`No satellite GPS on this device right now: location is only a rough guess (±${fix.acc>=1000?(fix.acc/1000).toFixed(1)+' km':Math.round(fix.acc)+' m'}), so the map is not moved. Turn on Location with precise/high accuracy and stand outside, or use a device with GPS.`;return;}
   if(!geoT){m.textContent='GPS on, but the plan is not calibrated yet'+(isOwn?': use 📌.':'.');return;}
   m.textContent=`GPS ±${Math.round(fix.acc)} m`+(geoT.datum?'':geoT.n<2?' · rough (1 calibration point)':geoT.rms!=null?` · fit ±${geoT.rms.toFixed(1)} m`:'');}
-function drawMe(){const g=$('me');if(!g||!vb)return;let s='';const px=1/Math.max(pxPerM(),1e-6);
+function drawMe(){if(g3)g3.me();const g=$('me');if(!g||!vb)return;let s='';const px=1/Math.max(pxPerM(),1e-6);
   if(calOn)for(const p of geoPairs)s+=`<circle class="cal" cx="${p.e}" cy="${-p.n}" r="${7*px}"/>`;
   if(fix&&geoT){const P=toPlant(fix.lat,fix.lon);if(P){s+=`<circle class="acc" cx="${P[0]}" cy="${-P[1]}" r="${Math.max(fix.acc,0)}"/>`;if(fix.acc<=GPS_ROUGH)s+=`<circle class="dot" cx="${P[0]}" cy="${-P[1]}" r="${8*px}"/>`;}}
   g.innerHTML=s;}
-function centerMe(){if(!fix||!geoT)return;const P=toPlant(fix.lat,fix.lon);if(!P)return;const w=Math.min(vb.w,80),h=vb.h*w/vb.w;setVB({x:P[0]-w/2,y:-P[1]-h/2,w,h});}
+function centerMe(){if(!fix||!geoT)return;const P=toPlant(fix.lat,fix.lon);if(!P)return;if(v3()){if(g3)g3.centre(P[0],P[1]);return;}const w=Math.min(vb.w,80),h=vb.h*w/vb.w;setVB({x:P[0]-w/2,y:-P[1]-h/2,w,h});}
 function gpsOn(){if(!navigator.geolocation){$('gpsmsg').textContent='This browser has no GPS access.';return;}
   follow=true;$('gps').classList.add('on');gpsNote();
   gpsW=navigator.geolocation.watchPosition(p=>{const first=!fix,nf={lat:p.coords.latitude,lon:p.coords.longitude,acc:p.coords.accuracy,at:Date.now()};
@@ -776,7 +791,8 @@ function calText(){$('calt').textContent=!fix?'Waiting for GPS… stand still at
 $('cal').addEventListener('click',()=>{calOn=!calOn;$('cal').classList.toggle('on',calOn);$('calbar').hidden=!calOn;hidePop();if(calOn&&gpsW==null)gpsOn();follow=false;calText();drawMe();});
 $('calx').addEventListener('click',()=>$('cal').click());
 async function saveGeo(pairs){try{await db.doc('app/geo').set({pairs,at:Date.now()});}catch(err){$('calt').textContent='Not saved: '+(err&&err.message||'error');}}
-async function calTap(cx,cy){if(!fix){calText();return;}const[wx,wy]=toW(cx,cy);
+async function calTap(cx,cy){const[wx,wy]=toW(cx,cy);return calAt(wx,-wy);}
+async function calAt(E,N){if(!fix){calText();return;}const wx=E,wy=-N;
   if(fix.acc>25&&!confirm(`GPS accuracy is only ±${Math.round(fix.acc)} m. Save this point anyway?`))return;
   const p={e:+wx.toFixed(2),n:+(-wy).toFixed(2),lat:fix.lat,lon:fix.lon,acc:Math.round(fix.acc*10)/10,at:Date.now()};geoPairs=[...geoPairs,p];fitGeo();calText();drawMe();saveGeo(geoPairs);}
 $('calu').addEventListener('click',()=>{geoPairs=geoPairs.slice(0,-1);fitGeo();calText();drawMe();saveGeo(geoPairs);});
@@ -944,7 +960,7 @@ function archTap(cx,cy){const[wx,wy]=toW(cx,cy),E=wx,N=-wy;if(document.body.clas
 function inPoly(E,N,p){let c=false;for(let i=0,j=p.length-1;i<p.length;j=i++){const[a,b]=p[i],[u,v]=p[j];if((b>N)!==(v>N)&&E<(u-a)*(N-b)/(v-b)+a)c=!c;}return c;}
 const locked=it=>{if(!it||it.ty!=='FND')return false;const x=byKey[key(it.fx||'')];return !!x&&sv(x.s[2])<1;};
 let lockT=0;function lockSoon(){clearTimeout(lockT);lockT=setTimeout(lockUpd,30);}
-function lockUpd(){for(const it of items)if(it.ty==='FND'&&it.el)it.el.classList.toggle('lk',locked(it));}
+function lockUpd(){if(g3)g3.lock();for(const it of items)if(it.ty==='FND'&&it.el)it.el.classList.toggle('lk',locked(it));}
 function fndAt(E,N){let best=null,ba=1e18;for(const it of items){if(it.ty!=='FND'||!it.g.length)continue;if(!!it.pb!==document.body.classList.contains('plv'))continue;const b=bboxOf(it);if(E<b.e0+6||E>b.e1-6||N<b.n0+6||N>b.n1-6)continue;if(!it.ev&&!inPoly(E,N,it.g[0].p))continue;if(it.ev&&inPoly(E,N,it.g[0].p)===inPoly(E,N,it.g[it.g.length-1].p))continue;const a=(b.e1-b.e0)*(b.n1-b.n0);if(a<ba){ba=a;best=it;}}return best;}
 function fexAt(E,N){let best=null,ba=1e18;for(const it of items){if(it.ty!=='FEX'||!it.g.length)continue;if(!it.g.some(x=>x.p&&inPoly(E,N,x.p)))continue;const b=bboxOf(it),a=(b.e1-b.e0)*(b.n1-b.n0);if(a<ba){ba=a;best=it;}}return best;}
 $('pdr').addEventListener('click',e=>{const it=popIt;if(!it)return;if(it.dr){hidePop();openDrawing({name:it.dr.ref,dr:it.dr});return;}const f=fdnB.find(x=>x.b.name===it.bn);if(!f)return;const r=e.target.getBoundingClientRect();hidePop();showBPop(f.b,r.left,r.top);});
@@ -1065,7 +1081,7 @@ const hot={snapshot:f=>{try{localStorage.setItem('gpp-hot',JSON.stringify(f()));
 function hotSave(){hot?.snapshot?.(()=>({part:$('part').value,q:$('q').value}));}
 
 async function start(state){
-  const d=JSON.parse(await loadEnc('data'));geoDatum=d.geo||null;fitGeo();drawBld(d.buildings);drawGtg(d.gtg);gtgList=d.gtg||[];drawUnits(d.units);unitList=d.units||[];drawWarns(d.warn);drawArch(d.arch);drawFdn(d.fdn);drawStr(d.str);parts=d.parts;items=d.items;
+  const d=JSON.parse(await loadEnc('data'));D3=d;geoDatum=d.geo||null;fitGeo();drawBld(d.buildings);drawGtg(d.gtg);gtgList=d.gtg||[];drawUnits(d.units);unitList=d.units||[];drawWarns(d.warn);drawArch(d.arch);drawFdn(d.fdn);drawStr(d.str);parts=d.parts;items=d.items;
   for(const it of items){byKey[key(it.id)]=it;for(const a of [].concat(it.aka||[]))alias[key(a)]=it;if(isTr(it))it.s=to6(it.s);else if(isP(it))it.s=to3(it.s);else if(isX(it))it.s=(it.bf?[0]:it.sf?[0,1,2,3]:[0,1,2]).map(i=>String(it.s[i]??''));it.s=ck(it.s);}
   full={e0:Math.min(...parts.map(p=>p.e0))-6,e1:Math.max(...parts.map(p=>p.e1))+6,n0:Math.min(...parts.map(p=>p.n0))-6,n1:Math.max(...parts.map(p=>p.n1))+6};bldExtent(full);
   parts=GRP.map(([id,name])=>{const a=items.filter(i=>i.ty===id);let e0=1e9,n0=1e9,e1=-1e9,n1=-1e9;for(const i of a)for(const g of i.g)for(const[e,n]of g.p){e0=Math.min(e0,e);e1=Math.max(e1,e);n0=Math.min(n0,n);n1=Math.max(n1,n);}return a.length?(e0<1e9?{id,name,e0:e0-4,n0:n0-4,e1:e1+4,n1:n1+4}:{...full,id,name}):null;}).filter(Boolean);
@@ -1077,6 +1093,20 @@ async function start(state){
   connect();
   loadEnc('bg').then(t=>$('bg').setAttribute('d',t)).catch(()=>{});loadEnc('bg2').then(t=>$('bg2').setAttribute('d',t)).catch(()=>{});
 }
+/* ---- 3D tab: the same items, tabs and tools as the map, drawn in 3D at their levels. The view is m3d.js (loaded the first time the tab is opened); G3 is its bridge to the map's state. ---- */
+let g3=null,g3p=null,D3=null;const v3=()=>document.body.classList.contains('v3d');
+const G3={get items(){return items},get data(){return D3},get full(){return full},get sel(){return sel},get lsSel(){return lsSel},get lassoOn(){return lassoOn},get lsRect(){return lsRect},get calOn(){return calOn},get isOwn(){return isOwn},get fix(){return fix},get geoPairs(){return geoPairs},get ok(){return!!geoT},GPS_ROUGH,
+  key,prog,txtOf,inTab,lsEligible,locked,select,showPop,hidePop,showBPop,hideBPop,toPlant,calAt,
+  byId:id=>byKey[key(id)],lsBar:()=>{if($('lsbar'))lsBar();},lsMsg:t=>{if($('lsm'))$('lsm').textContent=t;},unfollow(){follow=false;},
+  blds:()=>document.body.classList.contains('fdnv')?fdnB:document.body.classList.contains('strv')?strB:archB,
+  view(){const r=svg.getBoundingClientRect();if(!vb||!r.width)return null;const s=Math.max(vb.w/r.width,vb.h/r.height);return{e:vb.x+vb.w/2,n:-(vb.y+vb.h/2),w:r.width*s};},
+  setView(v){const r=svg.getBoundingClientRect();if(!r.width||!(v.w>0))return;const h=v.w*r.height/r.width;setVB({x:v.e-v.w/2,y:-v.n-h/2,w:v.w,h});},
+  tip(it,x,y){const t=$('tip');if(!it){t.style.display='none';return;}const r=$('mapwrap').getBoundingClientRect();t.textContent=`${it.id} · ${Math.round(prog(it.s)*100)}% · ${/^Zone /.test(it.part)?it.part.replace(/^Zone /,'Unit '):'part '+it.part}`;t.style.display='block';t.style.left=(x-r.left+14)+'px';t.style.top=(y-r.top+10)+'px';}};
+function load3(){return g3p||(g3p=(async()=>{while(!D3||!full)await new Promise(r=>setTimeout(r,200));const m=await import('./m3d.js?v='+(CFG.dataVersion||1));g3=m.create(G3);return g3;})());}
+document.querySelector('.tabs').addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.tab!=='3d'){if(v3()){document.body.classList.remove('v3d');if(g3)g3.hide();}return;}
+  if(v3())return;document.body.classList.add('v3d');hidePop();hideBPop();$('tip').style.display='none';if(!g3)$('m3msg').textContent='Loading the 3D view…';
+  try{await load3();if(v3())g3.show();}catch(err){g3p=null;$('m3msg').hidden=false;$('m3msg').textContent='The 3D view could not start: '+(err&&err.message||'error')+'.';}});
 boot();
 document.querySelector('.tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;document.body.classList.toggle('listv',b.dataset.tab==='list');if(b.dataset.tab==='map'&&vb)setTimeout(()=>setVB(vb),0);});
 let fitted=0;new MutationObserver(()=>{if(!fitted&&full){fitted=1;setTimeout(()=>fit(parts.find(q=>q.id===$('part').value)||full),250);}const v=parseInt($('tot').textContent)||0;$('ring').style.setProperty('--p',v);$('ring').style.setProperty('--c',col(v/100));}).observe($('tot'),{childList:true,characterData:true,subtree:true});

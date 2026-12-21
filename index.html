@@ -240,6 +240,8 @@ body.dvon{overflow:hidden}
 .maplegend{position:absolute;left:12px;bottom:12px;z-index:2;display:flex;align-items:center;gap:6px;background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:5px 10px;font-size:11px;color:var(--mute);box-shadow:var(--sh)}
 .maplegend .ramp{width:90px;height:6px}
 #gpsmsg{background:var(--panel);color:var(--ink);border:1px solid var(--line);box-shadow:var(--sh);border-radius:999px;padding:5px 10px}
+/* phones: the four map tabs fit the screen width, zoom buttons sit below them, GPS note moves to the bottom above the legend */
+@media(max-width:600px){.lyr{left:8px;right:8px;transform:none}.lyr button{flex:1;padding:6px 4px;font-size:12px;white-space:nowrap}.zb{top:56px}body.fdnv .zb,body.strv .zb{top:102px}#gpsmsg{top:auto;bottom:50px}body.archv #gpsmsg{bottom:12px}}
 aside{background:var(--panel)}
 .tools{gap:8px;padding:10px 12px}
 .tools select,.tools input{border-radius:10px;background:var(--bg)}

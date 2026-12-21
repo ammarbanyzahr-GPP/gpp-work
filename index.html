@@ -185,6 +185,7 @@ svg.lasso{cursor:crosshair}#lso svg{width:22px;height:22px;fill:none;stroke:curr
 #lsbar[hidden],#lsbar [hidden]{display:none}#lsbar select,#lsbar button{height:38px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink);font:inherit;padding:0 10px;cursor:pointer}
 #lsbar .lsv{display:flex;gap:6px}#lsbar .lsv button{font-weight:700}#lsu{border-color:#d97a2b!important;color:#d97a2b!important}#lsbar small{flex-basis:100%;opacity:.8}#lsbar small:empty{display:none}
 #lsbar .lsmode{display:flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}#lsbar .lsmode button{border:0;border-radius:0;display:flex;align-items:center;gap:6px;height:36px}#lsbar .lsmode button.on{background:#d97a2b;color:#fff}#lsbar .lsmode svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#gpsmsg.warn{background:#b45309;font-size:13px;line-height:1.35;padding:8px 10px;max-width:min(420px,calc(100% - 80px))}
 #pdr{margin:4px 0 6px;height:36px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink);font:inherit;padding:0 10px;cursor:pointer}#pdr[hidden]{display:none}
 #bpop{position:absolute;z-index:6;width:290px;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:12px;box-shadow:0 8px 28px rgba(0,0,0,.35);padding:12px;display:none}
 #bpop.on{display:block}
@@ -640,21 +641,26 @@ function fitGeo(){const P=geoPairs,D=geoDatum;geoT=null;
   geoT={zone,a,b,mx,my,mX,mY,n,rms};}
 function toPlant(lat,lon){const t=geoT;if(!t)return null;const u=utm(lat,lon,t.zone),dx=u.E-t.mx,dy=u.N-t.my;return[t.a*dx-t.b*dy+t.mX,t.b*dx+t.a*dy+t.mY];}
 function applyApp(snap){const g=snap.docs.find(d=>d.id==='geo');geoPairs=g&&Array.isArray(g.data().pairs)?g.data().pairs.filter(p=>isFinite(p.e)&&isFinite(p.n)&&isFinite(p.lat)&&isFinite(p.lon)):[];fitGeo();calText();drawMe();gpsNote();}
-function gpsNote(){const m=$('gpsmsg');if(!gpsW){m.textContent='';return;}if(!fix){m.textContent='Waiting for GPS…';return;}
+const GPS_ROUGH=100;
+function gpsNote(){const m=$('gpsmsg');m.classList.remove('warn');if(!gpsW){m.textContent='';return;}if(!fix){m.textContent='Waiting for GPS…';return;}
+  if(fix.acc>GPS_ROUGH){m.classList.add('warn');m.textContent=`No satellite GPS on this device right now: location is only a rough guess (±${fix.acc>=1000?(fix.acc/1000).toFixed(1)+' km':Math.round(fix.acc)+' m'}), so the map is not moved. Turn on Location with precise/high accuracy and stand outside, or use a device with GPS.`;return;}
   if(!geoT){m.textContent='GPS on, but the plan is not calibrated yet'+(isOwn?': use 📌.':'.');return;}
   m.textContent=`GPS ±${Math.round(fix.acc)} m`+(geoT.datum?'':geoT.n<2?' · rough (1 calibration point)':geoT.rms!=null?` · fit ±${geoT.rms.toFixed(1)} m`:'');}
 function drawMe(){const g=$('me');if(!g||!vb)return;let s='';const px=1/Math.max(pxPerM(),1e-6);
   if(calOn)for(const p of geoPairs)s+=`<circle class="cal" cx="${p.e}" cy="${-p.n}" r="${7*px}"/>`;
-  if(fix&&geoT){const P=toPlant(fix.lat,fix.lon);if(P){s+=`<circle class="acc" cx="${P[0]}" cy="${-P[1]}" r="${Math.max(fix.acc,0)}"/><circle class="dot" cx="${P[0]}" cy="${-P[1]}" r="${8*px}"/>`;}}
+  if(fix&&geoT){const P=toPlant(fix.lat,fix.lon);if(P){s+=`<circle class="acc" cx="${P[0]}" cy="${-P[1]}" r="${Math.max(fix.acc,0)}"/>`;if(fix.acc<=GPS_ROUGH)s+=`<circle class="dot" cx="${P[0]}" cy="${-P[1]}" r="${8*px}"/>`;}}
   g.innerHTML=s;}
 function centerMe(){if(!fix||!geoT)return;const P=toPlant(fix.lat,fix.lon);if(!P)return;const w=Math.min(vb.w,80),h=vb.h*w/vb.w;setVB({x:P[0]-w/2,y:-P[1]-h/2,w,h});}
 function gpsOn(){if(!navigator.geolocation){$('gpsmsg').textContent='This browser has no GPS access.';return;}
   follow=true;$('gps').classList.add('on');gpsNote();
-  gpsW=navigator.geolocation.watchPosition(p=>{const first=!fix;fix={lat:p.coords.latitude,lon:p.coords.longitude,acc:p.coords.accuracy,at:Date.now()};gpsNote();drawMe();if(follow||first)centerMe();},
+  gpsW=navigator.geolocation.watchPosition(p=>{const first=!fix,nf={lat:p.coords.latitude,lon:p.coords.longitude,acc:p.coords.accuracy,at:Date.now()};
+    /* a rough fix (Wi-Fi / network location, no satellite GPS) must not replace a recent good one or drag the view away */
+    if(nf.acc>GPS_ROUGH&&fix&&fix.acc<=GPS_ROUGH&&nf.at-fix.at<60000){gpsNote();return;}
+    fix=nf;gpsNote();drawMe();if((follow||first)&&fix.acc<=GPS_ROUGH)centerMe();},
     err=>{$('gpsmsg').textContent=err.code===1?'Location permission was refused. Allow it for this site in the browser settings.':'GPS error: '+err.message;},
     {enableHighAccuracy:true,maximumAge:2000,timeout:30000});}
 function gpsOff(){if(gpsW!=null)navigator.geolocation.clearWatch(gpsW);gpsW=null;fix=null;$('gps').classList.remove('on');gpsNote();drawMe();}
-$('gps').addEventListener('click',()=>{if(gpsW==null)gpsOn();else if(!follow){follow=true;centerMe();}else gpsOff();});
+$('gps').addEventListener('click',()=>{if(gpsW==null)gpsOn();else if(!follow&&fix&&fix.acc<=GPS_ROUGH){follow=true;centerMe();}else gpsOff();});
 function calText(){$('calt').textContent=!fix?'Waiting for GPS… stand still at a spot you can find on the plan.':`Tap the spot on the plan where you are standing (GPS ±${Math.round(fix.acc)} m). ${geoPairs.length} point${geoPairs.length===1?'':'s'} saved`+(geoT&&geoT.rms!=null?`, fit ±${geoT.rms.toFixed(1)} m`:'')+'.';$('calu').hidden=!geoPairs.length;}
 $('cal').addEventListener('click',()=>{calOn=!calOn;$('cal').classList.toggle('on',calOn);$('calbar').hidden=!calOn;hidePop();if(calOn&&gpsW==null)gpsOn();follow=false;calText();drawMe();});
 $('calx').addEventListener('click',()=>$('cal').click());

@@ -855,7 +855,13 @@ $('phd').addEventListener('change',drawPh);
 let phT=null;$('phb').addEventListener('click',()=>{phT=popIt;$('phf').click();});$('phg').addEventListener('click',()=>{phT=popIt;$('phf2').click();});
 $('phl').addEventListener('click',async e=>{const del=e.target.closest('[data-del]');if(del){const p=photos.find(x=>x.k===del.dataset.del);if(!p||!confirm('Delete this photo for good?'))return;try{await db.doc('photos/'+p.k).delete();try{await assets.delete(p.a);}catch(_){}}catch(err){$('phs').textContent='Not deleted: '+(err&&err.message||'error');}return;}
   const im=e.target.closest('img');if(im)window.open(im.dataset.u,'_blank');});
-async function shrink(file){try{const bm=await createImageBitmap(file);const m=1600,s=Math.min(1,m/Math.max(bm.width,bm.height));const c=document.createElement('canvas');c.width=Math.round(bm.width*s);c.height=Math.round(bm.height*s);c.getContext('2d').drawImage(bm,0,0,c.width,c.height);return await new Promise(r=>c.toBlob(b=>r(b||file),'image/jpeg',.82));}catch(_){return file;}}
+/* photos are always re-encoded small before upload: longest side 1280 px, JPEG ~70% (about 150-300 KB) */
+async function shrink(file){const M=1280,Q=.7;let src=null,w=0,h=0;
+  try{src=await createImageBitmap(file,{imageOrientation:'from-image'});w=src.width;h=src.height;}catch(_){try{src=await createImageBitmap(file);w=src.width;h=src.height;}catch(_){}}
+  if(!src){try{const u=URL.createObjectURL(file);src=await new Promise((ok,no)=>{const im=new Image();im.onload=()=>ok(im);im.onerror=no;im.src=u;});w=src.naturalWidth;h=src.naturalHeight;URL.revokeObjectURL(u);}catch(_){src=null;}}
+  if(!src||!w||!h)throw new Error('this picture could not be read by the browser');
+  const s=Math.min(1,M/Math.max(w,h)),c=document.createElement('canvas');c.width=Math.max(1,Math.round(w*s));c.height=Math.max(1,Math.round(h*s));c.getContext('2d').drawImage(src,0,0,c.width,c.height);if(src.close)src.close();
+  const b=await new Promise(r=>c.toBlob(r,'image/jpeg',Q));if(!b)throw new Error('the picture could not be reduced');return b;}
 const phSay=t=>{$('phs').textContent=t;if(!popIt)$('sync').textContent=t;};async function phAdd(inp){const files=[...inp.files],it=phT||popIt;if(!files.length)return;if(!it||!assets){phSay('Photo not saved: open the item again and retry.');inp.value='';return;}let n=0;for(const file of files){n++;const d=$('phd').value||today(),c=$('phc').value.trim().slice(0,200);
   phSay('Uploading photo'+(files.length>1?' '+n+' of '+files.length:'')+'…');$('phb').disabled=$('phg').disabled=true;
   try{const blob=await shrink(file);const a=await assets.upload(blob);const k=Date.now().toString(36)+Math.random().toString(36).slice(2,7);

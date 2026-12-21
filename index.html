@@ -819,8 +819,12 @@ let unitList=[];
 function unitOf(it){const p=String(it.part||'');let m=/^(?:Unit|Zone) (\d\d)$/.exec(p)||/^(\d\d)-\d\d$/.exec(p),n=m?m[1]:p==='OSA'?'01':'';
   if(!n){let e=0,nn=0,c=0;for(const g of it.g||[])for(const q of g.p||[]){e+=q[0];nn+=q[1];c++;}if(c){e/=c;nn/=c;const u=unitList.find(u=>e>=u.r[0]&&e<=u.r[2]&&nn>=u.r[1]&&nn<=u.r[3]);if(u)n=u.n;}}
   if(!n)return{n:'zz',t:'Other areas'};if(n==='00')return{n,t:'Unit 00 · General'};const u=unitList.find(u=>u.n===n);return{n,t:'Unit '+n+(u&&u.name?' · '+u.name:'')};}
-function locOf(it){if(it.bn)return String(it.bn);const p=String(it.part||'');return /^\d\d-\d\d$/.test(p)?'Underground and site works · Part '+p:'Underground and site works';}
-function repGroups(rows){const U=new Map();for(const it of rows){const u=unitOf(it);if(!U.has(u.n))U.set(u.n,{n:u.n,t:u.t,m:new Map()});const m=U.get(u.n).m,l=locOf(it);if(!m.has(l))m.set(l,[]);m.get(l).push(it);}
+let gtgList=[];
+function cen(pts){let e=0,n=0;for(const q of pts){e+=q[0];n+=q[1];}return[e/pts.length,n/pts.length];}
+/* building name; Unit 02 underground items go with the nearest GTG; elsewhere straight under the unit */
+function locOf(it,un){if(it.bn)return String(it.bn);if(un!=='02')return'';const pts=(it.g||[]).flatMap(g=>g.p||[]);let best=null,bd=1e18;if(pts.length){const[e,n]=cen(pts);for(const g of gtgList){if(g.k!=='fdn'||!g.no)continue;const[ge,gn]=cen(g.p),dd=(e-ge)**2+(n-gn)**2;if(dd<bd){bd=dd;best=g;}}}
+  return best?best.no.replace('-',' ')+' · Underground works':'Underground works';}
+function repGroups(rows){const U=new Map();for(const it of rows){const u=unitOf(it);if(!U.has(u.n))U.set(u.n,{n:u.n,t:u.t,m:new Map()});const m=U.get(u.n).m,l=locOf(it,u.n);if(!m.has(l))m.set(l,[]);m.get(l).push(it);}
   const ord=t=>{const i=GRP.findIndex(g=>g[0]===t);return i<0?99:i;},cmp=(a,b)=>a.localeCompare(b,undefined,{numeric:true});
   return[...U.values()].sort((a,b)=>cmp(a.n,b.n)).map(u=>({t:u.t,g:[...u.m].sort((a,b)=>cmp(a[0],b[0])).map(([t,r])=>({t,rows:r.sort((a,b)=>ord(a.ty)-ord(b.ty)||cmp(a.id,b.id))}))}));}
 /* Daily report PDF on the project document template (IQ-GMP-00-GMP1-900001): header box with both logos on every page, numbered sections, property footer. No cover, contents or revision tables (Ammar, 21 Dec). */
@@ -841,23 +845,21 @@ async function makePdf(d){
   sec(2,'PROGRESS BY UNIT');
   // 2. progress by unit, then by building / location; small photos to the left of each activity
   if(!shown.length){doc.setFont('helvetica','normal');doc.setFontSize(10);doc.text('No updates or photos recorded on this day.',L,y);y+=6;}
-  else{const TW=28,TH=21,TG=2,TX=L+2*TW+TG+3,TXW=R-TX-15;let n=0;
-    for(const U of repGroups(shown)){need(48);doc.setFillColor(222,228,238);doc.setDrawColor(0);doc.setLineWidth(.2);doc.rect(L,y,CW,7,'FD');doc.setFont('helvetica','bold');doc.setFontSize(11);doc.setTextColor(0);doc.text(U.t.toUpperCase(),L+2,y+4.9);
+  else{const TW=14,TH=10.5,TG=1,PC=3,TX=L+PC*(TW+TG)+2,TXW=R-TX-13.5;let n=0;
+    for(const U of repGroups(shown)){need(30);doc.setFillColor(222,228,238);doc.setDrawColor(0);doc.setLineWidth(.2);doc.rect(L,y,CW,7,'FD');doc.setFont('helvetica','bold');doc.setFontSize(11);doc.setTextColor(0);doc.text(U.t.toUpperCase(),L+2,y+4.9);
       const na=U.g.reduce((a,g)=>a+g.rows.length,0);doc.setFont('helvetica','normal');doc.setFontSize(8.5);doc.text(na+(na===1?' activity':' activities'),R-2,y+4.7,{align:'right'});y+=11;
-      for(const G of U.g){need(36);doc.setFont('helvetica','bold');doc.setFontSize(9.5);doc.setTextColor(0);doc.text(G.t,L,y+1.5);doc.setDrawColor(120);doc.setLineWidth(.25);doc.line(L,y+3,R,y+3);y+=7;
-        for(const it of G.rows){const x=touched.get(it.id),s=x?x.s:it.s,p0=x&&x.p?x.p:prevState(it.id,d),names=stg(it),mine=ph.filter(p=>p.id===it.id);
-          const ch=x?names.map((nm,k)=>{const a=String(p0[k]??'').trim(),b=String(s[k]??'').trim();const tk=v=>v.replace(/✓/g,'Done');return a!==b?`${nm}: ${a?tk(a)+' > ':''}${tk(b)||'cleared'}`:null;}).filter(Boolean):[];if(!ch.length)ch.push(x?'No stage change':'Photo only, no stage change');
-          doc.setFont('helvetica','normal');doc.setFontSize(8.5);const cl=ch.map(c=>doc.splitTextToSize('- '+c,TXW+13));doc.setFontSize(7.5);const caps=mine.filter(p=>p.c).map(p=>doc.splitTextToSize(new Date(p.at).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})+' · '+p.c,TXW+13));
-          const th=5+cl.reduce((a,l)=>a+l.length*3.8,0)+caps.reduce((a,l)=>a+l.length*3.3,0),rows=Math.ceil(mine.length/2),ih=rows?rows*(TH+TG)-TG:0;
-          need(Math.min(Math.max(th,ih),TH*2+TG)+3);let ty=y+3.2;
-          doc.setFont('helvetica','bold');doc.setFontSize(9.5);doc.setTextColor(0);doc.text(it.id,TX,ty);const iw=doc.getTextWidth(it.id);doc.setFont('helvetica','normal');doc.setFontSize(8);doc.setTextColor(90);doc.text(doc.splitTextToSize(tn(it.ty),TXW-iw-3)[0],TX+iw+2.5,ty);
-          const p=prog(s),[r,g,b]=hslRgb(p);doc.setFillColor(r,g,b);doc.roundedRect(R-12.4,ty-3.2,12.4,4.6,1,1,'F');doc.setTextColor(255);doc.setFont('helvetica','bold');doc.setFontSize(8.5);doc.text(Math.round(p*100)+'%',R-6.2,ty+.1,{align:'center'});
-          ty+=4.6;doc.setTextColor(0);doc.setFont('helvetica','normal');doc.setFontSize(8.5);for(const l of cl){doc.text(l,TX,ty);ty+=l.length*3.8;}
-          doc.setFontSize(7.5);doc.setTextColor(90);for(const l of caps){doc.text(l,TX,ty);ty+=l.length*3.3;}doc.setTextColor(0);
-          let iy=y,broke=false;for(let k=0;k<mine.length;k++){const c=k%2;if(c===0&&k&&iy+TH>BOT){doc.addPage();iy=TOP;broke=true;}const px=L+c*(TW+TG);$('rmsg').textContent=`Adding photo ${++n} of ${ph.length}…`;
-            try{const u=blobUrl(mine[k]);if(!u)throw 0;doc.addImage(await thumbData(u),'JPEG',px,iy,TW,TH);}catch(_){doc.setDrawColor(200);doc.setLineWidth(.2);doc.rect(px,iy,TW,TH);doc.setFontSize(6.5);doc.setTextColor(120);doc.text('Photo not available',px+TW/2,iy+TH/2,{align:'center'});doc.setTextColor(0);}
-            if(c===1||k===mine.length-1)iy+=TH+TG;}
-          y=(broke?iy:Math.max(iy-(mine.length?TG:0),ty-2.5))+2.5;doc.setDrawColor(200);doc.setLineWidth(.1);doc.line(L,y-1,R,y-1);y+=1.5;}
+      for(const G of U.g){if(G.t){need(22);doc.setFont('helvetica','bold');doc.setFontSize(9.5);doc.setTextColor(0);doc.text(G.t,L,y+1.5);doc.setDrawColor(120);doc.setLineWidth(.25);doc.line(L,y+3,R,y+3);y+=4.6;}
+        for(const it of G.rows){const x=touched.get(it.id),s=x?x.s:it.s,p0=x&&x.p?x.p:prevState(it.id,d),names=stg(it),mine=ph.filter(p=>p.id===it.id),tk=v=>v.replace(/✓/g,'Done');
+          let ch=x?names.map((nm,k)=>{const a=String(p0[k]??'').trim(),b=String(s[k]??'').trim();return a!==b?`${nm}: ${a?tk(a)+' > ':''}${tk(b)||'cleared'}`:null;}).filter(Boolean).join('; '):'';if(!ch)ch=x?'No stage change':'Photo only';
+          const cap=mine.filter(p=>p.c).map(p=>p.c).join('; ');if(cap)ch+='  ·  '+cap;
+          const rows=Math.ceil(mine.length/PC),rh=rows?TH:4.6;need(rh+1.6);const ty=y+(rows?TH/2+1.1:3.3);
+          doc.setFont('helvetica','bold');doc.setFontSize(8.5);doc.setTextColor(0);doc.text(it.id,TX,ty);const iw=doc.getTextWidth(it.id)+2.5;
+          doc.setFont('helvetica','normal');let fs=8.5;doc.setFontSize(fs);while(fs>6.6&&doc.getTextWidth(ch)>TXW-iw){fs-=.4;doc.setFontSize(fs);}
+          if(doc.getTextWidth(ch)>TXW-iw){while(ch.length>4&&doc.getTextWidth(ch+'…')>TXW-iw)ch=ch.slice(0,-1);ch=ch.trimEnd()+'…';}doc.text(ch,TX+iw,ty);
+          const p=prog(s),[r,g,b]=hslRgb(p);doc.setFillColor(r,g,b);doc.roundedRect(R-11.4,ty-3,11.4,4.2,1,1,'F');doc.setTextColor(255);doc.setFont('helvetica','bold');doc.setFontSize(8);doc.text(Math.round(p*100)+'%',R-5.7,ty,{align:'center'});doc.setTextColor(0);
+          let iy=y;for(let k=0;k<mine.length;k++){const c=k%PC;if(c===0&&k){iy+=TH+TG;if(iy+TH>BOT){doc.addPage();iy=TOP;}}const px=L+c*(TW+TG);$('rmsg').textContent=`Adding photo ${++n} of ${ph.length}…`;
+            try{const u=blobUrl(mine[k]);if(!u)throw 0;doc.addImage(await thumbData(u),'JPEG',px,iy,TW,TH);}catch(_){doc.setDrawColor(200);doc.setLineWidth(.2);doc.rect(px,iy,TW,TH);}}
+          y=(rows?iy+TH:y+rh)+.8;doc.setDrawColor(210);doc.setLineWidth(.1);doc.line(L,y,R,y);y+=.8;}
         y+=2;}
       y+=3;}}
   // template header and footer on every page
@@ -1044,7 +1046,7 @@ function upHtml(it,d,touched,ph,src){const x=touched.get(it.id),s=x?x.s:it.s,p0=
   return`<div class="up">${pics}<div class="tx"><h4><span>${esc(it.id)}</span><span style="color:${col(prog(s))}">${pc(prog(s))}</span></h4><small>${esc(tn(it.ty))}</small>${caps}${chg}</div></div>`;}
 function repHtml(d,src){const{rows,touched,ph}=repData(d);
   if(!rows.length)return`<p>No updates or photos recorded on ${esc(d)}.</p>`;
-  return`<p>${rows.length} element${rows.length>1?'s':''} updated · ${ph.length} photo${ph.length===1?'':'s'}</p>`+repGroups(rows).map(U=>`<h3 class="ru">${esc(U.t)}</h3>`+U.g.map(G=>`<h4 class="rb">${esc(G.t)}</h4><div class="ups">`+G.rows.map(it=>upHtml(it,d,touched,ph,src)).join('')+'</div>').join('')).join('');}
+  return`<p>${rows.length} element${rows.length>1?'s':''} updated · ${ph.length} photo${ph.length===1?'':'s'}</p>`+repGroups(rows).map(U=>`<h3 class="ru">${esc(U.t)}</h3>`+U.g.map(G=>(G.t?`<h4 class="rb">${esc(G.t)}</h4>`:'')+`<div class="ups">`+G.rows.map(it=>upHtml(it,d,touched,ph,src)).join('')+'</div>').join('')).join('');}
 function drawRep(){const d=$('rd').value||today();$('rbody').innerHTML=db?repHtml(d,blobUrl):'<p>The report needs the shared data, which is not available here.</p>';$('rdl').hidden=!downloads;}
 $('rd').value=today();
 $('rd').addEventListener('change',drawRep);
@@ -1063,7 +1065,7 @@ const hot={snapshot:f=>{try{localStorage.setItem('gpp-hot',JSON.stringify(f()));
 function hotSave(){hot?.snapshot?.(()=>({part:$('part').value,q:$('q').value}));}
 
 async function start(state){
-  const d=JSON.parse(await loadEnc('data'));geoDatum=d.geo||null;fitGeo();drawBld(d.buildings);drawGtg(d.gtg);drawUnits(d.units);unitList=d.units||[];drawWarns(d.warn);drawArch(d.arch);drawFdn(d.fdn);drawStr(d.str);parts=d.parts;items=d.items;
+  const d=JSON.parse(await loadEnc('data'));geoDatum=d.geo||null;fitGeo();drawBld(d.buildings);drawGtg(d.gtg);gtgList=d.gtg||[];drawUnits(d.units);unitList=d.units||[];drawWarns(d.warn);drawArch(d.arch);drawFdn(d.fdn);drawStr(d.str);parts=d.parts;items=d.items;
   for(const it of items){byKey[key(it.id)]=it;for(const a of [].concat(it.aka||[]))alias[key(a)]=it;if(isTr(it))it.s=to6(it.s);else if(isP(it))it.s=to3(it.s);else if(isX(it))it.s=(it.bf?[0]:it.sf?[0,1,2,3]:[0,1,2]).map(i=>String(it.s[i]??''));it.s=ck(it.s);}
   full={e0:Math.min(...parts.map(p=>p.e0))-6,e1:Math.max(...parts.map(p=>p.e1))+6,n0:Math.min(...parts.map(p=>p.n0))-6,n1:Math.max(...parts.map(p=>p.n1))+6};bldExtent(full);
   parts=GRP.map(([id,name])=>{const a=items.filter(i=>i.ty===id);let e0=1e9,n0=1e9,e1=-1e9,n1=-1e9;for(const i of a)for(const g of i.g)for(const[e,n]of g.p){e0=Math.min(e0,e);e1=Math.max(e1,e);n0=Math.min(n0,n);n1=Math.max(n1,n);}return a.length?(e0<1e9?{id,name,e0:e0-4,n0:n0-4,e1:e1+4,n1:n1+4}:{...full,id,name}):null;}).filter(Boolean);

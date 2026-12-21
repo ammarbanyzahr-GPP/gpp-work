@@ -107,6 +107,8 @@ body.plv svg.near .lab.t-FND:not(.pb),body.fdnv:not(.plv) svg.near .lab.t-FND.pb
 body.plv #fdn{opacity:.4}
 #fsub{top:58px;display:none}body.fdnv #fsub{display:flex}#fsub button{font-size:12px;padding:5px 12px}
 #items .it.t-COL{display:none}body.strv #items .it.t-COL{display:inline}body.strv #items g.it.t-COL path.pl{fill-opacity:.9;stroke:light-dark(#0f172a,#e2e8f0);stroke-width:.8px}
+#items .it.t-BM,#items .it.t-SLB{display:none}body.strv #items .it.t-BM,body.strv #items .it.t-SLB{display:inline}body.strv #items g.it.t-SLB path.pl{fill-opacity:.3;stroke:light-dark(#64748b,#94a3b8);stroke-width:.5px}body.strv #items g.it.t-BM path.pl{fill-opacity:.8;stroke:light-dark(#334155,#cbd5e1);stroke-width:.4px}
+.lab.t-BM,.lab.t-SLB{display:none!important}body.strv svg.near .lab.t-SLB{display:inline!important;opacity:.9!important;fill:light-dark(#0f172a,#fff)}
 .lab.t-COL{display:none!important}body.strv svg.near .lab.t-COL{display:inline!important;opacity:1!important;fill:light-dark(#0f172a,#fff)}
 #me .dot{fill:#2f6fed;stroke:#fff;stroke-width:2.5px;vector-effect:non-scaling-stroke}
 #me .cal{fill:none;stroke:#d97a2b;stroke-width:2px;vector-effect:non-scaling-stroke}
@@ -169,7 +171,7 @@ body.archv #arch .bn{fill:light-dark(#1e3a8a,#bfdbfe);opacity:.22;stroke:none}
 #arch .ao{fill:none;stroke:light-dark(#475569,#cbd5e1);stroke-width:.6px}
 #arch .ad{fill:none;stroke:light-dark(#b45309,#fbbf24);stroke-width:.8px}
 #arch .an{fill:none;stroke:light-dark(#1d4ed8,#60a5fa);stroke-width:1px}
-body.archv #items .it:not(.t-FEX):not(.t-FND):not(.t-COL) path,body.archv #items circle,body.archv #gtgf path,body.archv #bld path{fill:light-dark(#eceef2,#232a39)!important;stroke:light-dark(#d3d7de,#343c4e)!important}
+body.archv #items .it:not(.t-FEX):not(.t-FND):not(.t-COL):not(.t-BM):not(.t-SLB) path,body.archv #items circle,body.archv #gtgf path,body.archv #bld path{fill:light-dark(#eceef2,#232a39)!important;stroke:light-dark(#d3d7de,#343c4e)!important}
 body.archv #items path.ln{fill:none!important}
 body.archv #items,body.archv #gtgf,body.archv #bld,body.archv #parts{pointer-events:none}
 body.archv #labs text:not(.t-FND),body.archv #eqn,body.archv #gtgf text,body.archv #bld text{opacity:.25}
@@ -319,9 +321,9 @@ function sv(v){
 function prog(s){const n=s.length;let t=0;for(let i=0;i<n;i++){t+=(i===n-2&&(s[n-1]||'').trim())?1:sv(s[i]);}return t/n;}
 const isTr=it=>it.ty==='CT'||it.ty==='ICT';
 const STG5=['Excavation','Subbase','Cast / installed','Protected','Backfilled'],STG6=['Excavation','Subbase','Base concrete','Wall concrete','Protection','Backfilling'];
-const GRP=[['MH','Manholes'],['CB','Catch basins'],['PIPE','Pipes'],['VAP','Valve pits'],['EDB','Electrical duct banks'],['IDB','Instrument duct banks'],['CT','Concrete cable trenches'],['ICT','Instrument concrete trenches'],['PPS','PPS'],['FEX','Foundation excavation'],['FND','Foundations'],['COL','Columns']];
-const isP=it=>it.ty==='PIPE',STG3=['Excavation','Placement','Backfilling'],isX=it=>it.ty==='FEX'||it.ty==='FND'||it.ty==='COL',STGX=['Excavation','Well Compacted Subgrade','Structural Fill'],STGF=['Blinding','Base Concrete','Pedestal Concrete'],STGW=['Blinding','Base Concrete','Wall Concrete','Concrete Protection'],STGB=['Backfilling'],STGP=['Blinding','Concrete','Concrete Protection'],STGC=['Rebar Fixing','Formwork','Concrete'];
-const stg=it=>isX(it)?(it.ty==='COL'?STGC:it.ty==='FEX'?STGX:it.bf?STGB:it.pb?STGP:it.sf?STGW:STGF):isTr(it)?STG6:isP(it)?STG3:STG5;
+const GRP=[['MH','Manholes'],['CB','Catch basins'],['PIPE','Pipes'],['VAP','Valve pits'],['EDB','Electrical duct banks'],['IDB','Instrument duct banks'],['CT','Concrete cable trenches'],['ICT','Instrument concrete trenches'],['PPS','PPS'],['FEX','Foundation excavation'],['FND','Foundations'],['COL','Columns'],['BM','Beams'],['SLB','Roof slab']];
+const isP=it=>it.ty==='PIPE',STG3=['Excavation','Placement','Backfilling'],isX=it=>it.ty==='FEX'||it.ty==='FND'||it.ty==='COL'||it.ty==='BM'||it.ty==='SLB',STGX=['Excavation','Well Compacted Subgrade','Structural Fill'],STGF=['Blinding','Base Concrete','Pedestal Concrete'],STGW=['Blinding','Base Concrete','Wall Concrete','Concrete Protection'],STGB=['Backfilling'],STGP=['Blinding','Concrete','Concrete Protection'],STGC=['Rebar Fixing','Formwork','Concrete'],STGR=['Formwork','Rebar Fixing','Concrete'];
+const stg=it=>isX(it)?(it.ty==='COL'?STGC:it.ty==='BM'||it.ty==='SLB'?STGR:it.ty==='FEX'?STGX:it.bf?STGB:it.pb?STGP:it.sf?STGW:STGF):isTr(it)?STG6:isP(it)?STG3:STG5;
 function to3(a){a=a.map(x=>String(x??''));return a.length===3?a:[a[0]||'',a[2]||'',a[4]||''];}
 function to6(a){a=a.map(x=>String(x??''));if(a.length>=6)return a.slice(0,6);const c=a[2].trim();let b='',w='';if(/^(✓|✔)$/.test(c)){b=c;w=c;}else if(/^base$/i.test(c)){b='✓';}else if(/wall/i.test(c)){b='✓';w=c;}else b=c;return[a[0],a[1],b,w,a[3],a[4]];}
 const cols=it=>isX(it)?(it.bf?[0,-1,-1,-1,-1,-1]:it.sf?[0,1,2,3,-1,-1]:[0,1,2,-1,-1,-1]):isTr(it)?[0,1,2,3,4,5]:isP(it)?[0,-1,1,-1,-1,2]:[0,1,2,-1,3,4];
@@ -483,7 +485,7 @@ $('q').addEventListener('input',()=>{drawTable();hotSave();});
 let popIt=null,lastF=0;
 function showPop(it,cx,cy){
   popIt=it;const pop=$('pop');
-  $('pid').textContent=it.id;$('ppart').textContent=it.g.length?'':'Not drawn on the plan';$('ppart').hidden=!!it.g.length;$('pnote').textContent=it.note||'';$('pdr').hidden=!(isX(it)&&it.ty!=='COL'&&fdnB.some(x=>x.b.name===it.bn));if(locked(it))$('pnote').textContent='Locked until Structural Fill is 100% for this building.';$('pdb').innerHTML=dbHtml(it);$('pedit').classList.toggle('on',editOn);$('ptag').value=txtOf(it);
+  $('pid').textContent=it.id;$('ppart').textContent=it.g.length?'':'Not drawn on the plan';$('ppart').hidden=!!it.g.length;$('pnote').textContent=it.note||'';$('pdr').hidden=!(isX(it)&&!['COL','BM','SLB'].includes(it.ty)&&fdnB.some(x=>x.b.name===it.bn));if(locked(it))$('pnote').textContent='Locked until Structural Fill is 100% for this building.';$('pdb').innerHTML=dbHtml(it);$('pedit').classList.toggle('on',editOn);$('ptag').value=txtOf(it);
   $('pf').innerHTML=stg(it).map((n,i)=>`<label>${n}<input${RO()} list="opts" data-pi="${i}" autocomplete="off" value="${esc(it.s[i])}"></label>`).join('');
   photoPop(it);popPaint();pop.querySelector('.q').hidden=!isOwn;pop.classList.add('on');
   if(innerWidth>600){const r=$('mapwrap').getBoundingClientRect();let x=cx-r.left+16,y=cy-r.top-20;x=Math.min(x,r.width-pop.offsetWidth-8);if(x<8)x=8;y=Math.min(y,r.height-pop.offsetHeight-8);if(y<8)y=8;pop.style.left=x+'px';pop.style.top=y+'px';}
@@ -657,7 +659,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden&&camS)camSt
 /* ---- lasso select: draw a loop on the map, then set one stage for every item inside ---- */
 let lassoOn=false,lsRect=localStorage.getItem('gpp-lsmode')==='rect',lassoPts=null,lsSel=new Set(),lsUndo=null;
 function lsEligible(it){if(!it.el||!it.g.length)return false;const f=document.body.classList.contains('fdnv');
-  if(document.body.classList.contains('strv'))return it.ty==='COL';if(document.body.classList.contains('archv')&&!f)return false;
+  if(document.body.classList.contains('strv'))return['COL','BM','SLB'].includes(it.ty);if(document.body.classList.contains('archv')&&!f)return false;
   return f?(it.ty==='FND'&&!locked(it)&&!!it.pb===document.body.classList.contains('plv')):(it.ty!=='FND'&&it.ty!=='FEX');}
 function lsCentre(it){const b=bboxOf(it);return[(b.e0+b.e1)/2,(b.n0+b.n1)/2];}
 function initLasso(){
@@ -879,7 +881,9 @@ dv.innerHTML='<div class="dvh"><button id="dvx" type="button" aria-label="Back t
 document.body.appendChild(dv);
 let bpB=null;
 function colAt(E,N){let best=null,bd=0.6;for(const it of items){if(it.ty!=='COL'||!it.g.length)continue;const b=bboxOf(it),e0=b.e0+6,e1=b.e1-6,n0=b.n0+6,n1=b.n1-6;const d=Math.hypot(Math.max(e0-E,0,E-e1),Math.max(n0-N,0,N-n1));if(d<bd){bd=d;best=it;}}return best;}
-function archTap(cx,cy){const[wx,wy]=toW(cx,cy),E=wx,N=-wy;if(document.body.classList.contains('strv')){const c=colAt(E,N);if(c){hideBPop();select(c,false,true);showPop(c,cx,cy);return;}}if(document.body.classList.contains('fdnv')){const f=fndAt(E,N),x=f&&!locked(f)?f:document.body.classList.contains('plv')?null:fexAt(E,N);if(x){hideBPop();select(x,false,true);showPop(x,cx,cy);return;}}hidePop();const h=(document.body.classList.contains('fdnv')?fdnB:document.body.classList.contains('strv')?strB:archB).filter(x=>E>=x.e0&&E<=x.e1&&N>=x.n0&&N<=x.n1).sort((a,b)=>(a.e1-a.e0)*(a.n1-a.n0)-(b.e1-b.e0)*(b.n1-b.n0))[0];if(h)showBPop(h.b,cx,cy);else hideBPop();}
+function bmAt(E,N){let best=null,bd=0.25;for(const it of items){if(it.ty!=='BM'||!it.g.length)continue;const b=bboxOf(it),e0=b.e0+6,e1=b.e1-6,n0=b.n0+6,n1=b.n1-6;const d=Math.hypot(Math.max(e0-E,0,E-e1),Math.max(n0-N,0,N-n1));if(d<bd){bd=d;best=it;}}return best;}
+function slbAt(E,N){for(const it of items){if(it.ty!=='SLB'||!it.g.length)continue;const p=it.g[0].p;let c=false;for(let i=0,j=p.length-1;i<p.length;j=i++){const[xi,yi]=p[i],[xj,yj]=p[j];if((yi>N)!==(yj>N)&&E<(xj-xi)*(N-yi)/(yj-yi)+xi)c=!c;}if(c)return it;}return null;}
+function archTap(cx,cy){const[wx,wy]=toW(cx,cy),E=wx,N=-wy;if(document.body.classList.contains('strv')){const c=colAt(E,N)||bmAt(E,N)||slbAt(E,N);if(c){hideBPop();select(c,false,true);showPop(c,cx,cy);return;}}if(document.body.classList.contains('fdnv')){const f=fndAt(E,N),x=f&&!locked(f)?f:document.body.classList.contains('plv')?null:fexAt(E,N);if(x){hideBPop();select(x,false,true);showPop(x,cx,cy);return;}}hidePop();const h=(document.body.classList.contains('fdnv')?fdnB:document.body.classList.contains('strv')?strB:archB).filter(x=>E>=x.e0&&E<=x.e1&&N>=x.n0&&N<=x.n1).sort((a,b)=>(a.e1-a.e0)*(a.n1-a.n0)-(b.e1-b.e0)*(b.n1-b.n0))[0];if(h)showBPop(h.b,cx,cy);else hideBPop();}
 function inPoly(E,N,p){let c=false;for(let i=0,j=p.length-1;i<p.length;j=i++){const[a,b]=p[i],[u,v]=p[j];if((b>N)!==(v>N)&&E<(u-a)*(N-b)/(v-b)+a)c=!c;}return c;}
 const locked=it=>{if(!it||it.ty!=='FND')return false;const x=byKey[key(it.fx||'')];return !!x&&sv(x.s[2])<1;};
 let lockT=0;function lockSoon(){clearTimeout(lockT);lockT=setTimeout(lockUpd,30);}

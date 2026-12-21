@@ -515,7 +515,7 @@ $('px').addEventListener('click',hidePop);
 $('ptag').addEventListener('change',()=>{if(!popIt||!isOwn)return;const it=popIt,v=$('ptag').value.trim();it.tagT=null;it.tagT=(v&&v!==txtOf(it))?v:null;$('ptag').value=txtOf(it);saveTag(it);drawLabs();});
 $('preset').addEventListener('click',()=>{if(!popIt)return;const it=popIt;it.tagT=null;it.fix=null;$('ptag').value=txtOf(it);saveTag(it);drawLabs();});
 addEventListener('keydown',e=>{if(e.key==='Escape')hidePop();});
-document.addEventListener('pointerdown',e=>{if(!e.target.closest('#pop,#map,.zb'))hidePop();});/* shared saving */
+document.addEventListener('pointerdown',e=>{if(!e.target.closest('#pop,#map,.zb,#cam'))hidePop();});/* shared saving */
 const pend=new Map();let busy=false;
 function save(it){const k=key(it.id),v={id:it.id,s:[...it.s],at:Date.now()};pend.set('status/'+k,v);pend.set('day/'+today()+'_'+k,{...v,d:today(),p:[...dayBase(it)]});flush();}
 async function flush(){

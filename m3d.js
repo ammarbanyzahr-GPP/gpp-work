@@ -140,6 +140,27 @@ export function create(A) {
     if (!rows.length) rows.push(['top', z1], ['bottom', z0]);
     return { P, z0, z1, as, rows, rm: it.zr ? String(it.zr) : '' };
   }
+  // Concrete quantity of one item in m³, from the same solids the 3D view draws: {q, as} (as = what was assumed), or null when the item is not concrete.
+  // Chambers (manholes, catch basins, valve pits) are counted as base + walls (+ cover slab for manholes), duct banks less their ducts, trenches without their covers.
+  function ringsArea(rings) { let a = 0; for (const g of nest(rings)) { a += Math.abs(area(g[0])); for (let i = 1; i < g.length; i++) a -= Math.abs(area(g[i])); } return a; }
+  // plan area of the walls of a chamber or trench with outline r and wall thickness t
+  function shell(r, t) { const A0 = Math.abs(area(r)), o = offset(r, t); if (o && o.length === r.length) return A0 - Math.abs(area(o)); let per = 0; for (let i = 0; i < r.length; i++) { const b = r[(i + 1) % r.length]; per += Math.hypot(b[0] - r[i][0], b[1] - r[i][1]); } return Math.max(0, Math.min(A0, per * t - 4 * t * t)); }
+  function vol(it) {
+    const ty = it.ty; if (ty === 'PIPE' || ty === 'FEX' || it.bf || it.stl) return null;
+    let L = null; try { L = levels(it); } catch (e) { return null; } if (!L || !L.P.length) return null;
+    const H = L.z1 - L.z0; let q = 0, as = L.as || '';
+    const add = t => { as += (as ? '; ' : '') + t; };
+    if (ty === 'MH' || ty === 'CB' || ty === 'VAP') { const t = ty === 'MH' ? (/^TYPE-[45]$/.test((it.mh || {}).type || '') ? 0.25 : 0.2) : 0.25, tc = ty === 'MH' ? 0.2 : 0;
+      for (const p of L.P) for (const r0 of p.rings) { const r = ccw(clean(r0), true), A0 = Math.abs(area(r)); q += A0 * (t + tc) + shell(r, t) * Math.max(0, H - t - tc); }
+      add((t * 1000) + ' mm walls and base' + (tc ? ' and a 200 mm cover slab' : '') + ' taken for the quantity'); }
+    else if ((ty === 'CT' || ty === 'ICT') && H > 0.45) { for (const g of it.g || []) if (g.k === 'p') { const r = ccw(clean(g.p), true); q += Math.abs(area(r)) * 0.2 + shell(r, 0.2) * (H - 0.2); } }   // base + two walls; the covers are precast
+    else { for (const p of L.P) if (p.k === 'x' && !p.open) q += ringsArea(p.rings) * Math.max(0, p.z1 - p.z0);
+      if (ty === 'EDB' || ty === 'IDB') { const d = it.db || {}, n = (num(d.r) || 0) * (num(d.c) || 0), dia = (num(d.dia) || 0) / 1000; let len = num(d.l);
+        if (len == null) { len = 0; for (const p of L.P) for (const r of p.rings) { const b = box(r); len += Math.max(b[2] - b[0], b[3] - b[1]); } }
+        if (!(q > 0)) { q = (num(d.w) || 800) / 1000 * 0.8 * len; add('duct bank depth of 0.8 m taken for the quantity'); }
+        else if (n && dia) q = Math.max(q * 0.3, q - n * Math.PI * dia * dia / 4 * len); } }
+    return q > 0 ? { q, as } : null;
+  }
   // Pipes: invert levels come from the manholes they join (their schedule lists each pipe by side and invert level)
   function pipeLevels(it, structs) {
     const g = (it.g || []).find(x => x.k === 'l' && x.p.length > 1); if (!g) return null; const pts = g.p, d = it.pp || {}, Z = Array.isArray(it.z) ? it.z.map(Number) : null;
@@ -402,7 +423,7 @@ export function create(A) {
   new MutationObserver(theme).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
   canvas.addEventListener('webglcontextlost', e => e.preventDefault()); canvas.addEventListener('webglcontextrestored', inval);
   const api = {
-    get on() { return on; }, cam, E0, N0, redraw: inval, lvText, fit, centre, me, zoom: f => { place(); zoomAt(f); },
+    get on() { return on; }, cam, E0, N0, redraw: inval, lvText, vol, fit, centre, me, zoom: f => { place(); zoomAt(f); },
     show() { on = true; const r = root.getBoundingClientRect(); if (r.width) { vw = r.width; vh = r.height; renderer.setSize(vw, vh, false); camera.aspect = vw / vh; ov.setAttribute('viewBox', `0 0 ${vw} ${vh}`); } fromMap(); tab(); me(); inval(); },
     hide() { if (!on) return; on = false; toMap(); },
     paint(it) { const r = REC.get(it); if (r) { paintRec(r); inval(); } },

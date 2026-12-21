@@ -32,7 +32,7 @@ h1{font:700 22px/1.1 "Red Hat Display",sans-serif;margin:0}
 .ramp{width:160px;height:10px;border-radius:5px;background:linear-gradient(90deg,hsl(0 80% 48%),hsl(57 80% 48%),hsl(115 70% 40%),hsl(172 75% 40%),hsl(230 80% 50%))}
 #sync{font-size:12px;opacity:.75}
 body.sumv main,body.repv main{display:none}#rep{flex:1;overflow:auto;padding:18px}#rep[hidden]{display:none}.rpt b{font-size:18px;margin-right:6px}.ru{margin:18px 0 0;padding:7px 10px;border-radius:8px;font-size:15px;text-transform:uppercase;letter-spacing:.03em;background:color-mix(in srgb,var(--ink) 10%,transparent)}.rb{margin:12px 0 0;padding-bottom:3px;font-size:14px;border-bottom:1px solid var(--line)}.ups{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:10px;margin-top:8px}.up{border:1px solid var(--line);border-radius:12px;background:var(--panel);overflow:hidden;display:flex;flex-direction:row;align-items:flex-start}.up .pics{display:grid;grid-template-columns:1fr;gap:2px;flex:0 0 104px}.up .pics.n2{flex-basis:168px}.up .nopic{flex:0 0 104px}.up .tx{flex:1;min-width:0}.up img{width:100%;aspect-ratio:4/3;object-fit:cover;display:block;cursor:zoom-in}.up .nopic{aspect-ratio:4/3;display:flex;align-items:center;justify-content:center;opacity:.5;font-size:13px;background:color-mix(in srgb,var(--ink) 6%,transparent)}.up .tx{padding:10px 12px;font-size:13px;line-height:1.45}.up .tx h4{margin:0 0 2px;font-size:15px;display:flex;justify-content:space-between;gap:8px}.up .cap{opacity:.8;font-style:italic}.up .chg{margin:6px 0 0;padding:0;list-style:none}.up .chg li{padding:2px 0;border-top:1px solid var(--line)}.up .chg s{opacity:.6}.tabs{display:flex;gap:4px}.tabs button{background:transparent;color:#fff;border:1px solid rgba(255,255,255,.35);border-radius:8px;padding:6px 14px;font:inherit;font-weight:600;cursor:pointer}.tabs button.on{background:#fff;color:var(--band)}
-#sum{flex:1;overflow:auto;padding:18px;display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:14px;align-content:start}#sum[hidden]{display:none}.sc{border:1px solid var(--line);border-radius:12px;padding:14px;background:var(--panel)}.sc h3{margin:0 0 4px;font-size:16px;display:flex;justify-content:space-between}.sc .big{font-size:30px;font-weight:800}.sc small{opacity:.75}.bar{height:10px;border-radius:5px;background:color-mix(in srgb,var(--ink) 12%,transparent);overflow:hidden;margin:8px 0}.bar i{display:block;height:100%}.st{display:grid;grid-template-columns:110px 1fr 44px;gap:4px 8px;align-items:center;font-size:13px;margin-top:8px}.st .bar{margin:0;height:8px}.sc.all{grid-column:1/-1}
+#sum{flex:1;overflow:auto;padding:18px;display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:14px;align-content:start}#sum[hidden]{display:none}.sc{border:1px solid var(--line);border-radius:12px;padding:14px;background:var(--panel)}.sc h3{margin:0 0 4px;font-size:16px;display:flex;justify-content:space-between}.sc .big{font-size:30px;font-weight:800}.sc small{opacity:.75}.bar{height:10px;border-radius:5px;background:color-mix(in srgb,var(--ink) 12%,transparent);overflow:hidden;margin:8px 0}.bar i{display:block;height:100%}.st{display:grid;grid-template-columns:110px 1fr 44px;gap:4px 8px;align-items:center;font-size:13px;margin-top:8px}.st .bar{margin:0;height:8px}.sc.all{grid-column:1/-1}.st.uq{grid-template-columns:minmax(120px,260px) 1fr 44px minmax(110px,auto)}.st.uq small{text-align:right;white-space:nowrap}@media(max-width:600px){.st.uq{grid-template-columns:1fr 44px}.st.uq .bar{grid-column:1/-1;order:2}.st.uq small{grid-column:1/-1;text-align:left;margin-bottom:6px}}
 main{flex:1;display:grid;grid-template-columns:minmax(0,1fr) 520px;min-height:0}
 #mapwrap{position:relative;background:var(--map);border-inline-end:1px solid var(--line);overflow:hidden;touch-action:none}
 svg#map{width:100%;height:100%;display:block;cursor:grab;user-select:none}
@@ -357,6 +357,14 @@ function sv(v){
   return 0.5;
 }
 function prog(s){const n=s.length;let t=0;for(let i=0;i<n;i++){t+=(i===n-2&&(s[n-1]||'').trim())?1:sv(s[i]);}return t/n;}
+/* Concrete quantity drives the progress percentages (Ammar 21 Dec: "the quantity will dictate the construction progress percentage, not the number of items").
+   it.q = m³ of concrete, stored in data.enc from the 3D solids (m3d.js vol()); an item without one gets it from the 3D model once that is loaded.
+   Pipes, excavation, backfill zones and steel have no concrete: a set with no concrete in it is still averaged by item count. */
+const noCon=it=>it.ty==='PIPE'||it.ty==='FEX'||!!it.bf||!!it.stl;
+function qOf(it){if(noCon(it))return 0;if(it.q>0)return+it.q;if(it._q==null&&g3&&g3.vol){let v=null;try{v=g3.vol(it);}catch(_){}it._q=v?v.q:0;}return it._q||0;}
+function wavg(a,f){f=f||(i=>prog(i.s));let w=0,t=0;for(const i of a){const q=qOf(i);if(q>0){w+=q;t+=q*f(i);}}if(w>0)return t/w;return a.length?a.reduce((x,i)=>x+f(i),0)/a.length:0;}
+const qSum=a=>a.reduce((t,i)=>t+qOf(i),0),pourOf=it=>{let k=0,t=0;stg(it).forEach((n,i)=>{if(/concrete|^Cast/i.test(n)&&!/protect/i.test(n)){k++;t+=sv(it.s[i]);}});return k?t/k:0;},qPour=a=>a.reduce((t,i)=>t+qOf(i)*pourOf(i),0);
+const m3=v=>(!(v>0)?'0':v>=100?Math.round(v).toLocaleString('en-US'):v>=10?v.toFixed(1):v.toFixed(2))+' m³';
 const isTr=it=>it.ty==='CT'||it.ty==='ICT';
 const STG5=['Excavation','Subbase','Cast / installed','Protected','Backfilled'],STG6=['Excavation','Subbase','Blinding','Base concrete','Wall concrete','Protection','Backfilling'];
 const GRP=[['MH','Manholes'],['CB','Catch basins'],['PIPE','Pipes'],['VAP','Valve pits'],['EDB','Electrical duct banks'],['IDB','Instrument duct banks'],['CT','Concrete cable trenches'],['ICT','Instrument concrete trenches'],['PPS','PPS'],['FEX','Foundation excavation'],['FND','Foundations'],['COL','Columns'],['BM','Beams'],['SLB','Roof slab'],['PAR','Parapet walls'],['RPD','Roof pedestals']];
@@ -449,18 +457,22 @@ function drawTable(){
   totals();
 }
 function drawSum(){const box=$('sumc');if(!box)return;const pc=v=>Math.round(v*100)+'%',bar=(v)=>`<div class="bar"><i style="width:${(v*100).toFixed(1)}%;background:${col(v)}"></i></div>`;
-  const card=(name,a,cls)=>{if(!a.length)return'';const p=a.reduce((t,i)=>t+prog(i.s),0)/a.length,done=a.filter(i=>prog(i.s)>=.999).length,none=a.filter(i=>prog(i.s)<=0).length;
-    let st='';if(cls!=='all'){const names=stg(a[0]);st='<div class="st">'+names.map((n,k)=>{const v=a.reduce((t,i)=>t+((k===names.length-2&&(i.s[names.length-1]||'').trim())?1:sv(i.s[k])),0)/a.length;return`<span>${n}</span>${bar(v)}<b>${pc(v)}</b>`;}).join('')+'</div>';}
-    return`<div class="sc ${cls||''}"><h3><span>${name}</span><span class="big" style="color:${col(p)}">${pc(p)}</span></h3>${bar(p)}<small>${a.length} items · ${done} complete · ${a.length-done-none} in progress · ${none} not started</small>${st}</div>`;};
-  box.innerHTML=card('All elements',items,'all')+GRP.map(([ty,n])=>card(n,items.filter(i=>i.ty===ty))).join('');}
+  const card=(name,a,cls)=>{if(!a.length)return'';const p=wavg(a),done=a.filter(i=>prog(i.s)>=.999).length,none=a.filter(i=>prog(i.s)<=0).length,Q=qSum(a);
+    let st='';if(cls!=='all'){const names=stg(a[0]);st='<div class="st">'+names.map((n,k)=>{const v=wavg(a,i=>(k===names.length-2&&(i.s[names.length-1]||'').trim())?1:sv(i.s[k]));return`<span>${n}</span>${bar(v)}<b>${pc(v)}</b>`;}).join('')+'</div>';}
+    return`<div class="sc ${cls||''}"><h3><span>${name}</span><span class="big" style="color:${col(p)}">${pc(p)}</span></h3>${bar(p)}<small>${Q>0?`${m3(Q)} of concrete · ${m3(qPour(a))} poured · `:''}${a.length} items · ${done} complete · ${a.length-done-none} in progress · ${none} not started${Q>0?' · weighted by concrete quantity':' · by item count'}</small>${st}</div>`;};
+  const con=items.filter(i=>qOf(i)>0),oth=items.filter(i=>!(qOf(i)>0)),G=[];
+  for(const[ty,n]of GRP){const a=items.filter(i=>i.ty===ty);if(ty==='FND')G.push([n,a.filter(i=>!i.bf)],['Backfill zones',a.filter(i=>i.bf)]);else if(ty==='COL')G.push(['Concrete columns',a.filter(i=>!i.stl)],['Steel structures',a.filter(i=>i.stl)]);else G.push([n,a]);}
+  const um=new Map();for(const i of con){const u=unitOf(i);if(!um.has(u.n))um.set(u.n,{t:u.t,a:[]});um.get(u.n).a.push(i);}
+  const ub=um.size>1?`<div class="sc all"><h3><span>Concrete by unit</span></h3><div class="st uq">${[...um].sort((x,y)=>x[0]<y[0]?-1:1).map(([,u])=>{const v=wavg(u.a);return`<span>${esc(u.t)}</span>${bar(v)}<b>${pc(v)}</b><small>${m3(qPour(u.a))} of ${m3(qSum(u.a))}</small>`;}).join('')}</div></div>`:'';
+  box.innerHTML=card('Concrete works',con,'all')+ub+card('Other works (pipes, excavation, backfill, steel)',oth,'all')+G.map(([n,a])=>card(n,a)).join('');}
 document.querySelector('.tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const tb=b.dataset.tab,s=tb==='sum',r=tb==='rep';document.querySelectorAll('.tabs button').forEach(x=>x.classList.toggle('on',x===b));document.body.classList.toggle('sumv',s);document.body.classList.toggle('repv',r);$('sum').hidden=!s;$('rep').hidden=!r;repOn=r;if(s)drawSum();if(r)drawRep();});
 function totals(){drawSum();
-  const avg=a=>a.length?a.reduce((t,i)=>t+prog(i.s),0)/a.length:0;
-  const all=avg(items); $('tot').textContent=Math.round(all*100)+'%';
-  $('totn').textContent=`overall, ${items.length} items, ${items.filter(i=>prog(i.s)>=.999).length} complete`;
+  const avg=wavg;
+  const all=avg(items); $('tot').textContent=Math.round(all*100)+'%';{const Q=qSum(items);
+  $('totn').textContent=Q>0?`of ${m3(Q)} of concrete, ${m3(qPour(items))} poured`:`overall, ${items.length} items, ${items.filter(i=>prog(i.s)>=.999).length} complete`;$('tot').parentNode.title=Q>0?'Concrete progress, weighted by concrete quantity (m³). Pipes, excavation, backfill and steel are listed separately in the Summary.':'';}
   for(const el of document.querySelectorAll('[data-pp]')){el.textContent='· '+Math.round(avg(items.filter(i=>i.ty===el.dataset.pp))*100)+'%';}
   const pf=$('part').value;
-  if(editOn)$('partinfo').textContent='Tag edit mode: drag a tag to move it, or tap it to change its text. Turn off with ✎.';else if(pf){const a=items.filter(i=>i.ty===pf);$('partinfo').textContent=`${parts.find(p=>p.id===pf)?.name||pf}: ${Math.round(avg(a)*100)}% across ${a.length} items`;}
+  if(editOn)$('partinfo').textContent='Tag edit mode: drag a tag to move it, or tap it to change its text. Turn off with ✎.';else if(pf){const a=items.filter(i=>i.ty===pf);$('partinfo').textContent=`${parts.find(p=>p.id===pf)?.name||pf}: ${Math.round(avg(a)*100)}% across ${a.length} items${qSum(a)>0?', '+m3(qSum(a))+' of concrete':''}`;}
   else $('partinfo').textContent='Tap an item on the plan to fill in its stages, or click its name in the table. '+(isOwn?'Edits save for everyone who opens this page.':'View only.');
 }
 
@@ -535,7 +547,7 @@ $('q').addEventListener('input',()=>{drawTable();hotSave();});
 let popIt=null,lastF=0;
 function showPop(it,cx,cy){
   popIt=it;const pop=$('pop');
-  $('pid').textContent=it.id;$('plv').textContent=g3?g3.lvText(it):'';$('ppart').textContent=it.g.length?(it.info||''):'Not drawn on the plan';$('ppart').hidden=!!it.g.length&&!it.info;$('pnote').textContent=(it.ifr?'⚠ IFR DRAWING (not IFC). ':'')+(it.note||'');$('pdr').hidden=!(it.dr||isX(it)&&!['COL','BM','SLB','PAR','RPD'].includes(it.ty)&&fdnB.some(x=>x.b.name===it.bn));$('pdr').textContent=it.dr?'📄 Drawing '+it.dr.ref:'📄 Foundation drawing';if(locked(it))$('pnote').textContent='Locked until Structural Fill is 100% for this building.';$('pdb').innerHTML=dbHtml(it);$('pedit').classList.toggle('on',editOn);$('ptag').value=txtOf(it);
+  $('pid').textContent=it.id;$('plv').textContent=g3?g3.lvText(it):'';$('ppart').textContent=it.g.length?(it.info||''):'Not drawn on the plan';{const q=qOf(it);if(q>0)$('ppart').textContent+=($('ppart').textContent?' · ':'')+'Concrete '+m3(q);$('ppart').hidden=!!it.g.length&&!it.info&&!(q>0);}$('pnote').textContent=(it.ifr?'⚠ IFR DRAWING (not IFC). ':'')+(it.note||'');$('pdr').hidden=!(it.dr||isX(it)&&!['COL','BM','SLB','PAR','RPD'].includes(it.ty)&&fdnB.some(x=>x.b.name===it.bn));$('pdr').textContent=it.dr?'📄 Drawing '+it.dr.ref:'📄 Foundation drawing';if(locked(it))$('pnote').textContent='Locked until Structural Fill is 100% for this building.';$('pdb').innerHTML=dbHtml(it);$('pedit').classList.toggle('on',editOn);$('ptag').value=txtOf(it);
   $('pf').innerHTML=stg(it).map((n,i)=>`<label>${n}<input${RO()} list="opts" data-pi="${i}" autocomplete="off" value="${esc(it.s[i])}"></label>`).join('');
   photoPop(it);popPaint();pop.querySelector('.q').hidden=!isOwn;pop.classList.add('on');
   if(innerWidth>600){const r=$('mapwrap').getBoundingClientRect();let x=cx-r.left+16,y=cy-r.top-20;x=Math.min(x,r.width-pop.offsetWidth-8);if(x<8)x=8;y=Math.min(y,r.height-pop.offsetHeight-8);if(y<8)y=8;pop.style.left=x+'px';pop.style.top=y+'px';}
@@ -1126,7 +1138,7 @@ const G3={get items(){return items},get data(){return D3},get full(){return full
   view(){const r=svg.getBoundingClientRect();if(!vb||!r.width)return null;const s=Math.max(vb.w/r.width,vb.h/r.height);return{e:vb.x+vb.w/2,n:-(vb.y+vb.h/2),w:r.width*s};},
   setView(v){const r=svg.getBoundingClientRect();if(!r.width||!(v.w>0))return;const h=v.w*r.height/r.width;setVB({x:v.e-v.w/2,y:-v.n-h/2,w:v.w,h});},
   tip(it,x,y){const t=$('tip');if(!it){t.style.display='none';return;}const r=$('mapwrap').getBoundingClientRect();t.textContent=`${it.id} · ${Math.round(prog(it.s)*100)}% · ${/^Zone /.test(it.part)?it.part.replace(/^Zone /,'Unit '):'part '+it.part}`;t.style.display='block';t.style.left=(x-r.left+14)+'px';t.style.top=(y-r.top+10)+'px';}};
-function load3(){return g3p||(g3p=(async()=>{while(!D3||!full)await new Promise(r=>setTimeout(r,200));const m=await import('./m3d.js?v='+(CFG.dataVersion||1));g3=m.create(G3);return g3;})());}
+function load3(){return g3p||(g3p=(async()=>{while(!D3||!full)await new Promise(r=>setTimeout(r,200));const m=await import('./m3d.js?v='+(CFG.dataVersion||1));g3=m.create(G3);try{totals();}catch(_){}return g3;})());}
 document.querySelector('.tabs').addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;
   if(b.dataset.tab!=='3d'){if(v3()){document.body.classList.remove('v3d');if(g3)g3.hide();}return;}
   if(v3())return;document.body.classList.add('v3d');hidePop();hideBPop();$('tip').style.display='none';if(!g3)$('m3msg').textContent='Loading the 3D view…';

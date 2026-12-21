@@ -61,6 +61,7 @@ export function create(A) {
   const roofs = new Map(); function roofOf(bn) { if (!bn) return null; if (!roofs.has(bn)) { const sl = A.items.find(i => i.ty === 'SLB' && i.bn === bn); roofs.set(bn, sl ? elOf(sl.info || '') : null); } return roofs.get(bn); }
   function fthk(b, ring) { if (!b || !b.ft) return null; const q = box(ring), w = q[2] - q[0], h = q[3] - q[1], a = Math.min(w, h), c = Math.max(w, h); let best = null, bd = 0.08;
     for (const [x, y, t] of b.ft) { const d = Math.max(Math.abs(Math.min(x, y) - a), Math.abs(Math.max(x, y) - c)); if (d < bd) { bd = d; best = t; } } return best; }
+  const tabD = (tab, mk, id) => { const e = tab && mk ? tab[mk] : null; if (e == null) return null; if (typeof e === 'number') return e; const m = /\/([^/]+)$/.exec(id || ''), v = m && e.s ? e.s[m[1]] : null; return v != null ? v : e.d != null ? e.d : null; };
   const mhPipes = m => String(m.pipes || '').split(',').map(s => { const x = /^\s*([NESW])\s+(\d+(?:\.\d+)?)@(\d+\.\d+)/.exec(s); return x ? { d: x[1], dia: +x[2], il: +x[3] } : null; }).filter(Boolean);
 
   function levels(it) {
@@ -90,7 +91,7 @@ export function create(A) {
       case 'FEX': { const bof = b && b.bof != null ? b.bof : 98; z1 = FGL; z0 = Z ? Z[0] : bof - 0.05 - ((b && b.fl) || 0.3); if (!Z && !(b && b.bof != null)) as = 'formation level taken as EL +97.650 (typical: bottom of footing EL +98.000, 50 mm blinding, 300 mm structural fill)';
         rows.push(['ground', z1], ['formation (under the structural fill)', z0]); all(z0, z1, { open: 1 }); break; }
       case 'FND': {
-        if (it.pb) { z1 = Z ? Z[1] : elOf(info); if (z1 == null) { z1 = (b && b.toc) || 100.24; as = 'top level typical'; } let d = Z ? Z[1] - Z[0] : sz ? +sz[2] / 1000 : null; const mk = /\b(PB\d+[A-Z]?)\b/.exec(info); if (d == null && b && b.pb && mk && b.pb[mk[1]]) d = b.pb[mk[1]];
+        if (it.pb) { z1 = Z ? Z[1] : elOf(info); if (z1 == null) { z1 = (b && b.toc) || 100.24; as = 'top level typical'; } let d = Z ? Z[1] - Z[0] : sz ? +sz[2] / 1000 : null; const mk = /\b(PB\d+[A-Z]?)\b/.exec(info); if (d == null && b && mk) d = tabD(b.pb, mk[1], it.id);
           if (d == null && b && b.pbd) { d = b.pbd; if (!b.pb || Object.keys(b.pb).length > 1) as += (as ? '; ' : '') + 'beam mark not read, depth of the typical plinth beam (' + d.toFixed(2) + ' m) used'; } if (d == null) { d = 0.6; as += (as ? '; ' : '') + 'beam depth of 0.60 m assumed'; } z0 = z1 - d; all(z0, z1); break; }
         if (/containment pit/i.test(info) && polys.length > 1) { const bot = elOf(info), sl = /(\d{3})\s*mm base slab/.exec(info); z0 = Z ? Z[0] : bot != null ? bot : b && b.bof != null ? b.bof : 98; z1 = Z ? Z[1] : (b && b.toc) || FGL + 0.15; const st = sl ? +sl[1] / 1000 : 0.4;
           const srt = polys.slice().sort((p, q) => Math.abs(area(q)) - Math.abs(area(p))), out = ccw(clean(srt[0]), true), wt = /(\d{3})\s*mm walls/.exec(info), q = offset(out, wt ? +wt[1] / 1000 : 0.25); P.push({ k: 'x', rings: [out], z0, z1: z0 + st }); if (q) P.push({ k: 'x', rings: [out, q], z0: z0 + st, z1 }); rows.push(['top of walls', z1], ['top of base slab', z0 + st], ['bottom', z0]); break; }
@@ -110,7 +111,7 @@ export function create(A) {
         all(z0, z1); break; }
       case 'BM': { const top = elOf(info);
         if (Z) { z0 = Z[0]; z1 = Z[1]; } else if (/RC wall/i.test(info)) { z0 = (b && b.ffl) || 100.3; z1 = z0 + 3; as = 'wall height of 3.0 m assumed'; }
-        else { z1 = top; if (z1 == null) { z1 = (b && b.roof) || FGL + 4; as = 'top level assumed'; } let d = sz ? +sz[2] / 1000 : null; if (d == null) { d = 0.5; as += (as ? '; ' : '') + 'beam depth of 0.50 m assumed'; } z0 = z1 - d; }
+        else { z1 = top; if (z1 == null) { z1 = (b && b.roof) || FGL + 4; as = 'top level assumed'; } let d = sz ? +sz[2] / 1000 : null; if (d == null && b) { const mk = /\b(RB\d+[A-Z]?)\b/.exec(info); if (mk) d = tabD(b.rb, mk[1], it.id); } if (d == null) { d = 0.5; as += (as ? '; ' : '') + 'beam depth of 0.50 m assumed'; } z0 = z1 - d; }
         all(z0, z1); break; }
       case 'SLB': { const m = /(\d{2,4})\s*mm thick/.exec(info); z1 = Z ? Z[1] : elOf(info); if (z1 == null) { z1 = FGL + 4; as = 'level assumed'; } z0 = Z ? Z[0] : z1 - (m ? +m[1] / 1000 : 0.175); P.push({ k: 'x', rings: polys, eo: 1, z0, z1 }); break; }
       case 'PAR': { z0 = Z ? Z[0] : elOf(info); if (z0 == null) { z0 = FGL + 4; as = 'roof level assumed'; } const h = b && b.par; z1 = Z ? Z[1] : z0 + (h || 1); if (!Z && !h) as += (as ? '; ' : '') + 'parapet height of 1.0 m assumed'; all(z0, z1); break; }
@@ -120,7 +121,7 @@ export function create(A) {
     }
     if (it.zn) as = String(it.zn);                               // note written with the levels when they were read from a drawing
     if (!rows.length) rows.push(['top', z1], ['bottom', z0]);
-    return { P, z0, z1, as, rows };
+    return { P, z0, z1, as, rows, rm: it.zr ? String(it.zr) : '' };
   }
   // Pipes: invert levels come from the manholes they join (their schedule lists each pipe by side and invert level)
   function pipeLevels(it, structs) {
@@ -139,7 +140,7 @@ export function create(A) {
   }
   const LVL = new Map();
   function lvText(it) { const L = LVL.get(it); if (!L) return ''; const t = L.rows.map(r => r[0] + ' ' + (r[1] == null ? r[2] : fmt(r[1]))).join(' · ');
-    return (L.as ? 'Levels (partly assumed): ' : 'Levels: ') + t + (L.as ? '. Not read from a drawing yet: ' + L.as + '.' : ''); }
+    return (L.as ? 'Levels (partly assumed): ' : 'Levels: ') + t + (L.rm ? '. ' + L.rm : '') + (L.as ? '. Not read from a drawing yet: ' + L.as + '.' : ''); }
 
   /* ================= scene ================= */
   root.insertAdjacentHTML('beforeend', '<canvas></canvas><svg id="m3o" xmlns="http://www.w3.org/2000/svg"><g id="m3u"></g><g id="m3w"></g><g id="m3l"></g><g id="m3me"></g><path id="m3p"/></svg>');

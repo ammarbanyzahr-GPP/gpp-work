@@ -6,5 +6,5 @@ window.GPP_CONFIG = {
   // Address of the storage bucket that holds the encrypted drawings (Cloudflare R2).
   // Empty = read them from this site's drawings/ folder.
   drawBase: '',
-  dataVersion:127
+  dataVersion:128
 };

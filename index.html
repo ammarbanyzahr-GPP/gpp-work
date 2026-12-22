@@ -13,6 +13,7 @@
 <link rel="apple-touch-icon" href="icon-180.png">
 <script src="vendor/supabase.js"></script>
 <script src="config.js"></script>
+<script src="native.js"></script>
 <script src="vendor/jspdf.umd.min.js" defer></script>
 <meta name="description" content="An interactive plan of underground works in one plant unit, where each manhole, catch basin, pipe, duct bank, cable trench and valve pit is coloured from red at 0% to blue at 100% complete. Pan and zoom the plan like a CAD viewer and edit the five construction stages of each item in a status table beside it; the colours update as you type. A construction progress tracker and colour-coded site map.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -1228,7 +1229,7 @@ $('rwa').addEventListener('click',async()=>{const d=$('rd').value||today(),p=waP
   }catch(err){st('Could not prepare the report: '+(err&&err.message||'error'));return;}
   if(!document.body.contains(p))return;
   /* Chrome refuses a share of more than 10 files with "Permission denied" (kMaxSharedFileCount), so the images go in parts of up to 10, one tap each */
-  const PART=10,parts=[];for(let i=0;i<files.length;i+=PART)parts.push(files.slice(i,i+PART));let cur=0;
+  const PART=window.GPPNative?99:10,parts=[];for(let i=0;i<files.length;i+=PART)parts.push(files.slice(i,i+PART));let cur=0;
   const can=!!(navigator.share&&navigator.canShare&&navigator.canShare({files:parts[0]})),nph=files.length-1;
   $('wapd').textContent=`Report image + ${nph} photo${nph===1?'':'s'} ready`+(bad?`, ${bad} could not be loaded`:'')+(total>MAX-1?`, ${total-(MAX-1)} left out (WhatsApp takes 30 at a time)`:'')+'. '+(can?'Each photo carries its own label, and the report is the first image, in case WhatsApp drops the text.':'This browser cannot pass images to other apps. Use "Save images", then attach them in WhatsApp, or open GPP Work in Chrome.');
   const lbl=()=>{$('wapa').textContent=parts.length>1?(cur<parts.length?`Share part ${cur+1} of ${parts.length} to WhatsApp`:'All parts shared. Share again from part 1'):'Share to WhatsApp';};lbl();

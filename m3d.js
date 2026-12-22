@@ -92,10 +92,34 @@ export function create(A) {
       ops.sort((x, y) => x.s0 - y.s0); for (let k = ops.length - 1; k > 0; k--) if (ops[k].s0 < ops[k - 1].s1 + 0.01) ops.splice(k, 1); }
     return any ? out : null; }
   // architectural items (rooms, walls, doors, windows, roof and external finishes): they stand between the finished floor and the wall top of their building; heights are typical, not read per element
-  function archLv(it) { const b = (D.arch || []).find(x => x.name === it.bn), H = b ? bldLevels(b) : { ffl: 100.3, top: 104.3 }, polys = (it.g || []).filter(g => g.k === 'p').map(g => g.p), P = []; let z0 = H.ffl, z1 = H.top;
-    if (it.ty === 'ARM') { z0 = H.ffl - 0.1; z1 = H.ffl + 0.02; } else if (it.ty === 'ADR') z1 = Math.min(H.ffl + 2.1, H.top); else if (it.ty === 'AWN') { z0 = Math.min(H.ffl + 0.9, H.top - 0.4); z1 = Math.min(H.ffl + 2.1, H.top - 0.1); } else if (it.ty === 'ARF') { z0 = H.top + 0.2; z1 = H.top + 0.35; } else if (it.ty === 'AEX') z1 = H.top + 0.2;
-    if (it.ev) P.push({ k: 'x', rings: polys, eo: 1, z0, z1 }); else for (const r of polys) P.push({ k: 'x', rings: [r], z0, z1 });
-    return { P, z0, z1, as: 'typical heights', rows: [['top', z1], ['bottom', z0]], rm: '' }; }
+  // Walls: floor to wall top, or the height band of a piece over a door / under or over a window (it.hz, metres above floor level).
+  // Doors and windows with an opening rectangle in the wall (it.op = [[e0, n0, e1, n1, leaves]], heights from the door and window schedules: it.dh, it.ws, it.wh)
+  // are built from parts: frame, leaf or shutter curtain, glass, handle. A part can carry f (lighter or darker than the item colour) or gl (glass).
+  function archLv(it) { const b = (D.arch || []).find(x => x.name === it.bn), H = b ? bldLevels(b) : { ffl: 100.3, top: 104.3 }, polys = (it.g || []).filter(g => g.k === 'p').map(g => g.p), P = []; let z0 = H.ffl, z1 = H.top; const F = H.ffl;
+    // a box along the opening: a = along the wall, c = across it
+    const bx = (o, hz, a0, a1, c0, c1, za, zb, x) => { if (a1 - a0 < 0.005 || zb - za < 0.005) return; const r = hz ? [[a0, c0], [a1, c0], [a1, c1], [a0, c1]] : [[c0, a0], [c1, a0], [c1, a1], [c0, a1]]; P.push({ k: 'x', rings: [r], z0: za, z1: zb, ...x }); };
+    if (it.ty === 'ARM') { z0 = F - 0.1; z1 = F + 0.02; } else if (it.ty === 'ARF') { z0 = H.top + 0.2; z1 = H.top + 0.35; } else if (it.ty === 'AEX') z1 = H.top + 0.2;
+    else if (it.ty === 'AWL' && it.hz) { z0 = F + (+it.hz[0] || 0); z1 = it.hz[1] != null ? Math.min(F + +it.hz[1], H.top) : H.top; if (z1 - z0 < 0.03) return null; }
+    else if (it.ty === 'ADR' && it.op) { const dh = Math.min(+it.dh || 2.2, H.top - F), top = F + dh, fw = 0.06, pr = 0.025; z1 = top;
+      for (const o of it.op) { const hz = o[2] - o[0] >= o[3] - o[1], a0 = hz ? o[0] : o[1], a1 = hz ? o[2] : o[3], c0 = hz ? o[1] : o[0], c1 = hz ? o[3] : o[2], cm = (c0 + c1) / 2, nl = o[4] || 1;
+        if (it.dk === 'sh') { // rolling shutter: side guides, slatted curtain, hood box over the opening
+          bx(o, hz, a0, a0 + 0.08, c0 - pr, c1 + pr, F, top, { f: 0.7, part: 1 }); bx(o, hz, a1 - 0.08, a1, c0 - pr, c1 + pr, F, top, { f: 0.7, part: 1 });
+          const n = Math.max(4, Math.round(dh / 0.3)), st = dh / n; for (let k = 0; k < n; k++) bx(o, hz, a0 + 0.08, a1 - 0.08, cm - (k % 2 ? 0.03 : 0.045), cm + (k % 2 ? 0.03 : 0.045), F + k * st, F + (k + 1) * st, { f: k % 2 ? 1.08 : 0.9, tn: 1, part: k ? 1 : 0 });
+          bx(o, hz, a0, a1, c0 - 0.12, c1 + 0.12, top - 0.02, Math.min(top + 0.4, H.top), { f: 0.7, part: 1 }); continue; }
+        bx(o, hz, a0, a0 + fw, c0 - pr, c1 + pr, F, top, { f: 0.68, part: 1 }); bx(o, hz, a1 - fw, a1, c0 - pr, c1 + pr, F, top, { f: 0.68, part: 1 }); bx(o, hz, a0 + fw, a1 - fw, c0 - pr, c1 + pr, top - fw, top, { f: 0.68, part: 1 });
+        const w = (a1 - a0 - 2 * fw) / nl, alu = /Aluminium/i.test(it.info || ''), tn = /Timber/i.test(it.info || '') ? 2 : 1;
+        for (let k = 0; k < nl; k++) { const l0 = a0 + fw + k * w + 0.008, l1 = a0 + fw + (k + 1) * w - 0.008, lt = top - fw - 0.008; bx(o, hz, l0, l1, cm - 0.025, cm + 0.025, F + 0.01, lt, { f: 1.05, tn });
+          if (it.gl) { if (alu) bx(o, hz, l0 + 0.09, l1 - 0.09, cm - 0.032, cm + 0.032, F + 0.25, lt - 0.1, { gl: 1, part: 1 }); else { const c = (l0 + l1) / 2; bx(o, hz, c - 0.1, c + 0.1, cm - 0.032, cm + 0.032, F + 1.2, Math.min(F + 1.8, lt - 0.1), { gl: 1, part: 1 }); } }
+          const hs = nl > 1 ? (k === 0 ? l1 - 0.16 : l0 + 0.04) : l1 - 0.16; bx(o, hz, hs, hs + 0.12, cm - 0.075, cm + 0.075, F + 1.0, F + 1.06, { f: 0.45, part: 1 }); } } }
+    else if (it.ty === 'AWN' && it.op) { const fw = 0.055, pr = 0.02; z0 = Math.min(F + (+it.ws || 0), H.top - 0.4); z1 = Math.min(z0 + (+it.wh || 1.3), H.top - 0.05);
+      for (const o of it.op) { const hz = o[2] - o[0] >= o[3] - o[1], a0 = hz ? o[0] : o[1], a1 = hz ? o[2] : o[3], c0 = hz ? o[1] : o[0], c1 = hz ? o[3] : o[2], cm = (c0 + c1) / 2;
+        bx(o, hz, a0 + fw, a1 - fw, cm - 0.015, cm + 0.015, z0 + fw, z1 - fw, { gl: 1 });
+        bx(o, hz, a0, a0 + fw, c0 - pr, c1 + pr, z0, z1, { f: 0.72, part: 1 }); bx(o, hz, a1 - fw, a1, c0 - pr, c1 + pr, z0, z1, { f: 0.72, part: 1 }); bx(o, hz, a0 + fw, a1 - fw, c0 - pr, c1 + pr, z0, z0 + fw, { f: 0.72, part: 1 }); bx(o, hz, a0 + fw, a1 - fw, c0 - pr, c1 + pr, z1 - fw, z1, { f: 0.72, part: 1 });
+        const n = a1 - a0 > 1.3 ? Math.round((a1 - a0) / 0.8) : 1; for (let k = 1; k < n; k++) { const x = a0 + (a1 - a0) * k / n; bx(o, hz, x - 0.022, x + 0.022, cm - 0.04, cm + 0.04, z0 + fw, z1 - fw, { f: 0.72, part: 1 }); }
+        if (z1 - z0 > 1.8) { const zm = (z0 + z1) / 2; bx(o, hz, a0 + fw, a1 - fw, cm - 0.04, cm + 0.04, zm - 0.022, zm + 0.022, { f: 0.72, part: 1 }); } } }
+    else if (it.ty === 'ADR') z1 = Math.min(F + 2.1, H.top); else if (it.ty === 'AWN') { z0 = Math.min(F + 0.9, H.top - 0.4); z1 = Math.min(F + 2.1, H.top - 0.1); }
+    if (!P.length) { if (it.ev) P.push({ k: 'x', rings: polys, eo: 1, z0, z1 }); else for (const r of polys) P.push({ k: 'x', rings: [r], z0, z1 }); }
+    return { P, z0, z1, as: 'wall top is typical', rows: [['top', z1], ['bottom', z0]], rm: '' }; }
   function levels(it) {
     if (it.arc) return archLv(it);
     const ty = it.ty, info = it.info || '', polys = (it.g || []).filter(g => g.k === 'p').map(g => g.p), P = [], rows = []; let z0 = null, z1 = null, as = '';
@@ -273,7 +297,7 @@ export function create(A) {
       for (let k = 0; k < S; k++) { const t = (k + 0.5) / S * 2 * Math.PI, nx = ux * Math.cos(t) + wx * Math.sin(t), ny = uy * Math.cos(t) + wy * Math.sin(t), nz = uz * Math.cos(t) + wz * Math.sin(t), p0 = pt(a, k), p1 = pt(a, k + 1), q0 = pt(b, k), q1 = pt(b, k + 1);
         buf.tri(p0, p1, q1, nx, ny, nz); buf.tri(p0, q1, q0, nx, ny, nz); if (s === 1) buf.tri(a, p0, p1, -dx, -dy, -dz); if (s === pts.length - 1) buf.tri(b, q0, q1, dx, dy, dz); } } }
   function emit(buf, P, grow = 0) { for (const s of P) { if (s.k === 't') { tube(buf, s.p, s.r + grow); continue; }
-      const polys = s.eo ? nest(s.rings) : [s.rings]; for (let rr of polys) { if (grow) { const o = ccw(clean(rr[0]), true), g = offset(o, -grow); rr = [g || o]; } prism(buf, rr, s.z0 - grow, s.z1 + grow, grow ? null : s); } } }
+      const polys = s.eo ? nest(s.rings) : [s.rings]; for (let rr of polys) { if (grow) { const o = ccw(clean(rr[0]), true), g = offset(o, -grow); rr = [g || o]; } const n0 = buf.s.length; prism(buf, rr, s.z0 - grow, s.z1 + grow, grow ? null : s); if (!grow && (s.f || s.gl || s.tn)) for (let i = n0; i < buf.s.length; i++) buf.s[i] = s.gl ? -buf.s[i] : Math.min(9, buf.s[i] * (s.f || 1)) + 10 * (s.tn || 0); } } }
   function record(it, L) { const k = grpOf(it), buf = B[k], v0 = buf.n; emit(buf, L.P); const vn = buf.n - v0; if (!vn) return; LVL.set(it, L);
     const bb = [1e9, 1e9, 1e9, -1e9, -1e9, -1e9], p = buf.p; for (let i = v0 * 3; i < (v0 + vn) * 3; i += 3) { if (p[i] < bb[0]) bb[0] = p[i]; if (p[i] > bb[3]) bb[3] = p[i]; if (p[i + 1] < bb[1]) bb[1] = p[i + 1]; if (p[i + 1] > bb[4]) bb[4] = p[i + 1]; if (p[i + 2] < bb[2]) bb[2] = p[i + 2]; if (p[i + 2] > bb[5]) bb[5] = p[i + 2]; }
     // skeleton for near-miss taps and the label anchor
@@ -294,7 +318,7 @@ export function create(A) {
   }
   const tc = new THREE.Color();
   function colour(it) { if (it.hold) return tc.set('#8a9099'); if (A.locked(it)) return tc.set(dark() ? '#3b4a63' : '#c3cedc'); const p = A.prog(it.s); return tc.setHSL(Math.round(p * 230) / 360, (p > .35 && p < .65 ? 70 : 80) / 100, (p > .3 && p < .6 ? 40 : 48) / 100, THREE.SRGBColorSpace); }
-  function paintRec(r) { const b = B[r.k], c = colour(r.it), fk = r.it.ty === 'ARM' ? 0.55 : r.it.ty === 'ADR' || r.it.ty === 'AWN' ? 1.25 : 1, cr = Math.min(1, c.r * fk + (fk > 1 ? 0.12 : 0)), cg = Math.min(1, c.g * fk + (fk > 1 ? 0.12 : 0)), cb = Math.min(1, c.b * fk + (fk > 1 ? 0.12 : 0)), col = b.col, sh = b.sh; for (let v = r.v0, e = r.v0 + r.vn; v < e; v++) { const s = sh[v]; col[v * 3] = cr * s; col[v * 3 + 1] = cg * s; col[v * 3 + 2] = cb * s; } M[r.k].geometry.attributes.color.needsUpdate = true; }
+  function paintRec(r) { const b = B[r.k], c = colour(r.it), op = !!r.it.op, fk = r.it.ty === 'ARM' ? 0.55 : !op && (r.it.ty === 'ADR' || r.it.ty === 'AWN') ? 1.25 : 1, cr = Math.min(1, c.r * fk + (fk > 1 ? 0.12 : 0)), cg = Math.min(1, c.g * fk + (fk > 1 ? 0.12 : 0)), cb = Math.min(1, c.b * fk + (fk > 1 ? 0.12 : 0)), col = b.col, sh = b.sh; for (let v = r.v0, e = r.v0 + r.vn; v < e; v++) { const s = sh[v]; if (s < 0) { /* glass: light blue with a little of the item colour */ col[v * 3] = Math.min(1, -s * (0.55 + cr * 0.1)); col[v * 3 + 1] = Math.min(1, -s * (0.76 + cg * 0.1)); col[v * 3 + 2] = Math.min(1, -s * (0.95 + cb * 0.1)); } else if (s >= 10) { /* door leaf or shutter: half the item colour, half the material (1 steel grey, 2 timber) */ const tm = s >= 20, q = s - (tm ? 20 : 10), tr = tm ? 0.74 : 0.8, tg = tm ? 0.54 : 0.82, tb = tm ? 0.34 : 0.85; col[v * 3] = Math.min(1, q * (cr + tr) / 2); col[v * 3 + 1] = Math.min(1, q * (cg + tg) / 2); col[v * 3 + 2] = Math.min(1, q * (cb + tb) / 2); } else { col[v * 3] = Math.min(1, cr * s); col[v * 3 + 1] = Math.min(1, cg * s); col[v * 3 + 2] = Math.min(1, cb * s); } } M[r.k].geometry.attributes.color.needsUpdate = true; }
 
   /* ----- context: roads, unit areas, buildings, GTG foundations, architecture plans ----- */
   const ctx = {};
@@ -372,7 +396,7 @@ export function create(A) {
   function tab() { const c = body.classList, all = c.contains('allv'), fdn = c.contains('fdnv'), str = c.contains('strv'), bt = c.contains('archv'), ar = bt && !fdn && !str, rfv = c.contains('rfv'), arv = c.contains('arv'), hasA = M.ap.geometry.attributes.position.count > 0, apl = all || (ar && !arv);
     M.ap.visible = apl; M.ar.visible = ar && arv && !all;
     M.ug.visible = !bt; M.fx.visible = M.ff.visible = M.fb.visible = M.fp.visible = all || fdn; /* Ammar 22 Dec: footings and plinth beams are one view in 3D (the Map keeps its two sub-tabs) */ M.sc.visible = all || (str && !rfv && !c.contains('wlv')); M.sw.visible = all || (str && c.contains('wlv')); /* concrete walls have their own Structural sub-tab */ M.sr.visible = all || (str && rfv);
-    ctx.blk.visible = false; ctx.gtg.visible = ctx.gtge.visible = !bt && !all; ctx.foot.visible = ctx.edge.visible = bt || all; ctx.wall.visible = ctx.glass.visible = ctx.leaf.visible = !hasA && (ar || all); ctx.wsl.visible = hasA && apl; ctx.colm.visible = ctx.ol.visible = ctx.dl.visible = hasA ? apl : (ar || all); ctx.lp.visible = all || fdn; ctx.sf.visible = all || (str && !rfv);
+    ctx.blk.visible = false; ctx.gtg.visible = ctx.gtge.visible = !bt && !all; ctx.foot.visible = ctx.edge.visible = bt || all; ctx.wall.visible = ctx.glass.visible = ctx.leaf.visible = !hasA && (ar || all); ctx.wsl.visible = false; /* the wall under and over a window is a wall piece of the walls item now */ ctx.colm.visible = ctx.ol.visible = ctx.dl.visible = hasA ? apl : (ar || all); ctx.lp.visible = all || fdn; ctx.sf.visible = all || (str && !rfv);
     const sr = M.sr.material; if (sr.transparent !== all) { sr.transparent = all; sr.opacity = all ? 0.4 : 1; sr.depthWrite = !all; sr.side = all ? THREE.DoubleSide : THREE.FrontSide; sr.needsUpdate = true; M.sr.renderOrder = all ? 5 : 1; }
     drawHl(); inval(); }
 

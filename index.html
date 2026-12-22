@@ -230,7 +230,7 @@ body.archv #items .it:not(.t-FEX):not(.t-FND):not(.t-COL):not(.t-BM):not(.t-SLB)
 #lsbar .lsv{display:flex;gap:6px}#lsbar .lsv button{font-weight:700;white-space:nowrap}#lsu{border-color:#d97a2b!important;color:#d97a2b!important}#lsbar small{flex-basis:100%;opacity:.8}#lsbar small:empty{display:none}
 #lsbar .lsmode{display:flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}#lsbar .lsmode button{border:0;border-radius:0;display:flex;align-items:center;gap:6px;height:36px}#lsbar .lsmode button.on{background:#d97a2b;color:#fff}#lsbar .lsmode svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 #gpsmsg.warn{background:#b45309;font-size:13px;line-height:1.35;padding:8px 10px;max-width:min(420px,calc(100% - 80px))}
-#phg{height:36px;border:1px solid var(--line);border-radius:10px;background:var(--panel);color:var(--ink);font:inherit;padding:0 10px;cursor:pointer;white-space:nowrap}#phg[hidden]{display:none}.phd{flex-wrap:wrap}@media(max-width:600px){.phd b{flex:1 0 100%}}
+.phd{flex-wrap:wrap}@media(max-width:600px){.phd b{flex:1 0 100%}}
 #cam{position:fixed;inset:0;z-index:60;background:#000;display:flex;flex-direction:column}#cam[hidden]{display:none}
 #camv{flex:1;min-height:0;width:100%;object-fit:contain;background:#000}#camm{position:absolute;top:14px;left:0;right:0;text-align:center;color:#fff;font-size:14px}
 .camb{display:flex;align-items:center;justify-content:space-around;padding:14px 10px calc(14px + env(safe-area-inset-bottom));background:#000}
@@ -254,7 +254,7 @@ body.histv main{display:none}#hist{flex:1;overflow:auto;padding:18px}#hist[hidde
 #hist .ht{width:100%;max-width:900px;border-collapse:collapse;font-size:14px}#hist .ht th,#hist .ht td{text-align:left;padding:7px 10px;border-bottom:1px solid var(--line)}#hist .ht th{color:var(--mute);font-weight:600;font-size:12px}
 #hist pre{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px;overflow:auto;font-size:12px;max-width:900px;user-select:all}#hist button{height:36px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink);font:inherit;padding:0 12px;cursor:pointer}#hist p{max-width:700px}
 #pib{display:flex;gap:6px;margin:0 0 8px}#pib:not(:has(button:not([hidden]))){display:none}
-#pdw,#pinf,#pop #phb{flex:0 0 auto;width:32px;height:32px;display:grid;place-items:center;padding:0;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink);cursor:pointer}#pdw[hidden],#pinf[hidden],#psl[hidden],#pop #phb[hidden]{display:none}#pop #phb:disabled{opacity:.5}#pdw[aria-expanded="true"],#pinf[aria-expanded="true"]{background:var(--acc);border-color:var(--acc);color:#fff}
+#pdw,#pinf,#pop #phb,#pop #phg{flex:0 0 auto;width:32px;height:32px;display:grid;place-items:center;padding:0;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink);cursor:pointer}#pdw[hidden],#pinf[hidden],#psl[hidden],#pop #phb[hidden],#pop #phg[hidden]{display:none}#pop #phb:disabled,#pop #phg:disabled{opacity:.5}#pdw[aria-expanded="true"],#pinf[aria-expanded="true"]{background:var(--acc);border-color:var(--acc);color:#fff}
 #psl{display:flex;flex-direction:column;gap:4px;margin:0 0 8px}#psl button{display:flex;gap:8px;align-items:baseline;text-align:left;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink);font:inherit;font-size:13px;padding:7px 10px;cursor:pointer}#psl button b{flex:1;min-width:0;font-weight:600}#psl button span{color:var(--mute);font-size:11.5px;white-space:nowrap}#psl .grp{display:flex;flex-direction:column;gap:4px}#psl .grp[hidden]{display:none}#psl button.hdg{border-style:dashed;background:none}#psl button.hdg span{font-weight:600;color:var(--ink)}#psl button.hdg[aria-expanded=true]{border-color:var(--ink)}#psl button.own{border-color:var(--acc)}#psl button.own b{color:var(--acc)}
 #bpop{position:absolute;z-index:6;width:290px;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:12px;box-shadow:0 8px 28px rgba(0,0,0,.35);padding:12px;display:none}
 #bpop.on{display:block}
@@ -327,7 +327,7 @@ body.v3d #m3{display:block}body.v3d svg#map{visibility:hidden}
 #m3o{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 #m3o text{font-family:Arial,"Liberation Sans",sans-serif;font-weight:700;text-anchor:middle;paint-order:stroke;stroke-linejoin:round}
 #m3u text{stroke:none;dominant-baseline:central}#m3u .un{fill:light-dark(hsl(var(--uh) 55% 32%),hsl(var(--uh) 60% 75%));opacity:.34;letter-spacing:.04em}#m3u .uq{fill:light-dark(hsl(var(--uh) 55% 32%),hsl(var(--uh) 60% 75%));opacity:.4}
-#m3u .bn{fill:light-dark(#1e3a8a,#dbeafe);opacity:.75;stroke:var(--map);stroke-width:3px}#m3u .gn,#m3u .en{fill:light-dark(#0f172a,#f8fafc);opacity:.4;letter-spacing:.04em}
+#m3u .gn,#m3u .en,#m3u .bn{fill:light-dark(rgb(15 23 42/.55),rgb(248 250 252/.4));letter-spacing:.04em}
 #m3w text{font-size:11px;fill:#dc2626;stroke:var(--map);stroke-width:3px;text-anchor:start}#m3w circle{fill:#dc2626;stroke:#fff;stroke-width:1.5px}
 #m3me .dot{fill:#2f6fed;stroke:#fff;stroke-width:2.5px}#m3me .cal{fill:none;stroke:#d97a2b;stroke-width:2px}
 #m3p{fill:rgba(217,122,43,.14);stroke:#d97a2b;stroke-width:2px;stroke-dasharray:6 4}
@@ -337,7 +337,7 @@ body.v3d #m3{display:block}body.v3d svg#map{visibility:hidden}
 /* Underground tab (Ammar 21 Dec: "hide the buildings blocks"): no building block, only its name as a faint watermark */
 body:not(.archv):not(.allv) #arch .bl{display:none}body:not(.archv):not(.allv) #arch .bn{fill:light-dark(#1e3a8a,#bfdbfe);opacity:.22}
 /* ... and the GTG foundation outlines and the 3D names are faint watermarks too (Ammar 21 Dec: "keep them as a faint water marks") */
-body:not(.archv):not(.allv) #gtgf{opacity:.3}body:not(.archv):not(.allv) #m3u .bn{opacity:.34}
+body:not(.archv):not(.allv) #gtgf{opacity:.3}
 /* All tab (Ammar 21 Dec: "a tab to show everything"): the Underground view with every other tab's items and the ground-floor plans on top */
 body.allv #items .it.t-FEX,body.allv #items .it.t-FND,body.allv #items .it.t-COL,body.allv #items .it.t-BM,body.allv #items .it.t-SLB,body.allv #items .it.t-PAR,body.allv #items .it.t-RPD{display:inline}
 body.allv #items .it.t-FND path.pl,body.allv #items g.it.t-BM path.pl{fill-opacity:.8}body.allv #items g.it.t-COL path.pl,body.allv #items g.it.t-PAR path.pl,body.allv #items g.it.t-RPD path.pl{fill-opacity:.9}body.allv #items g.it.t-SLB path.pl{fill-opacity:.1}
@@ -368,8 +368,7 @@ body.allv svg.near .lab.t-FND:not(.pb){display:inline!important;fill:light-dark(
   #pop .q button{height:32px;font-size:13px;border-radius:8px}
   #pph:not([hidden]),#pph .phd{display:contents}
   #pph .phd>b{display:none}
-  #pop #phg{order:6;flex:1 1 0;height:32px;margin:0;padding:0 4px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink);font:inherit;font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer}
-  #pop #pib{display:contents}#pop #psl{order:7;gap:4px}#pop #pdw,#pop #pinf,#pop #phb{order:6;flex:0 0 36px;width:36px;height:32px}#pop #psl button{padding:5px 8px;font-size:12.5px}
+  #pop #pib{display:contents}#pop #psl{order:7;gap:4px}#pop #pdw,#pop #pinf,#pop #phb,#pop #phg{order:6;flex:0 0 36px;width:36px;height:32px}#pop #psl button{padding:5px 8px;font-size:12.5px}
   #pop #phl{order:7;display:flex;gap:6px;overflow-x:auto;margin:0}#pop #phl:empty{display:none}
   #phl .ph{flex:0 0 52px}
   #pop #phs{order:8;font-size:12px;margin:0}#phs:empty,#phe:empty{display:none}
@@ -379,6 +378,29 @@ body.allv svg.near .lab.t-FND:not(.pb){display:inline!important;fill:light-dark(
   #pop:not(.more) #pnote{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}#pop:not(.more) #pnote:empty{display:none}
   #bpop{padding:10px 12px}#bpop .hd b{font-size:15px}#bpop small{margin-top:2px}
   #bpop .bb{flex-direction:row;gap:6px;margin-top:8px}#bpop .bb button{flex:1;padding:7px 8px;font-size:13px;text-align:center}
+}
+/* ---- pop-up: compact spacing and the colour-coded icon set (Ammar 22 Dec) ---- */
+#pdw{--c:#3b82f6}#pop #phb{--c:#8b5cf6}#pop #phg{--c:#06b6d4}#pinf{--c:#64748b}
+#pdw,#pinf,#pop #phb,#pop #phg{border-radius:10px;border:1px solid color-mix(in srgb,var(--c) 50%,transparent);background:color-mix(in srgb,var(--c) 26%,var(--panel));color:light-dark(color-mix(in srgb,var(--c) 78%,#000),color-mix(in srgb,var(--c) 50%,#fff));transition:background .12s,transform .08s}
+#pdw:active,#pinf:active,#pop #phb:active,#pop #phg:active{transform:scale(.94)}
+#pdw[aria-expanded="true"],#pinf[aria-expanded="true"]{background:var(--c);border-color:var(--c);color:#fff}
+#psl button.own{border-color:#3b82f6}#psl button.own b{color:light-dark(#1d4ed8,#8ab4ff)}
+#pop{padding:10px 12px}
+#pop .hd{margin-bottom:4px}#pop .x{width:32px;height:32px;font-size:24px;line-height:1;padding:0;margin:-4px -6px -4px 0}
+#pop #peq{margin:-1px 0 5px}
+#pib{margin:0 0 6px}#pdw,#pinf,#pop #phb,#pop #phg{width:36px;height:30px}
+#psl{margin:0 0 6px;gap:3px}#psl button{padding:5px 9px}
+#pnote{margin:4px 0}#pdb{margin:4px 0}
+#pop .sr{padding:2px 0;font-size:14px;line-height:1.2;grid-template-columns:1fr 120px}#pop .sr .tri{width:120px}#pop .sr .tri button{height:34px}
+#pph{margin:6px 0 0;padding-top:6px}#phd{height:30px}#phc{margin-top:4px;height:30px}#phs{margin-top:2px}
+#pop .q.leg{margin:6px 0 0}
+@media(max-width:600px){
+  #pop{padding:7px 10px;gap:5px}
+  #pop #peq{margin:-3px 0 0}
+  #pf{gap:3px 10px}
+  #pop #pdw,#pop #pinf,#pop #phb,#pop #phg{flex:0 0 38px;width:38px;height:32px}
+  #pop .q.leg{order:6;flex:1 1 0;min-width:0;margin:0;justify-content:flex-end;align-content:center;gap:1px 8px;font-size:11px}
+  #pop #psl{margin:0;gap:3px}#pph{margin:0;padding:0}#phd,#phc{height:32px}
 }
 </style>
 </head>
@@ -395,7 +417,7 @@ body.allv svg.near .lab.t-FND:not(.pb){display:inline!important;fill:light-dark(
     <svg id="map" xmlns="http://www.w3.org/2000/svg"><g id="units"></g><path id="bg"/><path id="bg2" class="bgp"/><g id="bld"></g><g id="gtgf"></g><g id="arch"></g><g id="fdn"></g><g id="str"></g><g id="parts"></g><g id="items"></g><g id="labs"></g><g id="warns"></g><g id="me"></g><g id="eqn"></g></svg><div id="m3"><div id="m3msg"></div></div>
     <div class="zb"><div class="grp"><button id="zin" aria-label="Zoom in" title="Zoom in"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button><button id="zout" aria-label="Zoom out" title="Zoom out"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg></button></div><div class="grp"><button id="gps" aria-label="Show my location" title="Show my location"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2v3M12 19v3M2 12h3M19 12h3M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z"/></svg></button><button id="edt" hidden title="Edit tags (only you see this)" aria-label="Edit tags"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16zM14 6l4 4"/></svg></button></div></div><div id="lyr" class="lyr" role="tablist" aria-label="Map layer"><button type="button" data-l="ug" class="on">Underground</button><button type="button" data-l="fdn">Foundation</button><button type="button" data-l="str">Structural</button><button type="button" data-l="arch">Architecture</button><button type="button" data-l="all">All</button></div><div class="maplegend"><span>0%</span><div class="ramp"></div><span>100%</span></div>
     <div id="tip"></div><div id="gpsmsg"></div>
-    <div id="pop" role="dialog" aria-label="Item status"><div class="hd"><b id="pid"></b><span class="pc" id="ppc"></span><button class="x" id="px" aria-label="Close">×</button></div><small id="peq" hidden></small><div id="pib"><button id="pdw" type="button" hidden aria-expanded="false" aria-label="Drawings" title="Drawings"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M9 13h6M9 17h6"/></svg></button><button id="phb" type="button" hidden aria-label="Take photo" title="Take photo"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13" r="3.5"/></svg></button><button id="pinf" type="button" hidden aria-expanded="false" aria-label="Information" title="Information"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6"/><path d="M12 7.5v.01"/></svg></button></div><div id="psl" hidden></div><small id="ppart"></small><small id="plv"></small><div id="pnote"></div><div id="pdb"></div><div id="pedit"><label for="ptag">Tag</label><input id="ptag" autocomplete="off"><button id="preset" title="Back to the drawing's tag text and place">Reset</button></div><div id="pf"></div><div id="pph" hidden><div class="phd"><b>Photos</b><input type="date" id="phd" aria-label="Photo date"><button id="phg" type="button" title="Choose photos already on this device">🖼 Gallery</button><input type="file" id="phf" accept="image/*" capture="environment" hidden><input type="file" id="phf2" accept="image/*" multiple hidden></div><input id="phc" placeholder="Caption for the next photo (optional)" autocomplete="off"><div id="phl"></div><small id="phs"></small><small id="phe"></small></div><div class="q leg" id="pleg"></div></div>
+    <div id="pop" role="dialog" aria-label="Item status"><div class="hd"><b id="pid"></b><span class="pc" id="ppc"></span><button class="x" id="px" aria-label="Close">×</button></div><small id="peq" hidden></small><div id="pib"><button id="pdw" type="button" hidden aria-expanded="false" aria-label="Drawings" title="Drawings"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path fill="currentColor" fill-opacity=".24" d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M8.5 17.5l3-4 2 2.5 2-2.5"/><path d="M8.5 11h3"/></svg></button><button id="phb" type="button" hidden aria-label="Take photo" title="Take photo"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path fill="currentColor" fill-opacity=".24" d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13.2" r="3.4"/><circle cx="12" cy="13.2" r="1" fill="currentColor" stroke="none"/></svg></button><button id="phg" type="button" hidden aria-label="Choose photos from the gallery" title="Choose photos from the gallery"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4h12a2 2 0 0 1 2 2v10"/><rect fill="currentColor" fill-opacity=".24" x="3" y="7.5" width="15" height="12.5" rx="2"/><circle cx="7.6" cy="11.6" r="1.3" fill="currentColor" stroke="none"/><path d="M3.5 18l4.2-3.8 2.8 2.3 3-3.2 4 4.2"/></svg></button><button id="pinf" type="button" hidden aria-expanded="false" aria-label="Information" title="Information"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle fill="currentColor" fill-opacity=".24" cx="12" cy="12" r="9"/><path d="M12 11v6"/><circle cx="12" cy="7.6" r="1.1" fill="currentColor" stroke="none"/></svg></button></div><div id="psl" hidden></div><small id="ppart"></small><small id="plv"></small><div id="pnote"></div><div id="pdb"></div><div id="pedit"><label for="ptag">Tag</label><input id="ptag" autocomplete="off"><button id="preset" title="Back to the drawing's tag text and place">Reset</button></div><div id="pf"></div><div id="pph" hidden><div class="phd"><b>Photos</b><input type="date" id="phd" aria-label="Photo date"><input type="file" id="phf" accept="image/*" capture="environment" hidden><input type="file" id="phf2" accept="image/*" multiple hidden></div><input id="phc" placeholder="Caption for the next photo (optional)" autocomplete="off"><div id="phl"></div><small id="phs"></small><small id="phe"></small></div><div class="q leg" id="pleg"></div></div>
   </div>
   <aside>
     <div class="tools">
@@ -513,6 +535,12 @@ function to6(a){a=(a||[]).map(x=>String(x??''));if(a.length>=9)return a.slice(0,
 const cols=it=>isX(it)?(it.bf?[0,-1,-1,-1,-1,-1]:it.sf||x4(it)?[0,1,2,3,-1,-1]:[0,1,2,-1,-1,-1]):isTr(it)?[0,1,2,3,4,5]:isP(it)?[0,-1,1,-1,-1,2]:[0,1,2,-1,3,4];
 function col(p){return `hsl(${Math.round(p*230)} ${p>.35&&p<.65?70:80}% ${p>.3&&p<.6?40:48}%)`;}
 const ck=a=>a.map(x=>/^(✓|✔)$/.test(String(x??'').trim())?'100%':String(x??''));
+/* work left at Ongoing goes back to No work when the site day (Asia/Baghdad) ends (Ammar 22 Dec). Saved records are not rewritten: a record from an earlier day is read with its Ongoing stages as No work. Complete stays, and the day records keep what each past day showed */
+const BDF=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Baghdad',year:'numeric',month:'2-digit',day:'2-digit'});
+const bday=t=>BDF.format(t).slice(0,10);
+const offOng=s=>s.map(x=>s3(String(x??'').trim())===1?'':x);
+const dayEnd=(s,at)=>bday(new Date(+at||0))<today()?offOng(s):s;
+const RESET0='2026-12-22';/* first day whose end resets; reports of earlier days are left as they were */
 
 function pathOf(g){return g.p.map((q,i)=>(i?'L':'M')+q[0]+' '+(-q[1])).join('')+(g.k==='p'?'z':'');}
 
@@ -752,7 +780,7 @@ function stdShow(it){const D=drwOf(it),[M,S]=refOf(it);popDr=[...D,...M,...S];$(
   const row=(d,i)=>'<button type="button" data-i="'+i+'"'+(d.own?' class="own"':'')+'><b>'+esc(d.t)+'</b><span>'+esc(d.r)+'</span></button>';
   const grp=(L,o,h)=>L.length?'<button type="button" class="hdg" aria-expanded="false"><b>'+h+'</b><span>'+L.length+'</span></button><div class="grp" hidden>'+L.map((d,i)=>row(d,o+i)).join('')+'</div>':'';
   $('psl').innerHTML=D.map(row).join('')+grp(M,D.length,'Material approvals')+grp(S,D.length+M.length,'Method statements');}
-$('pdw').addEventListener('click',()=>stdOpen($('psl').hidden));
+$('pdw').addEventListener('click',()=>{const on=$('psl').hidden;if(on)popMore(false);stdOpen(on);});
 $('psl').addEventListener('click',e=>{const h=e.target.closest('button.hdg');if(h){const g=h.nextElementSibling,on=g.hidden;g.hidden=!on;h.setAttribute('aria-expanded',on);if(on)g.scrollIntoView({block:'nearest'});return;}const b=e.target.closest('button[data-i]');if(!b)return;const d=popDr[+b.dataset.i];if(!d)return;hidePop();openDrawing(d.b);});
 function hidePop(){if(!popIt)return;popIt=null;$('pop').classList.remove('on');}
 function popPaint(){if(!popIt)return;const p=prog(popIt.s),pc=$('ppc');pc.textContent=Math.round(p*100)+'%';pc.style.background=col(p);}
@@ -767,13 +795,13 @@ $('pf').addEventListener('click',e=>{const b=e.target.closest('.tri button');if(
 $('px').addEventListener('click',hidePop);
 /* phone: sizes, levels, the photo date and caption sit behind "More" so the card stays small */
 function popMore(on){$('pop').classList.toggle('more',on);$('pinf').setAttribute('aria-expanded',on);}
-$('pinf').addEventListener('click',()=>popMore(!$('pop').classList.contains('more')));
+$('pinf').addEventListener('click',()=>{const on=!$('pop').classList.contains('more');if(on)stdOpen(false);popMore(on);});
 $('ptag').addEventListener('change',()=>{if(!popIt||!isOwn)return;const it=popIt,v=$('ptag').value.trim();it.tagT=null;it.tagT=(v&&v!==txtOf(it))?v:null;$('ptag').value=txtOf(it);saveTag(it);drawLabs();});
 $('preset').addEventListener('click',()=>{if(!popIt)return;const it=popIt;it.tagT=null;it.fix=null;$('ptag').value=txtOf(it);saveTag(it);drawLabs();});
 addEventListener('keydown',e=>{if(e.key==='Escape')hidePop();});
 document.addEventListener('pointerdown',e=>{if(!e.target.closest('#pop,#map,#m3,.zb,#cam'))hidePop();});/* shared saving */
 const pend=new Map();let busy=false;
-function save(it){const k=key(it.id),v={id:it.id,s:toStore(it,it.s),at:Date.now()};pend.set('status/'+k,v);pend.set('day/'+today()+'_'+k,{...v,d:today(),p:toStore(it,dayBase(it))});flush();}
+function save(it){it.sat=Date.now();const k=key(it.id),v={id:it.id,s:toStore(it,it.s),at:Date.now()};pend.set('status/'+k,v);pend.set('day/'+today()+'_'+k,{...v,d:today(),p:toStore(it,dayBase(it))});flush();}
 async function flush(){
   if(busy||!db)return;busy=true;
   try{while(pend.size){const[k,v]=pend.entries().next().value;pend.delete(k);$('sync').textContent='saving…';await db.doc(k).set(v);}$('sync').textContent='saved';}
@@ -796,7 +824,7 @@ function applyRemote(snap){
     for(const d of snap.docs){const x=d.data();if(!Array.isArray(x.s)||look(d.id)!==p||!ok(x)||(p.sa&&(+x.at||0)<p.sa))continue;if(!v||(+x.at||0)>=(+v.at||0))v=x;}
     if(v)newest.set(it,{s:[...v.s],at:v.at,dsp:v.dsp});}
   for(const[it,v]of newest){
-    it.s=ck(v.dsp?stg(it).map((_,i)=>String(v.s[i]??'')):fromStore(it,v.s));
+    it.sat=+v.at||0;it.s=dayEnd(ck(v.dsp?stg(it).map((_,i)=>String(v.s[i]??'')):fromStore(it,v.s)),it.sat);
     if(it.row)it.row.querySelectorAll('.tri').forEach(g=>triSet(g,it.s[+g.dataset.i]));if(popIt===it)$('pf').querySelectorAll('.tri').forEach(g=>triSet(g,it.s[+g.dataset.pi]));popPaint();
     paint(it);}
   totals();
@@ -1112,7 +1140,7 @@ function repGroups(rows){const U=new Map();for(const it of rows){const u=unitOf(
 /* Daily report PDF on the project document template (IQ-GMP-00-GMP1-900001): header box with both logos on every page, numbered sections, property footer. No cover, contents or revision tables (Ammar, 21 Dec). */
 let rptLogo=null;
 async function makePdf(d){
-  const{jsPDF}=window.jspdf;const doc=new jsPDF({unit:'mm',format:'a4'});const L=17.5,R=192.5,CW=R-L,TOP=62,BOT=283;let y=TOP;
+  const{jsPDF}=window.jspdf;const doc=new jsPDF({unit:'mm',format:'a4'});const L=17.5,R=192.5,CW=R-L,TOP=42,BOT=283;let y=TOP;
   if(!rptLogo){try{rptLogo=JSON.parse(await loadEnc('rpt'));}catch(_){rptLogo={};}}
   const{rows,touched,ph}=repData(d);
   const dt=new Date(d+'T00:00'),mon=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'],rd=String(dt.getDate()).padStart(2,'0')+'-'+mon[dt.getMonth()]+'-'+dt.getFullYear();
@@ -1122,19 +1150,23 @@ async function makePdf(d){
   // 1. summary
   /* PDF (Ammar, 22 Dec): only the elements with a photo on the report day; no completion percentages; every building or area without a photo is reported as "No work" */
   const shown=rows.filter(it=>ph.some(q=>q.id===it.id)),UGW='Underground and site works',cmpN=(a,b)=>a.localeCompare(b,undefined,{numeric:true});
-  sec(1,'SUMMARY');kv('Report date:',dt.toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long',year:'numeric'}));kv('Elements with photos:',shown.length);kv('Photos:',ph.length);
-  const byT=new Map();for(const it of shown)byT.set(tn(it.ty),(byT.get(tn(it.ty))||0)+1);if(byT.size){doc.setFont('helvetica','normal');doc.setFontSize(10);const ln=doc.splitTextToSize([...byT].map(([t,n])=>n+' × '+t).join(', '),CW-42);doc.text('By type:',L,y);doc.text(ln,L+42,y);y+=ln.length*4.6+1;}
-  y+=3;
-  sec(2,'PROGRESS BY UNIT');
+  /* no summary and no section headings (Ammar, 22 Dec): the report starts with the first unit bar under the header table */
   // 2. by unit, then by building / area: the description across the page, its photos below it, four to a row
   const TW=42,TH=31.5,PC=4,TG=(CW-PC*TW)/(PC-1);let n=0;
-  /* every unit and its buildings / areas that the app holds */
-  const all=new Map();for(const it of items){const u=unitOf(it);if(!all.has(u.n))all.set(u.n,{t:u.t,a:new Set()});all.get(u.n).a.add(locOf(it,u.n)||UGW);}
-  const act=new Map(repGroups(shown).map(U=>[U.t,U])),idle=[];
+  /* every unit the app holds gets its own header (Ammar, 22 Dec), with its buildings / areas and whether it has underground utility items */
+  const UGT=['MH','CB','PIPE','VAP','EDB','IDB','CT','ICT','PPS'],all=new Map();for(const it of items){const u=unitOf(it);if(!all.has(u.n))all.set(u.n,{n:u.n,t:u.t,a:new Set(),ug:false,ugp:false,on:new Set()});const A=all.get(u.n);if(UGT.includes(it.ty))A.ug=true;else A.a.add(locOf(it,u.n)||'Other works');}
+  for(const it of shown){const u=unitOf(it),A=all.get(u.n);if(!A)continue;if(UGT.includes(it.ty))A.ugp=true;else A.on.add(locOf(it,u.n)||'Other works');}
+  const act=new Map(repGroups(shown).map(U=>[U.t,U]));
   const band=(t,r)=>{doc.setFillColor(222,228,238);doc.setDrawColor(0);doc.setLineWidth(.2);doc.rect(L,y,CW,7,'FD');doc.setFont('helvetica','bold');doc.setFontSize(11);doc.setTextColor(0);doc.text(t.toUpperCase(),L+2,y+4.9);if(r){doc.setFont('helvetica','normal');doc.setFontSize(8.5);doc.text(r,R-2,y+4.7,{align:'right'});}y+=11;};
   const nowork=(label,list)=>{doc.setFont('helvetica','bold');doc.setFontSize(8.5);const lw=doc.getTextWidth(label)+2;doc.setFont('helvetica','normal');const ln=doc.splitTextToSize(list,CW-lw);need(ln.length*3.8+3);doc.setTextColor(0);doc.setFont('helvetica','bold');doc.text(label,L,y+3);doc.setFont('helvetica','normal');doc.text(ln,L+lw,y+3);y+=ln.length*3.8+3;};
-  for(const[,A]of[...all].sort((a,b)=>cmpN(a[0],b[0]))){const U=act.get(A.t);if(!U){idle.push(A.t);continue;}
-    need(60);const na=U.g.reduce((a,g)=>a+repEntries(g.rows,d,touched,ph).length,0);band(U.t,na+(na===1?' activity':' activities'));
+  /* Unit 02: the buildings without work are named by GTG train so the line stays short */
+  const offList=A=>{const off=[...A.a].filter(a=>!A.on.has(a)).sort(cmpN);if(A.n!=='02')return off;const out=[],tr=new Map();
+    for(const a of off){const m=/^(.*?)\s+([A-E])$/.exec(a);if(m){if(!tr.has(m[2]))tr.set(m[2],[]);tr.get(m[2]).push(m[1]);}else out.push(a);}
+    for(const[l,names]of[...tr].sort()){const total=[...A.a].filter(a=>new RegExp('\\s'+l+'$').test(a)).length;out.push(names.length===total?'GTG '+l+' train (all foundations and structures)':'GTG '+l+' train ('+names.join(', ')+')');}return out;};
+  for(const[,A]of[...all].sort((a,b)=>cmpN(a[0],b[0]))){const U=act.get(A.t);
+    need(U?60:22);const na=U?U.g.reduce((a,g)=>a+repEntries(g.rows,d,touched,ph).length,0):0;band(A.t,U?na+(na===1?' activity':' activities'):'');if(!U)y-=2;
+    if(A.ug&&!A.ugp){need(6);doc.setFont('helvetica','bold');doc.setFontSize(9);doc.setTextColor(0);doc.text('No Under Ground Utility Work',L,y+3);y+=6;}
+    if(U){
     for(const G of U.g){if(G.t){need(50);doc.setFont('helvetica','bold');doc.setFontSize(9.5);doc.setTextColor(0);doc.text(G.t,L,y+1.5);doc.setDrawColor(120);doc.setLineWidth(.25);doc.line(L,y+3,R,y+3);y+=5.5;}
       for(const E of repEntries(G.rows,d,touched,ph)){const mine=E.mine,FS=9,LH=4,WW=CW;
         /* wrap the bold subject and the normal sentence as one paragraph */
@@ -1145,21 +1177,18 @@ async function makePdf(d){
           try{const u=blobUrl(mine[k]);if(!u)throw 0;doc.addImage(await thumbData(u),'JPEG',px,y,TW,TH);}catch(_){doc.setDrawColor(200);doc.setLineWidth(.2);doc.rect(px,y,TW,TH);doc.setFontSize(7);doc.setTextColor(120);doc.text('Photo not available',px+TW/2,y+TH/2,{align:'center'});doc.setTextColor(0);}}
         y+=TH+2;doc.setDrawColor(210);doc.setLineWidth(.1);doc.line(L,y,R,y);y+=1;}
       y+=2;}
-    const off=[...A.a].filter(a=>!U.g.some(G=>(G.t||UGW)===a)).sort(cmpN);if(off.length)nowork('No work:',off.join('; ')+'.');
+    }
+    const off=offList(A);if(off.length)nowork('No work:',off.join('; ')+'.');
     y+=4;}
-  if(idle.length){need(22);band('No work');nowork(shown.length?'No work in:':'No photos were recorded on this day. No work in:',idle.join('; ')+'.');}
-  // template header and footer on every page
-  const pages=doc.getNumberOfPages(),X0=12,C=[45,45,45,25.75,25.75],x1=X0+C[0],x2=x1+C[1],x3=x2+C[2],x4=x3+C[3],x5=x4+C[4],Y=[10,33,39.7,46.4,51.2,56];
-  const cell=(k,v,x,yy)=>{doc.setFont('helvetica','normal');doc.setFontSize(8);doc.text(k,x+1.2,yy);doc.setFont('helvetica','bold');doc.text(v,x+1.2+doc.getTextWidth(k+' ')*1,yy);};
-  for(let i=1;i<=pages;i++){doc.setPage(i);doc.setDrawColor(0);doc.setTextColor(0);doc.setLineWidth(.35);doc.rect(X0,Y[0],x5-X0,Y[5]-Y[0]);doc.setLineWidth(.2);
-    [Y[1],Y[3],Y[4]].forEach(v=>doc.line(X0,v,x5,v));doc.line(x3,Y[2],x5,Y[2]);doc.line(x1,Y[0],x1,Y[1]);doc.line(x3,Y[0],x3,Y[5]);doc.line(x4,Y[2],x4,Y[3]);doc.line(x1,Y[3],x1,Y[5]);doc.line(x2,Y[3],x2,Y[4]);
-    try{if(rptLogo.a)doc.addImage(rptLogo.a,'PNG',X0+(C[0]-20)/2,Y[0]+1.5,20,20);if(rptLogo.b)doc.addImage(rptLogo.b,'PNG',x3+(x5-x3-33)/2,Y[0]+1.1,33,20.8);}catch(_){}
-    doc.setFont('helvetica','normal');doc.setFontSize(13);doc.text('TotalEnergies EP Ratawi Hub',(x1+x3)/2,Y[0]+9,{align:'center'});doc.setFont('helvetica','bold');doc.setFontSize(12);doc.text('TEPRH',(x1+x3)/2,Y[0]+17.5,{align:'center'});
-    doc.setFontSize(11);doc.text('GMP PROJECT',(X0+x3)/2,Y[1]+5.2,{align:'center'});doc.text('GPP DAILY PROGRESS REPORT',(X0+x3)/2,Y[1]+10.8,{align:'center'});
-    doc.setFont('helvetica','normal');doc.setFontSize(8);doc.text('Document number:',x3+1.2,Y[1]+2.9);doc.setFont('helvetica','bold');doc.text('GPP-DPR-'+d.replace(/-/g,''),x3+1.2,Y[1]+5.9);
-    cell('Revision:','00',x3,Y[2]+4.3);cell('Step:','IFI',x4,Y[2]+4.3);
-    cell('Document Type:','REP',X0,Y[3]+3.4);cell('System / Subsystem:','00',x1,Y[3]+3.4);cell('Discipline:','CIV',x2,Y[3]+3.4);cell('Rev. Date:',rd,x3,Y[3]+3.4);
-    cell('Phase:','EX',X0,Y[4]+3.4);cell('Class:','1',x1,Y[4]+3.4);cell('Page:',i+' of '+pages,x3,Y[4]+3.4);
+  /* compact header (Ammar, 22 Dec): logos, company, project and report title, then one row with Revision, Rev. Date and Page; document number, step, type, system, discipline, phase and class removed */
+  const pages=doc.getNumberOfPages(),X0=12,x5=198.5,x1=X0+45,x3=x5-51.5,Y0=10,Y1=31,Y2=36,cw=(x5-X0)/3;
+  const cell=(k,v,x,yy)=>{doc.setFont('helvetica','normal');doc.setFontSize(8);doc.text(k,x+1.5,yy);doc.setFont('helvetica','bold');doc.text(v,x+1.5+doc.getTextWidth(k+' ')*1,yy);};
+  for(let i=1;i<=pages;i++){doc.setPage(i);doc.setDrawColor(0);doc.setTextColor(0);doc.setLineWidth(.35);doc.rect(X0,Y0,x5-X0,Y2-Y0);doc.setLineWidth(.2);
+    doc.line(X0,Y1,x5,Y1);doc.line(x1,Y0,x1,Y1);doc.line(x3,Y0,x3,Y1);doc.line(X0+cw,Y1,X0+cw,Y2);doc.line(X0+2*cw,Y1,X0+2*cw,Y2);
+    try{if(rptLogo.a)doc.addImage(rptLogo.a,'PNG',X0+(45-19)/2,Y0+1,19,19);if(rptLogo.b)doc.addImage(rptLogo.b,'PNG',x3+(x5-x3-31)/2,Y0+.8,31,19.5);}catch(_){}
+    const cx=(x1+x3)/2;doc.setFont('helvetica','normal');doc.setFontSize(11);doc.text('TotalEnergies EP Ratawi Hub · TEPRH',cx,Y0+6,{align:'center'});
+    doc.setFont('helvetica','bold');doc.setFontSize(11);doc.text('GMP PROJECT',cx,Y0+12,{align:'center'});doc.text('GPP DAILY PROGRESS REPORT',cx,Y0+17.2,{align:'center'});
+    cell('Revision:','00',X0,Y1+3.5);cell('Rev. Date:',rd,X0+cw,Y1+3.5);cell('Page:',i+' of '+pages,X0+2*cw,Y1+3.5);
     doc.setFont('helvetica','normal');doc.setFontSize(6.5);doc.text('This document is the property of TOTALENERGIES. It must not be stored, reproduced or disclosed to others without written authorisation from the COMPANY.',105,290,{align:'center'});}
   saveFile(new Blob([doc.output('arraybuffer')],{type:'application/octet-stream'}),`GPP-daily-report-${d}.pdf`);
 }
@@ -1344,10 +1373,12 @@ setLayer((m=>m==='arch'||m==='fdn'||m==='str'||m==='all'?m:'ug')((()=>{try{retur
 (()=>{const d=document.createElement('div');d.id='fsub';d.className='lyr';d.setAttribute('role','tablist');d.innerHTML='<button type="button" data-s="f">Footings</button><button type="button" data-s="p">Plinth beams</button>';$('lyr').after(d);const set=s=>{document.body.classList.toggle('plv',s==='p');d.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.s===s));try{localStorage.setItem('gpp-fsub',s)}catch(_){}};d.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;hidePop();if(lassoOn||lsSel.size){lsClear();lsBar();}set(b.dataset.s);});set((()=>{try{return localStorage.getItem('gpp-fsub')}catch(_){}})()==='p'?'p':'f');})();
 
 /* photos per element and date, daily report */
-const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');};
+const today=()=>bday(new Date());/* the site day, Asia/Baghdad */
+/* the page was left open over the end of the site day: take Ongoing off everything not marked in the new day */
+let curDay=today();setInterval(()=>{const t=today();if(t===curDay)return;curDay=t;let n=0;for(const it of items){if(it.top)continue;const s=dayEnd(it.s,it.sat||0);if(s===it.s)continue;it.s=s;n++;if(it.row)it.row.querySelectorAll('.tri').forEach(g=>triSet(g,it.s[+g.dataset.i]));if(popIt===it)$('pf').querySelectorAll('.tri').forEach(g=>triSet(g,it.s[+g.dataset.pi]));paint(it);}if(n){totals();popPaint();}if(repOn)drawRep();},60000);
 let assets=null,downloads=null,photos=[],days=[];
 const blobUrl=p=>purls.get(p.a)||'';
-function photoPop(it){const box=$('pph');box.hidden=!db;if(!db){$('phb').hidden=true;return;}if(!$('phd').value)$('phd').value=today();$('phb').hidden=$('phg').hidden=!assets;$('phc').hidden=!assets;drawPh();}
+function photoPop(it){const box=$('pph');box.hidden=!db;if(!db){$('phb').hidden=$('phg').hidden=true;return;}if(!$('phd').value)$('phd').value=today();$('phb').hidden=$('phg').hidden=!assets;$('phc').hidden=!assets;drawPh();}
 function drawPh(){const it=popIt;if(!it)return;const d=$('phd').value||today(),mine=photos.filter(p=>p.id===it.id),on=mine.filter(p=>p.d===d);
   $('phl').innerHTML=on.map(p=>`<div class="ph"><img src="${esc(blobUrl(p))}" alt="${esc(p.c||it.id)}" data-u="${esc(blobUrl(p))}" loading="lazy">${assets?`<button type="button" data-del="${esc(p.k)}" aria-label="Delete photo">×</button>`:''}</div>`).join('');
   const other=mine.length-on.length;$('phs').classList.toggle('z',!on.length);$('phs').textContent=(on.length?on.length+' photo'+(on.length>1?'s':'')+' on '+d:'No photos on '+d)+(other?` · ${other} on other days`:'')+(assets?'':' · only editors can add photos');}
@@ -1379,7 +1410,7 @@ function repData(d){
   const rows=[...touched.keys()].map(id=>byKey[key(id)]).filter(Boolean).sort((a,b)=>{const pa=ph.find(p=>p.id===a.id),pb=ph.find(p=>p.id===b.id);return (pa?pa.at:9e15)-(pb?pb.at:9e15)||a.id.localeCompare(b.id,undefined,{numeric:true});});
   return{rows,touched,ph};}
 /* state of an element at the end of day d: last saved day up to d, else the start of the next saved day, else its current state */
-function stateOn(it,d){let b=null,a=null;for(const x of days)if(x.id===it.id){if(x.d<=d){if(!b||x.d>b.d)b=x;}else if(!a||x.d<a.d)a=x;}return b?b.s:a?(a.p||[]):it.s;}
+function stateOn(it,d){let b=null,a=null;for(const x of days)if(x.id===it.id){if(x.d<=d){if(!b||x.d>b.d)b=x;}else if(!a||x.d<a.d)a=x;}return b?(b.d<d&&d>RESET0?offOng(b.s):b.s):a?(a.p||[]):it.s;}
 function ongText(it,s){const o=stg(it).filter((n,i)=>s3(String(s[i]??'').trim())===1).map(n=>sn(it,n));return o.length?'Ongoing: '+o.join(', '):'';}
 /* ---- report wording (Ammar, 22 Dec): no element tags; each entry names the building or area, the kind of element and the work carried out, built only from what the data holds ---- */
 function repType(it){const t=it.ty;if(t==='FND')return it.pb?'Plinth beams':it.sf?'Strip footings':it.bf?'Foundation backfill':it.bk||it.st?'Equipment foundations':it.u2f?'Equipment footings':'Footings';
@@ -1450,11 +1481,12 @@ const rList=a=>a.length<2?a.join(''):a.slice(0,-1).join(', ')+' and '+a[a.length
 const rLow=a=>a.map((w,i)=>i?w.charAt(0).toLowerCase()+w.slice(1):w);
 /* what was carried out on the day */
 function repNarr(it,x,s,p0){const names=stg(it),st=names.map((n,i)=>s3(String(s[i]??'').trim())),pv=names.map((n,i)=>x?s3(String(p0[i]??'').trim()):st[i]);
-  const done=[],started=[],cont=[];names.forEach((n,i)=>{const a=pv[i],b=st[i],w=repWork(it,n);if(b===2&&a<2)done.push(w);else if(b===1&&a===0)started.push(w);else if(b===1)cont.push(w);});
-  const out=[];if(done.length)out.push(rList(rLow(done))+(done.length>1?' were':' was')+' completed.');if(started.length)out.push(rList(rLow(started))+' commenced'+(done.length?'':' on this day')+'.');if(cont.length)out.push(rList(rLow(cont))+(cont.length>1?' are':' is')+(done.length||started.length?' ongoing.':' in progress.'));
+  /* an activity is either ongoing or completed (Ammar, 22 Dec): nothing "commenced" or "started", no "on this day" */
+  const done=[],cont=[];names.forEach((n,i)=>{const a=pv[i],b=st[i],w=repWork(it,n);if(b===2&&a<2)done.push(w);else if(b===1)cont.push(w);});
+  const out=[];if(done.length)out.push(rList(rLow(done))+(done.length>1?' were':' was')+' completed.');if(cont.length)out.push(rList(rLow(cont))+(cont.length>1?' are':' is')+' ongoing.');
   if(out.length)return out.join(' ');
-  const k=st.lastIndexOf(2);if(st.every(v=>v===2))return'All works on these elements are complete.';
-  return k>=0?repWork(it,names[k])+' has been completed; no further activity was recorded on this day.':'No activity was recorded on this day.';}
+  const k=st.lastIndexOf(2);if(st.length&&st.every(v=>v===2))return'All works on these elements are completed.';
+  return k>=0?repWork(it,names[k])+' was completed.':'Work is ongoing.';}
 /* entries of one report group: elements of the same kind, at the same place, with the same work, become one entry with their photos together */
 function repEntries(rows,d,touched,ph){const m=new Map();for(const it of rows){const x=touched.get(it.id),s=x?x.s:stateOn(it,d),p0=x&&x.p?x.p:prevState(it.id,d),mine=ph.filter(p=>p.id===it.id);
     const subj=repPlace(it)+' – '+repType(it),txt=repNarr(it,x,s,p0),k=subj+'|'+txt;if(!m.has(k))m.set(k,{subj,txt,sh:repShort(it,x,s,p0),mine:[],ps:[]});const e=m.get(k);e.mine.push(...mine);e.ps.push(prog(s));}
@@ -1475,7 +1507,7 @@ function waText(d,groups){const dt=new Date(d+'T00:00'),L=['*GPP Daily Progress 
 function repNote(mine){const c=[...new Set(mine.filter(p=>p.c).map(p=>p.c.trim()))].join('; ');return c?' Site note: '+c+(/[.!?]$/.test(c)?'':'.'):'';}
 /* exported reports list the elements with a photo on the day plus every element that has an ongoing stage on that day (Ammar, 22 Dec) */
 function repShown(d,rows,ph){const out=rows.filter(it=>ph.some(q=>q.id===it.id)),have=new Set(out);for(const it of items)if(!it.top&&!have.has(it)&&stateOn(it,d).some(v=>s3(String(v??'').trim())===1))out.push(it);return out;}
-function prevState(id,d){let best=null;for(const x of days)if(x.id===id&&x.d<d&&(!best||x.d>best.d))best=x;return best?best.s:[];}
+function prevState(id,d){let best=null;for(const x of days)if(x.id===id&&x.d<d&&(!best||x.d>best.d))best=x;return best?(d>RESET0?offOng(best.s):best.s):[];}
 function upPro(E,src){const pics=E.mine.length?`<div class="pics${E.mine.length>1?' n2':''}">`+E.mine.map(p=>`<img src="${esc(src(p))}" alt="">`).join('')+'</div>':'<div class="nopic">No photo</div>';
   return`<div class="up">${pics}<div class="tx"><p class="ds"><b>${esc(E.subj)}:</b> ${esc(E.txt)} <b style="color:${col(E.p)}">${Math.round(E.p*100)}%</b></p></div></div>`;}
 function upHtml(it,d,touched,ph,src){const x=touched.get(it.id),s=x?x.s:stateOn(it,d),p0=x&&x.p?x.p:prevState(it.id,d),names=stg(it),mine=ph.filter(p=>p.id===it.id),pc=v=>Math.round(v*100)+'%';
@@ -1511,7 +1543,7 @@ async function start(state){
    for(const g of items)if(g.gm){g.g=g.m.flatMap(m=>m.g);const w=g.m.flatMap(m=>m.w||[]);if(w.length)g.w=w;
      for(const m of g.m){for(const a of[m.id].concat(m.aka||[]))memK[key(a)]=m;Object.defineProperty(m,'s',{get(){return g.s;},set(){},configurable:true});Object.defineProperty(m,'hold',{get(){return g.hold;},set(){},configurable:true});}}
    items3=items.filter(i=>!i.gm).concat(mems);}
-  for(const it of items){byKey[key(it.id)]=it;for(const a of [].concat(it.aka||[]))alias[key(a)]=it;if(it.sq!=null){it.st=(d.asq||[])[it.sq]||['Done'];it.s=it.st.map((_,i)=>String((it.s||[])[i]??''));}else{tankRep(it);tankX(it);it.s=fromStore(it,it.s);}it.s=ck(it.s);}
+  for(const it of items){byKey[key(it.id)]=it;for(const a of [].concat(it.aka||[]))alias[key(a)]=it;if(it.sq!=null){it.st=(d.asq||[])[it.sq]||['Done'];it.s=it.st.map((_,i)=>String((it.s||[])[i]??''));}else{tankRep(it);tankX(it);it.s=fromStore(it,it.s);}it.s=dayEnd(ck(it.s),0);}
   full={e0:Math.min(...parts.map(p=>p.e0))-6,e1:Math.max(...parts.map(p=>p.e1))+6,n0:Math.min(...parts.map(p=>p.n0))-6,n1:Math.max(...parts.map(p=>p.n1))+6};bldExtent(full);
   parts=GRP.map(([id,name])=>{const a=items.filter(i=>i.ty===id);let e0=1e9,n0=1e9,e1=-1e9,n1=-1e9;for(const i of a)for(const g of i.g)for(const[e,n]of g.p){e0=Math.min(e0,e);e1=Math.max(e1,e);n0=Math.min(n0,n);n1=Math.max(n1,n);}return a.length?(e0<1e9?{id,name,e0:e0-4,n0:n0-4,e1:e1+4,n1:n1+4}:{...full,id,name}):null;}).filter(Boolean);
   drawParts();

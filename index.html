@@ -973,16 +973,16 @@ async function makePdf(d){
   if(!shown.length){doc.setFont('helvetica','normal');doc.setFontSize(10);doc.text('No photos or ongoing activities on this day.',L,y);y+=6;}
   else{const TW=14,TH=10.5,TG=1,PC=3,TX=L+PC*(TW+TG)+2,TXW=R-TX-13.5;let n=0;
     for(const U of repGroups(shown)){need(30);doc.setFillColor(222,228,238);doc.setDrawColor(0);doc.setLineWidth(.2);doc.rect(L,y,CW,7,'FD');doc.setFont('helvetica','bold');doc.setFontSize(11);doc.setTextColor(0);doc.text(U.t.toUpperCase(),L+2,y+4.9);
-      const na=U.g.reduce((a,g)=>a+g.rows.length,0);doc.setFont('helvetica','normal');doc.setFontSize(8.5);doc.text(na+(na===1?' activity':' activities'),R-2,y+4.7,{align:'right'});y+=11;
+      const na=U.g.reduce((a,g)=>a+repEntries(g.rows,d,touched,ph).length,0);doc.setFont('helvetica','normal');doc.setFontSize(8.5);doc.text(na+(na===1?' activity':' activities'),R-2,y+4.7,{align:'right'});y+=11;
       for(const G of U.g){if(G.t){need(22);doc.setFont('helvetica','bold');doc.setFontSize(9.5);doc.setTextColor(0);doc.text(G.t,L,y+1.5);doc.setDrawColor(120);doc.setLineWidth(.25);doc.line(L,y+3,R,y+3);y+=4.6;}
-        for(const it of G.rows){const x=touched.get(it.id),s=x?x.s:stateOn(it,d),p0=x&&x.p?x.p:prevState(it.id,d),names=stg(it),mine=ph.filter(p=>p.id===it.id);
-          const subj=repSubject(it)+':',txt=repNarr(it,x,s,p0)+repNote(mine),FS=8,LH=3.5,WW=TXW-1;
+        for(const E of repEntries(G.rows,d,touched,ph)){const mine=E.mine;
+          const subj=E.subj+':',txt=E.txt,FS=8,LH=3.5,WW=TXW-1;
           /* wrap the bold subject and the normal sentence as one paragraph */
           const words=[...subj.split(' ').map(t=>[t,1]),...txt.split(' ').map(t=>[t,0])],lines=[[]];let lw=0;doc.setFontSize(FS);const sp=doc.getTextWidth(' ');
           for(const[t,b]of words){doc.setFont('helvetica',b?'bold':'normal');const w=doc.getTextWidth(t);if(lw&&lw+sp+w>WW){lines.push([]);lw=0;}lines[lines.length-1].push([t,b,lw?lw+sp:0]);lw=(lw?lw+sp:0)+w;}
           const rows=Math.ceil(mine.length/PC),tH=lines.length*LH,rh=Math.max(rows?TH:0,tH+1);need(Math.min(rh,TH*2)+1.6);let ty=y+Math.max(2.9,(Math.min(rh,rows?TH:rh)-tH)/2+2.7);const ty0=ty;
           doc.setTextColor(0);for(const ln of lines){for(const[t,b,xx]of ln){doc.setFont('helvetica',b?'bold':'normal');doc.text(t,TX+xx,ty);}ty+=LH;}
-          const p=prog(s),[r,g,b]=hslRgb(p);doc.setFillColor(r,g,b);doc.roundedRect(R-11.4,ty0-3,11.4,4.2,1,1,'F');doc.setTextColor(255);doc.setFont('helvetica','bold');doc.setFontSize(8);doc.text(Math.round(p*100)+'%',R-5.7,ty0,{align:'center'});doc.setTextColor(0);
+          const p=E.p,[r,g,b]=hslRgb(p);doc.setFillColor(r,g,b);doc.roundedRect(R-11.4,ty0-3,11.4,4.2,1,1,'F');doc.setTextColor(255);doc.setFont('helvetica','bold');doc.setFontSize(8);doc.text(Math.round(p*100)+'%',R-5.7,ty0,{align:'center'});doc.setTextColor(0);
           let iy=y;for(let k=0;k<mine.length;k++){const c=k%PC;if(c===0&&k){iy+=TH+TG;if(iy+TH>BOT){doc.addPage();iy=TOP;}}const px=L+c*(TW+TG);$('rmsg').textContent=`Adding photo ${++n} of ${ph.length}…`;
             try{const u=blobUrl(mine[k]);if(!u)throw 0;doc.addImage(await thumbData(u),'JPEG',px,iy,TW,TH);}catch(_){doc.setDrawColor(200);doc.setLineWidth(.2);doc.rect(px,iy,TW,TH);}}
           y=Math.max(rows?iy+TH:y,y+rh)+.8;doc.setDrawColor(210);doc.setLineWidth(.1);doc.line(L,y,R,y);y+=.8;}
@@ -1176,41 +1176,63 @@ function repData(d){
 /* state of an element at the end of day d: last saved day up to d, else the start of the next saved day, else its current state */
 function stateOn(it,d){let b=null,a=null;for(const x of days)if(x.id===it.id){if(x.d<=d){if(!b||x.d>b.d)b=x;}else if(!a||x.d<a.d)a=x;}return b?b.s:a?(a.p||[]):it.s;}
 function ongText(it,s){const o=stg(it).filter((n,i)=>s3(String(s[i]??'').trim())===1);return o.length?'Ongoing: '+o.join(', '):'';}
-/* ---- report wording: one professional sentence per element, built only from what the data holds (Ammar, 22 Dec) ---- */
-const RNOUN={MH:'Manhole',CB:'Catch basin',PIPE:'Underground pipe',VAP:'Valve pit',EDB:'Electrical duct bank',IDB:'Instrument duct bank',CT:'Concrete cable trench',ICT:'Instrument concrete trench',PPS:'Pipe protection slab',FEX:'Foundation excavation',FND:'Foundation',COL:'Column',BM:'Beam',SLB:'Roof slab',PAR:'Parapet wall',RPD:'Roof pedestal',ARM:'Room',AWL:'Wall',ADR:'Door',AWN:'Window',ARF:'Roof finishes',AEX:'External wall finishes'};
-const RSTG={'Cast / installed':'casting / installation','Protected':'protection','Backfilled':'backfilling'};
-const rStage=n=>RSTG[n]||n.replace(/\b[A-Z][a-z]+/g,w=>w.toLowerCase());
+/* ---- report wording (Ammar, 22 Dec): no element tags; each entry names the building or area, the kind of element and the work carried out, built only from what the data holds ---- */
+function repType(it){const t=it.ty;if(t==='FND')return it.pb?'Plinth beams':it.sf?'Strip footings':it.bf?'Foundation backfill':it.bk||it.st?'Equipment foundations':it.u2f?'Equipment footings':'Footings';
+  if(t==='BM')return it.rw?'Reinforced concrete walls':'Beams';
+  return({MH:'Manholes',CB:'Catch basins',PIPE:'Underground pipes',VAP:'Valve pits',EDB:'Electrical duct banks',IDB:'Instrument duct banks',CT:'Concrete cable trenches',ICT:'Instrument concrete trenches',PPS:'Pipe protection slabs',FEX:'Foundation excavation',COL:'Columns',SLB:'Roof slab',PAR:'Parapet walls',RPD:'Roof equipment foundations',ARM:'Room finishes',AWL:'Walls',ADR:'Doors',AWN:'Windows',ARF:'Roof finishes',AEX:'External wall finishes'})[t]||tn(t);}
+/* building name; without one, the nearest GTG area in Unit 02 or the unit */
+function repPlace(it){if(it.bn)return String(it.bn);const u=unitOf(it),l=locOf(it,u.n),m=/^(GTG [A-Z]) /.exec(l);return m?m[1]+' area':u.n==='zz'?'Site':'Unit '+u.n;}
+/* what each stage means as work on site: [activity, plural?] */
+function repWork(it,n){const t=it.ty,k=n.toLowerCase();
+  if(k==='excavation')return t==='FEX'?'Bulk excavation of the foundation area':t==='PIPE'?'Trench excavation for the pipe run':'Excavation down to the founding level';
+  if(k==='subbase')return'Placing and compaction of the subbase layer';
+  if(k==='blinding')return'Casting of the blinding concrete layer';
+  if(k==='base formwork & rebar')return'Formwork installation and reinforcement fixing for the base slab';
+  if(k==='wall formwork & rebar')return'Formwork installation and reinforcement fixing for the walls';
+  if(k==='base concrete')return t==='FND'?'Concrete casting of the footing bases':'Concrete casting of the base slab';
+  if(k==='wall concrete')return'Concrete casting of the walls';
+  if(k==='ring wall concrete')return'Concrete casting of the ring wall';
+  if(k==='pedestal concrete')return'Concrete casting of the pedestals';
+  if(k==='concrete')return'Concrete casting';
+  if(k==='rebar fixing')return'Reinforcement fixing';
+  if(k==='formwork')return'Formwork installation';
+  if(k==='protection'||k==='protected'||k==='concrete protection')return'Application of the protection to the concrete surfaces';
+  if(k==='backfilling'||k==='backfilled')return t==='FEX'||it.bf?'Backfilling and compaction of the excavated area':t==='PIPE'?'Backfilling and compaction of the pipe trench':'Backfilling and compaction around the structure';
+  if(k==='cast / installed')return'Casting or installation of the structure';
+  if(k==='placement')return'Laying of the pipes in the trench';
+  if(k==='well compacted subgrade')return'Preparation and compaction of the subgrade';
+  if(k==='structural fill')return'Placing and compaction of the structural fill';
+  if(k==='engineering fill')return'Placing and compaction of the engineering fill';
+  if(k==='grouting')return'Grouting';
+  return n.replace(/\b[A-Z][a-z]+/g,(w,i)=>i?w.toLowerCase():w)+' works';}
 const rList=a=>a.length<2?a.join(''):a.slice(0,-1).join(', ')+' and '+a[a.length-1];
-/* what the element is, e.g. "Manhole 10-MH-28-0031 (MH31)", "17 footings at grids 1-12, A-E (ADM-FTG-5A)" */
-function repSubject(it){const i0=String(it.info||'').split(' · ')[0].trim(),id=it.id;let t;
-  if(it.gm){t=i0||RNOUN[it.ty]+' group';const nm=String(it.nm||'');if(/^grids? /i.test(nm))t+=' at '+nm;else if(nm==='whole building')t+=' of the whole building';return t+' ('+id+')';}
-  if(it.ty==='FEX'){return'Foundation excavation for '+(it.eq||it.bn||id)+' ('+id+')';}
-  if(it.ty==='MH'||it.ty==='CB'){const no=(it[it.ty==='MH'?'mh':'cb']||{}).no;return RNOUN[it.ty]+' '+(no?no+' ('+id+')':id);}
-  if(it.ty==='PIPE'){const pp=it.pp||{},ln=pp.line&&pp.line!=='untagged'?pp.line:'';return'Underground pipe '+(ln||id)+(pp.len?', '+pp.len+' m long':'')+(ln?' ('+id+')':'');}
-  if(it.ty==='ARM'){return(it.nm?'Room "'+it.nm+'"':'Room')+' ('+id+')';}
-  if(i0&&(isX(it)||isA(it)))return i0+' ('+id+')'+(it.eq&&it.eq!==it.bn?' for '+it.eq:'');
-  return(RNOUN[it.ty]||tn(it.ty))+' '+id;}
-/* what happened on the day and where the element stands */
+const rLow=a=>a.map((w,i)=>i?w.charAt(0).toLowerCase()+w.slice(1):w);
+/* what was carried out on the day */
 function repNarr(it,x,s,p0){const names=stg(it),st=names.map((n,i)=>s3(String(s[i]??'').trim())),pv=names.map((n,i)=>x?s3(String(p0[i]??'').trim()):st[i]);
-  const done=[],started=[],back=[],cont=[];names.forEach((n,i)=>{const a=pv[i],b=st[i],w=rStage(n);if(b===2&&a<2)done.push(w);else if(b===1&&a===0)started.push(w);else if(b<a)back.push(w+' ('+SL[b].toLowerCase()+')');else if(b===1)cont.push(w);});
-  const parts=[];if(done.length)parts.push(rList(done)+' completed');if(started.length)parts.push(rList(started)+' started');if(back.length)parts.push('status of '+rList(back)+' revised');
-  let t=parts.length?rList(parts)+(cont.length?'; '+rList(cont)+' in progress':''):cont.length?rList(cont)+' in progress':'no change in status on this day';
-  const k=st.filter(v=>v===2).length,n=names.length;
-  return t+'. '+(k===n?(n>1?'All '+n+' stages are complete.':'The work is complete.'):k===0&&!st.some(v=>v===1)?'Work has not started yet.':n>1?k+' of '+n+' stages complete.':'');}
+  const done=[],started=[],cont=[];names.forEach((n,i)=>{const a=pv[i],b=st[i],w=repWork(it,n);if(b===2&&a<2)done.push(w);else if(b===1&&a===0)started.push(w);else if(b===1)cont.push(w);});
+  const out=[];if(done.length)out.push(rList(rLow(done))+(done.length>1?' were':' was')+' completed.');if(started.length)out.push(rList(rLow(started))+' commenced'+(done.length?'':' on this day')+'.');if(cont.length)out.push(rList(rLow(cont))+(cont.length>1?' are':' is')+(done.length||started.length?' ongoing.':' in progress.'));
+  if(out.length)return out.join(' ');
+  const k=st.lastIndexOf(2);if(st.every(v=>v===2))return'All works on these elements are complete.';
+  return k>=0?repWork(it,names[k])+' has been completed; no further activity was recorded on this day.':'No activity was recorded on this day.';}
+/* entries of one report group: elements of the same kind, at the same place, with the same work, become one entry with their photos together */
+function repEntries(rows,d,touched,ph){const m=new Map();for(const it of rows){const x=touched.get(it.id),s=x?x.s:stateOn(it,d),p0=x&&x.p?x.p:prevState(it.id,d),mine=ph.filter(p=>p.id===it.id);
+    const subj=repPlace(it)+' – '+repType(it),txt=repNarr(it,x,s,p0),k=subj+'|'+txt;if(!m.has(k))m.set(k,{subj,txt,mine:[],ps:[]});const e=m.get(k);e.mine.push(...mine);e.ps.push(prog(s));}
+  return[...m.values()].map(e=>({...e,mine:e.mine.sort((a,b)=>a.at-b.at),p:e.ps.reduce((a,b)=>a+b,0)/e.ps.length,txt:e.txt+repNote(e.mine)}));}
 function repNote(mine){const c=[...new Set(mine.filter(p=>p.c).map(p=>p.c.trim()))].join('; ');return c?' Site note: '+c+(/[.!?]$/.test(c)?'':'.'):'';}
 /* exported reports list the elements with a photo on the day plus every element that has an ongoing stage on that day (Ammar, 22 Dec) */
 function repShown(d,rows,ph){const out=rows.filter(it=>ph.some(q=>q.id===it.id)),have=new Set(out);for(const it of items)if(!it.top&&!have.has(it)&&stateOn(it,d).some(v=>s3(String(v??'').trim())===1))out.push(it);return out;}
 function prevState(id,d){let best=null;for(const x of days)if(x.id===id&&x.d<d&&(!best||x.d>best.d))best=x;return best?best.s:[];}
-function upHtml(it,d,touched,ph,src,pro){const x=touched.get(it.id),s=x?x.s:stateOn(it,d),p0=x&&x.p?x.p:prevState(it.id,d),names=stg(it),mine=ph.filter(p=>p.id===it.id),pc=v=>Math.round(v*100)+'%';
+function upPro(E,src){const pics=E.mine.length?`<div class="pics${E.mine.length>1?' n2':''}">`+E.mine.map(p=>`<img src="${esc(src(p))}" alt="">`).join('')+'</div>':'<div class="nopic">No photo</div>';
+  return`<div class="up">${pics}<div class="tx"><p class="ds"><b>${esc(E.subj)}:</b> ${esc(E.txt)} <b style="color:${col(E.p)}">${Math.round(E.p*100)}%</b></p></div></div>`;}
+function upHtml(it,d,touched,ph,src){const x=touched.get(it.id),s=x?x.s:stateOn(it,d),p0=x&&x.p?x.p:prevState(it.id,d),names=stg(it),mine=ph.filter(p=>p.id===it.id),pc=v=>Math.round(v*100)+'%';
   const pics=mine.length?`<div class="pics${mine.length>1?' n2':''}">`+mine.map(p=>`<img src="${esc(src(p))}" alt="${esc(p.c||it.id)}" data-u="${esc(src(p))}">`).join('')+'</div>':'<div class="nopic">No photo</div>';
   const caps=mine.filter(p=>p.c).map(p=>`<div class="cap">${esc(new Date(p.at).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}))} · ${esc(p.c)}</div>`).join('');
   let chg='';if(x){const li=names.map((n,i)=>{const a=String(p0[i]??'').trim(),b=String(s[i]??'').trim();return s3(a)!==s3(b)?`<li>${esc(n)}: ${lab(a)} → <b>${lab(b)}</b></li>`:'';}).filter(Boolean).join('');chg=li?`<ul class="chg">${li}</ul>`:'<ul class="chg"><li>No stage change</li></ul>';}
   else chg=`<ul class="chg"><li>${esc(ongText(it,s)||'Photo only, no stage change')}</li></ul>`;
-  if(pro)return`<div class="up">${pics}<div class="tx"><p class="ds"><b>${esc(repSubject(it))}:</b> ${esc(repNarr(it,x,s,p0)+repNote(mine))} <b style="color:${col(prog(s))}">${pc(prog(s))}</b></p></div></div>`;
   return`<div class="up">${pics}<div class="tx"><h4><span>${esc(it.id)}</span><span style="color:${col(prog(s))}">${pc(prog(s))}</span></h4><small>${esc(tn(it.ty))}</small>${caps}${chg}</div></div>`;}
 function repHtml(d,src,onlyPh){let{rows,touched,ph}=repData(d);if(onlyPh)rows=repShown(d,rows,ph);
   if(!rows.length)return`<p>No ${onlyPh?'photos or ongoing activities':'updates or photos recorded'} on ${esc(d)}.</p>`;
-  return`<p>${rows.length} element${rows.length>1?'s':''} ${onlyPh?'reported':'updated'} · ${ph.length} photo${ph.length===1?'':'s'}</p>`+repGroups(rows).map(U=>`<h3 class="ru">${esc(U.t)}</h3>`+U.g.map(G=>(G.t?`<h4 class="rb">${esc(G.t)}</h4>`:'')+`<div class="ups">`+G.rows.map(it=>upHtml(it,d,touched,ph,src,onlyPh)).join('')+'</div>').join('')).join('');}
+  return`<p>${rows.length} element${rows.length>1?'s':''} ${onlyPh?'reported':'updated'} · ${ph.length} photo${ph.length===1?'':'s'}</p>`+repGroups(rows).map(U=>`<h3 class="ru">${esc(U.t)}</h3>`+U.g.map(G=>(G.t?`<h4 class="rb">${esc(G.t)}</h4>`:'')+`<div class="ups">`+(onlyPh?repEntries(G.rows,d,touched,ph).map(E=>upPro(E,src)):G.rows.map(it=>upHtml(it,d,touched,ph,src))).join('')+'</div>').join('')).join('');}
 function drawRep(){const d=$('rd').value||today();$('rbody').innerHTML=db?repHtml(d,blobUrl):'<p>The report needs the shared data, which is not available here.</p>';$('rdl').hidden=!downloads;}
 $('rd').value=today();
 $('rd').addEventListener('change',drawRep);

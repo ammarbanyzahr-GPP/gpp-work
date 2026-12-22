@@ -846,7 +846,7 @@ function applyRemote(snap){
   const gs=new Map();for(const[m,v]of old){if(!gs.has(m.top))gs.set(m.top,[]);gs.get(m.top).push([m,v]);}
   const fold=new Map();
   for(const[g,a]of gs){const own=newest.get(g),at=Math.max(...a.map(x=>+x[1].at||0));const cs=a.map(([m,v])=>fromStore(g,v.s,'')),rp=stg(g).indexOf(RP);
-    const fv={at,dsp:1,s:stg(g).map((_,i)=>{let t=0,n=0;for(const c of cs){const p=sv(String(c[i]??''));t+=p;if(p>=1)n++;}return n>=g.m.length?'100%':t>0?'50%':'';})};/* single elements never had a repair entry: the group's follows the usual rule */if(rp>=0)fv.s[rp]=fv.s.slice(rp+1).some(x=>sv(x)>0)?'100%':'';fold.set(g,fv);if(own&&(+own.at||0)>=at)continue;newest.set(g,fv);}
+    const fv={at,dsp:1,s:stg(g).map((_,i)=>{let t=0,n=0;for(const c of cs){const p=sv(String(c[i]??''));t+=p;if(p>=1)n++;}return n>=g.m.filter(x=>!x.ai).length?'100%':t>0?'50%':'';/* ai = wall pieces over doors and around windows, added after the walls were grouped: they never had a record of their own */})};/* single elements never had a repair entry: the group's follows the usual rule */if(rp>=0)fv.s[rp]=fv.s.slice(rp+1).some(x=>sv(x)>0)?'100%':'';fold.set(g,fv);if(own&&(+own.at||0)>=at)continue;newest.set(g,fv);}
   /* a group split off another group (it.fr) starts from the status that group had when it was split (fa = time of the split), until it is updated itself; later updates of the other group do not carry over */
   for(const it of items)if(it.fr&&!newest.has(it)){const p=byKey[key(it.fr)];if(!p)continue;const ok=x=>!it.fa||(+x.at||0)<it.fa;let v=fold.get(p)||null;if(v&&!ok(v))v=null;
     for(const d of snap.docs){const x=d.data();if(!Array.isArray(x.s)||look(d.id)!==p||!ok(x)||(p.sa&&(+x.at||0)<p.sa))continue;if(!v||(+x.at||0)>=(+v.at||0))v=x;}

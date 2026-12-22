@@ -692,10 +692,13 @@ function applyRemote(snap){
   const newest=new Map(),old=new Map();for(const d of snap.docs){const v=d.data();if(!Array.isArray(v.s))continue;const m=byKey[d.id]?null:memK[d.id];if(m){const o=old.get(m);if(!o||(+v.at||0)>=(+o.at||0))old.set(m,v);continue;}const it=look(d.id);if(!it)continue;if(it.sa&&(+v.at||0)<it.sa)continue;/* sa = time a default status was set in the data; older saved statuses do not override it */const o=newest.get(it);if(!o||(+v.at||0)>=(+o.at||0))newest.set(it,v);}
   /* statuses saved for single footings, columns or beams before they were grouped: until the group itself is updated, a stage of the group is Complete when it is complete on every element and Ongoing when it has started on any */
   const gs=new Map();for(const[m,v]of old){if(!gs.has(m.top))gs.set(m.top,[]);gs.get(m.top).push([m,v]);}
-  for(const[g,a]of gs){const own=newest.get(g),at=Math.max(...a.map(x=>+x[1].at||0));if(own&&(+own.at||0)>=at)continue;const cv=(m,v)=>m.sf&&v.s.length>=4?[v.s[0],v.s[1],v.s[3]]:v.s;
-    newest.set(g,{at,s:stg(g).map((_,i)=>{let t=0,n=0;for(const[m,v]of a){const p=sv(String(cv(m,v)[i]??''));t+=p;if(p>=1)n++;}return n>=g.m.length?'100%':t>0?'50%':'';})});}
-  /* a group split off another group (it.fr) starts from that group's saved status until it is updated itself */
-  for(const it of items)if(it.fr&&!newest.has(it)){const v=newest.get(byKey[key(it.fr)]);if(v)newest.set(it,{s:[...v.s],at:v.at});}
+  const fold=new Map();
+  for(const[g,a]of gs){const own=newest.get(g),at=Math.max(...a.map(x=>+x[1].at||0));const cv=(m,v)=>m.sf&&v.s.length>=4?[v.s[0],v.s[1],v.s[3]]:v.s;
+    const fv={at,s:stg(g).map((_,i)=>{let t=0,n=0;for(const[m,v]of a){const p=sv(String(cv(m,v)[i]??''));t+=p;if(p>=1)n++;}return n>=g.m.length?'100%':t>0?'50%':'';})};fold.set(g,fv);if(own&&(+own.at||0)>=at)continue;newest.set(g,fv);}
+  /* a group split off another group (it.fr) starts from the status that group had when it was split (fa = time of the split), until it is updated itself; later updates of the other group do not carry over */
+  for(const it of items)if(it.fr&&!newest.has(it)){const p=byKey[key(it.fr)];if(!p)continue;const ok=x=>!it.fa||(+x.at||0)<it.fa;let v=fold.get(p)||null;if(v&&!ok(v))v=null;
+    for(const d of snap.docs){const x=d.data();if(!Array.isArray(x.s)||look(d.id)!==p||!ok(x)||(p.sa&&(+x.at||0)<p.sa))continue;if(!v||(+x.at||0)>=(+v.at||0))v=x;}
+    if(v)newest.set(it,{s:[...v.s],at:v.at});}
   for(const[it,v]of newest){
     it.s=ck(it.st?it.st.map((_,i)=>String(v.s[i]??'')):isPB(it)?toPB(v.s):it.sf&&v.s.length>=4?[v.s[0],v.s[1],v.s[3]].map(x=>String(x??'')):isX(it)?stg(it).map((_,i)=>i).map(i=>String(v.s[i]??'')):isTr(it)?to6(v.s):isP(it)?to3(v.s):v.s.slice(0,5).map(x=>String(x??'')));
     if(it.row)it.row.querySelectorAll('.tri').forEach(g=>triSet(g,it.s[+g.dataset.i]));if(popIt===it)$('pf').querySelectorAll('.tri').forEach(g=>triSet(g,it.s[+g.dataset.pi]));popPaint();
@@ -1210,7 +1213,7 @@ function stateOn(it,d){let b=null,a=null;for(const x of days)if(x.id===it.id){if
 function ongText(it,s){const o=stg(it).filter((n,i)=>s3(String(s[i]??'').trim())===1);return o.length?'Ongoing: '+o.join(', '):'';}
 /* ---- report wording (Ammar, 22 Dec): no element tags; each entry names the building or area, the kind of element and the work carried out, built only from what the data holds ---- */
 function repType(it){const t=it.ty;if(t==='FND')return it.pb?'Plinth beams':it.sf?'Strip footings':it.bf?'Foundation backfill':it.bk||it.st?'Equipment foundations':it.u2f?'Equipment footings':'Footings';
-  if(t==='BM')return it.rw?'Reinforced concrete walls':'Beams';
+  if(t==='BM')return it.rw?'Reinforced concrete walls':'Beams';if(t==='COL'&&it.frm)return 'Columns and beams, '+(it.frm===2?'upper':'lower')+' frame';
   return({MH:'Manholes',CB:'Catch basins',PIPE:'Underground pipes',VAP:'Valve pits',EDB:'Electrical duct banks',IDB:'Instrument duct banks',CT:'Concrete cable trenches',ICT:'Instrument concrete trenches',PPS:'Pipe protection slabs',FEX:'Foundation excavation',COL:'Columns',SLB:'Roof slab',PAR:'Parapet walls',RPD:'Roof equipment foundations',ARM:'Room finishes',AWL:'Walls',ADR:'Doors',AWN:'Windows',ARF:'Roof finishes',AEX:'External wall finishes'})[t]||tn(t);}
 /* building name; without one, the nearest GTG area in Unit 02 or the unit */
 function repPlace(it){if(it.bn)return String(it.bn);const u=unitOf(it),l=locOf(it,u.n),m=/^(GTG [A-Z]) /.exec(l);return m?m[1]+' area':u.n==='zz'?'Site':'Unit '+u.n;}

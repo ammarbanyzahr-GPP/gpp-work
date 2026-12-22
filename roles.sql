@@ -1,6 +1,6 @@
 -- GPP Work: user roles (admin, editor, viewer), Settings tab, login history.
 -- Safe to run again. Supabase > SQL Editor > New query > paste all > Run.
--- The last line of the result lists every account with its role: check that yours says admin.
+-- The result lists every account with its role: check that yours says admin.
 
 -- 1. Roles. No row = viewer. Nobody reads or writes this table directly: only the functions below do.
 create table if not exists roles (
@@ -11,20 +11,28 @@ create table if not exists roles (
 alter table roles enable row level security;
 revoke all on table roles from public, anon, authenticated;
 
--- First run only: the first account that could edit so far becomes the admin, the other
--- accounts that could edit stay editors, everyone else is a viewer.
+-- First run only: who is the admin. The app writes the email of the person who copies this text
+-- into the line below; pasted by hand, type your own sign-in email between the quotes.
+select set_config('gpp.admin_email', '', false);
+-- Once an admin exists this part changes nothing, so running the text again never moves the admin role.
+-- The other accounts that could edit so far stay editors, everyone else is a viewer.
 do $$
-declare v_admin uuid;
+declare v_admin uuid; v_email text := lower(trim(coalesce(current_setting('gpp.admin_email', true), '')));
 begin
   if exists (select 1 from roles where role = 'admin') then return; end if;
+  if v_email <> '' then
+    select id into v_admin from auth.users where lower(email) = v_email;
+    if v_admin is null then raise exception 'No account with the email % exists. Nothing was changed.', v_email; end if;
+  elsif (select count(*) from auth.users where email is not null) = 1 then
+    select id into v_admin from auth.users where email is not null;
+  else
+    raise exception 'Type your own sign-in email between the quotes in the line that starts with select set_config, near the top, then run again. Nothing was changed.';
+  end if;
   if to_regclass('public.editors') is not null then
-    select u.id into v_admin from auth.users u join editors e on lower(e.email) = lower(u.email) order by u.created_at, u.id limit 1;
     insert into roles (user_id, role)
       select u.id, 'editor' from auth.users u join editors e on lower(e.email) = lower(u.email)
       on conflict (user_id) do nothing;
   end if;
-  if v_admin is null then select id into v_admin from auth.users order by created_at, id limit 1; end if;
-  if v_admin is null then raise exception 'Create your own user first (Authentication > Users), then run this again.'; end if;
   insert into roles (user_id, role) values (v_admin, 'admin')
     on conflict (user_id) do update set role = 'admin', updated_at = now();
 end $$;
@@ -118,10 +126,10 @@ language plpgsql security definer set search_path = public, extensions as $$
 declare v_id uuid := gen_random_uuid(); v_email text := lower(trim(p_email)); c record;
 begin
   if not is_admin() then raise exception 'Only the admin can do this.'; end if;
-  if v_email is null or v_email !~ '^[^@[:space:]]+@[^@[:space:]]+\.[^@[:space:]]+$' then raise exception 'That is not an email address.'; end if;
+  if v_email is null or v_email !~ '^[^@[:space:]]+@[^@[:space:]]+\.[^@[:space:]]+$' then raise exception 'That user name cannot be used.'; end if;
   if p_password is null or length(p_password) < 6 then raise exception 'The password needs at least 6 characters.'; end if;
   if p_role is null or p_role not in ('editor', 'viewer') then raise exception 'The role must be editor or viewer.'; end if;
-  if exists (select 1 from auth.users where lower(email) = v_email) then raise exception 'This email already has an account.'; end if;
+  if exists (select 1 from auth.users where lower(email) = v_email) then raise exception 'This user already has an account.'; end if;
   insert into auth.users (instance_id, id, aud, role, email, encrypted_password, email_confirmed_at,
                           raw_app_meta_data, raw_user_meta_data, created_at, updated_at)
   values ('00000000-0000-0000-0000-000000000000', v_id, 'authenticated', 'authenticated', v_email,

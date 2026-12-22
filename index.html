@@ -1110,13 +1110,20 @@ async function makePdf(d){
   /* no summary and no section headings (Ammar, 22 Dec): the report starts with the first unit bar under the header table */
   // 2. by unit, then by building / area: the description across the page, its photos below it, four to a row
   const TW=42,TH=31.5,PC=4,TG=(CW-PC*TW)/(PC-1);let n=0;
-  /* every unit and its buildings / areas that the app holds */
-  const all=new Map();for(const it of items){const u=unitOf(it);if(!all.has(u.n))all.set(u.n,{t:u.t,a:new Set()});all.get(u.n).a.add(locOf(it,u.n)||UGW);}
-  const act=new Map(repGroups(shown).map(U=>[U.t,U])),idle=[];
+  /* every unit the app holds gets its own header (Ammar, 22 Dec), with its buildings / areas and whether it has underground utility items */
+  const UGT=['MH','CB','PIPE','VAP','EDB','IDB','CT','ICT','PPS'],all=new Map();for(const it of items){const u=unitOf(it);if(!all.has(u.n))all.set(u.n,{n:u.n,t:u.t,a:new Set(),ug:false,ugp:false,on:new Set()});const A=all.get(u.n);if(UGT.includes(it.ty))A.ug=true;else A.a.add(locOf(it,u.n)||'Other works');}
+  for(const it of shown){const u=unitOf(it),A=all.get(u.n);if(!A)continue;if(UGT.includes(it.ty))A.ugp=true;else A.on.add(locOf(it,u.n)||'Other works');}
+  const act=new Map(repGroups(shown).map(U=>[U.t,U]));
   const band=(t,r)=>{doc.setFillColor(222,228,238);doc.setDrawColor(0);doc.setLineWidth(.2);doc.rect(L,y,CW,7,'FD');doc.setFont('helvetica','bold');doc.setFontSize(11);doc.setTextColor(0);doc.text(t.toUpperCase(),L+2,y+4.9);if(r){doc.setFont('helvetica','normal');doc.setFontSize(8.5);doc.text(r,R-2,y+4.7,{align:'right'});}y+=11;};
   const nowork=(label,list)=>{doc.setFont('helvetica','bold');doc.setFontSize(8.5);const lw=doc.getTextWidth(label)+2;doc.setFont('helvetica','normal');const ln=doc.splitTextToSize(list,CW-lw);need(ln.length*3.8+3);doc.setTextColor(0);doc.setFont('helvetica','bold');doc.text(label,L,y+3);doc.setFont('helvetica','normal');doc.text(ln,L+lw,y+3);y+=ln.length*3.8+3;};
-  for(const[,A]of[...all].sort((a,b)=>cmpN(a[0],b[0]))){const U=act.get(A.t);if(!U){idle.push(A.t);continue;}
-    need(60);const na=U.g.reduce((a,g)=>a+repEntries(g.rows,d,touched,ph).length,0);band(U.t,na+(na===1?' activity':' activities'));
+  /* Unit 02: the buildings without work are named by GTG train so the line stays short */
+  const offList=A=>{const off=[...A.a].filter(a=>!A.on.has(a)).sort(cmpN);if(A.n!=='02')return off;const out=[],tr=new Map();
+    for(const a of off){const m=/^(.*?)\s+([A-E])$/.exec(a);if(m){if(!tr.has(m[2]))tr.set(m[2],[]);tr.get(m[2]).push(m[1]);}else out.push(a);}
+    for(const[l,names]of[...tr].sort()){const total=[...A.a].filter(a=>new RegExp('\\s'+l+'$').test(a)).length;out.push(names.length===total?'GTG '+l+' train (all foundations and structures)':'GTG '+l+' train ('+names.join(', ')+')');}return out;};
+  for(const[,A]of[...all].sort((a,b)=>cmpN(a[0],b[0]))){const U=act.get(A.t);
+    need(U?60:22);const na=U?U.g.reduce((a,g)=>a+repEntries(g.rows,d,touched,ph).length,0):0;band(A.t,U?na+(na===1?' activity':' activities'):'');if(!U)y-=2;
+    if(A.ug&&!A.ugp){need(6);doc.setFont('helvetica','bold');doc.setFontSize(9);doc.setTextColor(0);doc.text('No Under Ground Utility Work',L,y+3);y+=6;}
+    if(U){
     for(const G of U.g){if(G.t){need(50);doc.setFont('helvetica','bold');doc.setFontSize(9.5);doc.setTextColor(0);doc.text(G.t,L,y+1.5);doc.setDrawColor(120);doc.setLineWidth(.25);doc.line(L,y+3,R,y+3);y+=5.5;}
       for(const E of repEntries(G.rows,d,touched,ph)){const mine=E.mine,FS=9,LH=4,WW=CW;
         /* wrap the bold subject and the normal sentence as one paragraph */
@@ -1127,10 +1134,9 @@ async function makePdf(d){
           try{const u=blobUrl(mine[k]);if(!u)throw 0;doc.addImage(await thumbData(u),'JPEG',px,y,TW,TH);}catch(_){doc.setDrawColor(200);doc.setLineWidth(.2);doc.rect(px,y,TW,TH);doc.setFontSize(7);doc.setTextColor(120);doc.text('Photo not available',px+TW/2,y+TH/2,{align:'center'});doc.setTextColor(0);}}
         y+=TH+2;doc.setDrawColor(210);doc.setLineWidth(.1);doc.line(L,y,R,y);y+=1;}
       y+=2;}
-    const off=[...A.a].filter(a=>!U.g.some(G=>(G.t||UGW)===a)).sort(cmpN);if(off.length)nowork('No work:',off.join('; ')+'.');
+    }
+    const off=offList(A);if(off.length)nowork('No work:',off.join('; ')+'.');
     y+=4;}
-  if(idle.length){need(22);band('No work');nowork(shown.length?'No work in:':'No photos were recorded on this day. No work in:',idle.join('; ')+'.');}
-  // template header and footer on every page
   /* compact header (Ammar, 22 Dec): logos, company, project and report title, then one row with Revision, Rev. Date and Page; document number, step, type, system, discipline, phase and class removed */
   const pages=doc.getNumberOfPages(),X0=12,x5=198.5,x1=X0+45,x3=x5-51.5,Y0=10,Y1=31,Y2=36,cw=(x5-X0)/3;
   const cell=(k,v,x,yy)=>{doc.setFont('helvetica','normal');doc.setFontSize(8);doc.text(k,x+1.5,yy);doc.setFont('helvetica','bold');doc.text(v,x+1.5+doc.getTextWidth(k+' ')*1,yy);};
@@ -1430,11 +1436,12 @@ const rList=a=>a.length<2?a.join(''):a.slice(0,-1).join(', ')+' and '+a[a.length
 const rLow=a=>a.map((w,i)=>i?w.charAt(0).toLowerCase()+w.slice(1):w);
 /* what was carried out on the day */
 function repNarr(it,x,s,p0){const names=stg(it),st=names.map((n,i)=>s3(String(s[i]??'').trim())),pv=names.map((n,i)=>x?s3(String(p0[i]??'').trim()):st[i]);
-  const done=[],started=[],cont=[];names.forEach((n,i)=>{const a=pv[i],b=st[i],w=repWork(it,n);if(b===2&&a<2)done.push(w);else if(b===1&&a===0)started.push(w);else if(b===1)cont.push(w);});
-  const out=[];if(done.length)out.push(rList(rLow(done))+(done.length>1?' were':' was')+' completed.');if(started.length)out.push(rList(rLow(started))+' commenced'+(done.length?'':' on this day')+'.');if(cont.length)out.push(rList(rLow(cont))+(cont.length>1?' are':' is')+(done.length||started.length?' ongoing.':' in progress.'));
+  /* an activity is either ongoing or completed (Ammar, 22 Dec): nothing "commenced" or "started", no "on this day" */
+  const done=[],cont=[];names.forEach((n,i)=>{const a=pv[i],b=st[i],w=repWork(it,n);if(b===2&&a<2)done.push(w);else if(b===1)cont.push(w);});
+  const out=[];if(done.length)out.push(rList(rLow(done))+(done.length>1?' were':' was')+' completed.');if(cont.length)out.push(rList(rLow(cont))+(cont.length>1?' are':' is')+' ongoing.');
   if(out.length)return out.join(' ');
-  const k=st.lastIndexOf(2);if(st.every(v=>v===2))return'All works on these elements are complete.';
-  return k>=0?repWork(it,names[k])+' has been completed; no further activity was recorded on this day.':'No activity was recorded on this day.';}
+  const k=st.lastIndexOf(2);if(st.length&&st.every(v=>v===2))return'All works on these elements are completed.';
+  return k>=0?repWork(it,names[k])+' was completed.':'Work is ongoing.';}
 /* entries of one report group: elements of the same kind, at the same place, with the same work, become one entry with their photos together */
 function repEntries(rows,d,touched,ph){const m=new Map();for(const it of rows){const x=touched.get(it.id),s=x?x.s:stateOn(it,d),p0=x&&x.p?x.p:prevState(it.id,d),mine=ph.filter(p=>p.id===it.id);
     const subj=repPlace(it)+' – '+repType(it),txt=repNarr(it,x,s,p0),k=subj+'|'+txt;if(!m.has(k))m.set(k,{subj,txt,sh:repShort(it,x,s,p0),mine:[],ps:[]});const e=m.get(k);e.mine.push(...mine);e.ps.push(prog(s));}

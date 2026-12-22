@@ -882,10 +882,37 @@ function mkDb(){
     collection(c){return{onSnapshot(cb,ecb){watch(c,cb,ecb);}};}
   };
 }
+/* Photos. New ones are saved in the private Cloudflare storage behind CFG.photoBase (their paths start with c/); it checks the
+   sign-in and the role itself and hands out links that work for 12 to 24 hours. Older photos stay in the first storage (Supabase)
+   until the admin copies them across; the app doc photos_r2 then says they have moved (keep = paths that could not be copied). */
+const PB=(CFG.photoBase||'').replace(/\/+$/,'');let phMoved=false,phKeep=new Set(),phAll=[];
+const inR2=a=>!!PB&&(a.startsWith('c/')||(phMoved&&!phKeep.has(a)));
+const pKey=a=>'/p/'+a.split('/').map(encodeURIComponent).join('/');
+async function pbFetch(path,opt={}){const{data:{session}}=await sb.auth.getSession();if(!session)throw new Error('sign in again');
+  let r;try{r=await fetch(PB+path,{...opt,headers:{...(opt.headers||{}),Authorization:'Bearer '+session.access_token}});}catch(_){throw new Error('the photo storage could not be reached');}
+  let j=null;try{j=await r.json();}catch(_){}if(!r.ok)throw new Error(j&&j.error||'photo storage error '+r.status);return j||{};}
 const purls=new Map();let signing=false;
-async function signPhotos(){if(signing)return;signing=true;try{const need=photos.map(p=>p.a).filter(a=>a&&!purls.has(a));
-  for(let i=0;i<need.length;i+=100){const{data}=await sb.storage.from('photos').createSignedUrls(need.slice(i,i+100),60*60*12);for(const r of data||[])if(r.signedUrl)purls.set(r.path,r.signedUrl);}
+async function signPhotos(){if(signing)return;signing=true;try{const need=photos.map(p=>p.a).filter(a=>a&&!purls.has(a)),cf=need.filter(inR2),old=need.filter(a=>!inR2(a));
+  for(let i=0;i<cf.length;i+=200){try{const j=await pbFetch('/sign',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({paths:cf.slice(i,i+200)})});for(const a in j.urls||{})purls.set(a,j.urls[a]);}catch(_){}}
+  for(let i=0;i<old.length;i+=100){const{data}=await sb.storage.from('photos').createSignedUrls(old.slice(i,i+100),60*60*12);for(const r of data||[])if(r.signedUrl)purls.set(r.path,r.signedUrl);}
   if(need.length){if(popIt)drawPh();if(repOn)drawRep();}}catch(_){}signing=false;}
+/* Admin only, once: copy the older photos into the Cloudflare storage. The copies in the first storage are left where they are. */
+let phBar=null,phRun=false;
+function phMoveOffer(){if(myRole!=='admin'||!PB||phMoved||phBar)return;const old=[...new Set(phAll.filter(a=>a&&!a.startsWith('c/')))];if(!old.length)return;
+  const bar=phBar=document.createElement('div');bar.id='impbar';bar.style.cssText='position:fixed;left:12px;right:12px;bottom:12px;z-index:40;background:#2f6fed;color:#fff;border-radius:12px;padding:12px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;box-shadow:0 6px 24px rgba(0,0,0,.35)';
+  bar.innerHTML='<span style="flex:1 1 200px"></span><button type="button" style="height:44px;border:0;border-radius:8px;padding:0 16px;font:inherit;font-weight:700;cursor:pointer">Move now</button><button type="button" style="height:44px;border:0;border-radius:8px;padding:0 12px;font:inherit;background:transparent;color:#fff;cursor:pointer">Later</button>';
+  const txt=bar.querySelector('span'),[go,later]=bar.querySelectorAll('button');txt.textContent=`Move ${old.length} older photo${old.length>1?'s':''} to the new Cloudflare storage? They stay visible the whole time.`;
+  document.body.appendChild(bar);later.addEventListener('click',()=>bar.remove());
+  go.addEventListener('click',async()=>{phRun=true;go.disabled=true;later.remove();const list=[...new Set(phAll.filter(a=>a&&!a.startsWith('c/')))],keep=[];let n=0,bytes=0;
+    for(const a of list){txt.textContent=`Moving photo ${++n} of ${list.length}…`;
+      try{const{data,error}=await sb.storage.from('photos').download(a);if(error||!data)throw error||new Error('not found');
+        const j=await pbFetch(pKey(a),{method:'PUT',headers:{'Content-Type':data.type||'image/jpeg'},body:data});if(j.size!==data.size)throw new Error('size differs');bytes+=data.size;}
+      catch(_){keep.push(a);}}
+    try{if(keep.length===list.length)throw new Error('none of the photos could be copied');
+      await db.doc('app/photos_r2').set({done:true,keep,n:list.length-keep.length,bytes,at:Date.now()});
+      txt.textContent=`Moved ${list.length-keep.length} photo${list.length-keep.length>1?'s':''} (${(bytes/1048576).toFixed(1)} MB) to Cloudflare.`+(keep.length?` ${keep.length} could not be copied and stay where they were.`:'');}
+    catch(err){txt.textContent='Photos not moved: '+(err&&err.message||'error')+'. Nothing was changed.';}
+    go.remove();setTimeout(()=>{bar.remove();},15000);});}
 async function connect(){
   try{
     db=mkDb();
@@ -895,8 +922,10 @@ async function connect(){
     db.collection('photos').onSnapshot(applyPhotos,()=>{});db.collection('day').onSnapshot(applyDays,()=>{});
     db.collection('app').onSnapshot(applyApp,()=>{});
     downloads={async save({filename,data}){const u=URL.createObjectURL(data),a=document.createElement('a');a.href=u;a.download=filename;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),5000);}};
-    if(isOwn){assets={async upload(blob){const p=new Date().toISOString().slice(0,10)+'/'+Date.now().toString(36)+Math.random().toString(36).slice(2,7)+'.jpg';const{error}=await sb.storage.from('photos').upload(p,blob,{contentType:'image/jpeg'});if(error)throw error;return{id:p};},
-      async delete(p){await sb.storage.from('photos').remove([p]);}};$('edt').hidden=false;}
+    if(isOwn){assets={async upload(blob){const p=new Date().toISOString().slice(0,10)+'/'+Date.now().toString(36)+Math.random().toString(36).slice(2,7)+'.jpg';
+        if(PB){try{const j=await pbFetch(pKey('c/'+p),{method:'PUT',headers:{'Content-Type':'image/jpeg'},body:blob});if(j.size!==blob.size)throw new Error('the photo did not arrive complete');return{id:'c/'+p};}catch(err){if(phMoved)throw err;}}/* until the older photos have moved, a failed save falls back to the first storage */
+        const{error}=await sb.storage.from('photos').upload(p,blob,{contentType:'image/jpeg'});if(error)throw error;return{id:p};},
+      async delete(p){if(inR2(p))await pbFetch(pKey(p),{method:'DELETE'});if(!p.startsWith('c/')||!PB)await sb.storage.from('photos').remove([p]);}};$('edt').hidden=false;}
     if(popIt)photoPop(popIt);if(repOn)drawRep();
     checkImport();db.collection('status').onSnapshot(s=>{clearTimeout(t);applyRemote(s);if(!busy)$('sync').textContent='live';flush();},err=>{clearTimeout(t);$('sync').textContent='offline: '+(err&&err.message||'error');});
   }catch(err){$('sync').textContent='edits stay on this screen';}
@@ -1120,7 +1149,8 @@ function fitGeo(){const P=geoPairs,D=geoDatum;geoT=null;
   let rms=null;if(n>=3){let s=0;for(const p of q){const X=a*(p.x-mx)-b*(p.y-my)+mX,Y=b*(p.x-mx)+a*(p.y-my)+mY;s+=(X-p.X)**2+(Y-p.Y)**2;}rms=Math.sqrt(s/n);}
   geoT={zone,a,b,mx,my,mX,mY,n,rms};}
 function toPlant(lat,lon){const t=geoT;if(!t)return null;const u=utm(lat,lon,t.zone),dx=u.E-t.mx,dy=u.N-t.my;return[t.a*dx-t.b*dy+t.mX,t.b*dx+t.a*dy+t.mY];}
-function applyApp(snap){const g=snap.docs.find(d=>d.id==='geo');geoPairs=g&&Array.isArray(g.data().pairs)?g.data().pairs.filter(p=>isFinite(p.e)&&isFinite(p.n)&&isFinite(p.lat)&&isFinite(p.lon)):[];fitGeo();drawMe();gpsNote();}
+function applyApp(snap){const pm=snap.docs.find(d=>d.id==='photos_r2'),pv=pm&&pm.data()||{},was=phMoved;phMoved=!!pv.done;phKeep=new Set(Array.isArray(pv.keep)?pv.keep:[]);if(phMoved!==was)setTimeout(signPhotos,0);if(phMoved&&phBar&&!phRun)phBar.remove();setTimeout(phMoveOffer,1500);
+  const g=snap.docs.find(d=>d.id==='geo');geoPairs=g&&Array.isArray(g.data().pairs)?g.data().pairs.filter(p=>isFinite(p.e)&&isFinite(p.n)&&isFinite(p.lat)&&isFinite(p.lon)):[];fitGeo();drawMe();gpsNote();}
 const GPS_ROUGH=100;
 function gpsNote(){const m=$('gpsmsg');m.classList.remove('warn');if(!gpsW){m.textContent='';return;}if(!fix){m.textContent='Waiting for GPS…';return;}
   if(fix.acc>GPS_ROUGH){m.classList.add('warn');m.textContent=`No satellite GPS on this device right now: location is only a rough guess (±${fix.acc>=1000?(fix.acc/1000).toFixed(1)+' km':Math.round(fix.acc)+' m'}), so the map is not moved. Turn on Location with precise/high accuracy and stand outside, or use a device with GPS.`;return;}
@@ -1443,7 +1473,7 @@ const phSay=t=>{const e=$('phe');e.textContent=t;e.classList.toggle('bad',/not s
   catch(err){phSay('Photo not saved: '+(err&&err.message||'error'));break;}}
   $('phb').disabled=$('phg').disabled=false;inp.value='';}
 $('phf').addEventListener('change',()=>phAdd($('phf')));$('phf2').addEventListener('change',()=>phAdd($('phf2')));
-function applyPhotos(snap){setTimeout(signPhotos,0);photos=snap.docs.map(d=>{const v=d.data();return{k:d.id,id:canon(String(v.id||'')),d:String(v.d||''),a:String(v.a||''),c:String(v.c||''),at:+v.at||0};}).filter(p=>p.a&&byKey[key(p.id)]).sort((a,b)=>a.at-b.at);if(popIt)drawPh();if(repOn)drawRep();}
+function applyPhotos(snap){setTimeout(signPhotos,0);phAll=snap.docs.map(d=>String((d.data()||{}).a||''));setTimeout(phMoveOffer,1500);photos=snap.docs.map(d=>{const v=d.data();return{k:d.id,id:canon(String(v.id||'')),d:String(v.d||''),a:String(v.a||''),c:String(v.c||''),at:+v.at||0};}).filter(p=>p.a&&byKey[key(p.id)]).sort((a,b)=>a.at-b.at);if(popIt)drawPh();if(repOn)drawRep();}
 function applyDays(snap){days=snap.docs.map(d=>{const v=d.data();return{id:canon(String(v.id||'')),d:String(v.d||''),s:Array.isArray(v.s)?v.s.map(x=>String(x??'')):[],p:Array.isArray(v.p)?v.p.map(x=>String(x??'')):null,at:+v.at||0};}).filter(x=>byKey[key(x.id)]);for(const x of days){const q=byKey[key(x.id)],rp=stg(q).indexOf(RP),h=repIn(q,x.s),raw=x.s.length,s2=fromStore(q,x.s);/* a day record written before the repair stage existed shows no change of that stage */if(x.p)x.p=fromStore(q,x.p,rp>=0&&!h?s2[rp]:undefined);/* the same for an extra stage the record does not carry */if(x.p&&hasX(q)){const L=stg(q),bl=L.length-q.xn.length;q.xn.forEach((n,j)=>{if(raw<=bl+j){const i=L.indexOf(n);x.p[i]=s2[i];}});}x.s=s2;}if(repOn)drawRep();}
 let repOn=false;
 const tn=ty=>(GRP.find(g=>g[0]===ty)||[ty,ty])[1];

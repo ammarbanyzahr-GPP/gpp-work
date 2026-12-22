@@ -8,13 +8,20 @@ if (signingFile && file(signingFile).exists()) file(signingFile).withInputStream
 
 android {
     namespace 'com.gppwork.app'
-    compileSdk 34
+    compileSdk 36
     defaultConfig {
         applicationId 'com.gppwork.app'
         minSdk 24
-        targetSdk 34
-        versionCode 1
-        versionName '1.0'
+        targetSdk 36
+        versionCode 2
+        versionName '1.1'
+    }
+    // link = the file installed from the site's link (can install its own updates);
+    // play = the Google Play version (Play does the updates, so no installer and no install permission).
+    flavorDimensions 'store'
+    productFlavors {
+        link { dimension 'store'; buildConfigField 'String', 'STORE', '"link"' }
+        play { dimension 'store'; buildConfigField 'String', 'STORE', '"play"' }
     }
     signingConfigs {
         release {

@@ -4,7 +4,7 @@
 (function(){
   const N=window.GPPNative;if(!N)return;
   /* Newest Android app version and where it is. Raise LATEST when a new gpp-work.apk is published. */
-  const LATEST=1,APK='gpp-work.apk';
+  const LATEST=2,APK='gpp-work.apk';
   const PIECE=384*1024;
   const TYPES={pdf:'application/pdf',html:'text/html',jpg:'image/jpeg',jpeg:'image/jpeg',png:'image/png',dwg:'application/acad',dxf:'application/dxf'};
   let chain=Promise.resolve();
@@ -48,7 +48,8 @@
 
   /* A newer Android app: offer it once per start */
   function offer(){let v=0;try{v=N.version();}catch(_){}
-    if(v>=LATEST||document.getElementById('gppupd'))return;
+    let store='link';try{if(N.store)store=N.store();}catch(_){}
+    if(store!=='link'||v>=LATEST||document.getElementById('gppupd'))return; /* Google Play updates its own version */
     const b=document.createElement('div');b.id='gppupd';
     b.style.cssText='position:fixed;left:8px;right:8px;bottom:8px;z-index:150;background:#0b1f4b;color:#fff;border:1px solid #3a4f86;border-radius:14px;padding:10px 12px;display:flex;align-items:center;gap:10px;font:14px system-ui,sans-serif;box-shadow:0 6px 24px rgba(0,0,0,.45)';
     const t=document.createElement('span');t.style.flex='1';t.textContent='A new version of the GPP Work app is ready.';

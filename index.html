@@ -640,7 +640,7 @@ async function saveTag(it){if(!db||!isOwn)return;const k=key(it.id);try{$('sync'
 function applyTags(snap){const seen=new Set();const docs=[...snap.docs].sort((a,b)=>(byKey[a.id]?1:0)-(byKey[b.id]?1:0));for(const d of docs){const v=d.data(),it=look(d.id);if(!it)continue;seen.add(it);it.tagT=typeof v.t==='string'&&v.t?v.t.slice(0,40):null;const fx=v.fix;it.fix=fx&&isFinite(fx.x)&&isFinite(fx.y)?{x:+fx.x,y:+fx.y,j:[0,1,4].includes(fx.j)?fx.j:1,r:+fx.r||0}:null;}for(const it of items)if(!seen.has(it)){it.tagT=null;it.fix=null;}if(!drag)drawLabs();}
 $('edt').addEventListener('click',()=>{editOn=!editOn;$('edt').classList.toggle('on',editOn);svg.classList.toggle('edit',editOn);hidePop();totals();});
 function applyRemote(snap){
-  const newest=new Map();for(const d of snap.docs){const v=d.data(),it=look(d.id);if(!it||!Array.isArray(v.s))continue;const o=newest.get(it);if(!o||(+v.at||0)>=(+o.at||0))newest.set(it,v);}
+  const newest=new Map();for(const d of snap.docs){const v=d.data(),it=look(d.id);if(!it||!Array.isArray(v.s))continue;if(it.sa&&(+v.at||0)<it.sa)continue;/* sa = time a default status was set in the data; older saved statuses do not override it */const o=newest.get(it);if(!o||(+v.at||0)>=(+o.at||0))newest.set(it,v);}
   for(const[it,v]of newest){
     const ae=document.activeElement,editing=it.row&&it.row.contains(ae);
     it.s=ck(it.st?it.st.map((_,i)=>String(v.s[i]??'')):isX(it)?stg(it).map((_,i)=>i).map(i=>String(v.s[i]??'')):isTr(it)?to6(v.s):isP(it)?to3(v.s):v.s.slice(0,5).map(x=>String(x??'')));

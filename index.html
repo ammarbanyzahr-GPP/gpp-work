@@ -782,8 +782,15 @@ async function connect(){
   }catch(err){$('sync').textContent='edits stay on this screen';}
 }
 const unhex=s=>new Uint8Array(s.match(/../g).map(x=>parseInt(x,16)));
-async function loadEnc(name){const r=await fetch(name+'.enc?v='+(CFG.dataVersion||1),{cache:'no-cache'});if(!r.ok)throw new Error('missing '+name);const b=new Uint8Array(await r.arrayBuffer());
-  const pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:b.slice(0,12)},cryptoKey,b.slice(12));return new TextDecoder().decode(pt);}
+/* A data file is AES-GCM encrypted; since 22 Dec its content may be gzip-compressed before the encryption (the plan is about 9 times smaller that way, which matters on a slow line). Both forms are read: a compressed one starts with the gzip mark 1f 8b. onP(received, total) reports the download for the loading message */
+async function loadEnc(name,onP){const r=await fetch(name+'.enc?v='+(CFG.dataVersion||1),{cache:'no-cache'});if(!r.ok)throw new Error('missing '+name);let b;
+  if(onP&&r.body&&r.body.getReader){const tot=+r.headers.get('content-length')||0,rd=r.body.getReader(),ch=[];let n=0;for(;;){const{done,value}=await rd.read();if(done)break;ch.push(value);n+=value.length;try{onP(n,tot);}catch(_){}}
+    b=new Uint8Array(n);let o=0;for(const c of ch){b.set(c,o);o+=c.length;}}else b=new Uint8Array(await r.arrayBuffer());
+  let pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:b.slice(0,12)},cryptoKey,b.slice(12));const h=new Uint8Array(pt,0,Math.min(2,pt.byteLength));
+  if(h[0]===0x1f&&h[1]===0x8b)pt=await new Response(new Blob([pt]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
+  return new TextDecoder().decode(pt);}
+/* while the plan downloads: a message in the middle of the map with how much has arrived, so a slow line does not look like a dead page */
+function loadMsg(t){let m=$('ldm');if(t==null){if(m)m.remove();return;}if(!m){m=document.createElement('div');m.id='ldm';m.style.cssText='position:absolute;left:50%;top:45%;transform:translate(-50%,-50%);z-index:5;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:14px 18px;font-size:15px;text-align:center;max-width:80%;box-shadow:0 6px 24px rgba(0,0,0,.3)';($('mapwrap')||document.body).appendChild(m);}m.textContent=t;}
 async function boot(){
   if(!window.supabase||!CFG.url||!CFG.anonKey){document.body.innerHTML='<p style="padding:20px">The app is not configured yet.</p>';return;}
   sb=window.supabase.createClient(CFG.url,CFG.anonKey,{auth:{persistSession:true,autoRefreshToken:true}});
@@ -1397,7 +1404,7 @@ const hot={snapshot:f=>{try{localStorage.setItem('gpp-hot',JSON.stringify(f()));
 function hotSave(){hot?.snapshot?.(()=>({part:$('part').value,q:$('q').value}));}
 
 async function start(state){
-  const d=JSON.parse(await loadEnc('data'));D3=d;geoDatum=d.geo||null;fitGeo();drawBld(d.buildings);drawGtg(d.gtg);gtgList=d.gtg||[];drawUnits(d.units);unitList=d.units||[];drawWarns(d.warn);drawArch(d.arch);drawFdn(d.fdn);drawStr(d.str);parts=d.parts;items=d.items;{const bx=new Set(items.filter(i=>i.bf&&i.fx).map(i=>i.fx));for(const i of items)if(i.ty==='FEX'&&bx.has(i.id))i.zb=1;}
+  loadMsg('Loading the plan…');let d;try{d=JSON.parse(await loadEnc('data',(n,t)=>{const mb=(n/1048576).toFixed(1)+' MB';loadMsg('Loading the plan… '+(t>0?Math.min(99,Math.round(n/t*100))+'%':mb));}));}catch(err){loadMsg('The plan could not be loaded ('+(err&&err.message||'error')+'). Check the connection and reload the page.');throw err;}loadMsg(null);D3=d;geoDatum=d.geo||null;fitGeo();drawBld(d.buildings);drawGtg(d.gtg);gtgList=d.gtg||[];drawUnits(d.units);unitList=d.units||[];drawWarns(d.warn);drawArch(d.arch);drawFdn(d.fdn);drawStr(d.str);parts=d.parts;items=d.items;{const bx=new Set(items.filter(i=>i.bf&&i.fx).map(i=>i.fx));for(const i of items)if(i.ty==='FEX'&&bx.has(i.id))i.zb=1;}
   {const G={};for(const it of items)if(it.gm){G[it.id]=it;it.m=[];}for(const it of items)if(it.gp&&G[it.gp]){G[it.gp].m.push(it);it.top=G[it.gp];}
    mems=items.filter(i=>i.top);items=items.filter(i=>!i.top&&!(i.gm&&!i.m.length));
    for(const g of items)if(g.gm){g.g=g.m.flatMap(m=>m.g);const w=g.m.flatMap(m=>m.w||[]);if(w.length)g.w=w;
@@ -1427,7 +1434,7 @@ const G3={get items(){return items3},get data(){return D3},get full(){return ful
   view(){const r=svg.getBoundingClientRect();if(!vb||!r.width)return null;const s=Math.max(vb.w/r.width,vb.h/r.height);return{e:vb.x+vb.w/2,n:-(vb.y+vb.h/2),w:r.width*s};},
   setView(v){const r=svg.getBoundingClientRect();if(!r.width||!(v.w>0))return;const h=v.w*r.height/r.width;setVB({x:v.e-v.w/2,y:-v.n-h/2,w:v.w,h});},
   tip(it,x,y){const t=$('tip');if(!it){t.style.display='none';return;}const r=$('mapwrap').getBoundingClientRect();t.textContent=`${it.id} · ${Math.round(prog(it.s)*100)}% · ${/^Zone /.test(it.part)?it.part.replace(/^Zone /,'Unit '):'part '+it.part}`;t.style.display='block';t.style.left=(x-r.left+14)+'px';t.style.top=(y-r.top+10)+'px';}};
-function load3(){return g3p||(g3p=(async()=>{while(!D3||!full)await new Promise(r=>setTimeout(r,200));const m=await import('./m3d.js?v='+(CFG.dataVersion||1));g3=m.create(G3);try{totals();}catch(_){}return g3;})());}
+function load3(){return g3p||(g3p=(async()=>{const mp=import('./m3d.js?v='+(CFG.dataVersion||1));mp.catch(()=>{});while(!D3||!full)await new Promise(r=>setTimeout(r,200));const m=await mp;g3=m.create(G3);try{totals();}catch(_){}return g3;})());}
 document.querySelector('.tabs').addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;
   if(b.dataset.tab!=='3d'){if(v3()){document.body.classList.remove('v3d');if(g3)g3.hide();fdn3Out();}return;}
   if(v3())return;document.body.classList.add('v3d');hidePop();hideBPop();$('tip').style.display='none';if(!g3)$('m3msg').textContent='Loading the 3D view…';

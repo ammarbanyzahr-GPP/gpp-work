@@ -469,10 +469,21 @@ const RP='Concrete Repair',insR=(a,i)=>[...a.slice(0,i),RP,...a.slice(i)],STG5R=
 const stg=it=>it.st?it.st:isX(it)?(it.ty==='COL'?(it.stl?STGS:STGCR):it.ty==='BM'&&it.rw?STGCR:['BM','SLB','PAR','RPD'].includes(it.ty)?STGRR:it.ty==='FEX'?(x4(it)?STGX4:STGX):it.bf?STGB:it.pb?STGPBR:it.bk?STGPR:it.sf?STGWR:STGFPR):isTr(it)?STG6R:isP(it)?STG3:STG5R;
 /* a tank's own list (it.st from the data) gets the repair stage before its Concrete Protection (else after its last concrete stage) */
 function tankRep(it){if(!it.st||it.sq!=null||it.st.includes(RP))return;let i=it.st.findIndex(n=>/protect/i.test(n));if(i<0){i=-1;it.st.forEach((n,k)=>{if(/concrete/i.test(n))i=k;});if(i<0)return;i++;}it.st=insR(it.st,i);}
+/* extra stages (22 Dec: the tank foundation blocks, i.e. every own list with Foundation Concrete, get Foundation Formwork & Rebar before it): [name, the stage it goes before], from the item's own xs in the data, else XB for those blocks. A list that already names the stage is left as it is.
+   Same saving rule as the repair stage: on screen the stage sits in its place, in a saved record it comes after everything else (after the repair entry), in the order of the list.
+   A record without the entry shows the stage as Complete when a later stage has started, otherwise No work. */
+const XB=[['Foundation Formwork & Rebar','Foundation Concrete']];
+function tankX(it){if(!it.st||it.sq!=null||it.xn)return;const x=it.xs||(it.st.includes('Foundation Concrete')?XB:null);if(!x)return;it.xn=[];for(const[n,b]of x){const i=it.st.indexOf(b);if(i<0||it.st.includes(n))continue;it.st=[...it.st.slice(0,i),n,...it.st.slice(i)];it.xn.push(n);}}
+/* run f with the item's list without its extra stages */
+function noX(it,f){const full=it.st,base=full.filter(n=>!it.xn.includes(n));it.st=base;it._b=1;try{return f(base,full);}finally{it.st=full;it._b=0;}}
+const hasX=it=>!!(it.xn&&it.xn.length)&&!it._b;
 const isSF=it=>!!it&&it.ty==='FND'&&!!it.sf&&!it.st;
 /* does the saved record a carry its own repair entry? */
-function repIn(it,a){const L=stg(it);if(it.sq!=null||!L.includes(RP)||!Array.isArray(a))return false;return isTr(it)?a.length>=10:isPB(it)?a.length>=6:isSF(it)?a.length>=5:a.length===L.length;}
-function fromStore(it,a,dflt){a=(a||[]).map(x=>String(x??''));const L=stg(it),p=it.sq!=null?-1:L.indexOf(RP);
+function repIn(it,a){if(hasX(it))return noX(it,b=>repIn(it,Array.isArray(a)?a.slice(0,b.length):a));const L=stg(it);if(it.sq!=null||!L.includes(RP)||!Array.isArray(a))return false;return isTr(it)?a.length>=10:isPB(it)?a.length>=6:isSF(it)?a.length>=5:a.length===L.length;}
+function fromStore(it,a,dflt){a=(a||[]).map(x=>String(x??''));
+  if(hasX(it))return noX(it,(base,full)=>{const d=fromStore(it,a.slice(0,base.length),dflt),X=it.xn;let k=0;const v=full.map(n=>X.includes(n)?null:d[k++]);
+    X.forEach((n,j)=>{const i=full.indexOf(n);v[i]=a.length>base.length+j?a[base.length+j]:v.slice(i+1).some(x=>x!=null&&!!x.trim()&&sv(x)>0)?'100%':'';});return v;});
+  const L=stg(it),p=it.sq!=null?-1:L.indexOf(RP);
   if(p<0)return isP(it)?to3(a):L.map((_,i)=>a[i]??'');
   const has=repIn(it,a);let o,r;
   if(isTr(it)){if(has){o=a.slice(0,9);r=a[9];}else o=to6(a);}
@@ -482,7 +493,9 @@ function fromStore(it,a,dflt){a=(a||[]).map(x=>String(x??''));const L=stg(it),p=
   o=o.map(x=>String(x??''));
   if(!has)r=dflt!==undefined?dflt:o.slice(p).some(x=>!!x.trim()&&sv(x)>0)?'100%':'';
   return[...o.slice(0,p),String(r??''),...o.slice(p)];}
-function toStore(it,s){s=(s||[]).map(x=>String(x??''));const p=it.sq!=null?-1:stg(it).indexOf(RP);if(p<0)return s;const o=[...s.slice(0,p),...s.slice(p+1)],r=s[p]??'';return isSF(it)?[o[0],o[1],'',o[2],r]:[...o,r];}
+function toStore(it,s){s=(s||[]).map(x=>String(x??''));
+  if(hasX(it))return noX(it,(base,full)=>[...toStore(it,s.filter((_,i)=>!it.xn.includes(full[i]))),...it.xn.map(n=>s[full.indexOf(n)]??'')]);
+  const p=it.sq!=null?-1:stg(it).indexOf(RP);if(p<0)return s;const o=[...s.slice(0,p),...s.slice(p+1)],r=s[p]??'';return isSF(it)?[o[0],o[1],'',o[2],r]:[...o,r];}
 /* plinth beams have 5 stages (Rebar Fixing and Formwork added before Concrete, 22 Dec). Older 3-stage records are converted on reading: both are 100% when Concrete has any progress */
 const isPB=it=>!!it&&it.ty==='FND'&&!!it.pb&&!it.st;function toPB(a){a=(a||[]).map(x=>String(x??''));if(a.length>=5)return a.slice(0,5);const d=!!String(a[1]||'').trim()&&sv(String(a[1]))>0?'100%':'';return[a[0]||'',d,d,a[1]||'',a[2]||''];}
 function to3(a){a=a.map(x=>String(x??''));return a.length===3?a:[a[0]||'',a[2]||'',a[4]||''];}
@@ -1331,6 +1344,7 @@ function repWork(it,n){const t=it.ty,k=n.toLowerCase();
   if(k==='ring wall concrete')return'Concrete casting of the ring wall';
   if(k==='pedestal concrete')return'Concrete casting of the pedestals';
   if(k==='concrete')return'Concrete casting';
+  if(k==='foundation formwork & rebar')return'Formwork installation and reinforcement fixing for the foundation';
   if(k==='concrete repair')return'Repair of surface defects in the cast concrete';
   if(k==='rebar fixing')return'Reinforcement fixing';
   if(k==='formwork')return'Formwork installation';
@@ -1408,7 +1422,7 @@ async function start(state){
    for(const g of items)if(g.gm){g.g=g.m.flatMap(m=>m.g);const w=g.m.flatMap(m=>m.w||[]);if(w.length)g.w=w;
      for(const m of g.m){for(const a of[m.id].concat(m.aka||[]))memK[key(a)]=m;Object.defineProperty(m,'s',{get(){return g.s;},set(){},configurable:true});Object.defineProperty(m,'hold',{get(){return g.hold;},set(){},configurable:true});}}
    items3=items.filter(i=>!i.gm).concat(mems);}
-  for(const it of items){byKey[key(it.id)]=it;for(const a of [].concat(it.aka||[]))alias[key(a)]=it;if(it.sq!=null){it.st=(d.asq||[])[it.sq]||['Done'];it.s=it.st.map((_,i)=>String((it.s||[])[i]??''));}else{tankRep(it);it.s=fromStore(it,it.s);}it.s=ck(it.s);}
+  for(const it of items){byKey[key(it.id)]=it;for(const a of [].concat(it.aka||[]))alias[key(a)]=it;if(it.sq!=null){it.st=(d.asq||[])[it.sq]||['Done'];it.s=it.st.map((_,i)=>String((it.s||[])[i]??''));}else{tankRep(it);tankX(it);it.s=fromStore(it,it.s);}it.s=ck(it.s);}
   full={e0:Math.min(...parts.map(p=>p.e0))-6,e1:Math.max(...parts.map(p=>p.e1))+6,n0:Math.min(...parts.map(p=>p.n0))-6,n1:Math.max(...parts.map(p=>p.n1))+6};bldExtent(full);
   parts=GRP.map(([id,name])=>{const a=items.filter(i=>i.ty===id);let e0=1e9,n0=1e9,e1=-1e9,n1=-1e9;for(const i of a)for(const g of i.g)for(const[e,n]of g.p){e0=Math.min(e0,e);e1=Math.max(e1,e);n0=Math.min(n0,n);n1=Math.max(n1,n);}return a.length?(e0<1e9?{id,name,e0:e0-4,n0:n0-4,e1:e1+4,n1:n1+4}:{...full,id,name}):null;}).filter(Boolean);
   drawParts();

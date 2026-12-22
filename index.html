@@ -463,6 +463,14 @@ const AT=['ARM','AWL','ADR','AWN','ARF','AEX'],isA=it=>!!it.arc,APL=['ARM','AWL'
    A record without the entry shows the repair as Complete when a later stage has started, otherwise No work. */
 const RP='Concrete Repair',insR=(a,i)=>[...a.slice(0,i),RP,...a.slice(i)],STG5R=insR(STG5,3),STG6R=insR(STG6,7),STGFPR=insR(STGFP,3),STGWR=insR(STGW,2),STGPR=insR(STGP,2),STGPBR=insR(STGPB,4),STGCR=insR(STGC,3),STGRR=insR(STGR,3);
 const stg=it=>it.st?it.st:isX(it)?(it.ty==='COL'?(it.stl?STGS:STGCR):it.ty==='BM'&&it.rw?STGCR:['BM','SLB','PAR','RPD'].includes(it.ty)?STGRR:it.ty==='FEX'?(x4(it)?STGX4:STGX):it.bf?STGB:it.pb?STGPBR:it.bk?STGPR:it.sf?STGWR:STGFPR):isTr(it)?STG6R:isP(it)?STG3:STG5R;
+/* Activity names (Ammar, 22 Dec): the stage names above are the stored keys and stay as they are; sn() gives the short professional name shown in the pop-up, the Table, the selection bar,
+   the on-screen report and the WhatsApp message. The full description, worded from the drawings, is repWork() and is printed in the daily report. */
+const SNG={'Blinding':'Blinding Concrete','Protected':'Protective Coating','Protection':'Protective Coating','Concrete Protection':'Protective Coating','Backfilled':'Backfilling','Well Compacted Subgrade':'Subgrade Compaction','Base formwork & rebar':'Base Rebar & Formwork','Wall formwork & rebar':'Wall Rebar & Formwork','Base concrete':'Base Slab Concrete','Wall concrete':'Wall Concrete','Placement':'Pipe Laying','Concrete':'Concrete Casting','Base Concrete':'Footing Concrete'};
+function sn(it,n){const t=it&&it.ty;
+  if(n==='Subbase')return isTr(it)?'Subgrade Compaction':t==='PPS'?'Base Preparation':'Subgrade & Blinding';
+  if(n==='Cast / installed')return t==='EDB'||t==='IDB'?'Ducts & Concrete':t==='PPS'?'Slab Concrete':'Concrete Structure';
+  if(n==='Excavation'&&t==='PIPE')return'Trench Excavation';
+  return SNG[n]||n;}
 /* a tank's own list (it.st from the data) gets the repair stage before its Concrete Protection (else after its last concrete stage) */
 function tankRep(it){if(!it.st||it.sq!=null||it.st.includes(RP))return;let i=it.st.findIndex(n=>/protect/i.test(n));if(i<0){i=-1;it.st.forEach((n,k)=>{if(/concrete/i.test(n))i=k;});if(i<0)return;i++;}it.st=insR(it.st,i);}
 /* extra stages (22 Dec: the tank foundation blocks, i.e. every own list with Foundation Concrete, get Foundation Formwork & Rebar before it): [name, the stage it goes before], from the item's own xs in the data, else XB for those blocks. A list that already names the stage is left as it is.
@@ -567,10 +575,10 @@ function drawTable(){
     if(pf&&p.id!==pf) continue;
     const its=items.filter(i=>i.ty===p.id&&!!i.sf===!!p.sf&&!!i.bf===!!p.bf&&!!i.pb===!!p.pb&&!!i.stl===!!p.stl&&!!i.rw===!!p.rw&&(p.id!=='FND'||!!i.st||(!!i.u2f===!!p.u2&&!!i.bk===!!p.bk))&&(i.arc||(i.st?i.st.join('|'):'')===(p.tk||''))&&(p.id!=='FEX'||x4(i)===!!p.u2x)&&(!q||i.id.toLowerCase().includes(q))).sort((a,b)=>a.id.localeCompare(b.id,undefined,{numeric:true}));
     if(!its.length) continue;
-    const mix=its.some(i=>i.st!==its[0].st),nc=(mix?Math.max(...its.map(i=>i.s.length)):stg(its[0]).length)+2;h+=`<table style="min-width:${144+(nc-2)*(nc>9?80:74)}px"><colgroup><col style="width:112px">${'<col>'.repeat(nc-2)}<col style="width:52px"></colgroup><thead><tr class="ph" data-p="${esc(p.id)}"><td colspan="${nc}">${esc(p.name)} <span data-pp="${esc(p.id)}"></span></td></tr><tr class="ch"><th>Item</th>${mix?`<th colspan="${nc-2}">Stages in order (each room follows its own row of the finishing schedule)</th>`:stg(its[0]).map(n=>`<th>${n.replace(/^(Exca|Back|Pro|Sub)/,'$1&shy;')}</th>`).join('')}<th>%</th></tr></thead><tbody>`;
+    const mix=its.some(i=>i.st!==its[0].st),nc=(mix?Math.max(...its.map(i=>i.s.length)):stg(its[0]).length)+2;h+=`<table style="min-width:${144+(nc-2)*(nc>9?80:74)}px"><colgroup><col style="width:112px">${'<col>'.repeat(nc-2)}<col style="width:52px"></colgroup><thead><tr class="ph" data-p="${esc(p.id)}"><td colspan="${nc}">${esc(p.name)} <span data-pp="${esc(p.id)}"></span></td></tr><tr class="ch"><th>Item</th>${mix?`<th colspan="${nc-2}">Stages in order (each room follows its own row of the finishing schedule)</th>`:stg(its[0]).map(n=>`<th>${sn(its[0],n).replace(/^(Exca|Back|Pro|Sub)/,'$1&shy;')}</th>`).join('')}<th>%</th></tr></thead><tbody>`;
     for(const it of its){
       h+=`<tr data-k="${key(it.id)}"><td class="nm" title="${it.g.length?'Show on plan':'Not drawn on the plan'}">${esc(it.id)}${it.g.length?'':' *'}${it.arc&&it.ty==='ARM'?`<small class="rn">${esc(it.nm||'')}</small>`:it.m?`<small class="rn">${esc(it.info||'')}</small>`:''}</td>`+
-        it.s.map((_,i)=>`<td>${mix?`<small class="sn">${esc(stg(it)[i])}</small>`:''}${tri(`data-i="${i}"`,it.s[i],it.id+' '+stg(it)[i])}</td>`).join('')+(mix?'<td></td>'.repeat(nc-2-it.s.length):'')+`<td><span class="pc"></span></td></tr>`;
+        it.s.map((_,i)=>`<td>${mix?`<small class="sn">${esc(sn(it,stg(it)[i]))}</small>`:''}${tri(`data-i="${i}"`,it.s[i],it.id+' '+sn(it,stg(it)[i]))}</td>`).join('')+(mix?'<td></td>'.repeat(nc-2-it.s.length):'')+`<td><span class="pc"></span></td></tr>`;
     }
     h+='</tbody></table>';
   }
@@ -581,7 +589,7 @@ function drawTable(){
 }
 function drawSum(){const box=$('sumc');if(!box)return;const pc=v=>Math.round(v*100)+'%',bar=(v)=>`<div class="bar"><i style="width:${(v*100).toFixed(1)}%;background:${col(v)}"></i></div>`;
   const card=(name,a,cls,note)=>{if(!a.length)return'';const p=wavg(a),done=a.filter(i=>prog(i.s)>=.999).length,none=a.filter(i=>prog(i.s)<=0).length,Q=qSum(a),E=sumBy(a,eOf),Lm=sumBy(a,lOf),W=sumBy(a,wOf);
-    let st='';if(cls!=='all'&&!a.some(i=>i.st!==a[0].st)){const names=stg(a[0]);st='<div class="st">'+names.map((n,k)=>{const v=wavg(a,i=>(k===names.length-2&&(i.s[names.length-1]||'').trim())?1:sv(i.s[k]));return`<span>${n}</span>${bar(v)}<b>${pc(v)}</b>`;}).join('')+'</div>';}
+    let st='';if(cls!=='all'&&!a.some(i=>i.st!==a[0].st)){const names=stg(a[0]);st='<div class="st">'+names.map((n,k)=>{const v=wavg(a,i=>(k===names.length-2&&(i.s[names.length-1]||'').trim())?1:sv(i.s[k]));return`<span>${sn(a[0],n)}</span>${bar(v)}<b>${pc(v)}</b>`;}).join('')+'</div>';}
     const qt=[Q>0?`${m3(Q)} of concrete, ${m3(qPour(a))} poured`:'',E>0?`${m3(E)} of earthwork`:'',Lm>0?`${num3(Lm)} m of pipe`:''].filter(Boolean).join(' · ');
     return`<div class="sc ${cls||''}"><h3><span>${name}</span><span class="big" style="color:${col(p)}">${pc(p)}</span></h3>${bar(p)}<small>${qt?qt+' · ':''}${a.length} items · ${done} complete · ${a.length-done-none} in progress · ${none} not started${W>0?'':' · by item count'}${note?'<br>'+note:''}</small>${st}</div>`;};
   const wtd=items.filter(i=>wOf(i)>0),con=items.filter(i=>qOf(i)>0),G=[];
@@ -672,7 +680,7 @@ let popIt=null;$('pleg').innerHTML=LEG;$('tleg').innerHTML=LEG;
 function showPop(it,cx,cy){
   popIt=it;const pop=$('pop');
   $('pid').textContent=it.id+(it.nm&&it.ty==='ARM'?' · '+it.nm:'');{const q=it.ty==='FND'||it.ty==='FEX'||it.m?(it.eq||it.bn||''):'';$('peq').textContent=q;$('peq').hidden=!q;}$('plv').textContent=g3&&!it.arc?g3.lvText(it):'';$('ppart').textContent=it.g.length?(it.info||''):'Not drawn on the plan';{const q=qOf(it),e=eOf(it),l=lOf(it),t=q>0?'Concrete '+m3(q):e>0?(it.bf?'Backfill ':'Excavation ')+m3(e):l>0?'Length '+num3(l)+' m':'';if(t)$('ppart').textContent+=($('ppart').textContent?' · ':'')+t;$('ppart').hidden=!!it.g.length&&!it.info&&!t;}$('pnote').textContent=(it.ifr?'⚠ IFR DRAWING (not IFC). ':'')+(it.note||'');stdShow(it);if(locked(it))$('pnote').textContent='Locked until Structural Fill is complete for this building.';$('pdb').innerHTML=dbHtml(it);$('pedit').classList.toggle('on',editOn);$('ptag').value=txtOf(it);
-  $('pf').innerHTML=stg(it).map((n,i)=>`<div class="sr"><span>${n}</span>${tri(`data-pi="${i}"`,it.s[i],n)}</div>`).join('');
+  $('pf').innerHTML=stg(it).map((n,i)=>`<div class="sr"><span>${sn(it,n)}</span>${tri(`data-pi="${i}"`,it.s[i],sn(it,n))}</div>`).join('');
   photoPop(it);popPaint();popMore(false);$('pinf').hidden=!['ppart','plv','pdb'].some(k=>!$(k).hidden&&$(k).textContent)&&(innerWidth>600||$('pph').hidden);pop.scrollTop=0;pop.classList.add('on');
   if(innerWidth>600){const r=$('mapwrap').getBoundingClientRect();let x=cx-r.left+16,y=cy-r.top-20;x=Math.min(x,r.width-pop.offsetWidth-8);if(x<8)x=8;y=Math.min(y,r.height-pop.offsetHeight-8);if(y<8)y=8;pop.style.left=x+'px';pop.style.top=y+'px';}
   else{pop.style.left='';pop.style.top='';}
@@ -946,8 +954,8 @@ function setLasso(on){lassoOn=on;$('lso').classList.toggle('on',on);svg.classLis
 function lsClear(){for(const it of lsSel)it.el&&it.el.classList.remove('ls');lsSel.clear();}
 function lsBar(){if(g3)g3.ls();const bar=$('lsbar'),act=lassoOn||lsSel.size>0;bar.hidden=!act;bar.querySelector('.lsmode').hidden=!lassoOn;if(!act)return;const n=lsSel.size;
   $('lsn').textContent=n?n+' selected':lsRect?'Drag a box over items, or tap them':'Draw a loop around items, or tap them';
-  const names=[];for(const it of lsSel)for(const s of stg(it))if(!names.includes(s))names.push(s);
-  const cur=$('lss').value;$('lss').innerHTML=names.map(s=>`<option>${esc(s)}</option>`).join('');if(names.includes(cur))$('lss').value=cur;
+  const names=[],shown={};for(const it of lsSel)for(const s of stg(it))if(!names.includes(s)){names.push(s);shown[s]=sn(it,s);}
+  const cur=$('lss').value;$('lss').innerHTML=names.map(s=>`<option value="${esc(s)}">${esc(shown[s])}</option>`).join('');if(names.includes(cur))$('lss').value=cur;
   $('lss').hidden=bar.querySelector('.lsv').hidden=$('lsc').hidden=!n;if(!n&&!lsUndo)$('lsm').textContent='';}
 function lassoMove(e){const w=toW(e.clientX,e.clientY);if(!lassoPts)lassoPts=[];if(lsRect&&lassoPts.length){const a=lassoPts[0];lassoPts=[a,[w[0],a[1]],[w[0],w[1]],[a[0],w[1]]];}else lassoPts.push([w[0],w[1]]);
   $('lsp').setAttribute('d','M'+lassoPts.map(q=>q[0].toFixed(2)+' '+q[1].toFixed(2)).join('L')+'z');}
@@ -1331,37 +1339,70 @@ function repData(d){
   return{rows,touched,ph};}
 /* state of an element at the end of day d: last saved day up to d, else the start of the next saved day, else its current state */
 function stateOn(it,d){let b=null,a=null;for(const x of days)if(x.id===it.id){if(x.d<=d){if(!b||x.d>b.d)b=x;}else if(!a||x.d<a.d)a=x;}return b?b.s:a?(a.p||[]):it.s;}
-function ongText(it,s){const o=stg(it).filter((n,i)=>s3(String(s[i]??'').trim())===1);return o.length?'Ongoing: '+o.join(', '):'';}
+function ongText(it,s){const o=stg(it).filter((n,i)=>s3(String(s[i]??'').trim())===1).map(n=>sn(it,n));return o.length?'Ongoing: '+o.join(', '):'';}
 /* ---- report wording (Ammar, 22 Dec): no element tags; each entry names the building or area, the kind of element and the work carried out, built only from what the data holds ---- */
 function repType(it){const t=it.ty;if(t==='FND')return it.pb?'Plinth beams':it.sf?'Strip footings':it.bf?'Foundation backfill':it.bk||it.st?'Equipment foundations':it.u2f?'Equipment footings':'Footings';
   if(t==='BM')return it.rw?'Reinforced concrete walls':'Beams';if(t==='COL'&&it.frm)return 'Columns and beams, '+(it.frm===2?'upper':'lower')+' frame';
   return({MH:'Manholes',CB:'Catch basins',PIPE:'Underground pipes',VAP:'Valve pits',EDB:'Electrical duct banks',IDB:'Instrument duct banks',CT:'Concrete cable trenches',ICT:'Instrument concrete trenches',PPS:'Pipe protection slabs',FEX:'Foundation excavation',COL:'Columns',SLB:'Roof slab',PAR:'Parapet walls',RPD:'Roof equipment foundations',ARM:'Room finishes',AWL:'Walls',ADR:'Doors',AWN:'Windows',ARF:'Roof finishes',AEX:'External wall finishes'})[t]||tn(t);}
 /* building name; without one, the nearest GTG area in Unit 02 or the unit */
 function repPlace(it){if(it.bn)return String(it.bn);const u=unitOf(it),l=locOf(it,u.n),m=/^(GTG [A-Z]) /.exec(l);return m?m[1]+' area':u.n==='zz'?'Site':'Unit '+u.n;}
-/* what each stage means as work on site: [activity, plural?] */
-function repWork(it,n){const t=it.ty,k=n.toLowerCase();
-  if(k==='excavation')return t==='FEX'?'Bulk excavation of the foundation area':t==='PIPE'?'Trench excavation for the pipe run':'Excavation down to the founding level';
-  if(k==='subbase')return'Placing and compaction of the subbase layer';
-  if(k==='blinding')return'Casting of the blinding concrete layer';
-  if(k==='base formwork & rebar')return'Formwork installation and reinforcement fixing for the base slab';
-  if(k==='wall formwork & rebar')return'Formwork installation and reinforcement fixing for the walls';
-  if(k==='base concrete')return t==='FND'?'Concrete casting of the footing bases':'Concrete casting of the base slab';
-  if(k==='wall concrete')return'Concrete casting of the walls';
-  if(k==='ring wall concrete')return'Concrete casting of the ring wall';
-  if(k==='pedestal concrete')return'Concrete casting of the pedestals';
-  if(k==='concrete')return'Concrete casting';
-  if(k==='foundation formwork & rebar')return'Formwork installation and reinforcement fixing for the foundation';
+/* Full activity description for the daily report (Ammar, 22 Dec: "in the report the full activity description as per the drawings").
+   Sizes, grades and materials are only those printed on the drawings: Civil General Notes 230041 (blinding 50 mm, grades C20 / C35 / C45, polythene sheet),
+   Concrete Protection 230056, Manholes 230043, Catch Basin 230044, Valve Pits 230042, Concrete Trench and Cover 230007, Duct Bank 234649,
+   the tank foundation drawings, and the architectural standards 240006 (roof), 240007 (floor), 240009 (skirting), 240010 (raised floor).
+   Where no drawing in the app gives the detail the wording is plain, with no values. */
+function repWork(it,n){const t=it.ty,k=n.toLowerCase(),tr=isTr(it),db=t==='EDB'||t==='IDB',pit=t==='MH'||t==='CB'||t==='VAP';
+  const el=t==='MH'?'manhole':t==='CB'?'catch basin':t==='VAP'?'valve pit':db?'duct bank':tr?'cable trench':t==='PPS'?'pipe protection slab':t==='PIPE'?'pipe':'structure';
+  const mem=t==='COL'?(it.frm?'columns and beams':'columns'):t==='BM'?(it.rw?'reinforced concrete walls':'beams'):t==='SLB'?'roof slab':t==='PAR'?'parapet walls':t==='RPD'?'roof equipment pedestals':it.pb?'plinth beams':it.bk||it.st?'foundation':'footings';
+  const SG='Compaction of the sub-grade to a minimum of 95% of the maximum dry density',BL='casting of the 50 mm thick lean concrete blinding',PE='laying of the polyethylene sheet (minimum 0.4 mm thick)';
+  if(k==='excavation')return t==='FEX'?'Bulk excavation of the foundation area down to the formation level':t==='PIPE'?'Trench excavation for the underground pipe run':'Excavation down to the formation level of the '+el;
+  if(k==='subbase')return tr?SG+' under the cable trench':db?SG+' and casting of the 50 mm thick blinding concrete under the duct bank':t==='PPS'?'Preparation of the base under the pipe protection slab':SG+', '+BL+' and '+PE+' under the '+el;
+  if(k==='blinding')return tr?'Casting of the 50 mm thick lean concrete blinding and '+PE+' under the cable trench':'Casting of the 50 mm thick blinding concrete (grade C20) over the well compacted sub-grade and laying of the 1000 gauge polythene sheet';
+  if(k==='base formwork & rebar')return'Reinforcement fixing and formwork installation for the base slab of the cable trench';
+  if(k==='wall formwork & rebar')return'Reinforcement fixing and formwork installation for the walls of the cable trench';
+  if(k==='base concrete')return tr?'Concrete casting of the cable trench base slab (grade C35)':'Concrete casting of the footing bases (grade C45)';
+  if(k==='footing concrete')return'Concrete casting of the footings (grade C45)';
+  if(k==='wall concrete')return tr?'Concrete casting of the cable trench walls (grade C35)':'Concrete casting of the walls';
+  if(k==='ring wall concrete')return'Concrete casting of the tank ring wall (grade C45)';
+  if(k==='foundation concrete')return'Concrete casting of the tank foundation (grade C45)';
+  if(k==='pedestal concrete')return'Concrete casting of the pedestals (grade C45)';
+  if(k==='concrete')return it.bk?'Concrete casting of the foundation (grade C45)':'Concrete casting of the '+mem;
+  if(k==='foundation formwork & rebar')return'Reinforcement fixing and formwork installation for the tank foundation';
   if(k==='concrete repair')return'Repair of surface defects in the cast concrete';
-  if(k==='rebar fixing')return'Reinforcement fixing';
-  if(k==='formwork')return'Formwork installation';
-  if(k==='protection'||k==='protected'||k==='concrete protection')return'Application of the protection to the concrete surfaces';
-  if(k==='backfilling'||k==='backfilled')return t==='FEX'||it.bf?'Backfilling and compaction of the excavated area':t==='PIPE'?'Backfilling and compaction of the pipe trench':'Backfilling and compaction around the structure';
-  if(k==='cast / installed')return'Casting or installation of the structure';
-  if(k==='placement')return'Laying of the pipes in the trench';
-  if(k==='well compacted subgrade')return'Preparation and compaction of the subgrade';
-  if(k==='structural fill')return'Placing and compaction of the structural fill';
-  if(k==='engineering fill')return'Placing and compaction of the engineering fill';
-  if(k==='grouting')return'Grouting';
+  if(k==='rebar fixing')return'Reinforcement fixing for the '+mem;
+  if(k==='formwork')return'Formwork installation for the '+mem;
+  if(k==='cast / installed')return t==='MH'?'Construction of the reinforced concrete manhole (base slab, walls and cover slab, grade C45) with its ladder rungs, cover frame and cover'
+    :t==='CB'?'Construction of the reinforced concrete catch basin (base slab and walls, grade C45) with its grating cover'
+    :t==='VAP'?'Construction of the reinforced concrete valve pit (base slab, walls and cover, grade C45)'
+    :db?'Installation of the uPVC ducts and casting of the reinforced concrete duct bank (minimum compressive strength 35 MPa)'
+    :t==='PPS'?'Casting of the reinforced concrete pipe protection slab':'Casting or installation of the structure';
+  if(k==='protection'||k==='protected'||k==='concrete protection')return pit?'Application of the internal epoxy coating (400 microns in two coats) and of the bituminous coating on the external faces in contact with the soil'
+    :tr?'Application of the external concrete protection coating to the cable trench':db?'Application of the concrete protection to the duct bank':t==='PPS'?'Application of the concrete protection to the slab'
+    :'Application of the concrete protection: three coats of modified bitumen (1000 microns in total) on the buried faces and two coats of epoxy resin coating on the faces exposed at ground level';
+  if(k==='backfilling'||k==='backfilled')return t==='FEX'||it.bf?'Backfilling and compaction of the excavated area around the foundations':t==='PIPE'?'Backfilling and compaction of the pipe trench':'Backfilling and compaction around the '+el;
+  if(k==='placement')return'Laying and jointing of the underground pipes in the trench';
+  if(k==='well compacted subgrade')return'Preparation of the well compacted sub-grade (95% of the maximum dry density) under the foundations';
+  if(k==='structural fill')return'Placing and compaction of the structural fill under the foundations';
+  if(k==='engineering fill')return'Placing and compaction of the Type B engineering fill inside the ring wall';
+  if(k==='hdpe liner')return'Installation of the 2 mm thick HDPE liner';
+  if(k==='clean washed sand')return'Placing of the clean washed sand layer above the HDPE liner';
+  if(k==='bituminous felt')return'Laying of the 25 mm thick bituminous felt under the tank bottom';
+  if(k==='sand asphalt layer')return'Laying of the 25 mm thick sand asphalt (bituminous sand) layer under the tank bottom plate';
+  if(k==='leak detection sumps')return'Installation of the precast leak detection sumps';
+  if(k==='grouting')return it.st?'Non-shrink grouting (type G1) under the tank base':'Non-shrink grouting under the base plates';
+  /* architectural finishes */
+  const A={'subgrade compaction':'Compaction of the sub-grade under the ground floor slab','ground slab':'Casting of the ground floor slab','screed':'Laying of the cement sand screed','concrete sub-floor':'Casting of the concrete sub-floor',
+    'wall plaster':'Cement plastering of the walls','ceiling plaster':'Cement plastering of the ceiling','wall putty':'Application of the wall putty','painting':'Painting of the walls with acrylic emulsion paint','wall tiles':'Fixing of the ceramic wall tiles','waterproofing':'Application of the waterproofing layer to the wet area',
+    'false ceiling':'Installation of the false ceiling','floor tiles':'Laying of the floor tiles on the screed','acid-proof floor tiles':'Laying of the acid proof stoneware tiles on a sand cement mortar bed','vinyl flooring':'Laying of the anti-static vinyl tile flooring on the screed',
+    'epoxy flooring':'Application of the chemical resistant hardened epoxy floor topping','floor topping':'Application of the floor topping','carpet':'Laying of the 600 x 600 mm carpet tiles on the screed','raised floor':'Installation of the 600 x 600 mm raised access floor panels with anti-static PVC tile finish','skirting':'Fixing of the 100 mm high skirting',
+    'blockwork':'Construction of the block walls','stiffeners & lintels':'Casting of the reinforced concrete stiffeners and lintels of the block walls','drywall partition':'Installation of the drywall partitions',
+    'frame fixing':t==='AWN'?'Fixing of the window frames':'Fixing of the door frames','leaf installation':'Installation of the door leaves','ironmongery & finishing':'Fitting of the ironmongery and finishing of the doors','glazing':'Glazing of the windows','sealant & finishing':'Sealant application and finishing of the windows',
+    'screed to slope':'Laying of the lightweight concrete screed to slope (minimum 50 mm thick, with welded wire fabric) on the roof slab','waterproofing layer':'Application of the 4 mm thick roof waterproofing layer','insulation board':'Laying of the extruded polystyrene rigid insulation boards (minimum 50 mm thick)',
+    'mortar isolation layer':'Laying of the polyethylene sheet and the 10 mm thick cement mortar isolation layer','precast concrete tiles':'Laying of the 400 x 400 x 30 mm precast concrete roof tiles','flashing & downpipes':'Installation of the polyester coated galvanised steel flashing and the rainwater downpipes',
+    'roof panels':'Installation of the roof panels','ridge & edge flashing':'Installation of the ridge and edge flashing','gutters & downpipes':'Installation of the gutters and rainwater downpipes','flashing & trims':'Installation of the flashing and trims','wall cladding panels':'Installation of the wall cladding panels',
+    'external render':'Application of the external cement render','primer':'Application of the primer coat','textured stone coating':'Application of the textured stone coating','top sealer':'Application of the top sealer coat','external paint':'Application of the external paint',
+    'insulated wall panels':'Installation of the insulated wall panels','insulated ceiling panels':'Installation of the insulated ceiling panels','insulated floor panels':'Installation of the insulated floor panels'};
+  if(A[k])return A[k];
   return n.replace(/\b[A-Z][a-z]+/g,(w,i)=>i?w.toLowerCase():w)+' works';}
 const rList=a=>a.length<2?a.join(''):a.slice(0,-1).join(', ')+' and '+a[a.length-1];
 const rLow=a=>a.map((w,i)=>i?w.charAt(0).toLowerCase()+w.slice(1):w);
@@ -1377,7 +1418,7 @@ function repEntries(rows,d,touched,ph){const m=new Map();for(const it of rows){c
     const subj=repPlace(it)+' – '+repType(it),txt=repNarr(it,x,s,p0),k=subj+'|'+txt;if(!m.has(k))m.set(k,{subj,txt,sh:repShort(it,x,s,p0),mine:[],ps:[]});const e=m.get(k);e.mine.push(...mine);e.ps.push(prog(s));}
   return[...m.values()].map(e=>({...e,mine:e.mine.sort((a,b)=>a.at-b.at),p:e.ps.reduce((a,b)=>a+b,0)/e.ps.length,txt:e.txt+repNote(e.mine)}));}
 /* the same in a few words, for the WhatsApp message */
-function repShort(it,x,s,p0){const names=stg(it),st=names.map((n,i)=>s3(String(s[i]??'').trim())),w=n=>({'cast / installed':'casting / installation','protected':'protection','backfilled':'backfilling'})[n.toLowerCase()]||n.toLowerCase();
+function repShort(it,x,s,p0){const names=stg(it),st=names.map((n,i)=>s3(String(s[i]??'').trim())),w=n=>sn(it,n).toLowerCase().replace(/\bhdpe\b/,'HDPE');
   /* only the latest activity (Ammar, 22 Dec): the furthest stage in the construction order that has any progress, as ongoing or completed; earlier stages are not mentioned */
   let k=-1;st.forEach((v,i)=>{if(v>0)k=i;});return k<0?'ongoing':w(names[k])+(st[k]===2?' completed':' ongoing');}
 /* very short plain-text report for a WhatsApp group (Ammar, 22 Dec): date, then one line per entry under its unit */
@@ -1398,7 +1439,7 @@ function upPro(E,src){const pics=E.mine.length?`<div class="pics${E.mine.length>
 function upHtml(it,d,touched,ph,src){const x=touched.get(it.id),s=x?x.s:stateOn(it,d),p0=x&&x.p?x.p:prevState(it.id,d),names=stg(it),mine=ph.filter(p=>p.id===it.id),pc=v=>Math.round(v*100)+'%';
   const pics=mine.length?`<div class="pics${mine.length>1?' n2':''}">`+mine.map(p=>`<img src="${esc(src(p))}" alt="${esc(p.c||it.id)}" data-u="${esc(src(p))}">`).join('')+'</div>':'<div class="nopic">No photo</div>';
   const caps=mine.filter(p=>p.c).map(p=>`<div class="cap">${esc(new Date(p.at).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}))} · ${esc(p.c)}</div>`).join('');
-  let chg='';if(x){const li=names.map((n,i)=>{const a=String(p0[i]??'').trim(),b=String(s[i]??'').trim();return s3(a)!==s3(b)?`<li>${esc(n)}: ${lab(a)} → <b>${lab(b)}</b></li>`:'';}).filter(Boolean).join('');chg=li?`<ul class="chg">${li}</ul>`:'<ul class="chg"><li>No stage change</li></ul>';}
+  let chg='';if(x){const li=names.map((n,i)=>{const a=String(p0[i]??'').trim(),b=String(s[i]??'').trim();return s3(a)!==s3(b)?`<li>${esc(sn(it,n))}: ${lab(a)} → <b>${lab(b)}</b></li>`:'';}).filter(Boolean).join('');chg=li?`<ul class="chg">${li}</ul>`:'<ul class="chg"><li>No stage change</li></ul>';}
   else chg=`<ul class="chg"><li>${esc(ongText(it,s)||'Photo only, no stage change')}</li></ul>`;
   return`<div class="up">${pics}<div class="tx"><h4><span>${esc(it.id)}</span><span style="color:${col(prog(s))}">${pc(prog(s))}</span></h4><small>${esc(tn(it.ty))}</small>${caps}${chg}</div></div>`;}
 function repHtml(d,src,onlyPh){let{rows,touched,ph}=repData(d);if(onlyPh)rows=repShown(d,rows,ph);

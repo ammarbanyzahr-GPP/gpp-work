@@ -82,6 +82,15 @@ td input:focus{outline:2px solid var(--acc);outline-offset:-1px}
 #pop label input:focus{outline:2px solid var(--acc);outline-offset:-1px}
 #pop{max-height:calc(100vh - 140px);overflow:auto}#pph{margin:8px 0 2px;padding-top:8px;border-top:1px solid var(--line)}.phd{display:flex;gap:6px;align-items:center}.phd b{flex:1}#phd,#rd{height:36px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink);font:inherit;padding:0 6px}#phb,.rpt button{height:36px;border:0;border-radius:8px;background:#2f6fed;color:#fff;font:inherit;font-weight:700;padding:0 12px;cursor:pointer}#phc{width:100%;box-sizing:border-box;margin-top:6px;height:34px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink);font:inherit;padding:0 8px}#phl{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:6px}#phl:empty{display:none}.ph{position:relative}.ph img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:6px;display:block;cursor:zoom-in}.ph button{position:absolute;top:2px;right:2px;width:24px;height:24px;border:0;border-radius:12px;background:rgba(0,0,0,.6);color:#fff;cursor:pointer}#phs{display:block;opacity:.75;margin-top:4px}
 #sumc{display:contents}.rpt{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:6px}#rbody table{width:100%;border-collapse:collapse;font-size:13px;margin-top:10px}#rbody th,#rbody td{border-bottom:1px solid var(--line);padding:4px 6px;text-align:left}#rbody h4{margin:14px 0 6px}.rph{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:8px}.rph figure{margin:0}.rph img{width:100%;border-radius:6px;display:block}.rph figcaption{font-size:12px;opacity:.8;margin-top:2px}
+.tri{display:inline-flex;vertical-align:middle;border:1px solid var(--line);border-radius:7px;overflow:hidden;background:var(--bg)}
+.tri button{flex:1;width:22px;min-width:0;height:30px;padding:0;border:0;border-left:1px solid var(--line);background:none;color:var(--mute);display:grid;place-items:center;cursor:pointer}.tri button:first-child{border-left:0}
+.tri svg{width:15px;height:15px;display:block;opacity:.55}.tri button[aria-pressed="true"] svg{opacity:1}
+.tri button[aria-pressed="true"]{color:#fff}.tri button[data-s="0"][aria-pressed="true"]{background:color-mix(in srgb,#64748b 32%,transparent);color:var(--ink)}.tri button[data-s="1"][aria-pressed="true"]{background:#d97706}.tri button[data-s="2"][aria-pressed="true"]{background:#16a34a}
+.tri button:disabled{cursor:default}.tri button:focus-visible{outline:2px solid var(--acc);outline-offset:-2px}
+td .tri{width:100%;max-width:84px}
+.leg{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12px;color:var(--mute)}.leg span{display:inline-flex;align-items:center;gap:4px;white-space:nowrap}.leg svg{width:13px;height:13px}.leg .lg1{color:#d97706}.leg .lg2{color:#16a34a}.hint .leg{margin-bottom:4px}
+#pop .sr{display:grid;grid-template-columns:1fr 132px;align-items:center;gap:8px;padding:3px 0;font-size:15px}#pop .sr .tri{width:132px}#pop .sr .tri button{width:auto;height:40px}#pop .sr .tri svg{width:18px;height:18px}
+#pop .q.leg{margin:8px 0 2px;justify-content:center}
 #pop .q{display:flex;gap:6px;margin:8px 0 2px}
 #pop .q button{flex:1;height:44px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink);font:inherit;font-weight:700;cursor:pointer}
 #pop .pc{font-size:15px;padding:4px 8px}
@@ -217,7 +226,7 @@ svg.lasso{cursor:crosshair}#lso svg{width:22px;height:22px;fill:none;stroke:curr
 body.archv #items .it:not(.t-FEX):not(.t-FND):not(.t-COL):not(.t-BM):not(.t-SLB):not(.t-PAR):not(.t-RPD):not(.t-ARM):not(.t-AWL):not(.t-ADR):not(.t-AWN):not(.t-ARF):not(.t-AEX),body.archv #gtgf,body.archv #bld,body.archv #parts,body.archv #eqn,body.archv #labs text:not(.t-FND):not(.t-FEX):not(.t-COL):not(.t-BM):not(.t-SLB):not(.t-PAR):not(.t-RPD):not(.t-ARM):not(.t-AWL):not(.t-ADR):not(.t-AWN):not(.t-ARF):not(.t-AEX),body.plv #fdn{display:none!important}#fdn .fp,#arch .aw{stroke:none}
 #lsbar{position:absolute;left:50%;transform:translateX(-50%);bottom:14px;z-index:5;max-width:calc(100% - 24px);background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:8px 10px;box-shadow:0 6px 22px rgba(0,0,0,.35);display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:14px}
 #lsbar[hidden],#lsbar [hidden]{display:none}#lsbar select,#lsbar button{height:38px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink);font:inherit;padding:0 10px;cursor:pointer}
-#lsbar .lsv{display:flex;gap:6px}#lsbar .lsv button{font-weight:700}#lsu{border-color:#d97a2b!important;color:#d97a2b!important}#lsbar small{flex-basis:100%;opacity:.8}#lsbar small:empty{display:none}
+#lsbar .lsv{display:flex;gap:6px}#lsbar .lsv button{font-weight:700;white-space:nowrap}#lsu{border-color:#d97a2b!important;color:#d97a2b!important}#lsbar small{flex-basis:100%;opacity:.8}#lsbar small:empty{display:none}
 #lsbar .lsmode{display:flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}#lsbar .lsmode button{border:0;border-radius:0;display:flex;align-items:center;gap:6px;height:36px}#lsbar .lsmode button.on{background:#d97a2b;color:#fff}#lsbar .lsmode svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 #gpsmsg.warn{background:#b45309;font-size:13px;line-height:1.35;padding:8px 10px;max-width:min(420px,calc(100% - 80px))}
 #phg{height:36px;border:1px solid var(--line);border-radius:10px;background:var(--panel);color:var(--ink);font:inherit;padding:0 10px;cursor:pointer;white-space:nowrap}#phg[hidden]{display:none}.phd{flex-wrap:wrap}@media(max-width:600px){.phd b{flex:1 0 100%}}
@@ -343,7 +352,8 @@ body.allv svg.near .lab.t-FND:not(.pb){display:inline!important;fill:light-dark(
   #pnote{order:2;padding:4px 8px;font-size:12.5px}
   #pop #pedit{order:3}
   #pf{order:4;display:grid;grid-template-columns:1fr 1fr;gap:4px 12px}
-  #pop #pf label{grid-template-columns:1fr 66px;gap:6px;padding:0;font-size:12.5px;line-height:1.15}
+  #pop #pf .sr{grid-template-columns:1fr 84px;gap:6px;padding:0;font-size:12.5px;line-height:1.15}#pop #pf .sr .tri{width:84px}#pop #pf .sr .tri button{height:32px}#pop #pf .sr .tri svg{width:15px;height:15px}
+  #pop .q.leg{order:5;margin:0;gap:2px 12px;font-size:11.5px}
   #pop #pf label input{height:32px;border-radius:7px;padding:0;min-width:0}#pf input::-webkit-calendar-picker-indicator{display:none!important}
   #phb{text-transform:capitalize}
   #pop .q{order:5;gap:6px;margin:0}
@@ -378,7 +388,7 @@ body.allv svg.near .lab.t-FND:not(.pb){display:inline!important;fill:light-dark(
     <svg id="map" xmlns="http://www.w3.org/2000/svg"><g id="units"></g><path id="bg"/><path id="bg2" class="bgp"/><g id="bld"></g><g id="gtgf"></g><g id="arch"></g><g id="fdn"></g><g id="str"></g><g id="parts"></g><g id="items"></g><g id="labs"></g><g id="warns"></g><g id="me"></g><g id="eqn"></g></svg><div id="m3"><div id="m3msg"></div></div>
     <div class="zb"><div class="grp"><button id="zin" aria-label="Zoom in" title="Zoom in"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button><button id="zout" aria-label="Zoom out" title="Zoom out"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg></button></div><div class="grp"><button id="gps" aria-label="Show my location" title="Show my location"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2v3M12 19v3M2 12h3M19 12h3M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z"/></svg></button><button id="edt" hidden title="Edit tags (only you see this)" aria-label="Edit tags"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16zM14 6l4 4"/></svg></button></div></div><div id="lyr" class="lyr" role="tablist" aria-label="Map layer"><button type="button" data-l="ug" class="on">Underground</button><button type="button" data-l="fdn">Foundation</button><button type="button" data-l="str">Structural</button><button type="button" data-l="arch">Architecture</button><button type="button" data-l="all">All</button></div><div class="maplegend"><span>0%</span><div class="ramp"></div><span>100%</span></div>
     <div id="tip"></div><div id="gpsmsg"></div>
-    <div id="pop" role="dialog" aria-label="Item status"><div class="hd"><b id="pid"></b><span class="pc" id="ppc"></span><button class="x" id="px" aria-label="Close">×</button></div><small id="peq" hidden></small><small id="ppart"></small><small id="plv"></small><div id="pnote"></div><button id="pdr" type="button" hidden>📄 Foundation drawing</button><div id="pdb"></div><div id="pedit"><label for="ptag">Tag</label><input id="ptag" autocomplete="off"><button id="preset" title="Back to the drawing's tag text and place">Reset</button></div><div id="pf"></div><div id="pph" hidden><div class="phd"><b>Photos</b><input type="date" id="phd" aria-label="Photo date"><button id="phb" type="button">📷 <span class="lg">Take </span>photo</button><button id="phg" type="button" title="Choose photos already on this device">🖼 Gallery</button><input type="file" id="phf" accept="image/*" capture="environment" hidden><input type="file" id="phf2" accept="image/*" multiple hidden></div><input id="phc" placeholder="Caption for the next photo (optional)" autocomplete="off"><div id="phl"></div><small id="phs"></small><small id="phe"></small></div><button id="pmore" type="button" aria-expanded="false">More</button><div class="q"><button data-v="✓" title="Set the next unfinished stage to 100%">100% next</button><button data-v="50%">50%</button><button data-v="">Clear</button></div></div>
+    <div id="pop" role="dialog" aria-label="Item status"><div class="hd"><b id="pid"></b><span class="pc" id="ppc"></span><button class="x" id="px" aria-label="Close">×</button></div><small id="peq" hidden></small><small id="ppart"></small><small id="plv"></small><div id="pnote"></div><button id="pdr" type="button" hidden>📄 Foundation drawing</button><div id="pdb"></div><div id="pedit"><label for="ptag">Tag</label><input id="ptag" autocomplete="off"><button id="preset" title="Back to the drawing's tag text and place">Reset</button></div><div id="pf"></div><div id="pph" hidden><div class="phd"><b>Photos</b><input type="date" id="phd" aria-label="Photo date"><button id="phb" type="button">📷 <span class="lg">Take </span>photo</button><button id="phg" type="button" title="Choose photos already on this device">🖼 Gallery</button><input type="file" id="phf" accept="image/*" capture="environment" hidden><input type="file" id="phf2" accept="image/*" multiple hidden></div><input id="phc" placeholder="Caption for the next photo (optional)" autocomplete="off"><div id="phl"></div><small id="phs"></small><small id="phe"></small></div><button id="pmore" type="button" aria-expanded="false">More</button><div class="q leg" id="pleg"></div></div>
   </div>
   <aside>
     <div class="tools">
@@ -387,12 +397,11 @@ body.allv svg.near .lab.t-FND:not(.pb){display:inline!important;fill:light-dark(
     </div>
     <div id="partinfo"></div>
     <div id="tw"><div id="tb"></div></div>
-    <div class="hint">Type 100% (or y, x, ok), a percentage, or a word such as base, walls, 3 rem. A word counts as 50%. Any backfill also counts Protected as done. Concrete trenches have nine stages: formwork and rebar come before the base concrete and again before the wall concrete.</div>
+    <div class="hint"><div class="leg" id="tleg"></div>Each stage is No work, Ongoing or Complete. Ongoing counts as half in the progress figures. Any backfill also counts Protected as done.</div>
   </aside>
 </main>
 <section id="sum" hidden><div id="sumc"></div></section>
 <section id="rep" hidden><div class="rpt"><b>Daily report</b><button type="button" id="rprev" aria-label="Previous day">‹</button><input type="date" id="rd" aria-label="Report date"><button type="button" id="rnext" aria-label="Next day">›</button><button id="rpdf" type="button">Download PDF</button><button id="rdl" type="button" hidden>Download report</button><small id="rmsg"></small></div><div id="rbody"></div></section>
-<datalist id="opts"><option value="100%"><option value="25%"><option value="50%"><option value="75%"></datalist>
 <script>
 {
 const NS='http://www.w3.org/2000/svg';
@@ -401,13 +410,20 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 const key=id=>id.replace(/[^A-Za-z0-9-]/g,'_');const look=k=>byKey[k]||alias[k];const canon=id=>{const it=look(key(id));return it?it.id:id;};
 let items=[],parts=[],byKey={},alias={},sel=null,db=null,vb=null,full=null;
 
-function sv(v){
+let sv=function(v){
   v=(v||'').trim(); if(!v) return 0;
   if(/^(✓|✔|y|yes|x|ok|done)$/i.test(v)) return 1;
   let m=v.match(/^(\d+(?:\.\d+)?)\s*%$/); if(m) return Math.min(1,+m[1]/100);
   if(/^\d*\.\d+$|^\d+$/.test(v)){const n=+v; return Math.min(1,n<=1?n:n/100);}
   return 0.5;
-}
+};
+/* Reporting is by three states only (Ammar 22 Dec): No work, Ongoing, Complete. Ongoing counts as half. Older typed percentages and words stay stored as they are and read as Ongoing when they are between 0 and 100% */
+const svRaw=sv;sv=function(v){const p=svRaw(String(v??''));return p>=1?1:p>0?.5:0;};
+const SL=['No work','Ongoing','Complete'],SVV=['','50%','100%'],s3=v=>{const p=sv(v);return p>=1?2:p>0?1:0;},lab=v=>SL[s3(v)];
+const ICO=['<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="5.2" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>','<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="5.2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M8 2.8a5.2 5.2 0 0 0 0 10.4z" fill="currentColor"/></svg>','<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.6l3.2 3.2L13 4.6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>'];
+const LEG=SL.map((t,j)=>`<span class="lg${j}">${ICO[j]}${t}</span>`).join('');
+function tri(attr,v,nm){const k=s3(v);return`<span class="tri" ${attr} role="group" aria-label="${esc(nm)}">`+SL.map((t,j)=>`<button type="button" data-s="${j}" title="${t}" aria-label="${t}" aria-pressed="${j===k}"${RO()}>${ICO[j]}</button>`).join('')+'</span>';}
+function triSet(el,v){if(!el)return;const k=s3(v);el.querySelectorAll('button').forEach((b,j)=>b.setAttribute('aria-pressed',j===k));}
 function prog(s){const n=s.length;let t=0;for(let i=0;i<n;i++){t+=(i===n-2&&(s[n-1]||'').trim())?1:sv(s[i]);}return t/n;}
 /* Quantities drive the progress percentages, not the number of items (Ammar 21 Dec).
    it.q = m³ of structural concrete (no blinding, junctions counted once), it.qe = m³ of earthwork (excavation areas, backfill zones); both are stored in data.enc
@@ -439,7 +455,6 @@ function to6(a){a=(a||[]).map(x=>String(x??''));if(a.length>=9)return a.slice(0,
 const cols=it=>isX(it)?(it.bf?[0,-1,-1,-1,-1,-1]:it.sf||x4(it)?[0,1,2,3,-1,-1]:[0,1,2,-1,-1,-1]):isTr(it)?[0,1,2,3,4,5]:isP(it)?[0,-1,1,-1,-1,2]:[0,1,2,-1,3,4];
 function col(p){return `hsl(${Math.round(p*230)} ${p>.35&&p<.65?70:80}% ${p>.3&&p<.6?40:48}%)`;}
 const ck=a=>a.map(x=>/^(✓|✔)$/.test(String(x??'').trim())?'100%':String(x??''));
-function norm(v){v=v.trim(); if(/^(✓|✔|y|yes|x|ok|done|v)$/i.test(v)) return '100%'; if(/^\d+(\.\d+)?$/.test(v)&&+v>1&&+v<=100) return v+'%'; return v;}
 
 function pathOf(g){return g.p.map((q,i)=>(i?'L':'M')+q[0]+' '+(-q[1])).join('')+(g.k==='p'?'z':'');}
 
@@ -506,10 +521,10 @@ function drawTable(){
     if(pf&&p.id!==pf) continue;
     const its=items.filter(i=>i.ty===p.id&&!!i.sf===!!p.sf&&!!i.bf===!!p.bf&&!!i.pb===!!p.pb&&!!i.stl===!!p.stl&&(i.arc||(i.st?i.st.join('|'):'')===(p.tk||''))&&(p.id!=='FEX'||x4(i)===!!p.u2x)&&(!q||i.id.toLowerCase().includes(q))).sort((a,b)=>a.id.localeCompare(b.id,undefined,{numeric:true}));
     if(!its.length) continue;
-    const mix=its.some(i=>i.st!==its[0].st),nc=(mix?Math.max(...its.map(i=>i.s.length)):stg(its[0]).length)+2;h+=`<table${nc>9?` style="min-width:${144+(nc-2)*80}px"`:''}><colgroup><col style="width:92px">${'<col>'.repeat(nc-2)}<col style="width:52px"></colgroup><thead><tr class="ph" data-p="${esc(p.id)}"><td colspan="${nc}">${esc(p.name)} <span data-pp="${esc(p.id)}"></span></td></tr><tr class="ch"><th>Item</th>${mix?`<th colspan="${nc-2}">Stages in order (each room follows its own row of the finishing schedule)</th>`:stg(its[0]).map(n=>`<th>${n.replace(/^(Exca|Back|Pro|Sub)/,'$1&shy;')}</th>`).join('')}<th>%</th></tr></thead><tbody>`;
+    const mix=its.some(i=>i.st!==its[0].st),nc=(mix?Math.max(...its.map(i=>i.s.length)):stg(its[0]).length)+2;h+=`<table style="min-width:${144+(nc-2)*(nc>9?80:74)}px"><colgroup><col style="width:92px">${'<col>'.repeat(nc-2)}<col style="width:52px"></colgroup><thead><tr class="ph" data-p="${esc(p.id)}"><td colspan="${nc}">${esc(p.name)} <span data-pp="${esc(p.id)}"></span></td></tr><tr class="ch"><th>Item</th>${mix?`<th colspan="${nc-2}">Stages in order (each room follows its own row of the finishing schedule)</th>`:stg(its[0]).map(n=>`<th>${n.replace(/^(Exca|Back|Pro|Sub)/,'$1&shy;')}</th>`).join('')}<th>%</th></tr></thead><tbody>`;
     for(const it of its){
       h+=`<tr data-k="${key(it.id)}"><td class="nm" title="${it.g.length?'Show on plan':'Not drawn on the plan'}">${esc(it.id)}${it.g.length?'':' *'}${it.arc&&it.ty==='ARM'?`<small class="rn">${esc(it.nm||'')}</small>`:''}</td>`+
-        it.s.map((_,i)=>`<td>${mix?`<small class="sn">${esc(stg(it)[i])}</small>`:''}<input${RO()} list="opts" data-i="${i}" value="${esc(it.s[i])}" aria-label="${esc(it.id)} ${stg(it)[i]}"></td>`).join('')+(mix?'<td></td>'.repeat(nc-2-it.s.length):'')+`<td><span class="pc"></span></td></tr>`;
+        it.s.map((_,i)=>`<td>${mix?`<small class="sn">${esc(stg(it)[i])}</small>`:''}${tri(`data-i="${i}"`,it.s[i],it.id+' '+stg(it)[i])}</td>`).join('')+(mix?'<td></td>'.repeat(nc-2-it.s.length):'')+`<td><span class="pc"></span></td></tr>`;
     }
     h+='</tbody></table>';
   }
@@ -597,38 +612,32 @@ function select(it,zoom,scroll){
   if(zoom&&(it.g.length||it.lab))fit(bboxOf(it),1);
 }
 $('tb').addEventListener('click',e=>{
+  const sb3=e.target.closest('.tri button');if(sb3){const g=sb3.parentNode,it=byKey[sb3.closest('tr').dataset.k];setStage(it,+g.dataset.i,SVV[+sb3.dataset.s],true);return;}
   const nm=e.target.closest('td.nm');if(nm){select(byKey[nm.parentNode.dataset.k],true,false);return;}
   const ph=e.target.closest('tr.ph');if(ph){$('part').value=ph.dataset.p;drawTable();fit(parts.find(p=>p.id===ph.dataset.p));}
 });
 $('tb').addEventListener('focusin',e=>{const tr=e.target.closest('tr[data-k]');if(tr&&byKey[tr.dataset.k]!==sel)select(byKey[tr.dataset.k],false,false);});
-$('tb').addEventListener('input',e=>{const inp=e.target;if(!inp.dataset.i)return;const it=byKey[inp.closest('tr').dataset.k];setStage(it,+inp.dataset.i,inp.value,false);});
-$('tb').addEventListener('change',e=>{const inp=e.target;if(!inp.dataset.i)return;const it=byKey[inp.closest('tr').dataset.k];inp.value=norm(inp.value);setStage(it,+inp.dataset.i,inp.value,true);});
 $('part').addEventListener('change',()=>{drawTable();const p=parts.find(p=>p.id===$('part').value);fit(p||full);hotSave();});
 $('q').addEventListener('input',()=>{drawTable();hotSave();});
 
 /* pop-up card for one item */
 
-let popIt=null,lastF=0;
+let popIt=null;$('pleg').innerHTML=LEG;$('tleg').innerHTML=LEG;
 function showPop(it,cx,cy){
   popIt=it;const pop=$('pop');
-  $('pid').textContent=it.id+(it.nm&&it.ty==='ARM'?' · '+it.nm:'');{const q=it.ty==='FND'||it.ty==='FEX'?(it.eq||it.bn||''):'';$('peq').textContent=q;$('peq').hidden=!q;}$('plv').textContent=g3&&!it.arc?g3.lvText(it):'';$('ppart').textContent=it.g.length?(it.info||''):'Not drawn on the plan';{const q=qOf(it),e=eOf(it),l=lOf(it),t=q>0?'Concrete '+m3(q):e>0?(it.bf?'Backfill ':'Excavation ')+m3(e):l>0?'Length '+num3(l)+' m':'';if(t)$('ppart').textContent+=($('ppart').textContent?' · ':'')+t;$('ppart').hidden=!!it.g.length&&!it.info&&!t;}$('pnote').textContent=(it.ifr?'⚠ IFR DRAWING (not IFC). ':'')+(it.note||'');$('pdr').hidden=!(it.dr||isX(it)&&!['COL','BM','SLB','PAR','RPD'].includes(it.ty)&&fdnB.some(x=>x.b.name===it.bn));$('pdr').innerHTML=it.dr?'📄 Drawing<span class="ref"> '+esc(it.dr.ref)+'</span>':'📄 <span class="ref">Foundation </span>drawing';if(locked(it))$('pnote').textContent='Locked until Structural Fill is 100% for this building.';$('pdb').innerHTML=dbHtml(it);$('pedit').classList.toggle('on',editOn);$('ptag').value=txtOf(it);
-  $('pf').innerHTML=stg(it).map((n,i)=>`<label>${n}<input${RO()} list="opts" data-pi="${i}" autocomplete="off" value="${esc(it.s[i])}"></label>`).join('');
-  photoPop(it);popPaint();pop.querySelector('.q').hidden=!isOwn;popMore(false);$('pmore').hidden=!['ppart','plv','pdb'].some(k=>!$(k).hidden&&$(k).textContent)&&$('pph').hidden;pop.scrollTop=0;pop.classList.add('on');
+  $('pid').textContent=it.id+(it.nm&&it.ty==='ARM'?' · '+it.nm:'');{const q=it.ty==='FND'||it.ty==='FEX'?(it.eq||it.bn||''):'';$('peq').textContent=q;$('peq').hidden=!q;}$('plv').textContent=g3&&!it.arc?g3.lvText(it):'';$('ppart').textContent=it.g.length?(it.info||''):'Not drawn on the plan';{const q=qOf(it),e=eOf(it),l=lOf(it),t=q>0?'Concrete '+m3(q):e>0?(it.bf?'Backfill ':'Excavation ')+m3(e):l>0?'Length '+num3(l)+' m':'';if(t)$('ppart').textContent+=($('ppart').textContent?' · ':'')+t;$('ppart').hidden=!!it.g.length&&!it.info&&!t;}$('pnote').textContent=(it.ifr?'⚠ IFR DRAWING (not IFC). ':'')+(it.note||'');$('pdr').hidden=!(it.dr||isX(it)&&!['COL','BM','SLB','PAR','RPD'].includes(it.ty)&&fdnB.some(x=>x.b.name===it.bn));$('pdr').innerHTML=it.dr?'📄 Drawing<span class="ref"> '+esc(it.dr.ref)+'</span>':'📄 <span class="ref">Foundation </span>drawing';if(locked(it))$('pnote').textContent='Locked until Structural Fill is complete for this building.';$('pdb').innerHTML=dbHtml(it);$('pedit').classList.toggle('on',editOn);$('ptag').value=txtOf(it);
+  $('pf').innerHTML=stg(it).map((n,i)=>`<div class="sr"><span>${n}</span>${tri(`data-pi="${i}"`,it.s[i],n)}</div>`).join('');
+  photoPop(it);popPaint();popMore(false);$('pmore').hidden=!['ppart','plv','pdb'].some(k=>!$(k).hidden&&$(k).textContent)&&$('pph').hidden;pop.scrollTop=0;pop.classList.add('on');
   if(innerWidth>600){const r=$('mapwrap').getBoundingClientRect();let x=cx-r.left+16,y=cy-r.top-20;x=Math.min(x,r.width-pop.offsetWidth-8);if(x<8)x=8;y=Math.min(y,r.height-pop.offsetHeight-8);if(y<8)y=8;pop.style.left=x+'px';pop.style.top=y+'px';}
   else{pop.style.left='';pop.style.top='';}
 }
 function hidePop(){if(!popIt)return;popIt=null;$('pop').classList.remove('on');}
 function popPaint(){if(!popIt)return;const p=prog(popIt.s),pc=$('ppc');pc.textContent=Math.round(p*100)+'%';pc.style.background=col(p);}
 function setStage(it,i,v,commit){if(!isOwn||locked(it))return;dayBase(it);it.s[i]=v;paint(it);totals();popPaint();
-  if(it.row){const inp=it.row.querySelector(`input[data-i="${i}"]`);if(inp&&inp!==document.activeElement)inp.value=v;}
-  if(popIt===it){const inp=$('pf').querySelector(`input[data-pi="${i}"]`);if(inp&&inp!==document.activeElement)inp.value=v;}
+  if(it.row)triSet(it.row.querySelector(`.tri[data-i="${i}"]`),v);
+  if(popIt===it)triSet($('pf').querySelector(`.tri[data-pi="${i}"]`),v);
   if(commit)save(it);}
-$('pf').addEventListener('input',e=>{const i=e.target.dataset.pi;if(i!=null&&popIt)setStage(popIt,+i,e.target.value,false);});
-$('pf').addEventListener('change',e=>{const i=e.target.dataset.pi;if(i==null||!popIt)return;e.target.value=norm(e.target.value);setStage(popIt,+i,e.target.value,true);});
-$('pf').addEventListener('focusin',e=>{if(e.target.dataset.pi!=null)lastF=+e.target.dataset.pi;});
-$('pop').querySelector('.q').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||!popIt)return;let v=b.dataset.v;
-  let i=lastF; if(v==='✓'){i=popIt.s.findIndex(x=>!String(x).trim()||sv(x)<1);if(i<0)return;v='100%';}
-  setStage(popIt,i,v,true);const inp=$('pf').querySelector(`input[data-pi="${i}"]`);if(inp)inp.value=v;lastF=Math.min(popIt.s.length-1,i+1);});
+$('pf').addEventListener('click',e=>{const b=e.target.closest('.tri button');if(!b||!popIt)return;setStage(popIt,+b.parentNode.dataset.pi,SVV[+b.dataset.s],true);});
 $('px').addEventListener('click',hidePop);
 /* phone: sizes, levels, the photo date and caption sit behind "More" so the card stays small */
 function popMore(on){$('pop').classList.toggle('more',on);$('pmore').setAttribute('aria-expanded',on);$('pmore').textContent=on?'Less':'More';}
@@ -803,7 +812,7 @@ function initLasso(){
   const g=document.createElement('div');g.className='grp';g.innerHTML='<button id="lso" type="button" aria-label="Select items" title="Select items: drag a box around them"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5h14v14H5z" stroke-dasharray="3 2.5"/></svg></button>';
   document.querySelector('.zb').append(g);
   const bar=document.createElement('div');bar.id='lsbar';bar.hidden=true;
-  bar.innerHTML='<span class="lsmode" role="group" aria-label="Selection shape"><button type="button" data-m="lasso" title="Lasso: draw a free loop"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10c0-3.3 3.6-6 8-6s8 2.7 8 6-3.6 6-8 6c-1.2 0-2.3-.2-3.3-.5M8.5 15.5c-1.5 0-2.5 1-2.5 2.2S7 20 8.5 20M6 17.7V22"/></svg>Lasso</button><button type="button" data-m="rect" title="Rectangle: drag a box"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16v12H4z" stroke-dasharray="3 2.5"/></svg>Rectangle</button></span><b id="lsn"></b><select id="lss" aria-label="Stage"></select><span class="lsv"><button type="button" data-v="100%">100%</button><button type="button" data-v="50%">50%</button><button type="button" data-v="">Clear</button></span><button type="button" id="lsu" hidden>Undo</button><button type="button" id="lsc">Deselect</button><small id="lsm"></small>';
+  bar.innerHTML='<span class="lsmode" role="group" aria-label="Selection shape"><button type="button" data-m="lasso" title="Lasso: draw a free loop"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10c0-3.3 3.6-6 8-6s8 2.7 8 6-3.6 6-8 6c-1.2 0-2.3-.2-3.3-.5M8.5 15.5c-1.5 0-2.5 1-2.5 2.2S7 20 8.5 20M6 17.7V22"/></svg>Lasso</button><button type="button" data-m="rect" title="Rectangle: drag a box"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16v12H4z" stroke-dasharray="3 2.5"/></svg>Rectangle</button></span><b id="lsn"></b><select id="lss" aria-label="Stage"></select><span class="lsv"><button type="button" data-v="">No work</button><button type="button" data-v="50%">Ongoing</button><button type="button" data-v="100%">Complete</button></span><button type="button" id="lsu" hidden>Undo</button><button type="button" id="lsc">Deselect</button><small id="lsm"></small>';
   $('mapwrap').append(bar);
   const p=document.createElementNS('http://www.w3.org/2000/svg','path');p.id='lsp';svg.append(p);
   $('lso').addEventListener('click',()=>setLasso(!lassoOn));
@@ -829,14 +838,14 @@ function lassoEnd(e,was){const pts=lassoPts;lassoPts=null;$('lsp').setAttribute(
   if(was<6){const[wx,wy]=toW(e.clientX,e.clientY);let it=null;
     if(allOn())it=allAt(e.clientX,e.clientY);else if(document.body.classList.contains('fdnv'))it=fndAt(wx,-wy);else{const g=document.elementFromPoint(e.clientX,e.clientY)?.closest('.it');it=g?byKey[g.dataset.k]:nearest(e.clientX,e.clientY);}
     if(it&&lsEligible(it)){if(lsSel.has(it)){lsSel.delete(it);it.el.classList.remove('ls');}else{lsSel.add(it);it.el.classList.add('ls');}}
-    else if(it&&locked(it))$('lsm').textContent='That footing is locked until Structural Fill is 100%.';
+    else if(it&&locked(it))$('lsm').textContent='That footing is locked until Structural Fill is complete.';
     lsBar();return;}
   if(!pts||pts.length<3)return;const poly=pts.map(q=>[q[0],-q[1]]);let lk=0;
   for(const it of items){if(!it.el||!it.g.length)continue;const c=lsCentre(it);if(!inPoly(c[0],c[1],poly))continue;
     if(lsEligible(it)){lsSel.add(it);it.el.classList.add('ls');}else if(locked(it)&&(document.body.classList.contains('fdnv')||allOn()))lk++;}
-  lsBar();$('lsm').textContent=lk?lk+' locked footings skipped (Structural Fill not 100% yet).':'';}
-function lsApply(name,v){const c=[];for(const it of lsSel){const i=stg(it).indexOf(name);if(i<0)continue;const old=it.s[i];if(old===v)continue;c.push([it,i,old]);setStage(it,i,v,true);}
-  lsUndo=c.length?{c}:null;$('lsu').hidden=!lsUndo;$('lsm').textContent=c.length?name+' set to '+(v||'empty')+' on '+c.length+' items.':'Nothing to change.';}
+  lsBar();$('lsm').textContent=lk?lk+' locked footings skipped (Structural Fill not complete yet).':'';}
+function lsApply(name,v){const c=[];for(const it of lsSel){const i=stg(it).indexOf(name);if(i<0)continue;const old=it.s[i];if(s3(old)===s3(v))continue;c.push([it,i,old]);setStage(it,i,v,true);}
+  lsUndo=c.length?{c}:null;$('lsu').hidden=!lsUndo;$('lsm').textContent=c.length?name+' set to '+lab(v)+' on '+c.length+' items.':'Nothing to change.';}
 
 /* ---- who else has the app open (Office-style circles, top right) ---- */
 function startPresence(u){
@@ -957,7 +966,7 @@ async function makePdf(d){
       const na=U.g.reduce((a,g)=>a+g.rows.length,0);doc.setFont('helvetica','normal');doc.setFontSize(8.5);doc.text(na+(na===1?' activity':' activities'),R-2,y+4.7,{align:'right'});y+=11;
       for(const G of U.g){if(G.t){need(22);doc.setFont('helvetica','bold');doc.setFontSize(9.5);doc.setTextColor(0);doc.text(G.t,L,y+1.5);doc.setDrawColor(120);doc.setLineWidth(.25);doc.line(L,y+3,R,y+3);y+=4.6;}
         for(const it of G.rows){const x=touched.get(it.id),s=x?x.s:it.s,p0=x&&x.p?x.p:prevState(it.id,d),names=stg(it),mine=ph.filter(p=>p.id===it.id),tk=v=>v.replace(/✓/g,'Done');
-          let ch=x?names.map((nm,k)=>{const a=String(p0[k]??'').trim(),b=String(s[k]??'').trim();return a!==b?`${nm}: ${a?tk(a)+' > ':''}${tk(b)||'cleared'}`:null;}).filter(Boolean).join('; '):'';if(!ch)ch=x?'No stage change':'Photo only';
+          let ch=x?names.map((nm,k)=>{const a=String(p0[k]??'').trim(),b=String(s[k]??'').trim();return s3(a)!==s3(b)?`${nm}: ${lab(a)} > ${lab(b)}`:null;}).filter(Boolean).join('; '):'';if(!ch)ch=x?'No stage change':'Photo only';
           const cap=mine.filter(p=>p.c).map(p=>p.c).join('; ');if(cap)ch+='  ·  '+cap;
           const rows=Math.ceil(mine.length/PC),rh=rows?TH:4.6;need(rh+1.6);const ty=y+(rows?TH/2+1.1:3.3);
           doc.setFont('helvetica','bold');doc.setFontSize(8.5);doc.setTextColor(0);doc.text(it.id,TX,ty);const iw=doc.getTextWidth(it.id)+2.5;
@@ -1158,7 +1167,7 @@ function prevState(id,d){let best=null;for(const x of days)if(x.id===id&&x.d<d&&
 function upHtml(it,d,touched,ph,src){const x=touched.get(it.id),s=x?x.s:it.s,p0=x&&x.p?x.p:prevState(it.id,d),names=stg(it),mine=ph.filter(p=>p.id===it.id),pc=v=>Math.round(v*100)+'%';
   const pics=mine.length?`<div class="pics${mine.length>1?' n2':''}">`+mine.map(p=>`<img src="${esc(src(p))}" alt="${esc(p.c||it.id)}" data-u="${esc(src(p))}">`).join('')+'</div>':'<div class="nopic">No photo</div>';
   const caps=mine.filter(p=>p.c).map(p=>`<div class="cap">${esc(new Date(p.at).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}))} · ${esc(p.c)}</div>`).join('');
-  let chg='';if(x){const li=names.map((n,i)=>{const a=String(p0[i]??'').trim(),b=String(s[i]??'').trim();return a!==b?`<li>${esc(n)}: ${a?`<s>${esc(a)}</s> → `:''}<b>${esc(b||'cleared')}</b></li>`:'';}).filter(Boolean).join('');chg=li?`<ul class="chg">${li}</ul>`:'<ul class="chg"><li>No stage change</li></ul>';}
+  let chg='';if(x){const li=names.map((n,i)=>{const a=String(p0[i]??'').trim(),b=String(s[i]??'').trim();return s3(a)!==s3(b)?`<li>${esc(n)}: ${lab(a)} → <b>${lab(b)}</b></li>`:'';}).filter(Boolean).join('');chg=li?`<ul class="chg">${li}</ul>`:'<ul class="chg"><li>No stage change</li></ul>';}
   else chg='<ul class="chg"><li>Photo only, no stage change</li></ul>';
   return`<div class="up">${pics}<div class="tx"><h4><span>${esc(it.id)}</span><span style="color:${col(prog(s))}">${pc(prog(s))}</span></h4><small>${esc(tn(it.ty))}</small>${caps}${chg}</div></div>`;}
 function repHtml(d,src){const{rows,touched,ph}=repData(d);

@@ -1243,18 +1243,6 @@ async function makePdf(d){
 }
 /* ---- WhatsApp share (Ammar, 22 Dec). The share sheet only opens straight from a tap, so the tap on the WhatsApp button opens a panel that prepares everything first, and the panel's own button does the sharing. WhatsApp may drop the caption when several photos are shared, so the report also goes as the first image and every photo carries its own label. ---- */
 function waCanvasJpeg(c){return new Promise(r=>c.toBlob(b=>r(b),'image/jpeg',.85));}
-/* the report as a picture: title, date, unit headings and one line per entry */
-async function waCard(d,groups){const W=1080,P=48,c=document.createElement('canvas'),x=c.getContext('2d'),F='system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif',ops=[];let y=P;
-  const wrap=(t,font,w)=>{x.font=font;const out=[];let cur='';for(const wd of t.split(' ')){const n=cur?cur+' '+wd:wd;if(cur&&x.measureText(n).width>w){out.push(cur);cur=wd;}else cur=n;}if(cur)out.push(cur);return out;};
-  const dt=new Date(d+'T00:00').toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
-  ops.push(['t','GPP Daily Progress Report','700 50px '+F,'#0b1f4b',P,y+46]);y+=70;ops.push(['t',dt,'400 32px '+F,'#444',P,y+30]);y+=58;
-  if(!groups.length){ops.push(['t','No photos on this day.','400 32px '+F,'#111',P,y+30]);y+=50;}
-  for(const U of groups){y+=14;ops.push(['r',P,y,W-2*P,58,'#dee4ee']);ops.push(['t',U.t,'700 32px '+F,'#0b1f4b',P+16,y+40]);y+=76;
-    for(const E of U.e){const a=wrap(E.subj.replace(/^Unit \d\d – /,''),'700 30px '+F,W-2*P-36),b=wrap(E.sh.charAt(0).toUpperCase()+E.sh.slice(1),'400 30px '+F,W-2*P-36);ops.push(['r',P+6,y+10,10,10,'#1faa59']);
-      for(const l of a){ops.push(['t',l,'700 30px '+F,'#111',P+36,y+26]);y+=38;}for(const l of b){ops.push(['t',l,'400 30px '+F,'#333',P+36,y+26]);y+=38;}y+=14;}}
-  y+=P/2;c.width=W;c.height=Math.min(y,8000);x.fillStyle='#fff';x.fillRect(0,0,W,c.height);x.textBaseline='alphabetic';
-  for(const o of ops){if(o[0]==='r'){x.fillStyle=o[5];x.fillRect(o[1],o[2],o[3],o[4]);}else{x.font=o[2];x.fillStyle=o[3];x.fillText(o[1],o[4],o[5]);}}
-  return waCanvasJpeg(c);}
 /* a photo with its label on a band along the bottom */
 async function waPhoto(url,label){const bm=await createImageBitmap(await (await fetch(url)).blob()),k=Math.min(1,1280/Math.max(bm.width,bm.height)),c=document.createElement('canvas');c.width=Math.round(bm.width*k);c.height=Math.round(bm.height*k);
   const x=c.getContext('2d');x.drawImage(bm,0,0,c.width,c.height);const F='system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif',pad=c.width*.02;let fs=Math.round(c.width*.034);x.font='600 '+fs+'px '+F;
@@ -1271,9 +1259,8 @@ $('rwa').addEventListener('click',async()=>{const d=$('rd').value||today(),p=waP
     const groups=waGroups(d);
     text=waText(d,groups);$('wapt').textContent=text;$('wapl').href='https://wa.me/?text='+encodeURIComponent(text);
     const add=(b,name)=>{files.push(new File([b],name,{type:'image/jpeg'}));const im=document.createElement('img');im.src=URL.createObjectURL(b);im.style.cssText='height:72px;border-radius:6px;flex:none';$('wapv').appendChild(im);};
-    st('Preparing the report image…');add(await waCard(d,groups),`GPP-${d}-00-report.jpg`);
     const list=groups.flatMap(U=>U.e.flatMap(E=>E.mine.map(q=>[q,E.subj.replace(/^Unit \d\d – /,'')+': '+E.sh])));total=list.length;
-    for(const[q,label]of list.slice(0,MAX-1)){if(!document.body.contains(p))return;st(`Preparing photo ${files.length} of ${Math.min(total,MAX-1)}…`);try{const u=blobUrl(q);if(!u)throw new Error('no link');add(await waPhoto(u,label),`GPP-${d}-${String(files.length).padStart(2,'0')}.jpg`);}catch(_){bad++;}}
+    for(const[q,label]of list.slice(0,MAX)){if(!document.body.contains(p))return;st(`Preparing photo ${files.length+1} of ${Math.min(total,MAX)}…`);try{const u=blobUrl(q);if(!u)throw new Error('no link');add(await waPhoto(u,label),`GPP-${d}-${String(files.length+1).padStart(2,'0')}.jpg`);}catch(_){bad++;}}
   }catch(err){st('Could not prepare the report: '+(err&&err.message||'error'));return;}
   if(!document.body.contains(p))return;
   /* one share for everything (Ammar 22 Dec: no parts; he shares from the phone app). Chrome in a browser refuses more than 10 files with "Permission denied" (kMaxSharedFileCount), so there the button is off and a plain line says what to do */
@@ -1282,11 +1269,11 @@ $('rwa').addEventListener('click',async()=>{const d=$('rd').value||today(),p=waP
   const home=!nat&&!!((window.matchMedia&&matchMedia('(display-mode: standalone)').matches)||navigator.standalone);
   let appV=0;try{if(nat)appV=GPPNative.version();}catch(_){}
   const where=nat?'GPP Work Android app, version '+appV:home?'Website on the home screen (not the Android app)':'Website in a browser';
-  const can=!many&&!!(navigator.share&&navigator.canShare&&navigator.canShare({files})),nph=files.length-1;
-  $('wapd').textContent=`Report image + ${nph} photo${nph===1?'':'s'} ready`+(bad?`, ${bad} could not be loaded`:'')+(total>MAX-1?`, ${total-(MAX-1)} left out (WhatsApp takes 30 at a time)`:'')+'. '+(can?'Each photo carries its own label, and the report is the first image, in case WhatsApp drops the text.':many?'':'This browser cannot pass images to other apps. Use "Save images", then attach them in WhatsApp, or use the GPP Work phone app.');
+  const can=!many&&!!(navigator.share&&(files.length?navigator.canShare&&navigator.canShare({files}):true)),nph=files.length;
+  $('wapd').textContent=`${nph} photo${nph===1?'':'s'} ready`+(bad?`, ${bad} could not be loaded`:'')+(total>MAX?`, ${total-MAX} left out (WhatsApp takes 30 at a time)`:'')+'. '+(can?'The text goes with the photos, and each photo carries its own label.':many?'':'This browser cannot pass images to other apps. Use "Save images", then attach them in WhatsApp, or use the GPP Work phone app.');
   st(can?'Ready. Tap the green button and pick WhatsApp, then the group.':many?(home?'This is the website added to the home screen, not the GPP Work Android app. It still runs in the browser, which shares at most 10 images at once.':'A browser can share at most 10 images at once.')+' Install the GPP Work Android app to share this report, or use "Save images" and attach them in WhatsApp.':'Ready, but direct sharing is not available here.');
   {const w=document.createElement('div');w.style.marginTop='4px';w.textContent='You are using: '+where+'.';if(!nat){const l=document.createElement('a');l.href='install.html';l.target='_blank';l.rel='noopener';l.textContent=' Get the Android app';l.style.color='inherit';w.appendChild(l);}$('wapd').appendChild(w);}
-  const a=$('wapa');a.disabled=!can;a.addEventListener('click',async()=>{try{navigator.clipboard&&navigator.clipboard.writeText(text).catch(()=>{});await navigator.share({files,text});st('Shared.');}catch(err){if(err&&err.name==='AbortError')st('Sharing was cancelled. Tap the green button to try again.');else st('Sharing failed at the share step: '+(err&&(err.name+': '+err.message)||'error'));}});
+  const a=$('wapa');a.disabled=!can;a.addEventListener('click',async()=>{try{navigator.clipboard&&navigator.clipboard.writeText(text).catch(()=>{});await navigator.share(files.length?{files,text}:{text});st('Shared.');}catch(err){if(err&&err.name==='AbortError')st('Sharing was cancelled. Tap the green button to try again.');else st('Sharing failed at the share step: '+(err&&(err.name+': '+err.message)||'error'));}});
   $('waps2').addEventListener('click',()=>{files.forEach((f,i)=>setTimeout(()=>saveFile(f,f.name),i*350));st('Saving '+files.length+' images to Downloads…');});
 });
 $('rpdf').addEventListener('click',async()=>{const d=$('rd').value||today();$('rpdf').disabled=true;$('rmsg').textContent='Preparing PDF…';

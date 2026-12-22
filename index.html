@@ -975,17 +975,17 @@ async function makePdf(d){
     for(const U of repGroups(shown)){need(30);doc.setFillColor(222,228,238);doc.setDrawColor(0);doc.setLineWidth(.2);doc.rect(L,y,CW,7,'FD');doc.setFont('helvetica','bold');doc.setFontSize(11);doc.setTextColor(0);doc.text(U.t.toUpperCase(),L+2,y+4.9);
       const na=U.g.reduce((a,g)=>a+g.rows.length,0);doc.setFont('helvetica','normal');doc.setFontSize(8.5);doc.text(na+(na===1?' activity':' activities'),R-2,y+4.7,{align:'right'});y+=11;
       for(const G of U.g){if(G.t){need(22);doc.setFont('helvetica','bold');doc.setFontSize(9.5);doc.setTextColor(0);doc.text(G.t,L,y+1.5);doc.setDrawColor(120);doc.setLineWidth(.25);doc.line(L,y+3,R,y+3);y+=4.6;}
-        for(const it of G.rows){const x=touched.get(it.id),s=x?x.s:stateOn(it,d),p0=x&&x.p?x.p:prevState(it.id,d),names=stg(it),mine=ph.filter(p=>p.id===it.id),tk=v=>v.replace(/✓/g,'Done');
-          let ch=x?names.map((nm,k)=>{const a=String(p0[k]??'').trim(),b=String(s[k]??'').trim();return s3(a)!==s3(b)?`${nm}: ${lab(a)} > ${lab(b)}`:null;}).filter(Boolean).join('; '):'';if(!ch)ch=ongText(it,s)||(x?'No stage change':'Photo only');
-          const cap=mine.filter(p=>p.c).map(p=>p.c).join('; ');if(cap)ch+='  ·  '+cap;
-          const rows=Math.ceil(mine.length/PC),rh=rows?TH:4.6;need(rh+1.6);const ty=y+(rows?TH/2+1.1:3.3);
-          doc.setFont('helvetica','bold');doc.setFontSize(8.5);doc.setTextColor(0);doc.text(it.id,TX,ty);const iw=doc.getTextWidth(it.id)+2.5;
-          doc.setFont('helvetica','normal');let fs=8.5;doc.setFontSize(fs);while(fs>6.6&&doc.getTextWidth(ch)>TXW-iw){fs-=.4;doc.setFontSize(fs);}
-          if(doc.getTextWidth(ch)>TXW-iw){while(ch.length>4&&doc.getTextWidth(ch+'…')>TXW-iw)ch=ch.slice(0,-1);ch=ch.trimEnd()+'…';}doc.text(ch,TX+iw,ty);
-          const p=prog(s),[r,g,b]=hslRgb(p);doc.setFillColor(r,g,b);doc.roundedRect(R-11.4,ty-3,11.4,4.2,1,1,'F');doc.setTextColor(255);doc.setFont('helvetica','bold');doc.setFontSize(8);doc.text(Math.round(p*100)+'%',R-5.7,ty,{align:'center'});doc.setTextColor(0);
+        for(const it of G.rows){const x=touched.get(it.id),s=x?x.s:stateOn(it,d),p0=x&&x.p?x.p:prevState(it.id,d),names=stg(it),mine=ph.filter(p=>p.id===it.id);
+          const subj=repSubject(it)+':',txt=repNarr(it,x,s,p0)+repNote(mine),FS=8,LH=3.5,WW=TXW-1;
+          /* wrap the bold subject and the normal sentence as one paragraph */
+          const words=[...subj.split(' ').map(t=>[t,1]),...txt.split(' ').map(t=>[t,0])],lines=[[]];let lw=0;doc.setFontSize(FS);const sp=doc.getTextWidth(' ');
+          for(const[t,b]of words){doc.setFont('helvetica',b?'bold':'normal');const w=doc.getTextWidth(t);if(lw&&lw+sp+w>WW){lines.push([]);lw=0;}lines[lines.length-1].push([t,b,lw?lw+sp:0]);lw=(lw?lw+sp:0)+w;}
+          const rows=Math.ceil(mine.length/PC),tH=lines.length*LH,rh=Math.max(rows?TH:0,tH+1);need(Math.min(rh,TH*2)+1.6);let ty=y+Math.max(2.9,(Math.min(rh,rows?TH:rh)-tH)/2+2.7);const ty0=ty;
+          doc.setTextColor(0);for(const ln of lines){for(const[t,b,xx]of ln){doc.setFont('helvetica',b?'bold':'normal');doc.text(t,TX+xx,ty);}ty+=LH;}
+          const p=prog(s),[r,g,b]=hslRgb(p);doc.setFillColor(r,g,b);doc.roundedRect(R-11.4,ty0-3,11.4,4.2,1,1,'F');doc.setTextColor(255);doc.setFont('helvetica','bold');doc.setFontSize(8);doc.text(Math.round(p*100)+'%',R-5.7,ty0,{align:'center'});doc.setTextColor(0);
           let iy=y;for(let k=0;k<mine.length;k++){const c=k%PC;if(c===0&&k){iy+=TH+TG;if(iy+TH>BOT){doc.addPage();iy=TOP;}}const px=L+c*(TW+TG);$('rmsg').textContent=`Adding photo ${++n} of ${ph.length}…`;
             try{const u=blobUrl(mine[k]);if(!u)throw 0;doc.addImage(await thumbData(u),'JPEG',px,iy,TW,TH);}catch(_){doc.setDrawColor(200);doc.setLineWidth(.2);doc.rect(px,iy,TW,TH);}}
-          y=(rows?iy+TH:y+rh)+.8;doc.setDrawColor(210);doc.setLineWidth(.1);doc.line(L,y,R,y);y+=.8;}
+          y=Math.max(rows?iy+TH:y,y+rh)+.8;doc.setDrawColor(210);doc.setLineWidth(.1);doc.line(L,y,R,y);y+=.8;}
         y+=2;}
       y+=3;}}
   // template header and footer on every page
@@ -1176,18 +1176,41 @@ function repData(d){
 /* state of an element at the end of day d: last saved day up to d, else the start of the next saved day, else its current state */
 function stateOn(it,d){let b=null,a=null;for(const x of days)if(x.id===it.id){if(x.d<=d){if(!b||x.d>b.d)b=x;}else if(!a||x.d<a.d)a=x;}return b?b.s:a?(a.p||[]):it.s;}
 function ongText(it,s){const o=stg(it).filter((n,i)=>s3(String(s[i]??'').trim())===1);return o.length?'Ongoing: '+o.join(', '):'';}
+/* ---- report wording: one professional sentence per element, built only from what the data holds (Ammar, 22 Dec) ---- */
+const RNOUN={MH:'Manhole',CB:'Catch basin',PIPE:'Underground pipe',VAP:'Valve pit',EDB:'Electrical duct bank',IDB:'Instrument duct bank',CT:'Concrete cable trench',ICT:'Instrument concrete trench',PPS:'Pipe protection slab',FEX:'Foundation excavation',FND:'Foundation',COL:'Column',BM:'Beam',SLB:'Roof slab',PAR:'Parapet wall',RPD:'Roof pedestal',ARM:'Room',AWL:'Wall',ADR:'Door',AWN:'Window',ARF:'Roof finishes',AEX:'External wall finishes'};
+const RSTG={'Cast / installed':'casting / installation','Protected':'protection','Backfilled':'backfilling'};
+const rStage=n=>RSTG[n]||n.replace(/\b[A-Z][a-z]+/g,w=>w.toLowerCase());
+const rList=a=>a.length<2?a.join(''):a.slice(0,-1).join(', ')+' and '+a[a.length-1];
+/* what the element is, e.g. "Manhole 10-MH-28-0031 (MH31)", "17 footings at grids 1-12, A-E (ADM-FTG-5A)" */
+function repSubject(it){const i0=String(it.info||'').split(' · ')[0].trim(),id=it.id;let t;
+  if(it.gm){t=i0||RNOUN[it.ty]+' group';const nm=String(it.nm||'');if(/^grids? /i.test(nm))t+=' at '+nm;else if(nm==='whole building')t+=' of the whole building';return t+' ('+id+')';}
+  if(it.ty==='FEX'){return'Foundation excavation for '+(it.eq||it.bn||id)+' ('+id+')';}
+  if(it.ty==='MH'||it.ty==='CB'){const no=(it[it.ty==='MH'?'mh':'cb']||{}).no;return RNOUN[it.ty]+' '+(no?no+' ('+id+')':id);}
+  if(it.ty==='PIPE'){const pp=it.pp||{},ln=pp.line&&pp.line!=='untagged'?pp.line:'';return'Underground pipe '+(ln||id)+(pp.len?', '+pp.len+' m long':'')+(ln?' ('+id+')':'');}
+  if(it.ty==='ARM'){return(it.nm?'Room "'+it.nm+'"':'Room')+' ('+id+')';}
+  if(i0&&(isX(it)||isA(it)))return i0+' ('+id+')'+(it.eq&&it.eq!==it.bn?' for '+it.eq:'');
+  return(RNOUN[it.ty]||tn(it.ty))+' '+id;}
+/* what happened on the day and where the element stands */
+function repNarr(it,x,s,p0){const names=stg(it),st=names.map((n,i)=>s3(String(s[i]??'').trim())),pv=names.map((n,i)=>x?s3(String(p0[i]??'').trim()):st[i]);
+  const done=[],started=[],back=[],cont=[];names.forEach((n,i)=>{const a=pv[i],b=st[i],w=rStage(n);if(b===2&&a<2)done.push(w);else if(b===1&&a===0)started.push(w);else if(b<a)back.push(w+' ('+SL[b].toLowerCase()+')');else if(b===1)cont.push(w);});
+  const parts=[];if(done.length)parts.push(rList(done)+' completed');if(started.length)parts.push(rList(started)+' started');if(back.length)parts.push('status of '+rList(back)+' revised');
+  let t=parts.length?rList(parts)+(cont.length?'; '+rList(cont)+' in progress':''):cont.length?rList(cont)+' in progress':'no change in status on this day';
+  const k=st.filter(v=>v===2).length,n=names.length;
+  return t+'. '+(k===n?(n>1?'All '+n+' stages are complete.':'The work is complete.'):k===0&&!st.some(v=>v===1)?'Work has not started yet.':n>1?k+' of '+n+' stages complete.':'');}
+function repNote(mine){const c=[...new Set(mine.filter(p=>p.c).map(p=>p.c.trim()))].join('; ');return c?' Site note: '+c+(/[.!?]$/.test(c)?'':'.'):'';}
 /* exported reports list the elements with a photo on the day plus every element that has an ongoing stage on that day (Ammar, 22 Dec) */
 function repShown(d,rows,ph){const out=rows.filter(it=>ph.some(q=>q.id===it.id)),have=new Set(out);for(const it of items)if(!it.top&&!have.has(it)&&stateOn(it,d).some(v=>s3(String(v??'').trim())===1))out.push(it);return out;}
 function prevState(id,d){let best=null;for(const x of days)if(x.id===id&&x.d<d&&(!best||x.d>best.d))best=x;return best?best.s:[];}
-function upHtml(it,d,touched,ph,src){const x=touched.get(it.id),s=x?x.s:stateOn(it,d),p0=x&&x.p?x.p:prevState(it.id,d),names=stg(it),mine=ph.filter(p=>p.id===it.id),pc=v=>Math.round(v*100)+'%';
+function upHtml(it,d,touched,ph,src,pro){const x=touched.get(it.id),s=x?x.s:stateOn(it,d),p0=x&&x.p?x.p:prevState(it.id,d),names=stg(it),mine=ph.filter(p=>p.id===it.id),pc=v=>Math.round(v*100)+'%';
   const pics=mine.length?`<div class="pics${mine.length>1?' n2':''}">`+mine.map(p=>`<img src="${esc(src(p))}" alt="${esc(p.c||it.id)}" data-u="${esc(src(p))}">`).join('')+'</div>':'<div class="nopic">No photo</div>';
   const caps=mine.filter(p=>p.c).map(p=>`<div class="cap">${esc(new Date(p.at).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}))} · ${esc(p.c)}</div>`).join('');
   let chg='';if(x){const li=names.map((n,i)=>{const a=String(p0[i]??'').trim(),b=String(s[i]??'').trim();return s3(a)!==s3(b)?`<li>${esc(n)}: ${lab(a)} → <b>${lab(b)}</b></li>`:'';}).filter(Boolean).join('');chg=li?`<ul class="chg">${li}</ul>`:'<ul class="chg"><li>No stage change</li></ul>';}
   else chg=`<ul class="chg"><li>${esc(ongText(it,s)||'Photo only, no stage change')}</li></ul>`;
+  if(pro)return`<div class="up">${pics}<div class="tx"><p class="ds"><b>${esc(repSubject(it))}:</b> ${esc(repNarr(it,x,s,p0)+repNote(mine))} <b style="color:${col(prog(s))}">${pc(prog(s))}</b></p></div></div>`;
   return`<div class="up">${pics}<div class="tx"><h4><span>${esc(it.id)}</span><span style="color:${col(prog(s))}">${pc(prog(s))}</span></h4><small>${esc(tn(it.ty))}</small>${caps}${chg}</div></div>`;}
 function repHtml(d,src,onlyPh){let{rows,touched,ph}=repData(d);if(onlyPh)rows=repShown(d,rows,ph);
   if(!rows.length)return`<p>No ${onlyPh?'photos or ongoing activities':'updates or photos recorded'} on ${esc(d)}.</p>`;
-  return`<p>${rows.length} element${rows.length>1?'s':''} ${onlyPh?'reported':'updated'} · ${ph.length} photo${ph.length===1?'':'s'}</p>`+repGroups(rows).map(U=>`<h3 class="ru">${esc(U.t)}</h3>`+U.g.map(G=>(G.t?`<h4 class="rb">${esc(G.t)}</h4>`:'')+`<div class="ups">`+G.rows.map(it=>upHtml(it,d,touched,ph,src)).join('')+'</div>').join('')).join('');}
+  return`<p>${rows.length} element${rows.length>1?'s':''} ${onlyPh?'reported':'updated'} · ${ph.length} photo${ph.length===1?'':'s'}</p>`+repGroups(rows).map(U=>`<h3 class="ru">${esc(U.t)}</h3>`+U.g.map(G=>(G.t?`<h4 class="rb">${esc(G.t)}</h4>`:'')+`<div class="ups">`+G.rows.map(it=>upHtml(it,d,touched,ph,src,onlyPh)).join('')+'</div>').join('')).join('');}
 function drawRep(){const d=$('rd').value||today();$('rbody').innerHTML=db?repHtml(d,blobUrl):'<p>The report needs the shared data, which is not available here.</p>';$('rdl').hidden=!downloads;}
 $('rd').value=today();
 $('rd').addEventListener('change',drawRep);
@@ -1198,7 +1221,7 @@ $('rdl').addEventListener('click',async()=>{const d=$('rd').value||today();$('rm
   try{const{ph}=repData(d),map=new Map();
     for(const p of ph){try{const b=await (await fetch(blobUrl(p))).blob();map.set(p.k,await new Promise(r=>{const fr=new FileReader();fr.onload=()=>r(fr.result);fr.readAsDataURL(b);}));}catch(_){map.set(p.k,'');}}
     const body=repHtml(d,p=>map.get(p.k)||'',true);
-    const html=`<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>GPP Work daily report ${esc(d)}</title><style>body{font-family:system-ui,sans-serif;margin:24px;color:#111}.ru{margin:20px 0 0;padding:6px 10px;background:#dee4ee;font-size:15px;text-transform:uppercase}.rb{margin:12px 0 6px;padding-bottom:3px;font-size:14px;border-bottom:1px solid #999}.ups{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:10px}.up{border:1px solid #ccc;border-radius:10px;overflow:hidden;break-inside:avoid;display:flex;align-items:flex-start}.pics,.nopic{flex:0 0 104px}.pics.n2{flex-basis:168px}.tx{flex:1;min-width:0}.up img{width:100%;aspect-ratio:4/3;object-fit:cover;display:block}.pics.n2{display:grid;grid-template-columns:1fr 1fr;gap:2px}.nopic{aspect-ratio:4/3;display:flex;align-items:center;justify-content:center;background:#f2f2f2;color:#888}.tx{padding:8px 10px;font-size:13px}.tx h4{margin:0;display:flex;justify-content:space-between}.cap{font-style:italic;color:#555}.chg{list-style:none;padding:0;margin:6px 0 0}.chg li{border-top:1px solid #ddd;padding:2px 0}.chg s{color:#888}</style></head><body><h1>GPP Work · Daily report</h1><h2>${esc(d)}</h2>${body}</body></html>`;
+    const html=`<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>GPP Work daily report ${esc(d)}</title><style>body{font-family:system-ui,sans-serif;margin:24px;color:#111}.ru{margin:20px 0 0;padding:6px 10px;background:#dee4ee;font-size:15px;text-transform:uppercase}.rb{margin:12px 0 6px;padding-bottom:3px;font-size:14px;border-bottom:1px solid #999}.ups{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:10px}.up{border:1px solid #ccc;border-radius:10px;overflow:hidden;break-inside:avoid;display:flex;align-items:flex-start}.pics,.nopic{flex:0 0 104px}.pics.n2{flex-basis:168px}.tx{flex:1;min-width:0}.up img{width:100%;aspect-ratio:4/3;object-fit:cover;display:block}.pics.n2{display:grid;grid-template-columns:1fr 1fr;gap:2px}.nopic{aspect-ratio:4/3;display:flex;align-items:center;justify-content:center;background:#f2f2f2;color:#888}.tx{padding:8px 10px;font-size:13px}.tx h4{margin:0;display:flex;justify-content:space-between}.cap{font-style:italic;color:#555}.chg{list-style:none;padding:0;margin:6px 0 0}.ds{margin:0;line-height:1.45}.chg li{border-top:1px solid #ddd;padding:2px 0}.chg s{color:#888}</style></head><body><h1>GPP Work · Daily report</h1><h2>${esc(d)}</h2>${body}</body></html>`;
     await downloads.save({filename:`GPP-daily-report-${d}.html`,data:new Blob([html],{type:'text/html'})});$('rmsg').textContent='';}
   catch(err){$('rmsg').textContent='Not downloaded: '+(err&&err.message||'cancelled');}});
 /* remember part filter and search across reloads */

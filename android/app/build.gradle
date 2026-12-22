@@ -1,0 +1,43 @@
+plugins { id 'com.android.application' }
+
+// The signing key is not in this repository. Point GPP_SIGNING at a properties file
+// (storeFile, storePassword, keyAlias, keyPassword) to make a signed release build.
+def signingFile = System.getenv('GPP_SIGNING')
+def signingProps = new Properties()
+if (signingFile && file(signingFile).exists()) file(signingFile).withInputStream { signingProps.load(it) }
+
+android {
+    namespace 'com.gppwork.app'
+    compileSdk 34
+    defaultConfig {
+        applicationId 'com.gppwork.app'
+        minSdk 24
+        targetSdk 34
+        versionCode 1
+        versionName '1.0'
+    }
+    signingConfigs {
+        release {
+            if (signingProps['storeFile']) {
+                storeFile file(signingProps['storeFile'])
+                storePassword signingProps['storePassword']
+                keyAlias signingProps['keyAlias']
+                keyPassword signingProps['keyPassword']
+            }
+        }
+    }
+    buildTypes {
+        release {
+            minifyEnabled true
+            shrinkResources true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt')
+            if (signingProps['storeFile']) signingConfig signingConfigs.release
+        }
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+    buildFeatures { buildConfig true }
+}
+

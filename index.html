@@ -964,19 +964,19 @@ async function makePdf(d){
   const sec=(n,t)=>{need(14);y+=2;doc.setFont('helvetica','bold');doc.setFontSize(11.5);doc.setTextColor(0);doc.text(n+'.',L,y);doc.text(t,L+12,y);y+=7;};
   const kv=(k,v)=>{doc.setFont('helvetica','normal');doc.setFontSize(10);doc.text(k,L,y);doc.setFont('helvetica','bold');doc.text(String(v),L+42,y);y+=5.2;};
   // 1. summary
-  /* exports list only the elements that have a photo on the report day (Ammar, 22 Dec) */const shown=rows.filter(it=>ph.some(q=>q.id===it.id));
-  sec(1,'SUMMARY');kv('Report date:',dt.toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long',year:'numeric'}));kv('Elements with photos:',shown.length);kv('Photos:',ph.length);
+  /* exports list only the elements that have a photo on the report day (Ammar, 22 Dec) */const shown=repShown(d,rows,ph);
+  sec(1,'SUMMARY');kv('Report date:',dt.toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long',year:'numeric'}));kv('Elements reported:',shown.length);kv('Photos:',ph.length);
   const byT=new Map();for(const it of shown)byT.set(tn(it.ty),(byT.get(tn(it.ty))||0)+1);if(byT.size){doc.setFont('helvetica','normal');doc.setFontSize(10);const ln=doc.splitTextToSize([...byT].map(([t,n])=>n+' × '+t).join(', '),CW-42);doc.text('By type:',L,y);doc.text(ln,L+42,y);y+=ln.length*4.6+1;}
   y+=3;
   sec(2,'PROGRESS BY UNIT');
   // 2. progress by unit, then by building / location; small photos to the left of each activity
-  if(!shown.length){doc.setFont('helvetica','normal');doc.setFontSize(10);doc.text('No photos recorded on this day.',L,y);y+=6;}
+  if(!shown.length){doc.setFont('helvetica','normal');doc.setFontSize(10);doc.text('No photos or ongoing activities on this day.',L,y);y+=6;}
   else{const TW=14,TH=10.5,TG=1,PC=3,TX=L+PC*(TW+TG)+2,TXW=R-TX-13.5;let n=0;
     for(const U of repGroups(shown)){need(30);doc.setFillColor(222,228,238);doc.setDrawColor(0);doc.setLineWidth(.2);doc.rect(L,y,CW,7,'FD');doc.setFont('helvetica','bold');doc.setFontSize(11);doc.setTextColor(0);doc.text(U.t.toUpperCase(),L+2,y+4.9);
       const na=U.g.reduce((a,g)=>a+g.rows.length,0);doc.setFont('helvetica','normal');doc.setFontSize(8.5);doc.text(na+(na===1?' activity':' activities'),R-2,y+4.7,{align:'right'});y+=11;
       for(const G of U.g){if(G.t){need(22);doc.setFont('helvetica','bold');doc.setFontSize(9.5);doc.setTextColor(0);doc.text(G.t,L,y+1.5);doc.setDrawColor(120);doc.setLineWidth(.25);doc.line(L,y+3,R,y+3);y+=4.6;}
-        for(const it of G.rows){const x=touched.get(it.id),s=x?x.s:it.s,p0=x&&x.p?x.p:prevState(it.id,d),names=stg(it),mine=ph.filter(p=>p.id===it.id),tk=v=>v.replace(/✓/g,'Done');
-          let ch=x?names.map((nm,k)=>{const a=String(p0[k]??'').trim(),b=String(s[k]??'').trim();return s3(a)!==s3(b)?`${nm}: ${lab(a)} > ${lab(b)}`:null;}).filter(Boolean).join('; '):'';if(!ch)ch=x?'No stage change':'Photo only';
+        for(const it of G.rows){const x=touched.get(it.id),s=x?x.s:stateOn(it,d),p0=x&&x.p?x.p:prevState(it.id,d),names=stg(it),mine=ph.filter(p=>p.id===it.id),tk=v=>v.replace(/✓/g,'Done');
+          let ch=x?names.map((nm,k)=>{const a=String(p0[k]??'').trim(),b=String(s[k]??'').trim();return s3(a)!==s3(b)?`${nm}: ${lab(a)} > ${lab(b)}`:null;}).filter(Boolean).join('; '):'';if(!ch)ch=ongText(it,s)||(x?'No stage change':'Photo only');
           const cap=mine.filter(p=>p.c).map(p=>p.c).join('; ');if(cap)ch+='  ·  '+cap;
           const rows=Math.ceil(mine.length/PC),rh=rows?TH:4.6;need(rh+1.6);const ty=y+(rows?TH/2+1.1:3.3);
           doc.setFont('helvetica','bold');doc.setFontSize(8.5);doc.setTextColor(0);doc.text(it.id,TX,ty);const iw=doc.getTextWidth(it.id)+2.5;
@@ -1173,16 +1173,21 @@ function repData(d){
   const ph=photos.filter(p=>p.d===d);
   const rows=[...touched.keys()].map(id=>byKey[key(id)]).filter(Boolean).sort((a,b)=>{const pa=ph.find(p=>p.id===a.id),pb=ph.find(p=>p.id===b.id);return (pa?pa.at:9e15)-(pb?pb.at:9e15)||a.id.localeCompare(b.id,undefined,{numeric:true});});
   return{rows,touched,ph};}
+/* state of an element at the end of day d: last saved day up to d, else the start of the next saved day, else its current state */
+function stateOn(it,d){let b=null,a=null;for(const x of days)if(x.id===it.id){if(x.d<=d){if(!b||x.d>b.d)b=x;}else if(!a||x.d<a.d)a=x;}return b?b.s:a?(a.p||[]):it.s;}
+function ongText(it,s){const o=stg(it).filter((n,i)=>s3(String(s[i]??'').trim())===1);return o.length?'Ongoing: '+o.join(', '):'';}
+/* exported reports list the elements with a photo on the day plus every element that has an ongoing stage on that day (Ammar, 22 Dec) */
+function repShown(d,rows,ph){const out=rows.filter(it=>ph.some(q=>q.id===it.id)),have=new Set(out);for(const it of items)if(!it.top&&!have.has(it)&&stateOn(it,d).some(v=>s3(String(v??'').trim())===1))out.push(it);return out;}
 function prevState(id,d){let best=null;for(const x of days)if(x.id===id&&x.d<d&&(!best||x.d>best.d))best=x;return best?best.s:[];}
-function upHtml(it,d,touched,ph,src){const x=touched.get(it.id),s=x?x.s:it.s,p0=x&&x.p?x.p:prevState(it.id,d),names=stg(it),mine=ph.filter(p=>p.id===it.id),pc=v=>Math.round(v*100)+'%';
+function upHtml(it,d,touched,ph,src){const x=touched.get(it.id),s=x?x.s:stateOn(it,d),p0=x&&x.p?x.p:prevState(it.id,d),names=stg(it),mine=ph.filter(p=>p.id===it.id),pc=v=>Math.round(v*100)+'%';
   const pics=mine.length?`<div class="pics${mine.length>1?' n2':''}">`+mine.map(p=>`<img src="${esc(src(p))}" alt="${esc(p.c||it.id)}" data-u="${esc(src(p))}">`).join('')+'</div>':'<div class="nopic">No photo</div>';
   const caps=mine.filter(p=>p.c).map(p=>`<div class="cap">${esc(new Date(p.at).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}))} · ${esc(p.c)}</div>`).join('');
   let chg='';if(x){const li=names.map((n,i)=>{const a=String(p0[i]??'').trim(),b=String(s[i]??'').trim();return s3(a)!==s3(b)?`<li>${esc(n)}: ${lab(a)} → <b>${lab(b)}</b></li>`:'';}).filter(Boolean).join('');chg=li?`<ul class="chg">${li}</ul>`:'<ul class="chg"><li>No stage change</li></ul>';}
-  else chg='<ul class="chg"><li>Photo only, no stage change</li></ul>';
+  else chg=`<ul class="chg"><li>${esc(ongText(it,s)||'Photo only, no stage change')}</li></ul>`;
   return`<div class="up">${pics}<div class="tx"><h4><span>${esc(it.id)}</span><span style="color:${col(prog(s))}">${pc(prog(s))}</span></h4><small>${esc(tn(it.ty))}</small>${caps}${chg}</div></div>`;}
-function repHtml(d,src,onlyPh){let{rows,touched,ph}=repData(d);if(onlyPh)rows=rows.filter(it=>ph.some(q=>q.id===it.id));
-  if(!rows.length)return`<p>No ${onlyPh?'':'updates or '}photos recorded on ${esc(d)}.</p>`;
-  return`<p>${rows.length} element${rows.length>1?'s':''} ${onlyPh?'with photos':'updated'} · ${ph.length} photo${ph.length===1?'':'s'}</p>`+repGroups(rows).map(U=>`<h3 class="ru">${esc(U.t)}</h3>`+U.g.map(G=>(G.t?`<h4 class="rb">${esc(G.t)}</h4>`:'')+`<div class="ups">`+G.rows.map(it=>upHtml(it,d,touched,ph,src)).join('')+'</div>').join('')).join('');}
+function repHtml(d,src,onlyPh){let{rows,touched,ph}=repData(d);if(onlyPh)rows=repShown(d,rows,ph);
+  if(!rows.length)return`<p>No ${onlyPh?'photos or ongoing activities':'updates or photos recorded'} on ${esc(d)}.</p>`;
+  return`<p>${rows.length} element${rows.length>1?'s':''} ${onlyPh?'reported':'updated'} · ${ph.length} photo${ph.length===1?'':'s'}</p>`+repGroups(rows).map(U=>`<h3 class="ru">${esc(U.t)}</h3>`+U.g.map(G=>(G.t?`<h4 class="rb">${esc(G.t)}</h4>`:'')+`<div class="ups">`+G.rows.map(it=>upHtml(it,d,touched,ph,src)).join('')+'</div>').join('')).join('');}
 function drawRep(){const d=$('rd').value||today();$('rbody').innerHTML=db?repHtml(d,blobUrl):'<p>The report needs the shared data, which is not available here.</p>';$('rdl').hidden=!downloads;}
 $('rd').value=today();
 $('rd').addEventListener('change',drawRep);

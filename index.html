@@ -1046,7 +1046,7 @@ function bldExtent(f){for(const b of [...blds,...items.flatMap(i=>i.g)])for(cons
 function hslRgb(p){const h=Math.round(p*230)/360,s=(p>.35&&p<.65?70:80)/100,l=(p>.3&&p<.6?40:48)/100;const f=n=>{const k=(n+h*12)%12,a=s*Math.min(l,1-l);return Math.round(255*(l-a*Math.max(-1,Math.min(k-3,9-k,1))));};return[f(0),f(8),f(4)];}
 async function imgData(url){const b=await (await fetch(url)).blob();const bm=await createImageBitmap(b);const m=1400,s=Math.min(1,m/Math.max(bm.width,bm.height));const c=document.createElement('canvas');c.width=Math.round(bm.width*s);c.height=Math.round(bm.height*s);c.getContext('2d').drawImage(bm,0,0,c.width,c.height);return{u:c.toDataURL('image/jpeg',.78),w:c.width,h:c.height};}
 /* small 4:3 centre-cropped photo for the report */
-async function thumbData(url){const bm=await createImageBitmap(await (await fetch(url)).blob());const W=480,H=360,k=Math.max(W/bm.width,H/bm.height),w=bm.width*k,h=bm.height*k;const c=document.createElement('canvas');c.width=W;c.height=H;c.getContext('2d').drawImage(bm,(W-w)/2,(H-h)/2,w,h);return c.toDataURL('image/jpeg',.8);}
+async function thumbData(url){const bm=await createImageBitmap(await (await fetch(url)).blob());const W=960,H=720,k=Math.max(W/bm.width,H/bm.height),w=bm.width*k,h=bm.height*k;const c=document.createElement('canvas');c.width=W;c.height=H;c.getContext('2d').drawImage(bm,(W-w)/2,(H-h)/2,w,h);return c.toDataURL('image/jpeg',.8);}
 /* report grouping: unit, then building (or part / general area for site-wide items) */
 let unitList=[];
 function unitOf(it){const p=String(it.part||'');let m=/^(?:Unit|Zone) (\d\d)$/.exec(p)||/^(\d\d)-\d\d$/.exec(p),n=m?m[1]:p==='OSA'?'01':'';
@@ -1071,30 +1071,34 @@ async function makePdf(d){
   const sec=(n,t)=>{need(14);y+=2;doc.setFont('helvetica','bold');doc.setFontSize(11.5);doc.setTextColor(0);doc.text(n+'.',L,y);doc.text(t,L+12,y);y+=7;};
   const kv=(k,v)=>{doc.setFont('helvetica','normal');doc.setFontSize(10);doc.text(k,L,y);doc.setFont('helvetica','bold');doc.text(String(v),L+42,y);y+=5.2;};
   // 1. summary
-  /* exports list only the elements that have a photo on the report day (Ammar, 22 Dec) */const shown=repShown(d,rows,ph);
-  sec(1,'SUMMARY');kv('Report date:',dt.toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long',year:'numeric'}));kv('Elements reported:',shown.length);kv('Photos:',ph.length);
+  /* PDF (Ammar, 22 Dec): only the elements with a photo on the report day; no completion percentages; every building or area without a photo is reported as "No work" */
+  const shown=rows.filter(it=>ph.some(q=>q.id===it.id)),UGW='Underground and site works',cmpN=(a,b)=>a.localeCompare(b,undefined,{numeric:true});
+  sec(1,'SUMMARY');kv('Report date:',dt.toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long',year:'numeric'}));kv('Elements with photos:',shown.length);kv('Photos:',ph.length);
   const byT=new Map();for(const it of shown)byT.set(tn(it.ty),(byT.get(tn(it.ty))||0)+1);if(byT.size){doc.setFont('helvetica','normal');doc.setFontSize(10);const ln=doc.splitTextToSize([...byT].map(([t,n])=>n+' × '+t).join(', '),CW-42);doc.text('By type:',L,y);doc.text(ln,L+42,y);y+=ln.length*4.6+1;}
   y+=3;
   sec(2,'PROGRESS BY UNIT');
-  // 2. progress by unit, then by building / location; small photos to the left of each activity
-  if(!shown.length){doc.setFont('helvetica','normal');doc.setFontSize(10);doc.text('No photos or ongoing activities on this day.',L,y);y+=6;}
-  else{const TW=14,TH=10.5,TG=1,PC=3,TX=L+PC*(TW+TG)+2,TXW=R-TX-13.5;let n=0;
-    for(const U of repGroups(shown)){need(30);doc.setFillColor(222,228,238);doc.setDrawColor(0);doc.setLineWidth(.2);doc.rect(L,y,CW,7,'FD');doc.setFont('helvetica','bold');doc.setFontSize(11);doc.setTextColor(0);doc.text(U.t.toUpperCase(),L+2,y+4.9);
-      const na=U.g.reduce((a,g)=>a+repEntries(g.rows,d,touched,ph).length,0);doc.setFont('helvetica','normal');doc.setFontSize(8.5);doc.text(na+(na===1?' activity':' activities'),R-2,y+4.7,{align:'right'});y+=11;
-      for(const G of U.g){if(G.t){need(22);doc.setFont('helvetica','bold');doc.setFontSize(9.5);doc.setTextColor(0);doc.text(G.t,L,y+1.5);doc.setDrawColor(120);doc.setLineWidth(.25);doc.line(L,y+3,R,y+3);y+=4.6;}
-        for(const E of repEntries(G.rows,d,touched,ph)){const mine=E.mine;
-          const subj=E.subj+':',txt=E.txt,FS=8,LH=3.5,WW=TXW-1;
-          /* wrap the bold subject and the normal sentence as one paragraph */
-          const words=[...subj.split(' ').map(t=>[t,1]),...txt.split(' ').map(t=>[t,0])],lines=[[]];let lw=0;doc.setFontSize(FS);const sp=doc.getTextWidth(' ');
-          for(const[t,b]of words){doc.setFont('helvetica',b?'bold':'normal');const w=doc.getTextWidth(t);if(lw&&lw+sp+w>WW){lines.push([]);lw=0;}lines[lines.length-1].push([t,b,lw?lw+sp:0]);lw=(lw?lw+sp:0)+w;}
-          const rows=Math.ceil(mine.length/PC),tH=lines.length*LH,rh=Math.max(rows?TH:0,tH+1);need(Math.min(rh,TH*2)+1.6);let ty=y+Math.max(2.9,(Math.min(rh,rows?TH:rh)-tH)/2+2.7);const ty0=ty;
-          doc.setTextColor(0);for(const ln of lines){for(const[t,b,xx]of ln){doc.setFont('helvetica',b?'bold':'normal');doc.text(t,TX+xx,ty);}ty+=LH;}
-          const p=E.p,[r,g,b]=hslRgb(p);doc.setFillColor(r,g,b);doc.roundedRect(R-11.4,ty0-3,11.4,4.2,1,1,'F');doc.setTextColor(255);doc.setFont('helvetica','bold');doc.setFontSize(8);doc.text(Math.round(p*100)+'%',R-5.7,ty0,{align:'center'});doc.setTextColor(0);
-          let iy=y;for(let k=0;k<mine.length;k++){const c=k%PC;if(c===0&&k){iy+=TH+TG;if(iy+TH>BOT){doc.addPage();iy=TOP;}}const px=L+c*(TW+TG);$('rmsg').textContent=`Adding photo ${++n} of ${ph.length}…`;
-            try{const u=blobUrl(mine[k]);if(!u)throw 0;doc.addImage(await thumbData(u),'JPEG',px,iy,TW,TH);}catch(_){doc.setDrawColor(200);doc.setLineWidth(.2);doc.rect(px,iy,TW,TH);}}
-          y=Math.max(rows?iy+TH:y,y+rh)+.8;doc.setDrawColor(210);doc.setLineWidth(.1);doc.line(L,y,R,y);y+=.8;}
-        y+=2;}
-      y+=3;}}
+  // 2. by unit, then by building / area: the description across the page, its photos below it, four to a row
+  const TW=42,TH=31.5,PC=4,TG=(CW-PC*TW)/(PC-1);let n=0;
+  /* every unit and its buildings / areas that the app holds */
+  const all=new Map();for(const it of items){const u=unitOf(it);if(!all.has(u.n))all.set(u.n,{t:u.t,a:new Set()});all.get(u.n).a.add(locOf(it,u.n)||UGW);}
+  const act=new Map(repGroups(shown).map(U=>[U.t,U])),idle=[];
+  const band=(t,r)=>{doc.setFillColor(222,228,238);doc.setDrawColor(0);doc.setLineWidth(.2);doc.rect(L,y,CW,7,'FD');doc.setFont('helvetica','bold');doc.setFontSize(11);doc.setTextColor(0);doc.text(t.toUpperCase(),L+2,y+4.9);if(r){doc.setFont('helvetica','normal');doc.setFontSize(8.5);doc.text(r,R-2,y+4.7,{align:'right'});}y+=11;};
+  const nowork=(label,list)=>{doc.setFont('helvetica','bold');doc.setFontSize(8.5);const lw=doc.getTextWidth(label)+2;doc.setFont('helvetica','normal');const ln=doc.splitTextToSize(list,CW-lw);need(ln.length*3.8+3);doc.setTextColor(0);doc.setFont('helvetica','bold');doc.text(label,L,y+3);doc.setFont('helvetica','normal');doc.text(ln,L+lw,y+3);y+=ln.length*3.8+3;};
+  for(const[,A]of[...all].sort((a,b)=>cmpN(a[0],b[0]))){const U=act.get(A.t);if(!U){idle.push(A.t);continue;}
+    need(60);const na=U.g.reduce((a,g)=>a+repEntries(g.rows,d,touched,ph).length,0);band(U.t,na+(na===1?' activity':' activities'));
+    for(const G of U.g){if(G.t){need(50);doc.setFont('helvetica','bold');doc.setFontSize(9.5);doc.setTextColor(0);doc.text(G.t,L,y+1.5);doc.setDrawColor(120);doc.setLineWidth(.25);doc.line(L,y+3,R,y+3);y+=5.5;}
+      for(const E of repEntries(G.rows,d,touched,ph)){const mine=E.mine,FS=9,LH=4,WW=CW;
+        /* wrap the bold subject and the normal sentence as one paragraph */
+        const words=[...(E.subj+':').split(' ').map(t=>[t,1]),...E.txt.split(' ').map(t=>[t,0])],lines=[[]];let lw=0;doc.setFontSize(FS);const sp=doc.getTextWidth(' ');
+        for(const[t,b]of words){doc.setFont('helvetica',b?'bold':'normal');const w=doc.getTextWidth(t);if(lw&&lw+sp+w>WW){lines.push([]);lw=0;}lines[lines.length-1].push([t,b,lw?lw+sp:0]);lw=(lw?lw+sp:0)+w;}
+        need(lines.length*LH+TH+4);y+=3.2;doc.setTextColor(0);for(const ln of lines){for(const[t,b,xx]of ln){doc.setFont('helvetica',b?'bold':'normal');doc.text(t,L+xx,y);}y+=LH;}y-=1.6;
+        for(let k=0;k<mine.length;k++){const c=k%PC;if(c===0&&k){y+=TH+TG;if(y+TH>BOT){doc.addPage();y=TOP;}}const px=L+c*(TW+TG);$('rmsg').textContent=`Adding photo ${++n} of ${ph.length}…`;
+          try{const u=blobUrl(mine[k]);if(!u)throw 0;doc.addImage(await thumbData(u),'JPEG',px,y,TW,TH);}catch(_){doc.setDrawColor(200);doc.setLineWidth(.2);doc.rect(px,y,TW,TH);doc.setFontSize(7);doc.setTextColor(120);doc.text('Photo not available',px+TW/2,y+TH/2,{align:'center'});doc.setTextColor(0);}}
+        y+=TH+2;doc.setDrawColor(210);doc.setLineWidth(.1);doc.line(L,y,R,y);y+=1;}
+      y+=2;}
+    const off=[...A.a].filter(a=>!U.g.some(G=>(G.t||UGW)===a)).sort(cmpN);if(off.length)nowork('No work:',off.join('; ')+'.');
+    y+=4;}
+  if(idle.length){need(22);band('No work');nowork(shown.length?'No work in:':'No photos were recorded on this day. No work in:',idle.join('; ')+'.');}
   // template header and footer on every page
   const pages=doc.getNumberOfPages(),X0=12,C=[45,45,45,25.75,25.75],x1=X0+C[0],x2=x1+C[1],x3=x2+C[2],x4=x3+C[3],x5=x4+C[4],Y=[10,33,39.7,46.4,51.2,56];
   const cell=(k,v,x,yy)=>{doc.setFont('helvetica','normal');doc.setFontSize(8);doc.text(k,x+1.2,yy);doc.setFont('helvetica','bold');doc.text(v,x+1.2+doc.getTextWidth(k+' ')*1,yy);};

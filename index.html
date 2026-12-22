@@ -655,7 +655,7 @@ async function connect(){
     db.collection('app').onSnapshot(applyApp,()=>{});
     downloads={async save({filename,data}){const u=URL.createObjectURL(data),a=document.createElement('a');a.href=u;a.download=filename;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),5000);}};
     if(isOwn){assets={async upload(blob){const p=new Date().toISOString().slice(0,10)+'/'+Date.now().toString(36)+Math.random().toString(36).slice(2,7)+'.jpg';const{error}=await sb.storage.from('photos').upload(p,blob,{contentType:'image/jpeg'});if(error)throw error;return{id:p};},
-      async delete(p){await sb.storage.from('photos').remove([p]);}};$('edt').hidden=false;$('cal').hidden=false;}
+      async delete(p){await sb.storage.from('photos').remove([p]);}};$('edt').hidden=false;$('cal').hidden=!!geoDatum;}
     if(popIt)photoPop(popIt);if(repOn)drawRep();
     checkImport();db.collection('status').onSnapshot(s=>{clearTimeout(t);applyRemote(s);if(!busy)$('sync').textContent='live';flush();},err=>{clearTimeout(t);$('sync').textContent='offline: '+(err&&err.message||'error');});
   }catch(err){$('sync').textContent='edits stay on this screen';}
@@ -818,7 +818,9 @@ function utm(lat,lon,zone){const a=6378137,f=1/298.257223563,k0=0.9996,e2=f*(2-f
   let Nn=k0*(M+N*Math.tan(p)*(A*A/2+(5-T+9*C+4*C*C)*A**4/24+(61-58*T+T*T+600*C-330*ep2)*A**6/720));if(lat<0)Nn+=1e7;return{E,N:Nn,zone};}
 let geoDatum=null;
 function fitGeo(){const P=geoPairs,D=geoDatum;geoT=null;
-  if(P.length<2&&D){const r=(D.rot||0)*Math.PI/180;geoT={zone:D.zone,a:Math.cos(r),b:Math.sin(r),mx:D.E,my:D.N,mX:D.e,mY:D.n,n:0,rms:null,datum:true};return;}
+  /* the survey datum from the drawings always wins; taps saved with the calibrate tool are only used when there is no datum (22 Dec: a saved calibration could silently shift the dot on every device) */
+  const cb=$('cal');if(cb&&D)cb.hidden=true;
+  if(D){const r=(D.rot||0)*Math.PI/180;geoT={zone:D.zone,a:Math.cos(r),b:Math.sin(r),mx:D.E,my:D.N,mX:D.e,mY:D.n,n:0,rms:null,datum:true};return;}
   if(!P.length)return;const zone=P[0].zone||Math.floor((P[0].lon+180)/6)+1;
   const q=P.map(p=>{const u=utm(p.lat,p.lon,zone);return{x:u.E,y:u.N,X:p.e,Y:p.n};});const n=q.length,mx=q.reduce((s,p)=>s+p.x,0)/n,my=q.reduce((s,p)=>s+p.y,0)/n,mX=q.reduce((s,p)=>s+p.X,0)/n,mY=q.reduce((s,p)=>s+p.Y,0)/n;
   let a=1,b=0;if(n>=2){let sxx=0,sa=0,sb2=0;for(const p of q){const dx=p.x-mx,dy=p.y-my,dX=p.X-mX,dY=p.Y-mY;sxx+=dx*dx+dy*dy;sa+=dx*dX+dy*dY;sb2+=dx*dY-dy*dX;}if(sxx>1){a=sa/sxx;b=sb2/sxx;}}
@@ -830,7 +832,7 @@ const GPS_ROUGH=100;
 function gpsNote(){const m=$('gpsmsg');m.classList.remove('warn');if(!gpsW){m.textContent='';return;}if(!fix){m.textContent='Waiting for GPS…';return;}
   if(fix.acc>GPS_ROUGH){m.classList.add('warn');m.textContent=`No satellite GPS on this device right now: location is only a rough guess (±${fix.acc>=1000?(fix.acc/1000).toFixed(1)+' km':Math.round(fix.acc)+' m'}), so the map is not moved. Turn on Location with precise/high accuracy and stand outside, or use a device with GPS.`;return;}
   if(!geoT){m.textContent='GPS on, but the plan is not calibrated yet'+(isOwn?': use 📌.':'.');return;}
-  m.textContent=`GPS ±${Math.round(fix.acc)} m`+(geoT.datum?'':geoT.n<2?' · rough (1 calibration point)':geoT.rms!=null?` · fit ±${geoT.rms.toFixed(1)} m`:'');}
+  const P=toPlant(fix.lat,fix.lon);m.textContent=`GPS ±${Math.round(fix.acc)} m`+(P?` · E ${P[0].toFixed(0)} N ${P[1].toFixed(0)}`:'')+(geoT.datum?'':geoT.n<2?' · rough (1 calibration point)':geoT.rms!=null?` · fit ±${geoT.rms.toFixed(1)} m`:'');}
 function drawMe(){if(g3)g3.me();const g=$('me');if(!g||!vb)return;let s='';const px=1/Math.max(pxPerM(),1e-6);
   if(calOn)for(const p of geoPairs)s+=`<circle class="cal" cx="${p.e}" cy="${-p.n}" r="${7*px}"/>`;
   if(fix&&geoT){const P=toPlant(fix.lat,fix.lon);if(P){s+=`<circle class="acc" cx="${P[0]}" cy="${-P[1]}" r="${Math.max(fix.acc,0)}"/>`;if(fix.acc<=GPS_ROUGH)s+=`<circle class="dot" cx="${P[0]}" cy="${-P[1]}" r="${8*px}"/>`;}}

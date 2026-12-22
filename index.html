@@ -722,8 +722,15 @@ $('q').addEventListener('input',()=>{drawTable();hotSave();});
 /* pop-up card for one item */
 
 let popIt=null;$('pleg').innerHTML=LEG;$('tleg').innerHTML=LEG;
+/* Phone back button: every layer that opens on top (item pop-up, drawing viewer, camera, WhatsApp panel) adds one step to the browser history, so back closes the top layer instead of leaving the app. Closing a layer on screen takes its step away again. */
+const backL=[];let backH=0,backBusy=0;/* backL = open layers, backH = history steps added so far; backSync brings the history to the layers, and waits while a step back of its own is still on the way */
+function backSync(){if(backBusy)return;try{while(backH<backL.length)history.pushState({gppL:++backH},'');if(backH>backL.length){const n=backH-backL.length;backH=backL.length;backBusy=setTimeout(()=>{backBusy=0;backSync();},1500);history.go(-n);}}catch(_){}}
+function backOpen(k,close){if(backL.some(l=>l.k===k))return;backL.push({k,close});backSync();}
+function backDone(k){const i=backL.findIndex(l=>l.k===k);if(i<0)return;backL.splice(i,1);backSync();}
+addEventListener('popstate',()=>{if(backBusy){clearTimeout(backBusy);backBusy=0;backSync();return;}backH=history.state&&history.state.gppL||0;while(backL.length>backH)backL.pop().close();backSync();});
+try{if(history.state&&history.state.gppL)history.go(-history.state.gppL);}catch(_){}
 function showPop(it,cx,cy){
-  popIt=it;const pop=$('pop');
+  backOpen('pop',hidePop);popIt=it;const pop=$('pop');
   $('pid').textContent=it.id+(it.nm&&it.ty==='ARM'?' · '+it.nm:'');{const q=it.ty==='FND'||it.ty==='FEX'||it.m?(it.eq||it.bn||''):'';$('peq').textContent=q;$('peq').hidden=!q;}$('plv').textContent=g3&&!it.arc?g3.lvText(it):'';$('ppart').textContent=it.g.length?(it.info||''):'Not drawn on the plan';{const q=qOf(it),e=eOf(it),l=lOf(it),t=q>0?'Concrete '+m3(q):e>0?(it.bf?'Backfill ':'Excavation ')+m3(e):l>0?'Length '+num3(l)+' m':'';if(t)$('ppart').textContent+=($('ppart').textContent?' · ':'')+t;$('ppart').hidden=!!it.g.length&&!it.info&&!t;}$('pnote').textContent=(it.ifr?'⚠ IFR DRAWING (not IFC). ':'')+(it.note||'');stdShow(it);if(locked(it))$('pnote').textContent='Locked until Structural Fill is complete for this building.';$('pdb').innerHTML=dbHtml(it);$('pedit').classList.toggle('on',editOn);$('ptag').value=txtOf(it);
   $('pf').innerHTML=stg(it).map((n,i)=>`<div class="sr"><span>${sn(it,n)}</span>${tri(`data-pi="${i}"`,it.s[i],sn(it,n))}</div>`).join('');
   photoPop(it);popPaint();popMore(false);$('pinf').hidden=!['ppart','plv','pdb'].some(k=>!$(k).hidden&&$(k).textContent)&&(innerWidth>600||$('pph').hidden);pop.scrollTop=0;pop.classList.add('on');
@@ -794,8 +801,8 @@ function stdShow(it){const D=drwOf(it),[M,S]=refOf(it);popDr=[...D,...M,...S];$(
   const grp=(L,o,h)=>L.length?'<button type="button" class="hdg" aria-expanded="false"><b>'+h+'</b><span>'+L.length+'</span></button><div class="grp" hidden>'+L.map((d,i)=>row(d,o+i)).join('')+'</div>':'';
   $('psl').innerHTML=D.map(row).join('')+grp(M,D.length,'Material approvals')+grp(S,D.length+M.length,'Method statements');}
 $('pdw').addEventListener('click',()=>{const on=$('psl').hidden;if(on)popMore(false);stdOpen(on);});
-$('psl').addEventListener('click',e=>{const h=e.target.closest('button.hdg');if(h){const g=h.nextElementSibling,on=g.hidden;g.hidden=!on;h.setAttribute('aria-expanded',on);if(on)g.scrollIntoView({block:'nearest'});return;}const b=e.target.closest('button[data-i]');if(!b)return;const d=popDr[+b.dataset.i];if(!d)return;hidePop();openDrawing(d.b);});
-function hidePop(){if(!popIt)return;popIt=null;$('pop').classList.remove('on');}
+$('psl').addEventListener('click',e=>{const h=e.target.closest('button.hdg');if(h){const g=h.nextElementSibling,on=g.hidden;g.hidden=!on;h.setAttribute('aria-expanded',on);if(on)g.scrollIntoView({block:'nearest'});return;}const b=e.target.closest('button[data-i]');if(!b)return;const d=popDr[+b.dataset.i];if(!d)return;openDrawing(d.b);});
+function hidePop(){if(!popIt)return;popIt=null;$('pop').classList.remove('on');backDone('pop');}
 function popPaint(){if(!popIt)return;const p=prog(popIt.s),pc=$('ppc');pc.textContent=Math.round(p*100)+'%';pc.style.background=col(p);}
 function setStage(it,i,v,commit){if(!isOwn||locked(it))return;dayBase(it);it.s[i]=v;paint(it);totals();popPaint();
   if(it.row)triSet(it.row.querySelector(`.tri[data-i="${i}"]`),v);
@@ -811,8 +818,8 @@ function popMore(on){$('pop').classList.toggle('more',on);$('pinf').setAttribute
 $('pinf').addEventListener('click',()=>{const on=!$('pop').classList.contains('more');if(on)stdOpen(false);popMore(on);});
 $('ptag').addEventListener('change',()=>{if(!popIt||!isOwn)return;const it=popIt,v=$('ptag').value.trim();it.tagT=null;it.tagT=(v&&v!==txtOf(it))?v:null;$('ptag').value=txtOf(it);saveTag(it);drawLabs();});
 $('preset').addEventListener('click',()=>{if(!popIt)return;const it=popIt;it.tagT=null;it.fix=null;$('ptag').value=txtOf(it);saveTag(it);drawLabs();});
-addEventListener('keydown',e=>{if(e.key==='Escape')hidePop();});
-document.addEventListener('pointerdown',e=>{if(!e.target.closest('#pop,#map,#m3,.zb,#cam'))hidePop();});/* shared saving */
+addEventListener('keydown',e=>{if(e.key==='Escape'&&dv.hidden&&!$('wap'))hidePop();});
+document.addEventListener('pointerdown',e=>{if(!e.target.closest('#pop,#map,#m3,.zb,#cam,#dview,#wap'))hidePop();});/* shared saving */
 const pend=new Map();let busy=false;
 function save(it){it.sat=Date.now();const k=key(it.id),v={id:it.id,s:toStore(it,it.s),at:Date.now()};pend.set('status/'+k,v);pend.set('day/'+today()+'_'+k,{...v,d:today(),p:toStore(it,dayBase(it))});flush();}
 async function flush(){
@@ -975,7 +982,7 @@ function camZoom(z){camZ=Math.max(camZmin,Math.min(camZmax,z));for(const b of do
   const m=$('camm');if(m&&$('camv').videoWidth)m.textContent=Math.abs(camZ-1)<.05?'':(Math.round(camZ*10)/10)+'× · '+(camZN?'camera zoom':'digital zoom');camLay();camNat();}
 function camCaps(){if(!camS||camZN||camNX)return;try{const t=camS.getVideoTracks()[0],z=t.getCapabilities&&t.getCapabilities().zoom;if(!z||!(z.max>z.min)||z.max<1.2*Math.max(1,z.min))return;
   camZN=z;camZB=z.min>1?z.min:1;camZmin=Math.min(1,z.min/camZB);camZmax=z.max/camZB;camNZ=(t.getSettings&&t.getSettings().zoom)||z.min;camNF=0;camBtn();camZoom(camZ);}catch(_){}}
-function camStop(){removeEventListener('devicemotion',camTilt);if(camS){for(const t of camS.getTracks())t.stop();camS=null;}const c=$('cam');if(c)c.hidden=true;}
+function camStop(){removeEventListener('devicemotion',camTilt);if(camS){for(const t of camS.getTracks())t.stop();camS=null;}const c=$('cam');if(c)c.hidden=true;backDone('cam');}
 async function camOpen(){
   if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){$('phf').click();return;}
   let c=$('cam');if(!c){c=document.createElement('div');c.id='cam';c.hidden=true;
@@ -994,7 +1001,7 @@ async function camOpen(){
       const k=document.createElement('canvas'),d=camD(),vw=v.videoWidth,vh=v.videoHeight,cw=Math.round(vw/d),ch=Math.round(vh/d),sw=camRot===90||camRot===-90;k.width=sw?ch:cw;k.height=sw?cw:ch;const x=k.getContext('2d');x.translate(k.width/2,k.height/2);x.rotate(camRot*Math.PI/180);try{x.drawImage(v,(vw-cw)/2,(vh-ch)/2,cw,ch,-cw/2,-ch/2,cw,ch);}finally{camStop();}
       const b=await new Promise(r=>k.toBlob(r,'image/jpeg',.9));if(!b){phSay('Photo not saved: the camera gave no picture.');return;}
       phAdd({files:[new File([b],'camera.jpg',{type:'image/jpeg'})],value:''});});}
-  $('camm').textContent='Starting the camera…';c.hidden=false;camRot=0;c.style.setProperty('--cr','0deg');c.classList.remove('flip');camZN=null;camNZ=camZB=camZmin=1;camZmax=4;camNB=camNX=false;camNF=0;camBtn();camZoom(1);
+  $('camm').textContent='Starting the camera…';c.hidden=false;backOpen('cam',camStop);camRot=0;c.style.setProperty('--cr','0deg');c.classList.remove('flip');camZN=null;camNZ=camZB=camZmin=1;camZmax=4;camNB=camNX=false;camNF=0;camBtn();camZoom(1);
   addEventListener('devicemotion',camTilt);try{const M=window.DeviceMotionEvent;if(M&&typeof M.requestPermission==='function')M.requestPermission().catch(()=>{});}catch(_){}
   try{const vc={facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1080}};
     /* zoom:true asks the browser for control of the camera's own zoom together with the camera itself; a browser that will not take the word gets the plain request */
@@ -1229,7 +1236,7 @@ function waPanel(){let p=$('wap');if(p)p.remove();p=document.createElement('div'
   p.innerHTML='<div style="background:var(--panel);color:var(--ink);width:min(560px,100%);max-height:92vh;overflow:auto;border-radius:16px 16px 0 0;padding:16px;display:flex;flex-direction:column;gap:10px;box-shadow:0 -8px 30px rgba(0,0,0,.4)"><b style="font-size:17px">Send the daily report to WhatsApp</b><div id="waps">Preparing…</div><div id="wapv" style="display:flex;gap:6px;overflow-x:auto"></div><pre id="wapt" style="margin:0;white-space:pre-wrap;font:13px/1.4 system-ui,sans-serif;max-height:24vh;overflow:auto;border:1px solid var(--line);border-radius:10px;padding:8px"></pre>'
     +'<button id="wapa" type="button" disabled style="height:52px;border:0;border-radius:12px;background:#1faa59;color:#fff;font:inherit;font-weight:700;font-size:16px">Share to WhatsApp</button>'
     +'<div style="display:flex;gap:8px;flex-wrap:wrap"><a id="wapl" target="_blank" rel="noopener" style="flex:1;text-align:center;line-height:44px;border:1px solid var(--line);border-radius:10px;color:inherit;text-decoration:none">Text only</a><button id="waps2" type="button" style="flex:1;height:46px;border:1px solid var(--line);border-radius:10px;background:transparent;color:inherit;font:inherit">Save images</button><button id="wapx" type="button" style="flex:1;height:46px;border:1px solid var(--line);border-radius:10px;background:transparent;color:inherit;font:inherit">Close</button></div><small id="wapd" style="opacity:.75"></small></div>';
-  document.body.appendChild(p);p.addEventListener('click',e=>{if(e.target===p)p.remove();});$('wapx').addEventListener('click',()=>p.remove());return p;}
+  const shut=()=>{const q=$('wap');if(q)q.remove();backDone('wa');};document.body.appendChild(p);backOpen('wa',shut);p.addEventListener('click',e=>{if(e.target===p)shut();});$('wapx').addEventListener('click',shut);return p;}
 $('rwa').addEventListener('click',async()=>{const d=$('rd').value||today(),p=waPanel(),st=t=>{if($('waps'))$('waps').textContent=t;},MAX=30;let text='',files=[],bad=0,total=0;
   try{if(photos.some(q=>q.d===d&&!purls.has(q.a)))await signPhotos();
     const groups=waGroups(d);
@@ -1341,7 +1348,7 @@ async function dlDwg(b,msg){if(!b||!b.dr)return;msg.textContent='Preparing '+b.d
   catch(e){msg.textContent='Could not get the file: '+(e&&e.message||'error');}}
 $('bpd').addEventListener('click',()=>dlDwg(bpB,$('bpm')));
 let pdfjs=null,dvDoc=null,dvZ=1,dvObs=null,dvB=null,dvGen=0;const dvPages=[];
-async function openDrawing(b){if(!b||!b.dr)return;dvB=b;$('dvd').hidden=!b.dr.dwg;const gen=++dvGen;hideBPop();dv.hidden=false;document.body.classList.add('dvon');dvVP(true);$('dvt').textContent=b.name;$('dvs').textContent=b.dr.doc?'Opening document…':'Opening drawing…';$('dvb').innerHTML='';dvPages.length=0;dvZ=1;
+async function openDrawing(b){if(!b||!b.dr)return;dvB=b;$('dvd').hidden=!b.dr.dwg;const gen=++dvGen;hideBPop();dv.hidden=false;backOpen('dv',closeDrawing);document.body.classList.add('dvon');dvVP(true);$('dvt').textContent=b.name;$('dvs').textContent=b.dr.doc?'Opening document…':'Opening drawing…';$('dvb').innerHTML='';dvPages.length=0;dvZ=1;
   try{if(!pdfjs){pdfjs=await import('./vendor/pdfjs/pdf.min.mjs');pdfjs.GlobalWorkerOptions.workerSrc=new URL('vendor/pdfjs/pdf.worker.min.mjs',location.href).href;}
     const data=await encBytes(b.dr.pdf);if(gen!==dvGen)return;if(dvDoc){dvDoc.destroy();dvDoc=null;}
     dvDoc=await pdfjs.getDocument({data,isEvalSupported:false}).promise;if(gen!==dvGen)return;
@@ -1365,7 +1372,7 @@ function dvDetail(p){const dpr=Math.min(devicePixelRatio||1,3),B=$('dvb').getBou
   t.promise.then(()=>{if(p.dt!==t)return;p.dt=null;if(p.dc)p.dc.remove();p.dc=c;p.el.appendChild(c);}).catch(()=>{});}
 function dvRefresh(){clearTimeout(dvRefresh.t);dvRefresh.t=setTimeout(()=>{for(const p of dvPages)if(p.vis)dvRender(p);},180);}
 function dvZoom(f,cx,cy){const B=$('dvb'),r=B.getBoundingClientRect();cx=cx??r.left+r.width/2;cy=cy??r.top+r.height/2;const ox=B.scrollLeft+cx-r.left,oy=B.scrollTop+cy-r.top;const z=Math.max(1,Math.min(16,dvZ*f));const k=z/dvZ;if(k===1)return;dvZ=z;dvSize();B.scrollLeft=ox*k-(cx-r.left);B.scrollTop=oy*k-(cy-r.top);for(const p of dvPages)if(p.dc){p.dc.remove();p.dc=null;}dvRefresh();}
-function closeDrawing(){dvGen++;dvVP(false);dv.hidden=true;document.body.classList.remove('dvon');for(const p of dvPages){if(p.task)p.task.cancel();if(p.dt)p.dt.cancel();}dvPages.length=0;$('dvb').innerHTML='';if(dvObs)dvObs.disconnect();if(dvDoc){dvDoc.destroy();dvDoc=null;}}
+function closeDrawing(){backDone('dv');dvGen++;dvVP(false);dv.hidden=true;document.body.classList.remove('dvon');for(const p of dvPages){if(p.task)p.task.cancel();if(p.dt)p.dt.cancel();}dvPages.length=0;$('dvb').innerHTML='';if(dvObs)dvObs.disconnect();if(dvDoc){dvDoc.destroy();dvDoc=null;}}
 $('bpo').addEventListener('click',()=>openDrawing(bpB));
 $('dvx').addEventListener('click',closeDrawing);
 $('dvb').addEventListener('scroll',dvRefresh,{passive:true});addEventListener('resize',()=>{if(!dv.hidden)dvRefresh();});

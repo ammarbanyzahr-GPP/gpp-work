@@ -256,6 +256,13 @@ body.archv #items .it:not(.t-FEX):not(.t-FND):not(.t-COL):not(.t-BM):not(.t-SLB)
 body.histv main{display:none}#hist{flex:1;overflow:auto;padding:18px}#hist[hidden]{display:none}#hist h3{margin:18px 0 6px;font-size:15px}
 #hist .ht{width:100%;max-width:900px;border-collapse:collapse;font-size:14px}#hist .ht th,#hist .ht td{text-align:left;padding:7px 10px;border-bottom:1px solid var(--line)}#hist .ht th{color:var(--mute);font-weight:600;font-size:12px}
 #hist pre{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px;overflow:auto;font-size:12px;max-width:900px;user-select:all}#hist button{height:36px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink);font:inherit;padding:0 12px;cursor:pointer}#hist p{max-width:700px}
+#hist h2{margin:22px 0 6px;font-size:17px}#hist .tw{overflow-x:auto;max-width:900px}#hist .hint{color:var(--mute);font-size:13px;margin:0 0 8px}#hist select,#hist input{height:36px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink);font:inherit;padding:0 10px;box-sizing:border-box;max-width:100%}
+#hist .ua{white-space:nowrap;text-align:right}#hist .ua button{margin-left:6px}#hist .upr td{border-bottom:1px solid var(--line);padding-top:0}#hist .upr[hidden]{display:none}#hist form{display:flex;flex-wrap:wrap;gap:8px;max-width:900px;align-items:center}#hist form input{flex:1 1 220px;min-width:0}
+#hist form button{border:0;background:#2f6fed;color:#fff;font-weight:700}#hist button.warn{border-color:#d33;background:#d33;color:#fff}#hist #umsg{display:block;margin:10px 0 0;font-size:14px;max-width:900px;min-height:1.2em}#hist .bad{color:#e5484d}
+#hist .setup{max-width:700px;border:1px solid var(--line);border-radius:12px;background:var(--panel);padding:12px 14px}#hist .setup ol{margin:8px 0;padding-left:20px}#hist .setup li{margin:8px 0}#hist a{color:#5b9bff}
+@media(max-width:700px){#hist{padding:12px}#hist .ht th,#hist .ht td{padding:7px 6px}
+#ubody .ht,#ubody .ht tbody{display:block}#ubody .ht thead{display:none}#ubody .ht tr{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;padding:10px 0;border-bottom:1px solid var(--line)}#ubody .ht tr.upr{padding:0 0 10px}#ubody .ht tr[hidden]{display:none}#ubody .ht td{border:0;padding:0}
+#ubody .ht td:first-child{flex:1 1 100%;font-weight:600;overflow-wrap:anywhere}#ubody .ht td:nth-child(3){flex:1;color:var(--mute);font-size:13px}#ubody .ht td:nth-child(3)::before{content:"Last signed in: "}#ubody .ht td.ua{flex:1 1 100%;text-align:left}#ubody .ht td.ua button{margin:0 6px 0 0}#ubody .ht tr.upr td{flex:1 1 100%}}
 #pib{display:flex;gap:6px;margin:0 0 8px}#pib:not(:has(button:not([hidden]))){display:none}
 #pdw,#pinf,#pop #phb,#pop #phg{flex:0 0 auto;width:32px;height:32px;display:grid;place-items:center;padding:0;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink);cursor:pointer}#pdw[hidden],#pinf[hidden],#psl[hidden],#pop #phb[hidden],#pop #phg[hidden]{display:none}#pop #phb:disabled,#pop #phg:disabled{opacity:.5}#pdw[aria-expanded="true"],#pinf[aria-expanded="true"]{background:var(--acc);border-color:var(--acc);color:#fff}
 #psl{display:flex;flex-direction:column;gap:4px;margin:0 0 8px}#psl button{display:flex;gap:8px;align-items:baseline;text-align:left;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink);font:inherit;font-size:13px;padding:7px 10px;cursor:pointer}#psl button b{flex:1;min-width:0;font-weight:600}#psl button span{color:var(--mute);font-size:11.5px;white-space:nowrap}#psl .grp{display:flex;flex-direction:column;gap:4px}#psl .grp[hidden]{display:none}#psl button.hdg{border-style:dashed;background:none}#psl button.hdg span{font-weight:600;color:var(--ink)}#psl button.hdg[aria-expanded=true]{border-color:var(--ink)}#psl button.own{border-color:var(--acc)}#psl button.own b{color:var(--acc)}
@@ -828,7 +835,7 @@ async function flush(){
   catch(err){$('sync').textContent='not saved: '+(err&&err.message||'error');}
   busy=false;
 }
-let editOn=false,isOwn=false;
+let editOn=false,isOwn=false,myRole='viewer';
 async function saveTag(it){if(!db||!isOwn)return;const k=key(it.id);try{$('sync').textContent='saving…';if(!it.tagT&&!it.fix)await db.doc('tags/'+k).delete();else await db.doc('tags/'+k).set({id:it.id,t:it.tagT||'',fix:it.fix||null,at:Date.now()});$('sync').textContent='saved';}catch(err){$('sync').textContent='tag not saved: '+(err&&err.message||'error');}}
 function applyTags(snap){const seen=new Set();const docs=[...snap.docs].sort((a,b)=>(byKey[a.id]?1:0)-(byKey[b.id]?1:0));for(const d of docs){const v=d.data(),it=look(d.id)||memK[d.id];if(!it)continue;seen.add(it);it.tagT=typeof v.t==='string'&&v.t?v.t.slice(0,40):null;const fx=v.fix;it.fix=fx&&isFinite(fx.x)&&isFinite(fx.y)?{x:+fx.x,y:+fx.y,j:[0,1,4].includes(fx.j)?fx.j:1,r:+fx.r||0}:null;}for(const it of items.concat(mems))if(!seen.has(it)){it.tagT=null;it.fix=null;}if(!drag)drawLabs();}
 $('edt').addEventListener('click',()=>{editOn=!editOn;$('edt').classList.toggle('on',editOn);svg.classList.toggle('edit',editOn);hidePop();totals();});
@@ -911,46 +918,60 @@ async function boot(){
     const{data,error}=await sb.auth.signInWithPassword({email:$('le').value.trim(),password:$('lp').value});if(error){$('lm').textContent=error.message;return;}res(data.session);});});}
   $('login').hidden=true;$('who').title=session.user.email;$('who').hidden=false;
   $('who').addEventListener('click',async()=>{if(!confirm('Sign out of GPP Work?'))return;await sb.auth.signOut();location.reload();});
-  try{const{data,error}=await sb.rpc('is_editor');if(!error)isOwn=!!data;}catch(_){}
+  /* role: admin (everything, Settings tab), editor (updates items), viewer (looks only). The database enforces it; here it only decides what is shown. Until the roles are set up in the database (roles.sql), whoever could edit before is treated as the admin, so nothing changes for anyone */
+  try{const{data,error}=await sb.rpc('my_role');if(!error&&data)myRole=data;else{const r=await sb.rpc('is_editor');if(!r.error&&r.data)myRole='admin';}}catch(_){}
+  isOwn=myRole!=='viewer';$('who').title=session.user.email+' · '+myRole;
   const{data:k,error:ke}=await sb.from('docs').select('data').eq('coll','app').eq('id','key').maybeSingle();
   if(ke||!k){document.querySelector('main').innerHTML='<p style="padding:20px">Your account has no access to the map yet. Ask Ammar to add you.</p>';return;}
   cryptoKey=await crypto.subtle.importKey('raw',unhex(k.data.k),'AES-GCM',false,['decrypt']);
-  open3();start(hot.data||{});startPresence(session.user);logVisit(fresh);if(isOwn){initLasso();initHistory();}
+  open3();start(hot.data||{});startPresence(session.user);logVisit(fresh);if(isOwn)initLasso();if(myRole==='admin')initSettings();
 }
 
-/* ---- login history: every sign-in / app open is logged (table logins); only editors can read it ---- */
-const HIST_SQL=`create table if not exists logins (
-  id bigint generated always as identity primary key,
-  email text not null default (auth.jwt() ->> 'email'),
-  at timestamptz not null default now(),
-  kind text,
-  ua text
-);
-alter table logins enable row level security;
-grant select, insert on table logins to authenticated;
-drop policy if exists "log own visit" on logins;
-create policy "log own visit" on logins for insert to authenticated with check (lower(email) = lower(auth.jwt() ->> 'email'));
-drop policy if exists "editors read history" on logins;
-create policy "editors read history" on logins for select to authenticated using (is_editor());
-create index if not exists logins_at on logins (at desc);`;
+/* ---- login history: every sign-in / app open is logged (table logins); only the admin can read it ---- */
 function devName(){const u=navigator.userAgent,os=/Android/.test(u)?'Android':/iPhone/.test(u)?'iPhone':/iPad/.test(u)?'iPad':/Windows/.test(u)?'Windows':/Mac OS X/.test(u)?'Mac':/Linux/.test(u)?'Linux':'Other',
   br=/Edg\//.test(u)?'Edge':/SamsungBrowser/.test(u)?'Samsung Internet':/Firefox\//.test(u)?'Firefox':/Chrome\//.test(u)?'Chrome':/Safari\//.test(u)?'Safari':'browser';
   return os+((/Android/.test(u)&&!/Mobile/.test(u))?' tablet':'')+' · '+br;}
 async function logVisit(fresh){try{const k='gpp-visit',last=+(localStorage.getItem(k)||0);if(!fresh&&Date.now()-last<30*60000)return;
   const{error}=await sb.from('logins').insert({kind:fresh?'sign-in':'open',ua:devName()});if(!error)localStorage.setItem(k,String(Date.now()));}catch(_){}}
-function initHistory(){
-  const b=document.createElement('button');b.setAttribute('role','tab');b.dataset.tab='hist';b.title='Who opened the app and when (only you see this)';
-  b.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7M3 4v4h4M12 7v5l3 2"/></svg><span>History</span>';
+/* ---- Settings tab (admin only): the app's users with their roles, and the login history. Every action is a database function that checks the caller is the admin (roles.sql) ---- */
+const SQL_URL=CFG.url?'https://supabase.com/dashboard/project/'+new URL(CFG.url).hostname.split('.')[0]+'/sql/new':'https://supabase.com/dashboard';
+function initSettings(){
+  const b=document.createElement('button');b.setAttribute('role','tab');b.dataset.tab='hist';b.title='Users, roles and login history (only you see this)';
+  b.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.400 15a1.700 1.700 0 0 0 .300 1.900l.100.100a2 2 0 1 1-2.800 2.800l-.100-.100a1.700 1.700 0 0 0-2.900 1.200V21a2 2 0 1 1-4 0v-.100a1.700 1.700 0 0 0-2.900-1.200l-.100.100a2 2 0 1 1-2.800-2.800l.100-.100a1.700 1.700 0 0 0-1.200-2.900H3a2 2 0 1 1 0-4h.100a1.700 1.700 0 0 0 1.200-2.900l-.100-.100a2 2 0 1 1 2.800-2.800l.100.100a1.700 1.700 0 0 0 2.900-1.200V3a2 2 0 1 1 4 0v.100a1.700 1.700 0 0 0 2.900 1.200l.100-.100a2 2 0 1 1 2.800 2.800l-.100.100a1.700 1.700 0 0 0 1.200 2.900H21a2 2 0 1 1 0 4h-.100a1.700 1.700 0 0 0-1.500 1z"/></svg><span>Settings</span>';
   document.querySelector('.tabs').append(b);
-  const s=document.createElement('section');s.id='hist';s.hidden=true;s.innerHTML='<div class="rpt"><b>Login history</b><button type="button" id="hre">Refresh</button><small id="hmsg"></small></div><div id="hbody"></div>';
+  const s=document.createElement('section');s.id='hist';s.hidden=true;s.innerHTML='<div class="rpt"><b>Settings</b><button type="button" id="hre">Refresh</button><small id="hmsg"></small></div><div id="ubody"></div><h2>Login history</h2><div id="hbody"></div>';
   $('rep').after(s);
-  document.querySelector('.tabs').addEventListener('click',e=>{const x=e.target.closest('button');if(!x)return;const h=x.dataset.tab==='hist';document.body.classList.toggle('histv',h);s.hidden=!h;if(h)drawHist();});
-  $('hre').addEventListener('click',drawHist);
+  document.querySelector('.tabs').addEventListener('click',e=>{const x=e.target.closest('button');if(!x)return;const h=x.dataset.tab==='hist';document.body.classList.toggle('histv',h);s.hidden=!h;if(h)drawSet();});
+  $('hre').addEventListener('click',drawSet);
+  const ub=$('ubody');
+  ub.addEventListener('submit',async e=>{e.preventDefault();const f=e.target;
+    if(f.id==='uadd'){const em=$('uae').value.trim(),pw=$('uap').value,ro=$('uar').value;if(await uCall('admin_add_user',{p_email:em,p_password:pw,p_role:ro},'Adding…'))await drawUsers('Added '+em+' as '+ro+'. Give them this email and the password you typed; they sign in on the app\'s first page.');}
+    else if(f.classList.contains('upw')){const em=f.dataset.e;if(await uCall('admin_set_password',{p_email:em,p_password:f.querySelector('input').value},'Saving…'))await drawUsers('New password saved for '+em+'. Their old sign-ins stop working.');}});
+  ub.addEventListener('change',async e=>{const x=e.target;if(!x.classList.contains('uro'))return;const em=x.dataset.e;if(await uCall('admin_set_role',{p_email:em,p_role:x.value},'Saving…'))await drawUsers(em+' is now '+(x.value==='editor'?'an editor':'a viewer')+'. It applies the next time they open the app.');else drawUsers();});
+  ub.addEventListener('click',async e=>{const x=e.target.closest('button');if(!x)return;const em=x.dataset.e;
+    if(x.classList.contains('upb')){const r=x.closest('tr').nextElementSibling;r.hidden=!r.hidden;if(!r.hidden)r.querySelector('input').focus();}
+    else if(x.classList.contains('urm')){if(!x.dataset.sure){x.dataset.sure=1;x.textContent='Tap again to remove';x.classList.add('warn');setTimeout(()=>{if(x.isConnected){delete x.dataset.sure;x.textContent='Remove';x.classList.remove('warn');}},5000);return;}
+      if(await uCall('admin_remove_user',{p_email:em},'Removing…'))await drawUsers('Removed '+em+'. They can no longer sign in.');}
+    else if(x.id==='ucp'){try{await navigator.clipboard.writeText(await setupSql());x.textContent='Copied';}catch(_){x.textContent='Could not copy: open roles.sql instead';}}});
 }
+let setupSqlP=null;function setupSql(){return setupSqlP||(setupSqlP=fetch('roles.sql',{cache:'no-cache'}).then(r=>{if(!r.ok)throw new Error('missing');return r.text();}).catch(e=>{setupSqlP=null;throw e;}));}
+function uMsg(t,bad){const m=$('umsg');if(m){m.textContent=t||'';m.classList.toggle('bad',!!bad);}}
+async function uCall(fn,args,busy){uMsg(busy);try{const{error}=await sb.rpc(fn,args);if(error){uMsg(error.message,true);return false;}return true;}catch(e){uMsg(String(e&&e.message||e),true);return false;}}
+function drawSet(){drawUsers();drawHist();}
+/* shown when the database does not have the roles yet: one paste in Supabase, done once */
+function setupHtml(why){setupSql().catch(()=>{});return '<div class="setup"><b>One step in Supabase is needed first</b><p>'+esc(why)+'</p><ol><li><button type="button" id="ucp">Copy the setup text</button></li><li>Open the <a href="'+esc(SQL_URL)+'" target="_blank" rel="noopener">Supabase SQL Editor</a>, paste, and press Run.</li><li>Come back here and press Refresh.</li></ol><p>It only needs doing once. Until then everyone keeps the access they have today.</p></div>';}
+async function drawUsers(note){const box=$('ubody');if(!box)return;let data,error;try{({data,error}=await sb.rpc('admin_users'));}catch(e){error={message:String(e&&e.message||e)};}
+  if(error){const miss=error.code==='PGRST202'||/could not find the function|does not exist/i.test(error.message||'');
+    box.innerHTML='<h2>Users</h2>'+(miss?setupHtml('Users and roles are not switched on in the database yet.'):'<p class="bad">The user list could not be read: '+esc(error.message||'')+'</p>');return;}
+  const dt=new Intl.DateTimeFormat(undefined,{day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'});
+  let h='<h2>Users</h2><p class="hint">Admin: you, with everything. Editor: updates items, photos and reports, no Settings. Viewer: sees everything, changes nothing.</p><div class="tw"><table class="ht"><thead><tr><th>Account</th><th>Role</th><th>Last signed in</th><th></th></tr></thead><tbody>';
+  for(const u of data||[]){const e=esc(u.email),adm=u.role==='admin';
+    h+=`<tr><td>${e}</td><td>${adm?'<b>Admin</b>'+(u.me?' (you)':''):`<select class="uro" data-e="${e}" aria-label="Role of ${e}"><option value="editor"${u.role==='editor'?' selected':''}>Editor</option><option value="viewer"${u.role==='viewer'?' selected':''}>Viewer</option></select>`}</td><td>${u.last_sign_in_at?esc(dt.format(new Date(u.last_sign_in_at))):'Never'}</td><td class="ua"><button type="button" class="upb" data-e="${e}">Set password</button>${adm?'':`<button type="button" class="urm" data-e="${e}">Remove</button>`}</td></tr><tr class="upr" hidden><td colspan="4"><form class="upw" data-e="${e}"><input type="text" required minlength="6" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="New password for ${e}"><button>Save password</button></form></td></tr>`;}
+  h+='</tbody></table></div><small id="umsg" role="status"></small><h3>Add a user</h3><form id="uadd"><input id="uae" type="email" required autocomplete="off" autocapitalize="off" placeholder="Email"><input id="uap" type="text" required minlength="6" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Password (6 or more characters)"><select id="uar" aria-label="Role"><option value="viewer">Viewer</option><option value="editor">Editor</option></select><button>Add user</button></form>';
+  box.innerHTML=h;uMsg(note);}
 async function drawHist(){const m=$('hmsg'),box=$('hbody');m.textContent='Loading…';
   const{data,error}=await sb.from('logins').select('email,at,kind,ua').order('at',{ascending:false}).limit(1000);
-  if(error){m.textContent='';box.innerHTML='<p>The history table is not set up yet ('+esc(error.message)+'). Open Supabase, go to SQL Editor, paste this and press Run. It only needs doing once.</p><pre id="hsql"></pre><button type="button" id="hcp">Copy the SQL</button>';
-    $('hsql').textContent=HIST_SQL;$('hcp').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(HIST_SQL);$('hcp').textContent='Copied';}catch(_){}});return;}
+  if(error){m.textContent='';box.innerHTML='<p>The login history could not be read ('+esc(error.message)+'). The setup step under Users switches it on.</p>';return;}
   m.textContent=data.length?data.length+' entries'+(data.length===1000?' (latest 1000)':''):'';
   if(!data.length){box.innerHTML='<p>No visits recorded yet. They appear here from now on, each time someone signs in or opens the app.</p>';return;}
   const tf=new Intl.DateTimeFormat(undefined,{hour:'2-digit',minute:'2-digit'}),df=new Intl.DateTimeFormat(undefined,{weekday:'short',day:'numeric',month:'short',year:'numeric'});

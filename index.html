@@ -462,12 +462,16 @@ const AT=['ARM','AWL','ADR','AWN','ARF','AEX'],isA=it=>!!it.arc,APL=['ARM','AWL'
    fromStore() turns a saved record into the list on screen (and still converts the older trench, plinth beam and strip footing records); toStore() does the reverse.
    A record without the entry shows the repair as Complete when a later stage has started, otherwise No work. */
 const RP='Concrete Repair',insR=(a,i)=>[...a.slice(0,i),RP,...a.slice(i)],STG5R=insR(STG5,3),STG6R=insR(STG6,7),STGFPR=insR(STGFP,3),STGWR=insR(STGW,2),STGPR=insR(STGP,2),STGPBR=insR(STGPB,4),STGCR=insR(STGC,3),STGRR=insR(STGR,3);
-const stg=it=>it.st?it.st:isX(it)?(it.ty==='COL'?(it.stl?STGS:STGCR):it.ty==='BM'&&it.rw?STGCR:['BM','SLB','PAR','RPD'].includes(it.ty)?STGRR:it.ty==='FEX'?(x4(it)?STGX4:STGX):it.bf?STGB:it.pb?STGPBR:it.bk?STGPR:it.sf?STGWR:STGFPR):isTr(it)?STG6R:isP(it)?STG3:STG5R;
+/* Manholes, catch basins, valve pits and duct banks (Ammar, 22 Dec: "yes" to their own blinding and rebar / formwork activities, like the trenches): Blinding and Rebar & Formwork sit before Cast / installed.
+   They are extra stages in the sense of tankX() below: on screen in their place, in a saved record after everything else (after the repair entry), Blinding first.
+   A record without the entry shows the stage as Complete when a later stage has started, otherwise No work. */
+const XUN=['Blinding','Rebar & Formwork'],STG5X=[...STG5R.slice(0,2),...XUN,...STG5R.slice(2)],isUX=it=>!!it&&!it.st&&['MH','CB','VAP','EDB','IDB'].includes(it.ty);
+const stg=it=>it.st?it.st:isX(it)?(it.ty==='COL'?(it.stl?STGS:STGCR):it.ty==='BM'&&it.rw?STGCR:['BM','SLB','PAR','RPD'].includes(it.ty)?STGRR:it.ty==='FEX'?(x4(it)?STGX4:STGX):it.bf?STGB:it.pb?STGPBR:it.bk?STGPR:it.sf?STGWR:STGFPR):isTr(it)?STG6R:isP(it)?STG3:it.xn&&!it._b&&isUX(it)?STG5X:STG5R;
 /* Activity names (Ammar, 22 Dec): the stage names above are the stored keys and stay as they are; sn() gives the short professional name shown in the pop-up, the Table, the selection bar,
    the on-screen report and the WhatsApp message. The full description, worded from the drawings, is repWork() and is printed in the daily report. */
 const SNG={'Blinding':'Blinding Concrete','Protected':'Protective Coating','Protection':'Protective Coating','Concrete Protection':'Protective Coating','Backfilled':'Backfilling','Well Compacted Subgrade':'Subgrade Compaction','Base formwork & rebar':'Base Rebar & Formwork','Wall formwork & rebar':'Wall Rebar & Formwork','Base concrete':'Base Slab Concrete','Wall concrete':'Wall Concrete','Placement':'Pipe Laying','Concrete':'Concrete Casting','Base Concrete':'Footing Concrete'};
 function sn(it,n){const t=it&&it.ty;
-  if(n==='Subbase')return isTr(it)?'Subgrade Compaction':t==='PPS'?'Base Preparation':'Subgrade & Blinding';
+  if(n==='Subbase')return t==='PPS'?'Base Preparation':'Subgrade Compaction';
   if(n==='Cast / installed')return t==='EDB'||t==='IDB'?'Ducts & Concrete':t==='PPS'?'Slab Concrete':'Concrete Structure';
   if(n==='Excavation'&&t==='PIPE')return'Trench Excavation';
   return SNG[n]||n;}
@@ -477,9 +481,9 @@ function tankRep(it){if(!it.st||it.sq!=null||it.st.includes(RP))return;let i=it.
    Same saving rule as the repair stage: on screen the stage sits in its place, in a saved record it comes after everything else (after the repair entry), in the order of the list.
    A record without the entry shows the stage as Complete when a later stage has started, otherwise No work. */
 const XB=[['Foundation Formwork & Rebar','Foundation Concrete']];
-function tankX(it){if(!it.st||it.sq!=null||it.xn)return;const x=it.xs||(it.st.includes('Foundation Concrete')?XB:null);if(!x)return;it.xn=[];for(const[n,b]of x){const i=it.st.indexOf(b);if(i<0||it.st.includes(n))continue;it.st=[...it.st.slice(0,i),n,...it.st.slice(i)];it.xn.push(n);}}
+function tankX(it){if(isUX(it)){it.xn=XUN;return;}if(!it.st||it.sq!=null||it.xn)return;const x=it.xs||(it.st.includes('Foundation Concrete')?XB:null);if(!x)return;it.xn=[];for(const[n,b]of x){const i=it.st.indexOf(b);if(i<0||it.st.includes(n))continue;it.st=[...it.st.slice(0,i),n,...it.st.slice(i)];it.xn.push(n);}}
 /* run f with the item's list without its extra stages */
-function noX(it,f){const full=it.st,base=full.filter(n=>!it.xn.includes(n));it.st=base;it._b=1;try{return f(base,full);}finally{it.st=full;it._b=0;}}
+function noX(it,f){const full=stg(it),own=it.st,base=full.filter(n=>!it.xn.includes(n));if(own)it.st=base;it._b=1;try{return f(base,full);}finally{if(own)it.st=own;it._b=0;}}
 const hasX=it=>!!(it.xn&&it.xn.length)&&!it._b;
 const isSF=it=>!!it&&it.ty==='FND'&&!!it.sf&&!it.st;
 /* does the saved record a carry its own repair entry? */
@@ -1329,7 +1333,7 @@ const phSay=t=>{const e=$('phe');e.textContent=t;e.classList.toggle('bad',/not s
   $('phb').disabled=$('phg').disabled=false;inp.value='';}
 $('phf').addEventListener('change',()=>phAdd($('phf')));$('phf2').addEventListener('change',()=>phAdd($('phf2')));
 function applyPhotos(snap){setTimeout(signPhotos,0);photos=snap.docs.map(d=>{const v=d.data();return{k:d.id,id:canon(String(v.id||'')),d:String(v.d||''),a:String(v.a||''),c:String(v.c||''),at:+v.at||0};}).filter(p=>p.a&&byKey[key(p.id)]).sort((a,b)=>a.at-b.at);if(popIt)drawPh();if(repOn)drawRep();}
-function applyDays(snap){days=snap.docs.map(d=>{const v=d.data();return{id:canon(String(v.id||'')),d:String(v.d||''),s:Array.isArray(v.s)?v.s.map(x=>String(x??'')):[],p:Array.isArray(v.p)?v.p.map(x=>String(x??'')):null,at:+v.at||0};}).filter(x=>byKey[key(x.id)]);for(const x of days){const q=byKey[key(x.id)],rp=stg(q).indexOf(RP),h=repIn(q,x.s),s2=fromStore(q,x.s);/* a day record written before the repair stage existed shows no change of that stage */if(x.p)x.p=fromStore(q,x.p,rp>=0&&!h?s2[rp]:undefined);x.s=s2;}if(repOn)drawRep();}
+function applyDays(snap){days=snap.docs.map(d=>{const v=d.data();return{id:canon(String(v.id||'')),d:String(v.d||''),s:Array.isArray(v.s)?v.s.map(x=>String(x??'')):[],p:Array.isArray(v.p)?v.p.map(x=>String(x??'')):null,at:+v.at||0};}).filter(x=>byKey[key(x.id)]);for(const x of days){const q=byKey[key(x.id)],rp=stg(q).indexOf(RP),h=repIn(q,x.s),raw=x.s.length,s2=fromStore(q,x.s);/* a day record written before the repair stage existed shows no change of that stage */if(x.p)x.p=fromStore(q,x.p,rp>=0&&!h?s2[rp]:undefined);/* the same for an extra stage the record does not carry */if(x.p&&hasX(q)){const L=stg(q),bl=L.length-q.xn.length;q.xn.forEach((n,j)=>{if(raw<=bl+j){const i=L.indexOf(n);x.p[i]=s2[i];}});}x.s=s2;}if(repOn)drawRep();}
 let repOn=false;
 const tn=ty=>(GRP.find(g=>g[0]===ty)||[ty,ty])[1];
 function repData(d){
@@ -1356,8 +1360,8 @@ function repWork(it,n){const t=it.ty,k=n.toLowerCase(),tr=isTr(it),db=t==='EDB'|
   const mem=t==='COL'?(it.frm?'columns and beams':'columns'):t==='BM'?(it.rw?'reinforced concrete walls':'beams'):t==='SLB'?'roof slab':t==='PAR'?'parapet walls':t==='RPD'?'roof equipment pedestals':it.pb?'plinth beams':it.bk||it.st?'foundation':'footings';
   const SG='Compaction of the sub-grade to a minimum of 95% of the maximum dry density',BL='casting of the 50 mm thick lean concrete blinding',PE='laying of the polyethylene sheet (minimum 0.4 mm thick)';
   if(k==='excavation')return t==='FEX'?'Bulk excavation of the foundation area down to the formation level':t==='PIPE'?'Trench excavation for the underground pipe run':'Excavation down to the formation level of the '+el;
-  if(k==='subbase')return tr?SG+' under the cable trench':db?SG+' and casting of the 50 mm thick blinding concrete under the duct bank':t==='PPS'?'Preparation of the base under the pipe protection slab':SG+', '+BL+' and '+PE+' under the '+el;
-  if(k==='blinding')return tr?'Casting of the 50 mm thick lean concrete blinding and '+PE+' under the cable trench':'Casting of the 50 mm thick blinding concrete (grade C20) over the well compacted sub-grade and laying of the 1000 gauge polythene sheet';
+  if(k==='subbase')return t==='PPS'?'Preparation of the base under the pipe protection slab':SG+' under the '+el;
+  if(k==='blinding')return db?'Casting of the 50 mm thick blinding concrete under the duct bank':pit?'Casting of the 50 mm thick lean concrete blinding and '+PE+' under the '+el:tr?'Casting of the 50 mm thick lean concrete blinding and '+PE+' under the cable trench':'Casting of the 50 mm thick blinding concrete (grade C20) over the well compacted sub-grade and laying of the 1000 gauge polythene sheet';
   if(k==='base formwork & rebar')return'Reinforcement fixing and formwork installation for the base slab of the cable trench';
   if(k==='wall formwork & rebar')return'Reinforcement fixing and formwork installation for the walls of the cable trench';
   if(k==='base concrete')return tr?'Concrete casting of the cable trench base slab (grade C35)':'Concrete casting of the footing bases (grade C45)';
@@ -1369,6 +1373,7 @@ function repWork(it,n){const t=it.ty,k=n.toLowerCase(),tr=isTr(it),db=t==='EDB'|
   if(k==='concrete')return it.bk?'Concrete casting of the foundation (grade C45)':'Concrete casting of the '+mem;
   if(k==='foundation formwork & rebar')return'Reinforcement fixing and formwork installation for the tank foundation';
   if(k==='concrete repair')return'Repair of surface defects in the cast concrete';
+  if(k==='rebar & formwork')return'Reinforcement fixing and formwork installation for the '+el;
   if(k==='rebar fixing')return'Reinforcement fixing for the '+mem;
   if(k==='formwork')return'Formwork installation for the '+mem;
   if(k==='cast / installed')return t==='MH'?'Construction of the reinforced concrete manhole (base slab, walls and cover slab, grade C45) with its ladder rungs, cover frame and cover'

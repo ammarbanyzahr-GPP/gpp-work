@@ -1107,10 +1107,7 @@ async function makePdf(d){
   // 1. summary
   /* PDF (Ammar, 22 Dec): only the elements with a photo on the report day; no completion percentages; every building or area without a photo is reported as "No work" */
   const shown=rows.filter(it=>ph.some(q=>q.id===it.id)),UGW='Underground and site works',cmpN=(a,b)=>a.localeCompare(b,undefined,{numeric:true});
-  sec(1,'SUMMARY');kv('Report date:',dt.toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long',year:'numeric'}));kv('Elements with photos:',shown.length);kv('Photos:',ph.length);
-  const byT=new Map();for(const it of shown)byT.set(tn(it.ty),(byT.get(tn(it.ty))||0)+1);if(byT.size){doc.setFont('helvetica','normal');doc.setFontSize(10);const ln=doc.splitTextToSize([...byT].map(([t,n])=>n+' × '+t).join(', '),CW-42);doc.text('By type:',L,y);doc.text(ln,L+42,y);y+=ln.length*4.6+1;}
-  y+=3;
-  sec(2,'PROGRESS BY UNIT');
+  /* no summary and no section headings (Ammar, 22 Dec): the report starts with the first unit bar under the header table */
   // 2. by unit, then by building / area: the description across the page, its photos below it, four to a row
   const TW=42,TH=31.5,PC=4,TG=(CW-PC*TW)/(PC-1);let n=0;
   /* every unit and its buildings / areas that the app holds */

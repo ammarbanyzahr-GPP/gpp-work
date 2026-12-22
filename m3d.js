@@ -113,7 +113,7 @@ export function create(A) {
       case 'PPS': if (Z) { z0 = Z[0]; z1 = Z[1]; } else { z1 = FGL - 0.5; z0 = z1 - 0.2; as = 'a 200 mm slab 0.5 m below ground is assumed'; } all(z0, z1); break;
       case 'EDB': case 'IDB': { const d = it.db || {}, toc = num(d.toc); let h = num(d.h);
         if (Z) { z0 = Z[0]; z1 = Z[1]; } else { z1 = toc != null && toc > 80 ? toc : null; if (z1 == null) { z1 = FGL - 1; as = 'top of concrete assumed 1.0 m below ground'; }
-          if (h == null) { h = d.r ? (d.dia >= 150 ? 200 + 300 * d.r : 200 + 100 * d.r) : 800; as += (as ? '; ' : '') + (d.r ? 'depth from the typical section for ' + d.r + ' row' + (d.r > 1 ? 's' : '') : 'depth of 0.8 m assumed'); }
+          if (h == null) { const rn = +d.r > 0 ? +d.r : 0; /* a record whose row count is not a number gets the assumed depth, not an empty shape */ h = rn ? (d.dia >= 150 ? 200 + 300 * rn : 200 + 100 * rn) : 800; as += (as ? '; ' : '') + (rn ? 'depth from the typical section for ' + rn + ' row' + (rn > 1 ? 's' : '') : 'depth of 0.8 m assumed'); }
           z0 = z1 - h / 1000; rows.push(['top of concrete', z1], ['underside of concrete', z0]); }
         all(z0, z1); break; }
       case 'CT': case 'ICT': { const m = /(\d{3,4})\s*W\s*[x×]\s*(\d{3,4})\s*D/i.exec(it.note || ''); let dp = m ? +m[2] / 1000 : null;
@@ -390,13 +390,13 @@ export function create(A) {
     const qx = sy * e1z - sz * e1y, qy = sz * e1x - sx * e1z, qz = sx * e1y - sy * e1x, v = f * (d.x * qx + d.y * qy + d.z * qz); if (v < 0 || u + v > 1) return -1; return f * (e2x * qx + e2y * qy + e2z * qz); }
   function hitBox(o, d, b) { let t0 = 0, t1 = 1e9; const O = [o.x, o.y, o.z], Dr = [d.x, d.y, d.z]; for (let k = 0; k < 3; k++) { if (Math.abs(Dr[k]) < 1e-12) { if (O[k] < b[k] || O[k] > b[k + 3]) return false; continue; } let a = (b[k] - O[k]) / Dr[k], c = (b[k + 3] - O[k]) / Dr[k]; if (a > c) { const t = a; a = c; c = t; } if (a > t0) t0 = a; if (c < t1) t1 = c; if (t0 > t1) return false; } return true; }
   // the item under a screen point: nearest surface along the view ray; thin items also answer within 16 px
-  function pick(cx, cy, ok) { const q = ray(cx, cy), o = q.origin, d = q.direction, thru = body.classList.contains('allv'); let best = null, bt = 1e12, flat = null, ft = 1e12;
-    for (const r of REC.values()) { if (!M[r.k].visible || !ok(r.it) || !hitBox(o, d, r.bb)) continue; const p = B[r.k].pos; for (let i = r.v0 * 3, e = (r.v0 + r.vn) * 3; i < e; i += 9) { const t = hitTri(o, d, p, i); if (t > 0) { if (r.flat || (thru && r.k === 'sr')) { if (t < ft) { ft = t; flat = r.it; } } else if (t < bt) { bt = t; best = r.it; } } } }
+  function pick(cx, cy, ok) { const q = ray(cx, cy), o = q.origin, d = q.direction, thru = body.classList.contains('allv'); let best = null, bt = 1e12, flat = null, ft = 1e12, roof = null, rt = 1e12;   // All tab: the see-through roof slab is picked last, after the rooms and anything else under it
+    for (const r of REC.values()) { if (!M[r.k].visible || !ok(r.it) || !hitBox(o, d, r.bb)) continue; const p = B[r.k].pos; for (let i = r.v0 * 3, e = (r.v0 + r.vn) * 3; i < e; i += 9) { const t = hitTri(o, d, p, i); if (t > 0) { if (thru && r.flat && r.k === 'sr') { if (t < rt) { rt = t; roof = r.it; } } else if (r.flat) { if (t < ft) { ft = t; flat = r.it; } } else if (t < bt) { bt = t; best = r.it; } } } }
     if (best) return best;
     const R = canvas.getBoundingClientRect(), x = cx - R.left, y = cy - R.top; let nb = null, nd = 16;
-    for (const r of REC.values()) { if (r.flat || (thru && r.k === 'sr') || !M[r.k].visible || !ok(r.it)) continue; const c = proj(r.c[0], r.c[1], r.c[2]); if (!c) continue; const lim = 16 + Math.hypot(r.bb[3] - r.bb[0], r.bb[5] - r.bb[2]) * ppm() * 1.2; if (Math.abs(c[0] - x) > lim || Math.abs(c[1] - y) > lim) continue;
+    for (const r of REC.values()) { if (r.flat || !M[r.k].visible || !ok(r.it)) continue; const c = proj(r.c[0], r.c[1], r.c[2]); if (!c) continue; const lim = 16 + Math.hypot(r.bb[3] - r.bb[0], r.bb[5] - r.bb[2]) * ppm() * 1.2; if (Math.abs(c[0] - x) > lim || Math.abs(c[1] - y) > lim) continue;
       const s = r.sk; for (let i = 0; i < s.length; i += 6) { const a = proj(s[i], s[i + 1], s[i + 2]); if (!a) continue; const ax = a[0], ay = a[1], b = proj(s[i + 3], s[i + 4], s[i + 5]); if (!b) continue; const dx = b[0] - ax, dy = b[1] - ay, l = dx * dx + dy * dy; let t = l ? ((x - ax) * dx + (y - ay) * dy) / l : 0; t = clamp(t, 0, 1); const dd = Math.hypot(ax + t * dx - x, ay + t * dy - y); if (dd < nd) { nd = dd; nb = r.it; } } }
-    return nb || flat; }
+    return nb || flat || roof; }
   function pickBld(cx, cy) { const q = ray(cx, cy); let best = null, bt = 1e12; for (const x of A.blds()) { const H = bH.get(x.b) || { top: FGL + 4 }, bb = [x.e0 - E0, -0.5, -(x.n1 - N0), x.e1 - E0, H.top - FGL, -(x.n0 - N0)]; if (!hitBox(q.origin, q.direction, bb)) continue; const a = (x.e1 - x.e0) * (x.n1 - x.n0); if (a < bt) { bt = a; best = x.b; } } return best; }
   function tap(cx, cy) { const c = body.classList; let it = pick(cx, cy, A.inTab);
     if (it && it.ty === 'FND' && A.locked(it)) it = A.byId(it.fx || '') || null;

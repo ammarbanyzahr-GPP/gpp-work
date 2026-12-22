@@ -405,7 +405,6 @@ export function create(A) {
     $('m3l').innerHTML = l; drawMe(); }
   let meP = null;
   function drawMe() { const f = A.fix, g = $('m3me'); let s = '';
-    if (A.calOn) for (const p of A.geoPairs || []) { const q = proj(p.e - E0, 0, -(p.n - N0)); if (q) s += `<circle class="cal" cx="${q[0].toFixed(1)}" cy="${q[1].toFixed(1)}" r="7"/>`; }
     if (meP && f) { const q = proj(meP[0] - E0, 0, -(meP[1] - N0)); if (q && f.acc <= A.GPS_ROUGH) s += `<circle class="dot" cx="${q[0].toFixed(1)}" cy="${q[1].toFixed(1)}" r="8"/>`; }
     g.innerHTML = s; }
   function me() { const f = A.fix; meP = f && A.ok ? A.toPlant(f.lat, f.lon) : null; const v = !!meP; ctx.acc.visible = ctx.accr.visible = v; if (v) { const r = Math.max(f.acc, 0.5); for (const m of [ctx.acc, ctx.accr]) { m.position.set(meP[0] - E0, 0.05, -(meP[1] - N0)); m.scale.set(r, 1, r); } } inval(); }
@@ -442,7 +441,6 @@ export function create(A) {
     if (A.lassoOn) { lassoEnd(cx, cy, was); return; }
     if ((e.ctrlKey || e.metaKey) && was < 6 && A.isOwn) { A.hidePop(); A.hideBPop(); lassoEnd(cx, cy, was); return; }
     if (was >= 6) { A.unfollow(); return; }
-    if (A.calOn) { place(); const g = ground(cx, cy); if (g) A.calAt(+(g[0] + E0).toFixed(2), +(-g[1] + N0).toFixed(2)); return; }
     place(); tap(cx, cy); });
   root.addEventListener('wheel', e => { e.preventDefault(); place(); zoomAt(Math.exp(e.deltaY * (e.deltaMode ? 0.05 : 0.0015)), e.clientX, e.clientY); }, { passive: false });
   root.addEventListener('dblclick', e => { place(); zoomAt(0.5, e.clientX, e.clientY); });

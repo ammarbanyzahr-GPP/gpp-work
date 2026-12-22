@@ -131,9 +131,6 @@ body.archv:not(.fdnv):not(.strv):not(.arv) #arch .apl .aw,body.archv:not(.fdnv):
 #items g.it.ifr path{stroke:#f59e0b!important;stroke-width:1.6px;stroke-dasharray:4 3}#items g.it.ifr path.pl{fill-opacity:.35}body.strv svg.near .lab.t-COL{display:inline!important;opacity:1!important;fill:light-dark(#0f172a,#fff)}
 #me .dot{fill:#2f6fed;stroke:#fff;stroke-width:2.5px;vector-effect:non-scaling-stroke}
 #me .cal{fill:none;stroke:#d97a2b;stroke-width:2px;vector-effect:non-scaling-stroke}
-#calbar{position:absolute;left:12px;right:68px;bottom:12px;z-index:4;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:8px 10px;font-size:14px;box-shadow:0 4px 18px rgba(0,0,0,.3);display:flex;flex-wrap:wrap;gap:6px;align-items:center}
-#calbar[hidden]{display:none}#calbar span{flex:1 1 180px}
-#calbar button{height:36px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink);font:inherit;padding:0 10px;cursor:pointer}
 #gpsmsg{position:absolute;left:12px;top:12px;z-index:3;background:var(--band);color:#fff;font-size:12px;padding:4px 8px;border-radius:6px;max-width:calc(100% - 80px)}
 #gpsmsg:empty{display:none}
 #thm{background:none;border:1px solid rgba(255,255,255,.35);color:#fff;border-radius:8px;height:30px;min-width:34px;cursor:pointer;font-size:15px}
@@ -290,7 +287,6 @@ tbody tr:nth-child(even) td{background:color-mix(in srgb,var(--ink) 3%,transpare
   aside{display:none;height:auto;min-height:0}
   body.listv #mapwrap{display:none}body.listv aside{display:flex}
   #pop{bottom:calc(62px + env(safe-area-inset-bottom))!important;max-height:70vh}
-  #calbar{bottom:56px;right:12px}
   #impbar{bottom:calc(74px + env(safe-area-inset-bottom))!important}
   td input{height:40px;font-size:14px}
   #tw table{min-width:620px}
@@ -338,8 +334,8 @@ body.allv svg.near .lab.t-FND:not(.pb){display:inline!important;fill:light-dark(
 <main>
   <div id="mapwrap">
     <svg id="map" xmlns="http://www.w3.org/2000/svg"><g id="units"></g><path id="bg"/><path id="bg2" class="bgp"/><g id="bld"></g><g id="gtgf"></g><g id="arch"></g><g id="fdn"></g><g id="str"></g><g id="parts"></g><g id="items"></g><g id="labs"></g><g id="warns"></g><g id="me"></g><g id="eqn"></g></svg><div id="m3"><div id="m3msg"></div></div>
-    <div class="zb"><div class="grp"><button id="zin" aria-label="Zoom in" title="Zoom in"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button><button id="zout" aria-label="Zoom out" title="Zoom out"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg></button><button id="zfit" aria-label="Fit to view" title="Fit to view"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button></div><div class="grp"><button id="gps" aria-label="Show my location" title="Show my location"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2v3M12 19v3M2 12h3M19 12h3M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z"/></svg></button><button id="cal" hidden aria-label="Calibrate GPS" title="Calibrate GPS (only you see this)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-6.2-7-12a7 7 0 0 1 14 0c0 5.8-7 12-7 12zM12 11.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z"/></svg></button><button id="edt" hidden title="Edit tags (only you see this)" aria-label="Edit tags"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16zM14 6l4 4"/></svg></button></div></div><div id="lyr" class="lyr" role="tablist" aria-label="Map layer"><button type="button" data-l="ug" class="on">Underground</button><button type="button" data-l="fdn">Foundation</button><button type="button" data-l="str">Structural</button><button type="button" data-l="arch">Architecture</button><button type="button" data-l="all">All</button></div><div class="maplegend"><span>0%</span><div class="ramp"></div><span>100%</span></div>
-    <div id="tip"></div><div id="gpsmsg"></div><div id="calbar" hidden><span id="calt"></span><button id="calu" type="button">Undo last point</button><button id="calx" type="button">Done</button></div>
+    <div class="zb"><div class="grp"><button id="zin" aria-label="Zoom in" title="Zoom in"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button><button id="zout" aria-label="Zoom out" title="Zoom out"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg></button></div><div class="grp"><button id="gps" aria-label="Show my location" title="Show my location"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2v3M12 19v3M2 12h3M19 12h3M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z"/></svg></button><button id="edt" hidden title="Edit tags (only you see this)" aria-label="Edit tags"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16zM14 6l4 4"/></svg></button></div></div><div id="lyr" class="lyr" role="tablist" aria-label="Map layer"><button type="button" data-l="ug" class="on">Underground</button><button type="button" data-l="fdn">Foundation</button><button type="button" data-l="str">Structural</button><button type="button" data-l="arch">Architecture</button><button type="button" data-l="all">All</button></div><div class="maplegend"><span>0%</span><div class="ramp"></div><span>100%</span></div>
+    <div id="tip"></div><div id="gpsmsg"></div>
     <div id="pop" role="dialog" aria-label="Item status"><div class="hd"><b id="pid"></b><span class="pc" id="ppc"></span><button class="x" id="px" aria-label="Close">×</button></div><small id="ppart"></small><small id="plv"></small><div id="pnote"></div><button id="pdr" type="button" hidden>📄 Foundation drawing</button><div id="pdb"></div><div id="pedit"><label for="ptag">Tag</label><input id="ptag" autocomplete="off"><button id="preset" title="Back to the drawing's tag text and place">Reset</button></div><div id="pf"></div><div id="pph" hidden><div class="phd"><b>Photos</b><input type="date" id="phd" aria-label="Photo date"><button id="phb" type="button">📷 Take photo</button><button id="phg" type="button" title="Choose photos already on this device">🖼 Gallery</button><input type="file" id="phf" accept="image/*" capture="environment" hidden><input type="file" id="phf2" accept="image/*" multiple hidden></div><input id="phc" placeholder="Caption for the next photo (optional)" autocomplete="off"><div id="phl"></div><small id="phs"></small><small id="phe"></small></div><div class="q"><button data-v="✓" title="Set the next unfinished stage to 100%">100% next</button><button data-v="50%">50%</button><button data-v="">Clear</button></div></div>
   </div>
   <aside>
@@ -520,7 +516,7 @@ svg.addEventListener('pointermove',e=>{
   if(lassoOn){lassoMove(e);return;}const r=svg.getBoundingClientRect(),s=Math.max(vb.w/r.width,vb.h/r.height);setVB({...vb,x:vb.x-dx*s,y:vb.y-dy*s});
 });
 const up=e=>{ptrs.delete(e.pointerId);if(ptrs.size<2)pinch=null;if(!ptrs.size)svg.classList.remove('drag');};
-svg.addEventListener('pointerup',e=>{const was=moved;up(e);if(lassoOn){lassoEnd(e,was);return;}if(calOn&&was<6){calTap(e.clientX,e.clientY);return;}if(was<6&&document.body.classList.contains('archv')){archTap(e.clientX,e.clientY);return;}if(was>=6&&ptrs.size===0)follow=false;if(drag){const d=drag;drag=null;if(was>=6){const L=d.it.L;d.it.fix={x:+L.x.toFixed(2),y:+L.y.toFixed(2),j:L.j,r:L.r||0};saveTag(d.it);drawLabs();}else{select(d.it,false,true);showPop(d.it,e.clientX,e.clientY);}return;}if(was<6){if(allOn()){allTap(e.clientX,e.clientY);return;}const g=document.elementFromPoint(e.clientX,e.clientY)?.closest('.it');const it=g?byKey[g.dataset.k]:nearest(e.clientX,e.clientY);if(it){select(it,false,true);showPop(it,e.clientX,e.clientY);}else desel();}});
+svg.addEventListener('pointerup',e=>{const was=moved;up(e);if(lassoOn){lassoEnd(e,was);return;}if(was<6&&document.body.classList.contains('archv')){archTap(e.clientX,e.clientY);return;}if(was>=6&&ptrs.size===0)follow=false;if(drag){const d=drag;drag=null;if(was>=6){const L=d.it.L;d.it.fix={x:+L.x.toFixed(2),y:+L.y.toFixed(2),j:L.j,r:L.r||0};saveTag(d.it);drawLabs();}else{select(d.it,false,true);showPop(d.it,e.clientX,e.clientY);}return;}if(was<6){if(allOn()){allTap(e.clientX,e.clientY);return;}const g=document.elementFromPoint(e.clientX,e.clientY)?.closest('.it');const it=g?byKey[g.dataset.k]:nearest(e.clientX,e.clientY);if(it){select(it,false,true);showPop(it,e.clientX,e.clientY);}else desel();}});
 /* a tap on empty space (Ammar 21 Dec): the pop-up closes and the element is no longer selected; a Ctrl-click set is cleared too, the set of the selection tool is kept (it has its own Deselect button) */
 function desel(){hidePop();if(sel)select(null);if(!lassoOn&&lsSel.size){lsClear();if($('lsbar'))lsBar();}}
 const allOn=()=>document.body.classList.contains('allv');
@@ -537,7 +533,6 @@ svg.addEventListener('pointerleave',()=>$('tip').style.display='none');
 function hover(e){const g=e.target.closest?.('.it'),t=$('tip');if(!g){t.style.display='none';return;}const it=allOn()?(allAt(e.clientX,e.clientY)||byKey[g.dataset.k]):byKey[g.dataset.k],r=$('mapwrap').getBoundingClientRect();t.textContent=`${it.id} · ${Math.round(prog(it.s)*100)}% · ${/^Zone /.test(it.part)?it.part.replace(/^Zone /,'Unit '):'part '+it.part}`;t.style.display='block';t.style.left=(e.clientX-r.left+14)+'px';t.style.top=(e.clientY-r.top+10)+'px';}
 $('zin').onclick=()=>{if(v3()){if(g3)g3.zoom(0.6);return;}const r=svg.getBoundingClientRect();zoomAt(0.6,r.left+r.width/2,r.top+r.height/2);};
 $('zout').onclick=()=>{if(v3()){if(g3)g3.zoom(1/0.6);return;}const r=svg.getBoundingClientRect();zoomAt(1/0.6,r.left+r.width/2,r.top+r.height/2);};
-$('zfit').onclick=()=>{const p=parts.find(p=>p.id===$('part').value);fit(p||full);};
 
 function bboxOf(it){let e0=1e9,n0=1e9,e1=-1e9,n1=-1e9;const pts=it.g.flatMap(g=>g.p);if(!pts.length&&it.lab)pts.push([it.lab.x,it.lab.y]);for(const[e,n]of pts){e0=Math.min(e0,e);e1=Math.max(e1,e);n0=Math.min(n0,n);n1=Math.max(n1,n);}return{e0:e0-6,e1:e1+6,n0:n0-6,n1:n1+6};}
 function mhHtml(it){const d=it.mh,row=(k,v)=>`<span>${k}</span><b>${v}</b>`,m=v=>(v/1000).toFixed(2)+' m',t=/^TYPE-[45]$/.test(d.type)?250:0;
@@ -655,7 +650,7 @@ async function connect(){
     db.collection('app').onSnapshot(applyApp,()=>{});
     downloads={async save({filename,data}){const u=URL.createObjectURL(data),a=document.createElement('a');a.href=u;a.download=filename;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),5000);}};
     if(isOwn){assets={async upload(blob){const p=new Date().toISOString().slice(0,10)+'/'+Date.now().toString(36)+Math.random().toString(36).slice(2,7)+'.jpg';const{error}=await sb.storage.from('photos').upload(p,blob,{contentType:'image/jpeg'});if(error)throw error;return{id:p};},
-      async delete(p){await sb.storage.from('photos').remove([p]);}};$('edt').hidden=false;$('cal').hidden=!!geoDatum;}
+      async delete(p){await sb.storage.from('photos').remove([p]);}};$('edt').hidden=false;}
     if(popIt)photoPop(popIt);if(repOn)drawRep();
     checkImport();db.collection('status').onSnapshot(s=>{clearTimeout(t);applyRemote(s);if(!busy)$('sync').textContent='live';flush();},err=>{clearTimeout(t);$('sync').textContent='offline: '+(err&&err.message||'error');});
   }catch(err){$('sync').textContent='edits stay on this screen';}
@@ -750,7 +745,7 @@ async function camOpen(){
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&camS)camStop();});
 
 /* ---- lasso select: draw a loop on the map, then set one stage for every item inside ---- */
-let lassoOn=false,lsRect=localStorage.getItem('gpp-lsmode')==='rect',lassoPts=null,lsSel=new Set(),lsUndo=null;
+let lassoOn=false,lsRect=localStorage.getItem('gpp-lsmode')!=='lasso',lassoPts=null,lsSel=new Set(),lsUndo=null;
 const NUG=new Set(['FEX','FND','COL','BM','SLB','PAR','RPD',...AT]);
 function inTab(it){const c=document.body.classList;if(c.contains('allv'))return true;if(c.contains('strv'))return(c.contains('rfv')?['SLB','PAR','RPD']:['COL','BM']).includes(it.ty);if(c.contains('fdnv'))return c.contains('v3d')?it.ty==='FEX'||it.ty==='FND':it.ty==='FEX'?!c.contains('plv'):it.ty==='FND'&&!!it.pb===c.contains('plv');if(c.contains('archv'))return(c.contains('arv')?ARO:APL).includes(it.ty);return!NUG.has(it.ty);}
 function lsEligible(it){if(!it.el||!it.g.length)return false;if(document.body.classList.contains('allv'))return!locked(it);const f=document.body.classList.contains('fdnv');
@@ -758,7 +753,7 @@ function lsEligible(it){if(!it.el||!it.g.length)return false;if(document.body.cl
   return f?(it.ty==='FND'&&!locked(it)&&(document.body.classList.contains('v3d')||!!it.pb===document.body.classList.contains('plv'))):!NUG.has(it.ty);}
 function lsCentre(it){const b=bboxOf(it);return[(b.e0+b.e1)/2,(b.n0+b.n1)/2];}
 function initLasso(){
-  const g=document.createElement('div');g.className='grp';g.innerHTML='<button id="lso" type="button" aria-label="Select items" title="Select items: draw a loop around them"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10c0-3.3 3.6-6 8-6s8 2.7 8 6-3.6 6-8 6c-1.2 0-2.3-.2-3.3-.5" stroke-dasharray="3 2.5"/><path d="M8.500 15.500c-1.500 0-2.500 1-2.500 2.200S7 20 8.500 20M6 17.700V22"/></svg></button>';
+  const g=document.createElement('div');g.className='grp';g.innerHTML='<button id="lso" type="button" aria-label="Select items" title="Select items: drag a box around them"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5h14v14H5z" stroke-dasharray="3 2.5"/></svg></button>';
   document.querySelector('.zb').append(g);
   const bar=document.createElement('div');bar.id='lsbar';bar.hidden=true;
   bar.innerHTML='<span class="lsmode" role="group" aria-label="Selection shape"><button type="button" data-m="lasso" title="Lasso: draw a free loop"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10c0-3.3 3.6-6 8-6s8 2.7 8 6-3.6 6-8 6c-1.2 0-2.3-.2-3.3-.5M8.5 15.5c-1.5 0-2.5 1-2.5 2.2S7 20 8.5 20M6 17.7V22"/></svg>Lasso</button><button type="button" data-m="rect" title="Rectangle: drag a box"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16v12H4z" stroke-dasharray="3 2.5"/></svg>Rectangle</button></span><b id="lsn"></b><select id="lss" aria-label="Stage"></select><span class="lsv"><button type="button" data-v="100%">100%</button><button type="button" data-v="50%">50%</button><button type="button" data-v="">Clear</button></span><button type="button" id="lsu" hidden>Undo</button><button type="button" id="lsc">Deselect</button><small id="lsm"></small>';
@@ -810,7 +805,7 @@ function startPresence(u){
 }
 
 /* ---- live GPS on the plan ---- */
-let gpsW=null,fix=null,follow=true,calOn=false,geoPairs=[],geoT=null;
+let gpsW=null,fix=null,follow=true,geoPairs=[],geoT=null;
 function utm(lat,lon,zone){const a=6378137,f=1/298.257223563,k0=0.9996,e2=f*(2-f),ep2=e2/(1-e2),r=Math.PI/180;
   zone=zone||Math.floor((lon+180)/6)+1;const l0=((zone-1)*6-180+3)*r,p=lat*r,l=lon*r,N=a/Math.sqrt(1-e2*Math.sin(p)**2),T=Math.tan(p)**2,C=ep2*Math.cos(p)**2,A=Math.cos(p)*(l-l0);
   const M=a*((1-e2/4-3*e2*e2/64-5*e2**3/256)*p-(3*e2/8+3*e2*e2/32+45*e2**3/1024)*Math.sin(2*p)+(15*e2*e2/256+45*e2**3/1024)*Math.sin(4*p)-(35*e2**3/3072)*Math.sin(6*p));
@@ -819,7 +814,6 @@ function utm(lat,lon,zone){const a=6378137,f=1/298.257223563,k0=0.9996,e2=f*(2-f
 let geoDatum=null;
 function fitGeo(){const P=geoPairs,D=geoDatum;geoT=null;
   /* the survey datum from the drawings always wins; taps saved with the calibrate tool are only used when there is no datum (22 Dec: a saved calibration could silently shift the dot on every device) */
-  const cb=$('cal');if(cb&&D)cb.hidden=true;
   if(D){const r=(D.rot||0)*Math.PI/180;geoT={zone:D.zone,a:Math.cos(r),b:Math.sin(r),mx:D.E,my:D.N,mX:D.e,mY:D.n,n:0,rms:null,datum:true};return;}
   if(!P.length)return;const zone=P[0].zone||Math.floor((P[0].lon+180)/6)+1;
   const q=P.map(p=>{const u=utm(p.lat,p.lon,zone);return{x:u.E,y:u.N,X:p.e,Y:p.n};});const n=q.length,mx=q.reduce((s,p)=>s+p.x,0)/n,my=q.reduce((s,p)=>s+p.y,0)/n,mX=q.reduce((s,p)=>s+p.X,0)/n,mY=q.reduce((s,p)=>s+p.Y,0)/n;
@@ -827,14 +821,13 @@ function fitGeo(){const P=geoPairs,D=geoDatum;geoT=null;
   let rms=null;if(n>=3){let s=0;for(const p of q){const X=a*(p.x-mx)-b*(p.y-my)+mX,Y=b*(p.x-mx)+a*(p.y-my)+mY;s+=(X-p.X)**2+(Y-p.Y)**2;}rms=Math.sqrt(s/n);}
   geoT={zone,a,b,mx,my,mX,mY,n,rms};}
 function toPlant(lat,lon){const t=geoT;if(!t)return null;const u=utm(lat,lon,t.zone),dx=u.E-t.mx,dy=u.N-t.my;return[t.a*dx-t.b*dy+t.mX,t.b*dx+t.a*dy+t.mY];}
-function applyApp(snap){const g=snap.docs.find(d=>d.id==='geo');geoPairs=g&&Array.isArray(g.data().pairs)?g.data().pairs.filter(p=>isFinite(p.e)&&isFinite(p.n)&&isFinite(p.lat)&&isFinite(p.lon)):[];fitGeo();calText();drawMe();gpsNote();}
+function applyApp(snap){const g=snap.docs.find(d=>d.id==='geo');geoPairs=g&&Array.isArray(g.data().pairs)?g.data().pairs.filter(p=>isFinite(p.e)&&isFinite(p.n)&&isFinite(p.lat)&&isFinite(p.lon)):[];fitGeo();drawMe();gpsNote();}
 const GPS_ROUGH=100;
 function gpsNote(){const m=$('gpsmsg');m.classList.remove('warn');if(!gpsW){m.textContent='';return;}if(!fix){m.textContent='Waiting for GPS…';return;}
   if(fix.acc>GPS_ROUGH){m.classList.add('warn');m.textContent=`No satellite GPS on this device right now: location is only a rough guess (±${fix.acc>=1000?(fix.acc/1000).toFixed(1)+' km':Math.round(fix.acc)+' m'}), so the map is not moved. Turn on Location with precise/high accuracy and stand outside, or use a device with GPS.`;return;}
-  if(!geoT){m.textContent='GPS on, but the plan is not calibrated yet'+(isOwn?': use 📌.':'.');return;}
+  if(!geoT){m.textContent='GPS on, but the plan is not calibrated yet.';return;}
   const P=toPlant(fix.lat,fix.lon);m.textContent=`GPS ±${Math.round(fix.acc)} m`+(P?` · E ${P[0].toFixed(0)} N ${P[1].toFixed(0)}`:'')+(geoT.datum?'':geoT.n<2?' · rough (1 calibration point)':geoT.rms!=null?` · fit ±${geoT.rms.toFixed(1)} m`:'');}
 function drawMe(){if(g3)g3.me();const g=$('me');if(!g||!vb)return;let s='';const px=1/Math.max(pxPerM(),1e-6);
-  if(calOn)for(const p of geoPairs)s+=`<circle class="cal" cx="${p.e}" cy="${-p.n}" r="${7*px}"/>`;
   if(fix&&geoT){const P=toPlant(fix.lat,fix.lon);if(P){s+=`<circle class="acc" cx="${P[0]}" cy="${-P[1]}" r="${Math.max(fix.acc,0)}"/>`;if(fix.acc<=GPS_ROUGH)s+=`<circle class="dot" cx="${P[0]}" cy="${-P[1]}" r="${8*px}"/>`;}}
   g.innerHTML=s;}
 function centerMe(){if(!fix||!geoT)return;const P=toPlant(fix.lat,fix.lon);if(!P)return;if(v3()){if(g3)g3.centre(P[0],P[1]);return;}const w=Math.min(vb.w,80),h=vb.h*w/vb.w;setVB({x:P[0]-w/2,y:-P[1]-h/2,w,h});}
@@ -848,16 +841,6 @@ function gpsOn(){if(!navigator.geolocation){$('gpsmsg').textContent='This browse
     {enableHighAccuracy:true,maximumAge:2000,timeout:30000});}
 function gpsOff(){if(gpsW!=null)navigator.geolocation.clearWatch(gpsW);gpsW=null;fix=null;$('gps').classList.remove('on');gpsNote();drawMe();}
 $('gps').addEventListener('click',()=>{if(gpsW==null)gpsOn();else if(!follow&&fix&&fix.acc<=GPS_ROUGH){follow=true;centerMe();}else gpsOff();});
-function calText(){$('calt').textContent=!fix?'Waiting for GPS… stand still at a spot you can find on the plan.':`Tap the spot on the plan where you are standing (GPS ±${Math.round(fix.acc)} m). ${geoPairs.length} point${geoPairs.length===1?'':'s'} saved`+(geoT&&geoT.rms!=null?`, fit ±${geoT.rms.toFixed(1)} m`:'')+'.';$('calu').hidden=!geoPairs.length;}
-$('cal').addEventListener('click',()=>{calOn=!calOn;$('cal').classList.toggle('on',calOn);$('calbar').hidden=!calOn;hidePop();if(calOn&&gpsW==null)gpsOn();follow=false;calText();drawMe();});
-$('calx').addEventListener('click',()=>$('cal').click());
-async function saveGeo(pairs){try{await db.doc('app/geo').set({pairs,at:Date.now()});}catch(err){$('calt').textContent='Not saved: '+(err&&err.message||'error');}}
-async function calTap(cx,cy){const[wx,wy]=toW(cx,cy);return calAt(wx,-wy);}
-async function calAt(E,N){if(!fix){calText();return;}const wx=E,wy=-N;
-  if(fix.acc>25&&!confirm(`GPS accuracy is only ±${Math.round(fix.acc)} m. Save this point anyway?`))return;
-  const p={e:+wx.toFixed(2),n:+(-wy).toFixed(2),lat:fix.lat,lon:fix.lon,acc:Math.round(fix.acc*10)/10,at:Date.now()};geoPairs=[...geoPairs,p];fitGeo();calText();drawMe();saveGeo(geoPairs);}
-$('calu').addEventListener('click',()=>{geoPairs=geoPairs.slice(0,-1);fitGeo();calText();drawMe();saveGeo(geoPairs);});
-setInterval(()=>{if(calOn)calText();},3000);
 
 /* ---- one-time import of data from the Claude app ---- */
 async function decBytes(b){b=new Uint8Array(b);return new Uint8Array(await crypto.subtle.decrypt({name:'AES-GCM',iv:b.slice(0,12)},cryptoKey,b.slice(12)));}
@@ -1169,8 +1152,8 @@ let g3=null,g3p=null,D3=null;const v3=()=>document.body.classList.contains('v3d'
 /* Foundation tab: 3D shows footings and plinth beams together (Ammar 22 Dec: "In the 3d view, combine footing with plinth beams"), the Map keeps its two sub-tabs. Going back to the Map drops a selection its sub-tab does not show. */
 function fdn3Out(){const c=document.body.classList;if(!c.contains('fdnv')||c.contains('allv'))return;if(sel&&(sel.ty==='FND'||sel.ty==='FEX')&&!inTab(sel)){hidePop();select(null);}let ch=false;for(const it of[...lsSel])if(!lsEligible(it)){lsSel.delete(it);if(it.el)it.el.classList.remove('ls');ch=true;}if(ch&&$('lsbar'))lsBar();}
 let auto3=false;function open3(){const b=document.querySelector('.tabs button[data-tab="3d"]');if(b&&!v3()){auto3=true;b.click();}}
-const G3={get items(){return items},get data(){return D3},get full(){return full},get sel(){return sel},get lsSel(){return lsSel},get lassoOn(){return lassoOn},get lsRect(){return lsRect},get calOn(){return calOn},get isOwn(){return isOwn},get fix(){return fix},get geoPairs(){return geoPairs},get ok(){return!!geoT},GPS_ROUGH,
-  key,prog,txtOf,inTab,lsEligible,locked,select,desel,showPop,hidePop,showBPop,hideBPop,toPlant,calAt,
+const G3={get items(){return items},get data(){return D3},get full(){return full},get sel(){return sel},get lsSel(){return lsSel},get lassoOn(){return lassoOn},get lsRect(){return lsRect},get isOwn(){return isOwn},get fix(){return fix},get ok(){return!!geoT},GPS_ROUGH,
+  key,prog,txtOf,inTab,lsEligible,locked,select,desel,showPop,hidePop,showBPop,hideBPop,toPlant,
   byId:id=>byKey[key(id)],lsBar:()=>{if($('lsbar'))lsBar();},lsMsg:t=>{if($('lsm'))$('lsm').textContent=t;},unfollow(){follow=false;},
   blds:()=>document.body.classList.contains('fdnv')?fdnB:document.body.classList.contains('strv')?strB:archB,
   view(){const r=svg.getBoundingClientRect();if(!vb||!r.width)return null;const s=Math.max(vb.w/r.width,vb.h/r.height);return{e:vb.x+vb.w/2,n:-(vb.y+vb.h/2),w:r.width*s};},

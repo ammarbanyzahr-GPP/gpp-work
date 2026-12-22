@@ -163,6 +163,9 @@ header{background:linear-gradient(180deg,#0d2457,#0a1c45);padding:8px 14px;gap:1
 .tabs button svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .tabs button.on{background:#fff;color:var(--band);box-shadow:0 1px 4px rgba(0,0,0,.2)}
 .tabs .mob{display:flex}
+/* no Map tab (Ammar 22 Dec: "remove the map tab"): the plan is the 3D view. The flat map is only the fallback where 3D cannot start (body.no3d), with a note */
+.tabs button[data-tab="map"]{display:none}body.no3d .tabs button[data-tab="map"]{display:flex}
+#n3d{position:absolute;left:50%;bottom:56px;transform:translateX(-50%);z-index:6;width:max-content;max-width:min(92%,440px);background:var(--panel);color:var(--ink);border:1px solid var(--line);box-shadow:var(--sh);border-radius:12px;padding:8px 14px;font-size:12.5px;line-height:1.35;text-align:center;cursor:pointer}#n3d[hidden]{display:none}
 main{grid-template-columns:minmax(0,1fr)!important}aside{display:none!important}body.listv #mapwrap{display:none!important}body.listv aside{display:flex!important;height:auto}
 body.listv #tw{max-width:1200px;width:100%;margin:0 auto}
 .kpi{gap:10px;align-items:center;margin-inline-start:auto}
@@ -409,7 +412,7 @@ body.allv svg.near .lab.t-FND:not(.pb){display:inline!important;fill:light-dark(
 <div id="login" hidden><form id="lf"><h2>GPP Work</h2><span>Sign in to see the Unit 2 map.</span><input id="le" type="email" autocomplete="username" placeholder="Email" required><input id="lp" type="password" autocomplete="current-password" placeholder="Password" required><button type="submit">Sign in</button><small id="lm"></small></form></div>
 <header>
   <div class="brand"><span class="logo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-6.2-7-12a7 7 0 0 1 14 0c0 5.8-7 12-7 12zM12 11.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z"/></svg></span><div><h1>GPP Work</h1></div></div>
-  <nav class="tabs" role="tablist"><button role="tab" data-tab="map" class="on"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2zM9 4v14M15 6v14"/></svg><span>Map</span></button><button role="tab" data-tab="3d"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 3.5 7.5v9L12 21l8.500-4.500v-9zM3.500 7.500 12 12l8.500-4.500M12 12v9"/></svg><span>3D</span></button><button role="tab" data-tab="list" class="mob"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01"/></svg><span>Table</span></button><button role="tab" data-tab="sum"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><span>Summary</span></button><button role="tab" data-tab="rep"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9zM14 3v6h6M8 13h8M8 17h5"/></svg><span>Report</span></button></nav>
+  <nav class="tabs" role="tablist"><button role="tab" data-tab="map"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2zM9 4v14M15 6v14"/></svg><span>Map</span></button><button role="tab" data-tab="3d" class="on"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 3.5 7.5v9L12 21l8.500-4.500v-9zM3.500 7.500 12 12l8.500-4.500M12 12v9"/></svg><span>3D</span></button><button role="tab" data-tab="list" class="mob"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01"/></svg><span>Table</span></button><button role="tab" data-tab="sum"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><span>Summary</span></button><button role="tab" data-tab="rep"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9zM14 3v6h6M8 13h8M8 17h5"/></svg><span>Report</span></button></nav>
   <div class="kpi"><div class="ring" id="ring"></div><div class="kt"><b id="tot">–</b><span id="totn">loading plan…</span></div></div>
   <div class="acts"><span id="sync"></span><button id="thm" type="button" class="ib" title="Switch light / dark mode" aria-label="Switch light or dark mode"></button><button id="who" type="button" class="ib" title="Sign out" aria-label="Sign out" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 16l-4-4 4-4M6 12h10"/></svg></button></div>
 </header>
@@ -417,7 +420,7 @@ body.allv svg.near .lab.t-FND:not(.pb){display:inline!important;fill:light-dark(
   <div id="mapwrap">
     <svg id="map" xmlns="http://www.w3.org/2000/svg"><g id="units"></g><path id="bg"/><path id="bg2" class="bgp"/><g id="bld"></g><g id="gtgf"></g><g id="arch"></g><g id="fdn"></g><g id="str"></g><g id="parts"></g><g id="items"></g><g id="labs"></g><g id="warns"></g><g id="me"></g><g id="eqn"></g></svg><div id="m3"><div id="m3msg"></div></div>
     <div class="zb"><div class="grp"><button id="zin" aria-label="Zoom in" title="Zoom in"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button><button id="zout" aria-label="Zoom out" title="Zoom out"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg></button></div><div class="grp"><button id="gps" aria-label="Show my location" title="Show my location"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2v3M12 19v3M2 12h3M19 12h3M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z"/></svg></button><button id="edt" hidden title="Edit tags (only you see this)" aria-label="Edit tags"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16zM14 6l4 4"/></svg></button></div></div><div id="lyr" class="lyr" role="tablist" aria-label="Map layer"><button type="button" data-l="ug" class="on">Underground</button><button type="button" data-l="fdn">Foundation</button><button type="button" data-l="str">Structural</button><button type="button" data-l="arch">Architecture</button><button type="button" data-l="all">All</button></div><div class="maplegend"><span>0%</span><div class="ramp"></div><span>100%</span></div>
-    <div id="tip"></div><div id="gpsmsg"></div>
+    <div id="tip"></div><div id="gpsmsg"></div><div id="n3d" hidden role="status">The 3D view could not start on this device, so the flat map is shown. Tap 3D to try again.</div>
     <div id="pop" role="dialog" aria-label="Item status"><div class="hd"><b id="pid"></b><span class="pc" id="ppc"></span><button class="x" id="px" aria-label="Close">×</button></div><small id="peq" hidden></small><div id="pib"><button id="pdw" type="button" hidden aria-expanded="false" aria-label="Drawings" title="Drawings"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path fill="currentColor" fill-opacity=".24" d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M8.5 17.5l3-4 2 2.5 2-2.5"/><path d="M8.5 11h3"/></svg></button><button id="phb" type="button" hidden aria-label="Take photo" title="Take photo"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path fill="currentColor" fill-opacity=".24" d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13.2" r="3.4"/><circle cx="12" cy="13.2" r="1" fill="currentColor" stroke="none"/></svg></button><button id="phg" type="button" hidden aria-label="Choose photos from the gallery" title="Choose photos from the gallery"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4h12a2 2 0 0 1 2 2v10"/><rect fill="currentColor" fill-opacity=".24" x="3" y="7.5" width="15" height="12.5" rx="2"/><circle cx="7.6" cy="11.6" r="1.3" fill="currentColor" stroke="none"/><path d="M3.5 18l4.2-3.8 2.8 2.3 3-3.2 4 4.2"/></svg></button><button id="pinf" type="button" hidden aria-expanded="false" aria-label="Information" title="Information"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle fill="currentColor" fill-opacity=".24" cx="12" cy="12" r="9"/><path d="M12 11v6"/><circle cx="12" cy="7.6" r="1.1" fill="currentColor" stroke="none"/></svg></button></div><div id="psl" hidden></div><small id="ppart"></small><small id="plv"></small><div id="pnote"></div><div id="pdb"></div><div id="pedit"><label for="ptag">Tag</label><input id="ptag" autocomplete="off"><button id="preset" title="Back to the drawing's tag text and place">Reset</button></div><div id="pf"></div><div id="pph" hidden><div class="phd"><b>Photos</b><input type="date" id="phd" aria-label="Photo date"><input type="file" id="phf" accept="image/*" capture="environment" hidden><input type="file" id="phf2" accept="image/*" multiple hidden></div><input id="phc" placeholder="Caption for the next photo (optional)" autocomplete="off"><div id="phl"></div><small id="phs"></small><small id="phe"></small></div><div class="q leg" id="pleg"></div></div>
   </div>
   <aside>
@@ -647,7 +650,7 @@ function totals(){drawSum();
 const svg=$('map');
 function setVB(v){vb=v;svg.setAttribute('viewBox',`${v.x} ${v.y} ${v.w} ${v.h}`);const ppm=svg.clientWidth/v.w*(Math.min(1,svg.clientWidth/v.w*v.h/svg.clientHeight)>0?1:1);svg.classList.toggle('near',pxPerM()>4);drawMe();}
 function pxPerM(){const r=svg.getBoundingClientRect();return Math.min(r.width/vb.w,r.height/vb.h);}
-function fit(b,pad=1.08){if(g3&&v3())g3.fit(b,pad);const r=svg.getBoundingClientRect();const w=(b.e1-b.e0)*pad,h=(b.n1-b.n0)*pad;const s=Math.max(w/r.width,h/r.height);const W=r.width*s,H=r.height*s;setVB({x:(b.e0+b.e1)/2-W/2,y:-(b.n0+b.n1)/2-H/2,w:W,h:H});}
+function fit(b,pad=1.08){if(!b)return;const r=svg.getBoundingClientRect();if(!r.width||!r.height)return;/* the plan is not on screen (Table, Summary, Report): nothing to fit, and a zero size would give a NaN view */if(g3&&v3())g3.fit(b,pad);const w=(b.e1-b.e0)*pad,h=(b.n1-b.n0)*pad;const s=Math.max(w/r.width,h/r.height);const W=r.width*s,H=r.height*s;setVB({x:(b.e0+b.e1)/2-W/2,y:-(b.n0+b.n1)/2-H/2,w:W,h:H});}
 function toW(cx,cy){const r=svg.getBoundingClientRect();const s=Math.max(vb.w/r.width,vb.h/r.height);const ox=vb.x+vb.w/2-(r.width*s)/2,oy=vb.y+vb.h/2-(r.height*s)/2;return[ox+(cx-r.left)*s,oy+(cy-r.top)*s];}
 function zoomAt(f,cx,cy){const[wx,wy]=toW(cx,cy);setVB({x:wx-(wx-vb.x)*f,y:wy-(wy-vb.y)*f,w:vb.w*f,h:vb.h*f});}
 svg.addEventListener('wheel',e=>{e.preventDefault();zoomAt(Math.exp(e.deltaY*(e.deltaMode?0.05:0.0015)),e.clientX,e.clientY);},{passive:false});
@@ -698,9 +701,19 @@ function select(it,zoom,scroll){
   if(it.row){it.row.classList.add('sel');if(scroll){const tw=$('tw');tw.scrollTop+=it.row.getBoundingClientRect().top-tw.getBoundingClientRect().top-tw.clientHeight/2;}}
   if(zoom&&(it.g.length||it.lab))fit(bboxOf(it),1);
 }
+/* Table: a tap on an item's name ("Show on plan") opens the plan on that item: the layer tab that shows it, the item selected and in the middle of the view.
+   The plan is not on screen while the Table is, so the place is kept in planTo and the view goes there once the plan tab is open. */
+let planTo=null;
+function layerOf(it){const t=it.ty;if(t==='FEX'||t==='FND')return['fdn','fsub',it.pb?'p':'f'];if(['SLB','PAR','RPD'].includes(t))return['str','ssub','r'];if(t==='COL'||t==='BM')return['str','ssub',it.rw?'w':'f'];if(AT.includes(t))return['arch','asub',ARO.includes(t)?'r':'p'];return['ug'];}
+function showOnPlan(it){if(!it)return;select(it,false,false);if(!(it.g.length||it.lab))return;
+  /* the All tab draws everything but the roof and external finishes */
+  if(!inTab(it)||document.body.classList.contains('allv')&&ARO.includes(it.ty)){const[l,sb,v]=layerOf(it);setLayer(l);const b=sb&&document.querySelector('#'+sb+' button[data-s="'+v+'"]');if(b&&!b.classList.contains('on'))b.click();}
+  /* a small item keeps some of its surroundings in view: the box is at least 24 m each way */
+  const p=bboxOf(it);for(const[a,c]of[['e0','e1'],['n0','n1']]){const d=24-(p[c]-p[a]);if(d>0){p[a]-=d/2;p[c]+=d/2;}}
+  planTo=p;document.querySelector('.tabs button[data-tab="'+(document.body.classList.contains('no3d')?'map':'3d')+'"]').click();}
 $('tb').addEventListener('click',e=>{
   const sb3=e.target.closest('.tri button');if(sb3){const g=sb3.parentNode,it=byKey[sb3.closest('tr').dataset.k];markStage(it,+g.dataset.i,SVV[+sb3.dataset.s]);return;}
-  const nm=e.target.closest('td.nm');if(nm){select(byKey[nm.parentNode.dataset.k],true,false);return;}
+  const nm=e.target.closest('td.nm');if(nm){showOnPlan(byKey[nm.parentNode.dataset.k]);return;}
   const ph=e.target.closest('tr.ph');if(ph){$('part').value=ph.dataset.p;drawTable();fit(parts.find(p=>p.id===ph.dataset.p));}
 });
 $('tb').addEventListener('focusin',e=>{const tr=e.target.closest('tr[data-k]');if(tr&&byKey[tr.dataset.k]!==sel)select(byKey[tr.dataset.k],false,false);});
@@ -710,8 +723,15 @@ $('q').addEventListener('input',()=>{drawTable();hotSave();});
 /* pop-up card for one item */
 
 let popIt=null;$('pleg').innerHTML=LEG;$('tleg').innerHTML=LEG;
+/* Phone back button: every layer that opens on top (item pop-up, drawing viewer, camera, WhatsApp panel) adds one step to the browser history, so back closes the top layer instead of leaving the app. Closing a layer on screen takes its step away again. */
+const backL=[];let backH=0,backBusy=0;/* backL = open layers, backH = history steps added so far; backSync brings the history to the layers, and waits while a step back of its own is still on the way */
+function backSync(){if(backBusy)return;try{while(backH<backL.length)history.pushState({gppL:++backH},'');if(backH>backL.length){const n=backH-backL.length;backH=backL.length;backBusy=setTimeout(()=>{backBusy=0;backSync();},1500);history.go(-n);}}catch(_){}}
+function backOpen(k,close){if(backL.some(l=>l.k===k))return;backL.push({k,close});backSync();}
+function backDone(k){const i=backL.findIndex(l=>l.k===k);if(i<0)return;backL.splice(i,1);backSync();}
+addEventListener('popstate',()=>{if(backBusy){clearTimeout(backBusy);backBusy=0;backSync();return;}backH=history.state&&history.state.gppL||0;while(backL.length>backH)backL.pop().close();backSync();});
+try{if(history.state&&history.state.gppL)history.go(-history.state.gppL);}catch(_){}
 function showPop(it,cx,cy){
-  popIt=it;const pop=$('pop');
+  backOpen('pop',hidePop);popIt=it;const pop=$('pop');
   $('pid').textContent=it.id+(it.nm&&it.ty==='ARM'?' · '+it.nm:'');{const q=it.ty==='FND'||it.ty==='FEX'||it.m?(it.eq||it.bn||''):'';$('peq').textContent=q;$('peq').hidden=!q;}$('plv').textContent=g3&&!it.arc?g3.lvText(it):'';$('ppart').textContent=it.g.length?(it.info||''):'Not drawn on the plan';{const q=qOf(it),e=eOf(it),l=lOf(it),t=q>0?'Concrete '+m3(q):e>0?(it.bf?'Backfill ':'Excavation ')+m3(e):l>0?'Length '+num3(l)+' m':'';if(t)$('ppart').textContent+=($('ppart').textContent?' · ':'')+t;$('ppart').hidden=!!it.g.length&&!it.info&&!t;}$('pnote').textContent=(it.ifr?'⚠ IFR DRAWING (not IFC). ':'')+(it.note||'');stdShow(it);if(locked(it))$('pnote').textContent='Locked until Structural Fill is complete for this building.';$('pdb').innerHTML=dbHtml(it);$('pedit').classList.toggle('on',editOn);$('ptag').value=txtOf(it);
   $('pf').innerHTML=stg(it).map((n,i)=>`<div class="sr"><span>${sn(it,n)}</span>${tri(`data-pi="${i}"`,it.s[i],sn(it,n))}</div>`).join('');
   photoPop(it);popPaint();popMore(false);$('pinf').hidden=!['ppart','plv','pdb'].some(k=>!$(k).hidden&&$(k).textContent)&&(innerWidth>600||$('pph').hidden);pop.scrollTop=0;pop.classList.add('on');
@@ -782,8 +802,8 @@ function stdShow(it){const D=drwOf(it),[M,S]=refOf(it);popDr=[...D,...M,...S];$(
   const grp=(L,o,h)=>L.length?'<button type="button" class="hdg" aria-expanded="false"><b>'+h+'</b><span>'+L.length+'</span></button><div class="grp" hidden>'+L.map((d,i)=>row(d,o+i)).join('')+'</div>':'';
   $('psl').innerHTML=D.map(row).join('')+grp(M,D.length,'Material approvals')+grp(S,D.length+M.length,'Method statements');}
 $('pdw').addEventListener('click',()=>{const on=$('psl').hidden;if(on)popMore(false);stdOpen(on);});
-$('psl').addEventListener('click',e=>{const h=e.target.closest('button.hdg');if(h){const g=h.nextElementSibling,on=g.hidden;g.hidden=!on;h.setAttribute('aria-expanded',on);if(on)g.scrollIntoView({block:'nearest'});return;}const b=e.target.closest('button[data-i]');if(!b)return;const d=popDr[+b.dataset.i];if(!d)return;hidePop();openDrawing(d.b);});
-function hidePop(){if(!popIt)return;popIt=null;$('pop').classList.remove('on');}
+$('psl').addEventListener('click',e=>{const h=e.target.closest('button.hdg');if(h){const g=h.nextElementSibling,on=g.hidden;g.hidden=!on;h.setAttribute('aria-expanded',on);if(on)g.scrollIntoView({block:'nearest'});return;}const b=e.target.closest('button[data-i]');if(!b)return;const d=popDr[+b.dataset.i];if(!d)return;openDrawing(d.b);});
+function hidePop(){if(!popIt)return;popIt=null;$('pop').classList.remove('on');backDone('pop');}
 function popPaint(){if(!popIt)return;const p=prog(popIt.s),pc=$('ppc');pc.textContent=Math.round(p*100)+'%';pc.style.background=col(p);}
 function setStage(it,i,v,commit){if(!isOwn||locked(it))return;dayBase(it);it.s[i]=v;paint(it);totals();popPaint();
   if(it.row)triSet(it.row.querySelector(`.tri[data-i="${i}"]`),v);
@@ -799,8 +819,8 @@ function popMore(on){$('pop').classList.toggle('more',on);$('pinf').setAttribute
 $('pinf').addEventListener('click',()=>{const on=!$('pop').classList.contains('more');if(on)stdOpen(false);popMore(on);});
 $('ptag').addEventListener('change',()=>{if(!popIt||!isOwn)return;const it=popIt,v=$('ptag').value.trim();it.tagT=null;it.tagT=(v&&v!==txtOf(it))?v:null;$('ptag').value=txtOf(it);saveTag(it);drawLabs();});
 $('preset').addEventListener('click',()=>{if(!popIt)return;const it=popIt;it.tagT=null;it.fix=null;$('ptag').value=txtOf(it);saveTag(it);drawLabs();});
-addEventListener('keydown',e=>{if(e.key==='Escape')hidePop();});
-document.addEventListener('pointerdown',e=>{if(!e.target.closest('#pop,#map,#m3,.zb,#cam'))hidePop();});/* shared saving */
+addEventListener('keydown',e=>{if(e.key==='Escape'&&dv.hidden&&!$('wap'))hidePop();});
+document.addEventListener('pointerdown',e=>{if(!e.target.closest('#pop,#map,#m3,.zb,#cam,#dview,#wap'))hidePop();});/* shared saving */
 const pend=new Map();let busy=false;
 function save(it){it.sat=Date.now();const k=key(it.id),v={id:it.id,s:toStore(it,it.s),at:Date.now()};pend.set('status/'+k,v);pend.set('day/'+today()+'_'+k,{...v,d:today(),p:toStore(it,dayBase(it))});flush();}
 async function flush(){
@@ -963,7 +983,7 @@ function camZoom(z){camZ=Math.max(camZmin,Math.min(camZmax,z));for(const b of do
   const m=$('camm');if(m&&$('camv').videoWidth)m.textContent=Math.abs(camZ-1)<.05?'':(Math.round(camZ*10)/10)+'× · '+(camZN?'camera zoom':'digital zoom');camLay();camNat();}
 function camCaps(){if(!camS||camZN||camNX)return;try{const t=camS.getVideoTracks()[0],z=t.getCapabilities&&t.getCapabilities().zoom;if(!z||!(z.max>z.min)||z.max<1.2*Math.max(1,z.min))return;
   camZN=z;camZB=z.min>1?z.min:1;camZmin=Math.min(1,z.min/camZB);camZmax=z.max/camZB;camNZ=(t.getSettings&&t.getSettings().zoom)||z.min;camNF=0;camBtn();camZoom(camZ);}catch(_){}}
-function camStop(){removeEventListener('devicemotion',camTilt);if(camS){for(const t of camS.getTracks())t.stop();camS=null;}const c=$('cam');if(c)c.hidden=true;}
+function camStop(){removeEventListener('devicemotion',camTilt);if(camS){for(const t of camS.getTracks())t.stop();camS=null;}const c=$('cam');if(c)c.hidden=true;backDone('cam');}
 async function camOpen(){
   if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){$('phf').click();return;}
   let c=$('cam');if(!c){c=document.createElement('div');c.id='cam';c.hidden=true;
@@ -982,7 +1002,7 @@ async function camOpen(){
       const k=document.createElement('canvas'),d=camD(),vw=v.videoWidth,vh=v.videoHeight,cw=Math.round(vw/d),ch=Math.round(vh/d),sw=camRot===90||camRot===-90;k.width=sw?ch:cw;k.height=sw?cw:ch;const x=k.getContext('2d');x.translate(k.width/2,k.height/2);x.rotate(camRot*Math.PI/180);try{x.drawImage(v,(vw-cw)/2,(vh-ch)/2,cw,ch,-cw/2,-ch/2,cw,ch);}finally{camStop();}
       const b=await new Promise(r=>k.toBlob(r,'image/jpeg',.9));if(!b){phSay('Photo not saved: the camera gave no picture.');return;}
       phAdd({files:[new File([b],'camera.jpg',{type:'image/jpeg'})],value:''});});}
-  $('camm').textContent='Starting the camera…';c.hidden=false;camRot=0;c.style.setProperty('--cr','0deg');c.classList.remove('flip');camZN=null;camNZ=camZB=camZmin=1;camZmax=4;camNB=camNX=false;camNF=0;camBtn();camZoom(1);
+  $('camm').textContent='Starting the camera…';c.hidden=false;backOpen('cam',camStop);camRot=0;c.style.setProperty('--cr','0deg');c.classList.remove('flip');camZN=null;camNZ=camZB=camZmin=1;camZmax=4;camNB=camNX=false;camNF=0;camBtn();camZoom(1);
   addEventListener('devicemotion',camTilt);try{const M=window.DeviceMotionEvent;if(M&&typeof M.requestPermission==='function')M.requestPermission().catch(()=>{});}catch(_){}
   try{const vc={facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1080}};
     /* zoom:true asks the browser for control of the camera's own zoom together with the camera itself; a browser that will not take the word gets the plain request */
@@ -1217,7 +1237,7 @@ function waPanel(){let p=$('wap');if(p)p.remove();p=document.createElement('div'
   p.innerHTML='<div style="background:var(--panel);color:var(--ink);width:min(560px,100%);max-height:92vh;overflow:auto;border-radius:16px 16px 0 0;padding:16px;display:flex;flex-direction:column;gap:10px;box-shadow:0 -8px 30px rgba(0,0,0,.4)"><b style="font-size:17px">Send the daily report to WhatsApp</b><div id="waps">Preparing…</div><div id="wapv" style="display:flex;gap:6px;overflow-x:auto"></div><pre id="wapt" style="margin:0;white-space:pre-wrap;font:13px/1.4 system-ui,sans-serif;max-height:24vh;overflow:auto;border:1px solid var(--line);border-radius:10px;padding:8px"></pre>'
     +'<button id="wapa" type="button" disabled style="height:52px;border:0;border-radius:12px;background:#1faa59;color:#fff;font:inherit;font-weight:700;font-size:16px">Share to WhatsApp</button>'
     +'<div style="display:flex;gap:8px;flex-wrap:wrap"><a id="wapl" target="_blank" rel="noopener" style="flex:1;text-align:center;line-height:44px;border:1px solid var(--line);border-radius:10px;color:inherit;text-decoration:none">Text only</a><button id="waps2" type="button" style="flex:1;height:46px;border:1px solid var(--line);border-radius:10px;background:transparent;color:inherit;font:inherit">Save images</button><button id="wapx" type="button" style="flex:1;height:46px;border:1px solid var(--line);border-radius:10px;background:transparent;color:inherit;font:inherit">Close</button></div><small id="wapd" style="opacity:.75"></small></div>';
-  document.body.appendChild(p);p.addEventListener('click',e=>{if(e.target===p)p.remove();});$('wapx').addEventListener('click',()=>p.remove());return p;}
+  const shut=()=>{const q=$('wap');if(q)q.remove();backDone('wa');};document.body.appendChild(p);backOpen('wa',shut);p.addEventListener('click',e=>{if(e.target===p)shut();});$('wapx').addEventListener('click',shut);return p;}
 $('rwa').addEventListener('click',async()=>{const d=$('rd').value||today(),p=waPanel(),st=t=>{if($('waps'))$('waps').textContent=t;},MAX=30;let text='',files=[],bad=0,total=0;
   try{if(photos.some(q=>q.d===d&&!purls.has(q.a)))await signPhotos();
     const groups=waGroups(d);
@@ -1329,7 +1349,7 @@ async function dlDwg(b,msg){if(!b||!b.dr)return;msg.textContent='Preparing '+b.d
   catch(e){msg.textContent='Could not get the file: '+(e&&e.message||'error');}}
 $('bpd').addEventListener('click',()=>dlDwg(bpB,$('bpm')));
 let pdfjs=null,dvDoc=null,dvZ=1,dvObs=null,dvB=null,dvGen=0;const dvPages=[];
-async function openDrawing(b){if(!b||!b.dr)return;dvB=b;$('dvd').hidden=!b.dr.dwg;const gen=++dvGen;hideBPop();dv.hidden=false;document.body.classList.add('dvon');dvVP(true);$('dvt').textContent=b.name;$('dvs').textContent=b.dr.doc?'Opening document…':'Opening drawing…';$('dvb').innerHTML='';dvPages.length=0;dvZ=1;
+async function openDrawing(b){if(!b||!b.dr)return;dvB=b;$('dvd').hidden=!b.dr.dwg;const gen=++dvGen;hideBPop();dv.hidden=false;backOpen('dv',closeDrawing);document.body.classList.add('dvon');dvVP(true);$('dvt').textContent=b.name;$('dvs').textContent=b.dr.doc?'Opening document…':'Opening drawing…';$('dvb').innerHTML='';dvPages.length=0;dvZ=1;
   try{if(!pdfjs){pdfjs=await import('./vendor/pdfjs/pdf.min.mjs');pdfjs.GlobalWorkerOptions.workerSrc=new URL('vendor/pdfjs/pdf.worker.min.mjs',location.href).href;}
     const data=await encBytes(b.dr.pdf);if(gen!==dvGen)return;if(dvDoc){dvDoc.destroy();dvDoc=null;}
     dvDoc=await pdfjs.getDocument({data,isEvalSupported:false}).promise;if(gen!==dvGen)return;
@@ -1353,7 +1373,7 @@ function dvDetail(p){const dpr=Math.min(devicePixelRatio||1,3),B=$('dvb').getBou
   t.promise.then(()=>{if(p.dt!==t)return;p.dt=null;if(p.dc)p.dc.remove();p.dc=c;p.el.appendChild(c);}).catch(()=>{});}
 function dvRefresh(){clearTimeout(dvRefresh.t);dvRefresh.t=setTimeout(()=>{for(const p of dvPages)if(p.vis)dvRender(p);},180);}
 function dvZoom(f,cx,cy){const B=$('dvb'),r=B.getBoundingClientRect();cx=cx??r.left+r.width/2;cy=cy??r.top+r.height/2;const ox=B.scrollLeft+cx-r.left,oy=B.scrollTop+cy-r.top;const z=Math.max(1,Math.min(16,dvZ*f));const k=z/dvZ;if(k===1)return;dvZ=z;dvSize();B.scrollLeft=ox*k-(cx-r.left);B.scrollTop=oy*k-(cy-r.top);for(const p of dvPages)if(p.dc){p.dc.remove();p.dc=null;}dvRefresh();}
-function closeDrawing(){dvGen++;dvVP(false);dv.hidden=true;document.body.classList.remove('dvon');for(const p of dvPages){if(p.task)p.task.cancel();if(p.dt)p.dt.cancel();}dvPages.length=0;$('dvb').innerHTML='';if(dvObs)dvObs.disconnect();if(dvDoc){dvDoc.destroy();dvDoc=null;}}
+function closeDrawing(){backDone('dv');dvGen++;dvVP(false);dv.hidden=true;document.body.classList.remove('dvon');for(const p of dvPages){if(p.task)p.task.cancel();if(p.dt)p.dt.cancel();}dvPages.length=0;$('dvb').innerHTML='';if(dvObs)dvObs.disconnect();if(dvDoc){dvDoc.destroy();dvDoc=null;}}
 $('bpo').addEventListener('click',()=>openDrawing(bpB));
 $('dvx').addEventListener('click',closeDrawing);
 $('dvb').addEventListener('scroll',dvRefresh,{passive:true});addEventListener('resize',()=>{if(!dv.hidden)dvRefresh();});
@@ -1560,7 +1580,10 @@ async function start(state){
 }
 /* ---- 3D tab: the same items, tabs and tools as the map, drawn in 3D at their levels. The view is m3d.js (loaded the first time the tab is opened); G3 is its bridge to the map's state. ---- */
 let g3=null,g3p=null,D3=null;const v3=()=>document.body.classList.contains('v3d');
-/* the app opens on the 3D tab (Ammar 21 Dec: "make the 3d the default view when opening the app"); on a device where 3D cannot start it goes back to the Map by itself */
+/* the app opens on the 3D tab (Ammar 21 Dec: "make the 3d the default view when opening the app"). There is no Map tab any more (Ammar 22 Dec: "remove the map tab"):
+   the flat map is kept only as the fallback. Where 3D cannot start (no WebGL, or its code did not load) the Map tab comes back by itself with a note, and 3D stays there to try again. */
+function no3d(err){try{console.warn('3D view could not start',err);}catch(_){}document.body.classList.add('no3d');document.querySelector('.tabs button[data-tab="map"]').click();const n=$('n3d');n.hidden=false;clearTimeout(no3d.t);no3d.t=setTimeout(()=>{n.hidden=true;},20000);}
+$('n3d').addEventListener('click',()=>{$('n3d').hidden=true;});
 /* Foundation tab: 3D shows footings and plinth beams together (Ammar 22 Dec: "In the 3d view, combine footing with plinth beams"), the Map keeps its two sub-tabs. Going back to the Map drops a selection its sub-tab does not show. */
 function fdn3Out(){const c=document.body.classList;if(!c.contains('fdnv')||c.contains('allv'))return;if(sel&&(sel.ty==='FND'||sel.ty==='FEX')&&!inTab(sel)){hidePop();select(null);}let ch=false;for(const it of[...lsSel])if(!lsEligible(it)){lsSel.delete(it);if(it.el)it.el.classList.remove('ls');ch=true;}if(ch&&$('lsbar'))lsBar();}
 let auto3=false;function open3(){const b=document.querySelector('.tabs button[data-tab="3d"]');if(b&&!v3()){auto3=true;b.click();}}
@@ -1575,9 +1598,11 @@ function load3(){return g3p||(g3p=(async()=>{const mp=import('./m3d.js?v='+(CFG.
 document.querySelector('.tabs').addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;
   if(b.dataset.tab!=='3d'){if(v3()){document.body.classList.remove('v3d');if(g3)g3.hide();fdn3Out();}return;}
   if(v3())return;document.body.classList.add('v3d');hidePop();hideBPop();$('tip').style.display='none';if(!g3)$('m3msg').textContent='Loading the 3D view…';
-  try{await load3();const first=auto3;auto3=false;if(v3()){g3.show();if(first&&full)g3.fit(full,1.25);}}catch(err){g3p=null;if(auto3){auto3=false;document.querySelector('.tabs button[data-tab="map"]').click();return;}$('m3msg').hidden=false;$('m3msg').textContent='The 3D view could not start: '+(err&&err.message||'error')+'.';}});
+  try{await load3();const first=auto3;auto3=false;document.body.classList.remove('no3d');$('n3d').hidden=true;if(v3()){g3.show();if(planTo){g3.fit(planTo,1);planTo=null;}else if(first&&full)g3.fit(full,1.25);}}catch(err){g3p=null;auto3=false;no3d(err);}});
 boot();
-document.querySelector('.tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;document.body.classList.toggle('listv',b.dataset.tab==='list');if(b.dataset.tab==='map'&&vb)setTimeout(()=>setVB(vb),0);});
+document.querySelector('.tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;document.body.classList.toggle('listv',b.dataset.tab==='list');if(b.dataset.tab==='map'&&vb)setTimeout(()=>setVB(vb),0);
+  /* Show on plan from the Table: go to the item once every tab handler has run and the plan is on screen */
+  if(planTo&&(b.dataset.tab==='3d'||b.dataset.tab==='map'))setTimeout(()=>{const p=planTo;if(!p)return;if(g3||!v3())planTo=null;fit(p,1);},0);});
 let fitted=0;new MutationObserver(()=>{if(!fitted&&full){fitted=1;setTimeout(()=>fit(parts.find(q=>q.id===$('part').value)||full),250);}const v=parseInt($('tot').textContent)||0;$('ring').style.setProperty('--p',v);$('ring').style.setProperty('--c',col(v/100));}).observe($('tot'),{childList:true,characterData:true,subtree:true});
 }
 </script>

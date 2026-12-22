@@ -16,6 +16,17 @@ function clean(r) { const o = []; for (const p of r) { const q = o[o.length - 1]
   if (o.length > 1) { const a = o[0], b = o[o.length - 1]; if (Math.abs(a[0] - b[0]) < 1e-4 && Math.abs(a[1] - b[1]) < 1e-4) o.pop(); } return o; }
 function area(r) { let s = 0; for (let i = 0, j = r.length - 1; i < r.length; j = i++) s += r[j][0] * r[i][1] - r[i][0] * r[j][1]; return s / 2; }
 function ccw(r, want) { return (area(r) > 0) === want ? r : r.slice().reverse(); }
+// Short name of the equipment a foundation carries, for the see-through text in 3D: [key, text], or null for no text. The eq value is "<name> [<tag no>] [· <part>] [· GTG X]".
+// No text for the GTG itself (its train name is already shown) or for pipe supports (not equipment). Footings with the same key and close together share one text.
+function eqName(eq) { let t = String(eq || '').trim(), tr = ''; const m = t.match(/\s·\s(GTG [A-Z])$/); if (m) { tr = m[1]; t = t.slice(0, m.index).trim(); }
+  t = t.split(/\s·\s/)[0].trim();   // "<equipment> · dyke wall" is a part of that equipment's foundation: same name
+  if (!t || /^Gas Turbine Generator/i.test(t) || /pipe support/i.test(t)) return null;
+  const R = [[/^Waste Heat Recovery Unit/i, 'WHRU'], [/^WHRU seal air fan/i, 'Seal Air Fan'], [/^Lube Oil Cooler/i, 'Lube Oil Cooler'], [/^Step-up Transformer/i, 'Step-up Transformer'], [/^Bus[- ]duct/i, 'Bus Duct'], [/^CEMS/i, 'CEMS'], [/^Fire & Gas CO2 Container/i, 'CO2 Container'], [/^External Gas Fuel Unit/i, 'Gas Fuel Unit']];
+  let s = null; for (const [re, v] of R) if (re.test(t)) { s = v; break; }
+  if (!s) { const l = t.match(/^Local Equipment Room\s+(\S+)/i); s = l ? l[1] : t.replace(/\s+\d{2}-[A-Z]{2}-\d{2}-\d{4}([A-Z]?)$/, (x, c) => c ? ' ' + c : ''); }
+  return [s + '|' + tr, s]; }
+// width of a watermark text in em (bold Arial with the .04em letter spacing of the name styles), measured once per text
+const emW = (() => { const m = new Map(); let c; return t => { let w = m.get(t); if (w == null) { try { c = c || document.createElement('canvas').getContext('2d'); c.font = '700 100px Arial,"Liberation Sans",sans-serif'; w = c.measureText(t).width / 100 + t.length * 0.04; } catch (_) { w = t.length * 0.7; } m.set(t, w); } return w; }; })();
 function box(r) { let a = 1e9, b = 1e9, c = -1e9, d = -1e9; for (const p of r) { if (p[0] < a) a = p[0]; if (p[0] > c) c = p[0]; if (p[1] < b) b = p[1]; if (p[1] > d) d = p[1]; } return [a, b, c, d]; }
 function inPoly(x, y, p) { let c = false; for (let i = 0, j = p.length - 1; i < p.length; j = i++) { const xi = p[i][0], yi = p[i][1], xj = p[j][0], yj = p[j][1]; if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) c = !c; } return c; }
 function cen(r) { let x = 0, y = 0; for (const p of r) { x += p[0]; y += p[1]; } return [x / r.length, y / r.length]; }
@@ -327,6 +338,11 @@ export function create(A) {
     const gt = new Buf(), ge = []; for (const g of D.gtg || []) { const r = clean(g.p); if (r.length < 3) continue; if (g.k !== 'pit') flat(gt, r, FGL + (g.k === 'ped' ? 0.03 : 0.01)); for (let i = 0; i < r.length; i++) { const q = r[(i + 1) % r.length]; ge.push(...W(r[i][0], r[i][1], FGL + 0.04), ...W(q[0], q[1], FGL + 0.04)); }
       if (g.k === 'fdn' && g.no) { const q = box(r); names.push({ t: g.no, p: W((q[0] + q[2]) / 2, (q[1] + q[3]) / 2, FGL), w: Math.min(q[2] - q[0], q[3] - q[1]), cls: 'gn' }); } }
     ctx.gtg = meshOf(gt, 0xffffff, 0.5); ctx.gtge = lineSeg(ge, 0x808080, 0.9);
+    // equipment names (Ammar 22 Dec: "add the name of this equipment as a transparent text to the center of the foundation"): one text per piece of equipment, at the centre of all the footings that carry it
+    { const cl = []; for (const r of REC.values()) { const it = r.it; if (it.ty !== 'FND' || !it.eq) continue; const e = eqName(it.eq); if (e) cl.push({ key: e[0], t: e[1], k: r.k, b: [r.bb[0], r.bb[2], r.bb[3], r.bb[5]], y: r.bb[4] }); }
+      for (let again = true; again;) { again = false; scan: for (let i = 0; i < cl.length; i++) for (let j = i + 1; j < cl.length; j++) { const a = cl[i], b = cl[j]; if (a.key !== b.key || a.b[0] - 15 > b.b[2] || b.b[0] - 15 > a.b[2] || a.b[1] - 15 > b.b[3] || b.b[1] - 15 > a.b[3]) continue;
+        a.b = [Math.min(a.b[0], b.b[0]), Math.min(a.b[1], b.b[1]), Math.max(a.b[2], b.b[2]), Math.max(a.b[3], b.b[3])]; a.y = Math.max(a.y, b.y); cl.splice(j, 1); again = true; break scan; } }
+      for (const c of cl) names.push({ t: c.t, p: [(c.b[0] + c.b[2]) / 2, c.y, (c.b[1] + c.b[3]) / 2], w: Math.min(c.b[2] - c.b[0], c.b[3] - c.b[1]), W: Math.max(c.b[2] - c.b[0], c.b[3] - c.b[1]), k: c.k, cls: 'en' }); }
     // pedestals of the foundation drawings that stand on no footing item, and raw traced framing of the steel buildings (context, grey)
     const lp = new Buf(); for (const x of loose) { const t = LB[x.f.name] || {}, bof = t.bof != null ? t.bof : 98; prism(lp, [x.r], bof + (t.t || 0.5), t.toc != null ? t.toc : 100.24); } ctx.lp = meshOf(lp, 0xffffff, 1);
     const sf = new Buf(); for (const s of D.str || []) { const t = LB[s.name] || {}, y = (t.ffl != null ? t.ffl : 100.3); for (const r of s.f || []) flat(sf, r, y + 0.02); for (const r of s.p || []) prism(sf, [clean(r)], t.toc != null ? t.toc : 100.24, y + 0.5); } ctx.sf = meshOf(sf, 0xffffff, 0.8);
@@ -389,10 +405,13 @@ export function create(A) {
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   function drawOv() { const c = body.classList, bt = c.contains('archv'), k = ppm();
     // watermark names: units and one see-through name per GTG train on every tab (Ammar 22 Dec: "add one transparent text only for that GTG is this"), building names
-    let u = ''; for (const n of names) { const top = 0, p = proj(n.p[0], n.p[1] + top, n.p[2]); if (!p || p[0] < -200 || p[0] > vw + 200 || p[1] < -100 || p[1] > vh + 100) continue; const d = camera.position.distanceTo(v3.set(n.p[0], n.p[1] + top, n.p[2])), s = vh / (2 * d * Math.tan(camera.fov * Math.PI / 360));
+    let u = ''; const used = [], eqs = [], tbox = (x, y, fs, t) => { const hw = fs * emW(t) / 2 + 2; return [x - hw, y - fs * 0.6, x + hw, y + fs * 0.6]; };
+    for (const n of names) { if (n.cls === 'en' && !M[n.k].visible) continue; const top = 0, p = proj(n.p[0], n.p[1] + top, n.p[2]); if (!p || p[0] < -200 || p[0] > vw + 200 || p[1] < -100 || p[1] > vh + 100) continue; const d = camera.position.distanceTo(v3.set(n.p[0], n.p[1] + top, n.p[2])), s = vh / (2 * d * Math.tan(camera.fov * Math.PI / 360));
       if (n.cls === 'un') { const fs = clamp(n.w * s * 0.16, 0, 40); if (fs < 9) continue; u += `<text class="un" style="--uh:${n.hue}" x="${p[0].toFixed(1)}" y="${p[1].toFixed(1)}" font-size="${fs.toFixed(1)}">${esc(n.t)}</text>`; if (fs > 16) u += `<text class="uq" style="--uh:${n.hue}" x="${p[0].toFixed(1)}" y="${(p[1] + fs * 0.75).toFixed(1)}" font-size="${(fs * 0.42).toFixed(1)}">${esc(n.s)}</text>`; }
-      else if (n.cls === 'gn') { const f0 = n.w * s * 0.9; if (f0 < 7) continue; const fs = clamp(f0, 12, 60); u += `<text class="gn" x="${p[0].toFixed(1)}" y="${p[1].toFixed(1)}" font-size="${fs.toFixed(1)}">${esc(n.t)}</text>`; }
+      else if (n.cls === 'gn') { const f0 = n.w * s * 0.9; if (f0 < 7) continue; const fs = clamp(f0, 12, 60); used.push(tbox(p[0], p[1], fs, n.t)); u += `<text class="gn" x="${p[0].toFixed(1)}" y="${p[1].toFixed(1)}" font-size="${fs.toFixed(1)}">${esc(n.t)}</text>`; }
+      else if (n.cls === 'en') { const f0 = Math.min(n.W * 1.15 / emW(n.t), n.w * 0.9, 3.4) * s; if (f0 >= 6.5) eqs.push([n.W * n.w, n, p, clamp(f0, 10.5, 30)]); }
       else { const fs = clamp(Math.min(n.W * 1.6 / n.t.length, n.w * 0.5) * s, 0, 18); if (fs < 8) continue; u += `<text class="${n.cls}" x="${p[0].toFixed(1)}" y="${p[1].toFixed(1)}" font-size="${fs.toFixed(1)}">${esc(n.t)}</text>`; } }
+    eqs.sort((a, b) => b[0] - a[0]); for (const [, n, p, fs] of eqs) { const bx = tbox(p[0], p[1], fs, n.t); if (used.some(q => bx[0] < q[2] && bx[2] > q[0] && bx[1] < q[3] && bx[3] > q[1])) continue; used.push(bx); u += `<text class="en" x="${p[0].toFixed(1)}" y="${p[1].toFixed(1)}" font-size="${fs.toFixed(1)}">${esc(n.t)}</text>`; }
     $('m3u').innerHTML = u;
     // warnings of the Underground tab
     let w = ''; if (!bt) for (const x of D.warn || []) { const p = proj(x.p[0] - E0, 0, -(x.p[1] - N0)); if (!p || p[0] < 0 || p[0] > vw || p[1] < 0 || p[1] > vh) continue; w += `<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="5"/>`; if (k > 2.5) String('⚠ ' + x.t).split('\n').forEach((ln, i) => { w += `<text x="${(p[0] + 9).toFixed(1)}" y="${(p[1] + 4 + i * 14).toFixed(1)}">${esc(ln)}</text>`; }); else w += `<text x="${(p[0] + 9).toFixed(1)}" y="${(p[1] + 4).toFixed(1)}">⚠</text>`; }
@@ -475,7 +494,7 @@ export function create(A) {
     paint(it) { for (const x of it.m || [it]) { const r = REC.get(x); if (r) paintRec(r); } inval(); },
     lock() { for (const r of REC.values()) if (r.it.ty === 'FND') paintRec(r); inval(); },
     sel() { drawHl(); }, ls() { root.classList.toggle('lasso', !!A.lassoOn); drawHl(); }, labs() { inval(); },
-    _dbg: { A, REC, LVL, M, B, ctx, pick, proj, place, scene, camera, renderer }
+    _dbg: { A, REC, LVL, M, B, ctx, names, pick, proj, place, scene, camera, renderer }
   };
   window.__g3 = api;                                           // handle for checks from the console
   return api;

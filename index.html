@@ -1088,17 +1088,47 @@ async function makePdf(d){
     doc.setFont('helvetica','normal');doc.setFontSize(6.5);doc.text('This document is the property of TOTALENERGIES. It must not be stored, reproduced or disclosed to others without written authorisation from the COMPANY.',105,290,{align:'center'});}
   saveFile(new Blob([doc.output('arraybuffer')],{type:'application/octet-stream'}),`GPP-daily-report-${d}.pdf`);
 }
-$('rwa').addEventListener('click',async()=>{const d=$('rd').value||today(),b=$('rwa'),msg=t=>{$('rmsg').textContent=t;};
-  try{if(!(waReady&&waReady.d===d&&Date.now()-waReady.at<120000)){b.disabled=true;msg('Preparing the message…');
-      if(photos.some(p=>p.d===d&&!purls.has(p.a)))await signPhotos();const{rows,touched,ph}=repData(d),shown=repShown(d,rows,ph),text=waText(d,shown,touched,ph),files=[],MAX=30;
-      for(const p of ph.slice(0,MAX)){msg(`Preparing photo ${files.length+1} of ${Math.min(ph.length,MAX)}…`);try{const u=blobUrl(p);if(!u)continue;const bl=await (await fetch(u)).blob();files.push(new File([bl],`GPP-${d}-${String(files.length+1).padStart(2,'0')}.jpg`,{type:'image/jpeg'}));}catch(_){}}
-      waReady={d,text,files,more:Math.max(0,ph.length-MAX),at:Date.now()};b.disabled=false;}
-    const w=waReady;try{await navigator.clipboard.writeText(w.text);}catch(_){}
-    if(w.files.length&&navigator.canShare&&navigator.canShare({files:w.files})){await navigator.share({files:w.files,text:w.text});msg('Shared. The text is also copied: if WhatsApp shows only the photos, paste it as the caption.'+(w.more?` Only the first 30 photos were attached (${w.more} left out).`:''));}
-    else if(navigator.share&&!w.files.length){await navigator.share({text:w.text});msg('');}
-    else{window.open('https://wa.me/?text='+encodeURIComponent(w.text),'_blank','noopener');msg(w.files.length?'This browser cannot attach photos, so only the text was opened in WhatsApp (it is also copied).':'');}
-    waReady=null;b.textContent='WhatsApp';
-  }catch(err){b.disabled=false;if(err&&err.name==='NotAllowedError'&&waReady){b.textContent='Send to WhatsApp';msg('Ready. Tap "Send to WhatsApp" to choose the group.');}else if(err&&err.name==='AbortError')msg('');else msg('Not shared: '+(err&&err.message||'error'));}});
+/* ---- WhatsApp share (Ammar, 22 Dec). The share sheet only opens straight from a tap, so the tap on the WhatsApp button opens a panel that prepares everything first, and the panel's own button does the sharing. WhatsApp may drop the caption when several photos are shared, so the report also goes as the first image and every photo carries its own label. ---- */
+function waCanvasJpeg(c){return new Promise(r=>c.toBlob(b=>r(b),'image/jpeg',.85));}
+/* the report as a picture: title, date, unit headings and one line per entry */
+async function waCard(d,groups){const W=1080,P=48,c=document.createElement('canvas'),x=c.getContext('2d'),F='system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif',ops=[];let y=P;
+  const wrap=(t,font,w)=>{x.font=font;const out=[];let cur='';for(const wd of t.split(' ')){const n=cur?cur+' '+wd:wd;if(cur&&x.measureText(n).width>w){out.push(cur);cur=wd;}else cur=n;}if(cur)out.push(cur);return out;};
+  const dt=new Date(d+'T00:00').toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+  ops.push(['t','GPP Daily Progress Report','700 50px '+F,'#0b1f4b',P,y+46]);y+=70;ops.push(['t',dt,'400 32px '+F,'#444',P,y+30]);y+=58;
+  if(!groups.length){ops.push(['t','No photos or ongoing activities on this day.','400 32px '+F,'#111',P,y+30]);y+=50;}
+  for(const U of groups){y+=14;ops.push(['r',P,y,W-2*P,58,'#dee4ee']);ops.push(['t',U.t,'700 32px '+F,'#0b1f4b',P+16,y+40]);y+=76;
+    for(const E of U.e){const a=wrap(E.subj.replace(/^Unit \d\d – /,''),'700 30px '+F,W-2*P-36),b=wrap(E.sh.charAt(0).toUpperCase()+E.sh.slice(1),'400 30px '+F,W-2*P-36);ops.push(['r',P+6,y+10,10,10,'#1faa59']);
+      for(const l of a){ops.push(['t',l,'700 30px '+F,'#111',P+36,y+26]);y+=38;}for(const l of b){ops.push(['t',l,'400 30px '+F,'#333',P+36,y+26]);y+=38;}y+=14;}}
+  y+=P/2;c.width=W;c.height=Math.min(y,8000);x.fillStyle='#fff';x.fillRect(0,0,W,c.height);x.textBaseline='alphabetic';
+  for(const o of ops){if(o[0]==='r'){x.fillStyle=o[5];x.fillRect(o[1],o[2],o[3],o[4]);}else{x.font=o[2];x.fillStyle=o[3];x.fillText(o[1],o[4],o[5]);}}
+  return waCanvasJpeg(c);}
+/* a photo with its label on a band along the bottom */
+async function waPhoto(url,label){const bm=await createImageBitmap(await (await fetch(url)).blob()),k=Math.min(1,1280/Math.max(bm.width,bm.height)),c=document.createElement('canvas');c.width=Math.round(bm.width*k);c.height=Math.round(bm.height*k);
+  const x=c.getContext('2d');x.drawImage(bm,0,0,c.width,c.height);const F='system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif',pad=c.width*.02;let fs=Math.round(c.width*.034);x.font='600 '+fs+'px '+F;
+  const lines=[];let cur='';for(const wd of label.split(' ')){const n=cur?cur+' '+wd:wd;if(cur&&x.measureText(n).width>c.width-2*pad){lines.push(cur);cur=wd;}else cur=n;}if(cur)lines.push(cur);const L=lines.slice(0,3),h=L.length*fs*1.25+pad*1.2;
+  x.fillStyle='rgba(0,0,0,.62)';x.fillRect(0,c.height-h,c.width,h);x.fillStyle='#fff';x.textBaseline='alphabetic';L.forEach((l,i)=>x.fillText(l,pad,c.height-h+pad*.6+fs*(1+i*1.25)-fs*.15));
+  return waCanvasJpeg(c);}
+function waPanel(){let p=$('wap');if(p)p.remove();p=document.createElement('div');p.id='wap';p.style.cssText='position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.55);display:flex;align-items:flex-end;justify-content:center';
+  p.innerHTML='<div style="background:var(--panel);color:var(--ink);width:min(560px,100%);max-height:92vh;overflow:auto;border-radius:16px 16px 0 0;padding:16px;display:flex;flex-direction:column;gap:10px;box-shadow:0 -8px 30px rgba(0,0,0,.4)"><b style="font-size:17px">Send the daily report to WhatsApp</b><div id="waps">Preparing…</div><div id="wapv" style="display:flex;gap:6px;overflow-x:auto"></div><pre id="wapt" style="margin:0;white-space:pre-wrap;font:13px/1.4 system-ui,sans-serif;max-height:24vh;overflow:auto;border:1px solid var(--line);border-radius:10px;padding:8px"></pre>'
+    +'<button id="wapa" type="button" disabled style="height:52px;border:0;border-radius:12px;background:#1faa59;color:#fff;font:inherit;font-weight:700;font-size:16px">Share to WhatsApp</button>'
+    +'<div style="display:flex;gap:8px;flex-wrap:wrap"><a id="wapl" target="_blank" rel="noopener" style="flex:1;text-align:center;line-height:44px;border:1px solid var(--line);border-radius:10px;color:inherit;text-decoration:none">Text only</a><button id="waps2" type="button" style="flex:1;height:46px;border:1px solid var(--line);border-radius:10px;background:transparent;color:inherit;font:inherit">Save images</button><button id="wapx" type="button" style="flex:1;height:46px;border:1px solid var(--line);border-radius:10px;background:transparent;color:inherit;font:inherit">Close</button></div><small id="wapd" style="opacity:.75"></small></div>';
+  document.body.appendChild(p);p.addEventListener('click',e=>{if(e.target===p)p.remove();});$('wapx').addEventListener('click',()=>p.remove());return p;}
+$('rwa').addEventListener('click',async()=>{const d=$('rd').value||today(),p=waPanel(),st=t=>{if($('waps'))$('waps').textContent=t;},MAX=30;let text='',files=[],bad=0,total=0;
+  try{if(photos.some(q=>q.d===d&&!purls.has(q.a)))await signPhotos();
+    const{rows,touched,ph}=repData(d),shown=repShown(d,rows,ph),groups=repGroups(shown).map(U=>({t:U.t.split(' · ')[0],e:U.g.flatMap(G=>repEntries(G.rows,d,touched,ph))}));
+    text=waText(d,shown,touched,ph);$('wapt').textContent=text;$('wapl').href='https://wa.me/?text='+encodeURIComponent(text);
+    const add=(b,name)=>{files.push(new File([b],name,{type:'image/jpeg'}));const im=document.createElement('img');im.src=URL.createObjectURL(b);im.style.cssText='height:72px;border-radius:6px;flex:none';$('wapv').appendChild(im);};
+    st('Preparing the report image…');add(await waCard(d,groups),`GPP-${d}-00-report.jpg`);
+    const list=groups.flatMap(U=>U.e.flatMap(E=>E.mine.map(q=>[q,E.subj.replace(/^Unit \d\d – /,'')+': '+E.sh])));total=list.length;
+    for(const[q,label]of list.slice(0,MAX-1)){if(!document.body.contains(p))return;st(`Preparing photo ${files.length} of ${Math.min(total,MAX-1)}…`);try{const u=blobUrl(q);if(!u)throw new Error('no link');add(await waPhoto(u,label),`GPP-${d}-${String(files.length).padStart(2,'0')}.jpg`);}catch(_){bad++;}}
+  }catch(err){st('Could not prepare the report: '+(err&&err.message||'error'));return;}
+  if(!document.body.contains(p))return;
+  const can=!!(navigator.share&&navigator.canShare&&navigator.canShare({files})),nph=files.length-1;
+  $('wapd').textContent=`Report image + ${nph} photo${nph===1?'':'s'} ready`+(bad?`, ${bad} could not be loaded`:'')+(total>MAX-1?`, ${total-(MAX-1)} left out (WhatsApp takes 30 at a time)`:'')+'. '+(can?'Each photo carries its own label, and the report is the first image, in case WhatsApp drops the text.':'This browser cannot pass images to other apps. Use "Save images", then attach them in WhatsApp, or open GPP Work in Chrome.');
+  st(can?'Ready. Tap the green button and pick WhatsApp, then the group.':'Ready, but direct sharing is not available here.');
+  const a=$('wapa');a.disabled=!can;a.addEventListener('click',async()=>{try{navigator.clipboard&&navigator.clipboard.writeText(text).catch(()=>{});await navigator.share({files,text});st('Shared.');}catch(err){if(err&&err.name==='AbortError')st('Sharing was cancelled. Tap the green button to try again.');else st('Sharing failed at the share step: '+(err&&(err.name+': '+err.message)||'error'));}});
+  $('waps2').addEventListener('click',()=>{files.forEach((f,i)=>setTimeout(()=>saveFile(f,f.name),i*350));st('Saving '+files.length+' images to Downloads…');});
+});
 $('rpdf').addEventListener('click',async()=>{const d=$('rd').value||today();$('rpdf').disabled=true;$('rmsg').textContent='Preparing PDF…';
   try{const miss=photos.filter(p=>p.d===d&&!purls.has(p.a));if(miss.length)await signPhotos();await makePdf(d);$('rmsg').textContent='';}catch(err){$('rmsg').textContent='PDF not made: '+(err&&err.message||'error');}$('rpdf').disabled=false;});
 
@@ -1330,7 +1360,6 @@ function waText(d,shown,touched,ph){const dt=new Date(d+'T00:00'),L=['*GPP Daily
   if(!shown.length)L.push('','No photos or ongoing activities on this day.');
   for(const U of repGroups(shown)){L.push('','*'+U.t.split(' · ')[0]+'*');for(const G of U.g)for(const E of repEntries(G.rows,d,touched,ph))L.push('- '+E.subj.replace(/^Unit \d\d – /,'')+': '+E.sh);}
   return L.join('\n');}
-let waReady=null;
 function repNote(mine){const c=[...new Set(mine.filter(p=>p.c).map(p=>p.c.trim()))].join('; ');return c?' Site note: '+c+(/[.!?]$/.test(c)?'':'.'):'';}
 /* exported reports list the elements with a photo on the day plus every element that has an ongoing stage on that day (Ammar, 22 Dec) */
 function repShown(d,rows,ph){const out=rows.filter(it=>ph.some(q=>q.id===it.id)),have=new Set(out);for(const it of items)if(!it.top&&!have.has(it)&&stateOn(it,d).some(v=>s3(String(v??'').trim())===1))out.push(it);return out;}

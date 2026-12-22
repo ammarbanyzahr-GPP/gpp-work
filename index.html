@@ -954,13 +954,13 @@ async function makePdf(d){
   const sec=(n,t)=>{need(14);y+=2;doc.setFont('helvetica','bold');doc.setFontSize(11.5);doc.setTextColor(0);doc.text(n+'.',L,y);doc.text(t,L+12,y);y+=7;};
   const kv=(k,v)=>{doc.setFont('helvetica','normal');doc.setFontSize(10);doc.text(k,L,y);doc.setFont('helvetica','bold');doc.text(String(v),L+42,y);y+=5.2;};
   // 1. summary
-  const shown=rows.filter(it=>{const x=touched.get(it.id);if(!x)return true;const p0=x.p?x.p:prevState(it.id,d);return stg(it).some((n,i)=>String(p0[i]??'').trim()!==String(x.s[i]??'').trim())||ph.some(q=>q.id===it.id);});
-  sec(1,'SUMMARY');kv('Report date:',dt.toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long',year:'numeric'}));kv('Elements updated:',shown.length);kv('Photos:',ph.length);
+  /* exports list only the elements that have a photo on the report day (Ammar, 22 Dec) */const shown=rows.filter(it=>ph.some(q=>q.id===it.id));
+  sec(1,'SUMMARY');kv('Report date:',dt.toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long',year:'numeric'}));kv('Elements with photos:',shown.length);kv('Photos:',ph.length);
   const byT=new Map();for(const it of shown)byT.set(tn(it.ty),(byT.get(tn(it.ty))||0)+1);if(byT.size){doc.setFont('helvetica','normal');doc.setFontSize(10);const ln=doc.splitTextToSize([...byT].map(([t,n])=>n+' × '+t).join(', '),CW-42);doc.text('By type:',L,y);doc.text(ln,L+42,y);y+=ln.length*4.6+1;}
   y+=3;
   sec(2,'PROGRESS BY UNIT');
   // 2. progress by unit, then by building / location; small photos to the left of each activity
-  if(!shown.length){doc.setFont('helvetica','normal');doc.setFontSize(10);doc.text('No updates or photos recorded on this day.',L,y);y+=6;}
+  if(!shown.length){doc.setFont('helvetica','normal');doc.setFontSize(10);doc.text('No photos recorded on this day.',L,y);y+=6;}
   else{const TW=14,TH=10.5,TG=1,PC=3,TX=L+PC*(TW+TG)+2,TXW=R-TX-13.5;let n=0;
     for(const U of repGroups(shown)){need(30);doc.setFillColor(222,228,238);doc.setDrawColor(0);doc.setLineWidth(.2);doc.rect(L,y,CW,7,'FD');doc.setFont('helvetica','bold');doc.setFontSize(11);doc.setTextColor(0);doc.text(U.t.toUpperCase(),L+2,y+4.9);
       const na=U.g.reduce((a,g)=>a+g.rows.length,0);doc.setFont('helvetica','normal');doc.setFontSize(8.5);doc.text(na+(na===1?' activity':' activities'),R-2,y+4.7,{align:'right'});y+=11;
@@ -1170,9 +1170,9 @@ function upHtml(it,d,touched,ph,src){const x=touched.get(it.id),s=x?x.s:it.s,p0=
   let chg='';if(x){const li=names.map((n,i)=>{const a=String(p0[i]??'').trim(),b=String(s[i]??'').trim();return s3(a)!==s3(b)?`<li>${esc(n)}: ${lab(a)} → <b>${lab(b)}</b></li>`:'';}).filter(Boolean).join('');chg=li?`<ul class="chg">${li}</ul>`:'<ul class="chg"><li>No stage change</li></ul>';}
   else chg='<ul class="chg"><li>Photo only, no stage change</li></ul>';
   return`<div class="up">${pics}<div class="tx"><h4><span>${esc(it.id)}</span><span style="color:${col(prog(s))}">${pc(prog(s))}</span></h4><small>${esc(tn(it.ty))}</small>${caps}${chg}</div></div>`;}
-function repHtml(d,src){const{rows,touched,ph}=repData(d);
-  if(!rows.length)return`<p>No updates or photos recorded on ${esc(d)}.</p>`;
-  return`<p>${rows.length} element${rows.length>1?'s':''} updated · ${ph.length} photo${ph.length===1?'':'s'}</p>`+repGroups(rows).map(U=>`<h3 class="ru">${esc(U.t)}</h3>`+U.g.map(G=>(G.t?`<h4 class="rb">${esc(G.t)}</h4>`:'')+`<div class="ups">`+G.rows.map(it=>upHtml(it,d,touched,ph,src)).join('')+'</div>').join('')).join('');}
+function repHtml(d,src,onlyPh){let{rows,touched,ph}=repData(d);if(onlyPh)rows=rows.filter(it=>ph.some(q=>q.id===it.id));
+  if(!rows.length)return`<p>No ${onlyPh?'':'updates or '}photos recorded on ${esc(d)}.</p>`;
+  return`<p>${rows.length} element${rows.length>1?'s':''} ${onlyPh?'with photos':'updated'} · ${ph.length} photo${ph.length===1?'':'s'}</p>`+repGroups(rows).map(U=>`<h3 class="ru">${esc(U.t)}</h3>`+U.g.map(G=>(G.t?`<h4 class="rb">${esc(G.t)}</h4>`:'')+`<div class="ups">`+G.rows.map(it=>upHtml(it,d,touched,ph,src)).join('')+'</div>').join('')).join('');}
 function drawRep(){const d=$('rd').value||today();$('rbody').innerHTML=db?repHtml(d,blobUrl):'<p>The report needs the shared data, which is not available here.</p>';$('rdl').hidden=!downloads;}
 $('rd').value=today();
 $('rd').addEventListener('change',drawRep);
@@ -1182,7 +1182,7 @@ $('rbody').addEventListener('click',e=>{const im=e.target.closest('img');if(im)w
 $('rdl').addEventListener('click',async()=>{const d=$('rd').value||today();$('rmsg').textContent='Preparing report…';
   try{const{ph}=repData(d),map=new Map();
     for(const p of ph){try{const b=await (await fetch(blobUrl(p))).blob();map.set(p.k,await new Promise(r=>{const fr=new FileReader();fr.onload=()=>r(fr.result);fr.readAsDataURL(b);}));}catch(_){map.set(p.k,'');}}
-    const body=repHtml(d,p=>map.get(p.k)||'');
+    const body=repHtml(d,p=>map.get(p.k)||'',true);
     const html=`<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>GPP Work daily report ${esc(d)}</title><style>body{font-family:system-ui,sans-serif;margin:24px;color:#111}.ru{margin:20px 0 0;padding:6px 10px;background:#dee4ee;font-size:15px;text-transform:uppercase}.rb{margin:12px 0 6px;padding-bottom:3px;font-size:14px;border-bottom:1px solid #999}.ups{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:10px}.up{border:1px solid #ccc;border-radius:10px;overflow:hidden;break-inside:avoid;display:flex;align-items:flex-start}.pics,.nopic{flex:0 0 104px}.pics.n2{flex-basis:168px}.tx{flex:1;min-width:0}.up img{width:100%;aspect-ratio:4/3;object-fit:cover;display:block}.pics.n2{display:grid;grid-template-columns:1fr 1fr;gap:2px}.nopic{aspect-ratio:4/3;display:flex;align-items:center;justify-content:center;background:#f2f2f2;color:#888}.tx{padding:8px 10px;font-size:13px}.tx h4{margin:0;display:flex;justify-content:space-between}.cap{font-style:italic;color:#555}.chg{list-style:none;padding:0;margin:6px 0 0}.chg li{border-top:1px solid #ddd;padding:2px 0}.chg s{color:#888}</style></head><body><h1>GPP Work · Daily report</h1><h2>${esc(d)}</h2>${body}</body></html>`;
     await downloads.save({filename:`GPP-daily-report-${d}.html`,data:new Blob([html],{type:'text/html'})});$('rmsg').textContent='';}
   catch(err){$('rmsg').textContent='Not downloaded: '+(err&&err.message||'cancelled');}});

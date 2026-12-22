@@ -255,7 +255,7 @@ body.histv main{display:none}#hist{flex:1;overflow:auto;padding:18px}#hist[hidde
 #hist pre{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px;overflow:auto;font-size:12px;max-width:900px;user-select:all}#hist button{height:36px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink);font:inherit;padding:0 12px;cursor:pointer}#hist p{max-width:700px}
 #pib{display:flex;gap:6px;margin:0 0 8px}#pib:not(:has(button:not([hidden]))){display:none}
 #pdw,#pinf,#pop #phb{flex:0 0 auto;width:32px;height:32px;display:grid;place-items:center;padding:0;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink);cursor:pointer}#pdw[hidden],#pinf[hidden],#psl[hidden],#pop #phb[hidden]{display:none}#pop #phb:disabled{opacity:.5}#pdw[aria-expanded="true"],#pinf[aria-expanded="true"]{background:var(--acc);border-color:var(--acc);color:#fff}
-#psl{display:flex;flex-direction:column;gap:4px;margin:0 0 8px}#psl button{display:flex;gap:8px;align-items:baseline;text-align:left;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink);font:inherit;font-size:13px;padding:7px 10px;cursor:pointer}#psl button b{flex:1;min-width:0;font-weight:600}#psl button span{color:var(--mute);font-size:11.5px;white-space:nowrap}#psl button.own{border-color:var(--acc)}#psl button.own b{color:var(--acc)}
+#psl{display:flex;flex-direction:column;gap:4px;margin:0 0 8px}#psl button{display:flex;gap:8px;align-items:baseline;text-align:left;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink);font:inherit;font-size:13px;padding:7px 10px;cursor:pointer}#psl button b{flex:1;min-width:0;font-weight:600}#psl button span{color:var(--mute);font-size:11.5px;white-space:nowrap}#psl .grp{display:flex;flex-direction:column;gap:4px}#psl .grp[hidden]{display:none}#psl button.hdg{border-style:dashed;background:none}#psl button.hdg span{font-weight:600;color:var(--ink)}#psl button.hdg[aria-expanded=true]{border-color:var(--ink)}#psl button.own{border-color:var(--acc)}#psl button.own b{color:var(--acc)}
 #bpop{position:absolute;z-index:6;width:290px;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:12px;box-shadow:0 8px 28px rgba(0,0,0,.35);padding:12px;display:none}
 #bpop.on{display:block}
 #bpop .hd{display:flex;align-items:flex-start;gap:8px}
@@ -705,6 +705,41 @@ function stdOf(it){const t=it.ty,st=(it.st||[])[0]||'',C=[230056,230051,230041];
     case'ARF':return st==='Roof Panels'?[240006,240004]:[240006,240008,240004];
     case'AEX':return/^Wall Cladding/.test(st)?[240004]:[240005,240008,240004];}
   return[];}
+/* Reference documents of an item: material approval requests (MAR) and method statements. Files: <mar|ms>-<no>-pdf.enc in the storage bucket only
+   (not in the site's drawings/ folder). Matched by what each document says it covers ("Material to be used for" and Scope). [title, rev, step] */
+const MAR={570001:['Steel Bars · Alshatea Co.','01','IFC'],570002:['Mix Design C-20, C-30, C-35, C-40 & C-45','02','IFC'],570003:['Steel Bars · Erbil Steel','01','IFC'],570004:['Steel Bars · Erbil Steel Co','01','IFC'],570005:['Rebars · Al Anmaa','03','IFC'],570007:['Concrete Mix Design C20 C30 C35 C-40 & C-45 · Qimat Al-Iqtidar','03','IFC'],570012:['Steel Plate · Angang Steel','02','IFC'],570013:['Non-Shrink Cementitious Grout · Fosroc Jordan','01','IFC'],570014:['Cement Based Grout · Colmef Monneli','04','IFC'],570015:['Non-Shrink Cementitious Grout · Fosroc','01','IFC'],570016:['Epoxy Resin Coating · Fosroc','01','IFC'],570017:['Epoxy Polyurethane Resins · Fosroc','03','IFC'],570018:['Epoxy Resin Coating · Fosroc','01','IFC'],570019:['Anchor Bolt · Pressbolt Middle East','04','IFC'],570020:['Anchor Bolt · Rollstud Middle East','01','IFC'],570021:['Anchor Bolt · Steadfast Engineering','01','IFC'],570022:['Asphalt Paint (for Foundation Anti-Corrosion) · Fosroc','01','IFC'],570023:['Asphalt Paint (for Foundation Anti-Corrosion) · Fosroc','03','IFC'],570024:['Asphalt Paint · DCP Saudi Co','02','IFC'],570034:['Asphalt Fiberboard · Fosroc','02','IFC'],570038:['Steel Mesh · Atraf','01','IFC'],570040:['PVC Pipe-Fittings · Smart Home','01','IFC'],570054:['Coal Tar Epoxy · Benjamin Moore','01','IFC'],570057:['Brick · Ashur Brick','02','IFC'],570082:['Caulking Agent (Horizontal-Vertical Joint) · Soudal','01','IFC'],570098:['UPVC Pipe-Fittings · Al-Thaoalayn','01','IFC'],570099:['UPVC Pipe · Al Fagr Pipes','04','IFC'],570112:['Concrete Surface Repair Materials · Fosroc','01','IFC'],570113:['Concrete Surface Repair Materials · Fosroc','01','IFC'],570124:['Polythene Sheeting · Proguard','01','IFC'],570173:['Long Radius Bend · Morden Plastic Industry','04','IFC'],570206:['PVC Waterstop · DR Concrete','01','IFC'],570207:['PVC Waterstops · Fosroc','01','IFC'],570208:['PVC Waterstops · Empro PVC WS','01','IFC'],570209:['Single Strip of Hydrophilic Sealant · Fosroc','03','IFC'],570213:['Hydrocarbon Resistant Flexible Joint · Fosroc Thioflex 600','01','IFC'],570230:['HDPE Geomembrane · Jood Azain','01','IFC'],570231:['HDPE Geomembrane · Al Rawaby','01','IFC'],570233:['HDPE Geomembrane · Zain Ai Qamer','01','IFC'],570235:['Concrete Mix Design C20 C30 C35 C40 & C45 · Al-Jaber','03','IFC'],570237:['Concrete Mix Design C-20 C-25 C-30 C-35 C-40 & C-45 · Al-Bashaer Al-Aalamia','01','IFC'],570238:['Epoxy Grout · Anwar Al Ganat Al Alamiya','01','IFC'],570239:['Epoxy Grout · Jood Alzain','01','IFC'],570240:['Epoxy Grout · Zain Ai Qamer','01','IFC'],570241:['Epoxy Grout · Alrawaby','01','IFC'],570247:['Damp-Proofing · Sika','01','IFC'],570251:['Angle Steel · Tang Shan Zheng Feng Iron & Steel','02','IFC'],570253:['Angle Steel · Guang Xi Chi Ji Iron and Steel','02','IFC'],570257:['Steel Pipe · Lontrin','01','IFC'],570258:['Embedded Plate-Pipe-Round Steel-Angle Steel (Galvanized) · Guang Xi Chi Ji Iron and Steel','01','IFC'],570259:['Flat Steel · Tian Jin Zhen Xiang','01','IFC'],570263:['PVC Pipe-Fittings · Polyfab Plastic Industry','01','IFC'],570264:['PVC Pipe-Fittings · Al Narjess','01','IFC'],570270:['UPVC Pipe · Modern Plastic Industry','01','IFC'],570271:['U-PVC Pipe-Fittings · Al Narjess','01','IFC'],570278:['Polyurethane Sealant · Fosroc','01','IFC'],570281:['Geotextile · SNW.40','01','IFC'],570298:['Embedded Lock · Rowad International Geosynthetics','01','IFC'],570299:['Embedded Lock · Doha Waterproof Factory','01','IFC'],570301:['Asphalt Paint (for Foundation Anti-Corrosion) · Polybit','01','IFC'],570330:['Cementitious Waterproofing Slurry · Sika','02','IFC'],570332:['Rebar Anchoring Adhesive · Hilti','01','IFC'],570335:['Expansion Concrete · Qimat Al-Iqtidar','02','IFC'],570379:['Manhole Cover · Anwar Al Ganat Al Aiamiya','01','IFC'],570484:['Sealant · Fosroc','01','IFC']};
+const MST={600009:['Excavation and Backfilling','02','IFC'],600011:['Concrete Pouring','02','IFC'],600013:['Civil Foundations','01','IFC'],600014:['Tank Foundation','01','IFC'],600015:['Gas Turbine Generator Foundation','02','IFC'],600016:['Grouting Works','01','IFC'],600017:['HDPE Geomembrane Installation','01','IFC'],600018:['Building Works','01','IFC'],600022:['UG Piping Installation','01','IFC']};
+function refOf(it){const t=it.ty,M=[],S=[],has=(...a)=>a.includes(t),st=it.st||[],bn=it.bn||'';
+  const fnd=t==='FND'&&!it.bf,tank=fnd&&st.some(x=>/Ring Wall|Sand Asphalt/.test(x)),liner=fnd&&st.includes('HDPE Liner'),gtg=fnd&&/^GTG [A-E]$/.test(bn),bld=/Building|Complex|Canteen|Workshop|Fire Station/.test(bn);
+  const pit=has('MH','CB','VAP'),tr=has('CT','ICT'),db=has('EDB','IDB'),sup=has('COL','BM','SLB','PAR','RPD'),conc=pit||tr||db||fnd||sup||t==='PPS',rc=pit||tr||fnd||sup;
+  if(conc)M.push(570002,570007,570235,570237);
+  if(rc)M.push(570001,570003,570004,570005,570332);
+  if(fnd)M.push(570335,570038);
+  if(fnd&&it.eq)M.push(570019,570020,570021,570013,570014,570015,570238,570239,570240,570241);
+  if(db||gtg)M.push(570099);
+  if(fnd)M.push(570270,570271,570173,570263,570264);
+  if(fnd&&bld)M.push(570098,570040);
+  if(pit)M.push(570206,570207,570208,570484,570379,570012,570259,570258,570018,570054);
+  if(has('MH','CB'))M.push(570209,570257);
+  if(has('CB','VAP'))M.push(570251,570253);
+  if(tr)M.push(570258);
+  if(tr||has('SLB','COL'))M.push(570213);
+  if(has('SLB','COL'))M.push(570034,570278);
+  if(pit||tr||db||fnd)M.push(570022,570023,570024,570301);
+  if(fnd||sup||tr)M.push(570016,570017);
+  if(conc)M.push(570124,570112,570113,570330);
+  if(liner)M.push(570230,570231,570233,570281,570298,570299);
+  if((t==='AWL'&&/^External/.test(it.info||''))||(t==='AEX'&&!/^Wall Cladding/.test(st[0]||'')))M.push(570057,570247);
+  if(has('ADR','AWN','AEX'))M.push(570082);
+  if(pit||tr||db||has('PIPE','PPS','FEX')||(t==='FND'&&it.bf))S.push(600009);
+  if(conc)S.push(600011);
+  if(pit||tr||db||(fnd&&!tank&&!gtg))S.push(600013);
+  if(tank)S.push(600014);if(liner)S.push(600017);if(gtg)S.push(600015);
+  if(fnd&&it.eq)S.push(600016);
+  if(bld)S.push(600018);
+  if(t==='PIPE')S.push(600022);
+  const mk=(C,pre,kind)=>n=>{const d=C[n];return{t:d[0],r:n+' rev '+d[1]+' · '+d[2],b:{name:kind+' · '+d[0],dr:{pdf:pre+'-'+n+'-pdf',ref:'IQ-GMP-10-CPE1-'+n+' rev '+d[1],doc:1}}};};
+  return[M.filter(n=>MAR[n]).map(mk(MAR,'mar','Material approval')),S.filter(n=>MST[n]).map(mk(MST,'ms','Method statement'))];}
 function stdOpen(on){$('psl').hidden=!on;$('pdw').setAttribute('aria-expanded',on);if(on)$('psl').scrollIntoView({block:'nearest'});}
 /* every drawing of an item: its own drawing (or its building's foundation drawing) first, then the standard drawings */
 let popDr=[];
@@ -713,10 +748,12 @@ function drwOf(it){const L=[],sh=r=>String(r||'').replace(/^IQ-GMP-\d+-CPE1-/,''
   else if(isX(it)&&!['COL','BM','SLB','PAR','RPD'].includes(it.ty)){const f=fdnB.find(x=>x.b.name===it.bn);if(f&&f.b.dr)L.push({t:'Foundation drawing',r:sh(f.b.dr.ref),own:1,b:f.b});}
   for(const n of stdOf(it)){const s=STD[n];L.push({t:s[0],r:n+' rev '+s[1],b:{name:'Standard drawing · '+s[0],dr:{pdf:'std-'+n+'-pdf',ref:'IQ-GMP-10-CPE1-'+n+' rev '+s[1]}}});}
   return L;}
-function stdShow(it){popDr=drwOf(it);$('pdw').hidden=!popDr.length;stdOpen(false);
-  $('psl').innerHTML=popDr.map((d,i)=>'<button type="button" data-i="'+i+'"'+(d.own?' class="own"':'')+'><b>'+esc(d.t)+'</b><span>'+esc(d.r)+'</span></button>').join('');}
+function stdShow(it){const D=drwOf(it),[M,S]=refOf(it);popDr=[...D,...M,...S];$('pdw').hidden=!popDr.length;stdOpen(false);
+  const row=(d,i)=>'<button type="button" data-i="'+i+'"'+(d.own?' class="own"':'')+'><b>'+esc(d.t)+'</b><span>'+esc(d.r)+'</span></button>';
+  const grp=(L,o,h)=>L.length?'<button type="button" class="hdg" aria-expanded="false"><b>'+h+'</b><span>'+L.length+'</span></button><div class="grp" hidden>'+L.map((d,i)=>row(d,o+i)).join('')+'</div>':'';
+  $('psl').innerHTML=D.map(row).join('')+grp(M,D.length,'Material approvals')+grp(S,D.length+M.length,'Method statements');}
 $('pdw').addEventListener('click',()=>stdOpen($('psl').hidden));
-$('psl').addEventListener('click',e=>{const b=e.target.closest('button[data-i]');if(!b)return;const d=popDr[+b.dataset.i];if(!d)return;hidePop();openDrawing(d.b);});
+$('psl').addEventListener('click',e=>{const h=e.target.closest('button.hdg');if(h){const g=h.nextElementSibling,on=g.hidden;g.hidden=!on;h.setAttribute('aria-expanded',on);if(on)g.scrollIntoView({block:'nearest'});return;}const b=e.target.closest('button[data-i]');if(!b)return;const d=popDr[+b.dataset.i];if(!d)return;hidePop();openDrawing(d.b);});
 function hidePop(){if(!popIt)return;popIt=null;$('pop').classList.remove('on');}
 function popPaint(){if(!popIt)return;const p=prog(popIt.s),pc=$('ppc');pc.textContent=Math.round(p*100)+'%';pc.style.background=col(p);}
 function setStage(it,i,v,commit){if(!isOwn||locked(it))return;dayBase(it);it.s[i]=v;paint(it);totals();popPaint();
@@ -1259,13 +1296,13 @@ async function dlDwg(b,msg){if(!b||!b.dr)return;msg.textContent='Preparing '+b.d
   catch(e){msg.textContent='Could not get the file: '+(e&&e.message||'error');}}
 $('bpd').addEventListener('click',()=>dlDwg(bpB,$('bpm')));
 let pdfjs=null,dvDoc=null,dvZ=1,dvObs=null,dvB=null,dvGen=0;const dvPages=[];
-async function openDrawing(b){if(!b||!b.dr)return;dvB=b;$('dvd').hidden=!b.dr.dwg;const gen=++dvGen;hideBPop();dv.hidden=false;document.body.classList.add('dvon');dvVP(true);$('dvt').textContent=b.name;$('dvs').textContent='Opening drawing…';$('dvb').innerHTML='';dvPages.length=0;dvZ=1;
+async function openDrawing(b){if(!b||!b.dr)return;dvB=b;$('dvd').hidden=!b.dr.dwg;const gen=++dvGen;hideBPop();dv.hidden=false;document.body.classList.add('dvon');dvVP(true);$('dvt').textContent=b.name;$('dvs').textContent=b.dr.doc?'Opening document…':'Opening drawing…';$('dvb').innerHTML='';dvPages.length=0;dvZ=1;
   try{if(!pdfjs){pdfjs=await import('./vendor/pdfjs/pdf.min.mjs');pdfjs.GlobalWorkerOptions.workerSrc=new URL('vendor/pdfjs/pdf.worker.min.mjs',location.href).href;}
     const data=await encBytes(b.dr.pdf);if(gen!==dvGen)return;if(dvDoc){dvDoc.destroy();dvDoc=null;}
     dvDoc=await pdfjs.getDocument({data,isEvalSupported:false}).promise;if(gen!==dvGen)return;
-    if(dvObs)dvObs.disconnect();dvObs=new IntersectionObserver(es=>{for(const e of es){const p=dvPages[+e.target.dataset.i];p.vis=e.isIntersecting;if(p.vis)dvRender(p);}},{root:$('dvb'),rootMargin:'300px'});
+    if(dvObs)dvObs.disconnect();dvObs=new IntersectionObserver(es=>{for(const e of es){const p=dvPages[+e.target.dataset.i];if(!p)continue;p.vis=e.isIntersecting;if(p.vis)dvRender(p);}},{root:$('dvb'),rootMargin:'300px'});
     for(let i=1;i<=dvDoc.numPages;i++){const pg=await dvDoc.getPage(i);if(gen!==dvGen)return;const vp=pg.getViewport({scale:1});const el=document.createElement('div');el.className='pg';el.dataset.i=i-1;el.style.aspectRatio=vp.width+'/'+vp.height;const cv=document.createElement('canvas');cv.className='base';el.appendChild(cv);$('dvb').appendChild(el);const p={pg,vp,el,cv,sc:0,task:null,vis:false};dvPages.push(p);dvObs.observe(el);}
-    dvSize();$('dvs').textContent=dvDoc.numPages+' sheets';if(b.dr.pg&&dvPages[b.dr.pg-1]){const P=dvPages[b.dr.pg-1].el;requestAnimationFrame(()=>P.scrollIntoView({block:'start'}));$('dvs').textContent='Sheet '+b.dr.pg+' of '+dvDoc.numPages;}}
+    dvSize();$('dvs').textContent=dvDoc.numPages+(b.dr.doc?' pages':' sheets');if(b.dr.pg&&dvPages[b.dr.pg-1]){const P=dvPages[b.dr.pg-1].el;requestAnimationFrame(()=>P.scrollIntoView({block:'start'}));$('dvs').textContent='Sheet '+b.dr.pg+' of '+dvDoc.numPages;}}
   catch(e){if(gen===dvGen)$('dvs').textContent='Could not open: '+(e&&e.message||'error');}}
 function dvVP(on){const m=document.querySelectorAll('meta[name=viewport]');m.forEach(x=>x.setAttribute('content','width=device-width,initial-scale=1'+(on?',maximum-scale=1,user-scalable=no':'')));}
 function dvSize(){for(const p of dvPages)p.el.style.width=(dvZ*100)+'%';}

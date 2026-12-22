@@ -411,7 +411,7 @@ function prog(s){const n=s.length;let t=0;for(let i=0;i<n;i++){t+=(i===n-2&&(s[n
    it.q = m³ of structural concrete (no blinding, junctions counted once), it.qe = m³ of earthwork (excavation areas, backfill zones); both are stored in data.enc
    from the 3D solids (m3d.js vol()), and an item without one gets it from the 3D model once that is loaded. Pipes count by their length in metres.
    One progress figure mixes them through WQ: the weight of 1 m³ of earthwork and of 1 m of 12" pipe (in proportion to diameter), each against 1 m³ of reinforced concrete
-   (rough cost and effort in place). Steel has no quantity yet: it has no weight and is shown by item count on its own card. */
+   (rough cost and effort in place). */
 const WQ={earth:0.04,pipe:0.3};
 function q3(it){if(it._q===undefined){it._q=null;if(g3&&g3.vol){try{it._q=g3.vol(it)||null;}catch(_){}}else it._q=undefined;}return it._q||null;}
 function qOf(it){if(it.arc||it.ty==='PIPE'||it.ty==='FEX'||it.bf||it.stl)return 0;if(it.q>0)return+it.q;const v=q3(it);return v&&v.k==='c'?v.q:0;}
@@ -500,7 +500,7 @@ function drawParts(){
 }
 function drawTable(){
   const pf=$('part').value,q=$('q').value.trim().toLowerCase();let h='';
-  for(const p of parts.flatMap(p=>p.id==='FND'?[p,{...p,name:'Strip footings + walls',sf:1},{...p,name:'Foundation backfill',bf:1},{...p,name:'Plinth beams',pb:1},...[...new Set(items.filter(i=>i.st&&!i.arc).map(i=>i.st.join('|')))].map(k=>({...p,name:'Tank foundations · '+(k.includes('Ring Wall')?'ring wall':'block'),tk:k}))]:p.id==='COL'?[p,{...p,name:'Steel structures',stl:1}]:p.id==='FEX'?[p,{...p,name:'Foundation excavation with backfilling',u2x:1}]:[p])){
+  for(const p of parts.flatMap(p=>p.id==='FND'?[p,{...p,name:'Strip footings + walls',sf:1},{...p,name:'Foundation backfill',bf:1},{...p,name:'Plinth beams',pb:1},...[...new Set(items.filter(i=>i.st&&!i.arc).map(i=>i.st.join('|')))].map(k=>({...p,name:'Tank foundations · '+(k.includes('Ring Wall')?'ring wall':'block'),tk:k}))]:p.id==='FEX'?[p,{...p,name:'Foundation excavation with backfilling',u2x:1}]:[p])){
     if(pf&&p.id!==pf) continue;
     const its=items.filter(i=>i.ty===p.id&&!!i.sf===!!p.sf&&!!i.bf===!!p.bf&&!!i.pb===!!p.pb&&!!i.stl===!!p.stl&&(i.arc||(i.st?i.st.join('|'):'')===(p.tk||''))&&(p.id!=='FEX'||x4(i)===!!p.u2x)&&(!q||i.id.toLowerCase().includes(q))).sort((a,b)=>a.id.localeCompare(b.id,undefined,{numeric:true}));
     if(!its.length) continue;
@@ -522,11 +522,11 @@ function drawSum(){const box=$('sumc');if(!box)return;const pc=v=>Math.round(v*1
     const qt=[Q>0?`${m3(Q)} of concrete, ${m3(qPour(a))} poured`:'',E>0?`${m3(E)} of earthwork`:'',Lm>0?`${num3(Lm)} m of pipe`:''].filter(Boolean).join(' · ');
     return`<div class="sc ${cls||''}"><h3><span>${name}</span><span class="big" style="color:${col(p)}">${pc(p)}</span></h3>${bar(p)}<small>${qt?qt+' · ':''}${a.length} items · ${done} complete · ${a.length-done-none} in progress · ${none} not started${W>0?'':' · by item count'}${note?'<br>'+note:''}</small>${st}</div>`;};
   const wtd=items.filter(i=>wOf(i)>0),con=items.filter(i=>qOf(i)>0),G=[];
-  for(const[ty,n]of GRP){const a=items.filter(i=>i.ty===ty);if(ty==='FND')G.push([n,a.filter(i=>!i.bf)],['Backfill zones',a.filter(i=>i.bf)]);else if(ty==='COL')G.push(['Concrete columns',a.filter(i=>!i.stl)],['Steel structures',a.filter(i=>i.stl)]);else G.push([n,a]);}
+  for(const[ty,n]of GRP){const a=items.filter(i=>i.ty===ty);if(ty==='FND')G.push([n,a.filter(i=>!i.bf)],['Backfill zones',a.filter(i=>i.bf)]);else if(ty==='COL')G.push(['Concrete columns',a]);else G.push([n,a]);}
   const um=new Map();for(const i of wtd){const u=unitOf(i);if(!um.has(u.n))um.set(u.n,{t:u.t,a:[]});um.get(u.n).a.push(i);}
   const ub=um.size>1?`<div class="sc all"><h3><span>Progress by unit</span></h3><div class="st uq">${[...um].sort((x,y)=>x[0]<y[0]?-1:1).map(([,u])=>{const v=wavg(u.a);return`<span>${esc(u.t)}</span>${bar(v)}<b>${pc(v)}</b><small>${m3(qPour(u.a))} of ${m3(qSum(u.a))} concrete</small>`;}).join('')}</div></div>`:'';
   const W=sumBy(wtd,wOf),share=f=>W>0?Math.round(sumBy(wtd.filter(f),wOf)/W*100)+'%':'0%';
-  box.innerHTML=card('Overall progress',wtd,'all',`Weighted by quantity: 1 m³ of concrete = 1, 1 m³ of earthwork = ${WQ.earth}, 1 m of 12" pipe = ${WQ.pipe} (other sizes in proportion to diameter). Share of the total: concrete ${share(i=>qOf(i)>0)}, earthwork ${share(i=>eOf(i)>0)}, pipes ${share(i=>i.ty==='PIPE')}. Steel is not in this figure yet.`)
+  box.innerHTML=card('Overall progress',wtd,'all',`Weighted by quantity: 1 m³ of concrete = 1, 1 m³ of earthwork = ${WQ.earth}, 1 m of 12" pipe = ${WQ.pipe} (other sizes in proportion to diameter). Share of the total: concrete ${share(i=>qOf(i)>0)}, earthwork ${share(i=>eOf(i)>0)}, pipes ${share(i=>i.ty==='PIPE')}.`)
     +card('Concrete works',con,'all','Structural concrete only: no blinding, and beam, column, pedestal and slab junctions are counted once.')+card('Earthworks (foundation excavation and backfill)',items.filter(i=>eOf(i)>0),'all')+card('Pipes',items.filter(i=>i.ty==='PIPE'),'all')+ub+G.map(([n,a])=>card(n,a)).join('');}
 document.querySelector('.tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const tb=b.dataset.tab,s=tb==='sum',r=tb==='rep';document.querySelectorAll('.tabs button').forEach(x=>x.classList.toggle('on',x===b));document.body.classList.toggle('sumv',s);document.body.classList.toggle('repv',r);$('sum').hidden=!s;$('rep').hidden=!r;repOn=r;if(s)drawSum();if(r)drawRep();});
 function totals(){drawSum();

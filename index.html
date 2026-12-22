@@ -297,7 +297,7 @@ tbody tr:nth-child(even) td{background:color-mix(in srgb,var(--ink) 3%,transpare
 #sum{padding:16px;gap:12px}.sc{border-radius:14px;background:var(--panel);box-shadow:var(--sh);border-color:var(--line)}
 #rdl{display:none!important}
 #rep{padding:16px}.rpt{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:10px 12px;box-shadow:var(--sh)}
-.rpt button{height:40px}#rpdf{background:#e0115f}
+.rpt button{height:40px}#rpdf{background:#e0115f}#rwa{background:#1faa59;color:#fff}
 .up{border-radius:14px;box-shadow:var(--sh)}
 @media(max-width:900px){
   body{height:100dvh;overflow:hidden;padding-bottom:calc(62px + env(safe-area-inset-bottom))}
@@ -413,7 +413,7 @@ body.allv svg.near .lab.t-FND:not(.pb){display:inline!important;fill:light-dark(
   </aside>
 </main>
 <section id="sum" hidden><div id="sumc"></div></section>
-<section id="rep" hidden><div class="rpt"><b>Daily report</b><button type="button" id="rprev" aria-label="Previous day">‹</button><input type="date" id="rd" aria-label="Report date"><button type="button" id="rnext" aria-label="Next day">›</button><button id="rpdf" type="button">Download PDF</button><button id="rdl" type="button" hidden>Download report</button><small id="rmsg"></small></div><div id="rbody"></div></section>
+<section id="rep" hidden><div class="rpt"><b>Daily report</b><button type="button" id="rprev" aria-label="Previous day">‹</button><input type="date" id="rd" aria-label="Report date"><button type="button" id="rnext" aria-label="Next day">›</button><button id="rpdf" type="button">Download PDF</button><button id="rwa" type="button">WhatsApp</button><button id="rdl" type="button" hidden>Download report</button><small id="rmsg"></small></div><div id="rbody"></div></section>
 <script>
 {
 const NS='http://www.w3.org/2000/svg';
@@ -1088,6 +1088,17 @@ async function makePdf(d){
     doc.setFont('helvetica','normal');doc.setFontSize(6.5);doc.text('This document is the property of TOTALENERGIES. It must not be stored, reproduced or disclosed to others without written authorisation from the COMPANY.',105,290,{align:'center'});}
   saveFile(new Blob([doc.output('arraybuffer')],{type:'application/octet-stream'}),`GPP-daily-report-${d}.pdf`);
 }
+$('rwa').addEventListener('click',async()=>{const d=$('rd').value||today(),b=$('rwa'),msg=t=>{$('rmsg').textContent=t;};
+  try{if(!(waReady&&waReady.d===d&&Date.now()-waReady.at<120000)){b.disabled=true;msg('Preparing the message…');
+      if(photos.some(p=>p.d===d&&!purls.has(p.a)))await signPhotos();const{rows,touched,ph}=repData(d),shown=repShown(d,rows,ph),text=waText(d,shown,touched,ph),files=[],MAX=30;
+      for(const p of ph.slice(0,MAX)){msg(`Preparing photo ${files.length+1} of ${Math.min(ph.length,MAX)}…`);try{const u=blobUrl(p);if(!u)continue;const bl=await (await fetch(u)).blob();files.push(new File([bl],`GPP-${d}-${String(files.length+1).padStart(2,'0')}.jpg`,{type:'image/jpeg'}));}catch(_){}}
+      waReady={d,text,files,more:Math.max(0,ph.length-MAX),at:Date.now()};b.disabled=false;}
+    const w=waReady;try{await navigator.clipboard.writeText(w.text);}catch(_){}
+    if(w.files.length&&navigator.canShare&&navigator.canShare({files:w.files})){await navigator.share({files:w.files,text:w.text});msg('Shared. The text is also copied: if WhatsApp shows only the photos, paste it as the caption.'+(w.more?` Only the first 30 photos were attached (${w.more} left out).`:''));}
+    else if(navigator.share&&!w.files.length){await navigator.share({text:w.text});msg('');}
+    else{window.open('https://wa.me/?text='+encodeURIComponent(w.text),'_blank','noopener');msg(w.files.length?'This browser cannot attach photos, so only the text was opened in WhatsApp (it is also copied).':'');}
+    waReady=null;b.textContent='WhatsApp';
+  }catch(err){b.disabled=false;if(err&&err.name==='NotAllowedError'&&waReady){b.textContent='Send to WhatsApp';msg('Ready. Tap "Send to WhatsApp" to choose the group.');}else if(err&&err.name==='AbortError')msg('');else msg('Not shared: '+(err&&err.message||'error'));}});
 $('rpdf').addEventListener('click',async()=>{const d=$('rd').value||today();$('rpdf').disabled=true;$('rmsg').textContent='Preparing PDF…';
   try{const miss=photos.filter(p=>p.d===d&&!purls.has(p.a));if(miss.length)await signPhotos();await makePdf(d);$('rmsg').textContent='';}catch(err){$('rmsg').textContent='PDF not made: '+(err&&err.message||'error');}$('rpdf').disabled=false;});
 
@@ -1307,8 +1318,19 @@ function repNarr(it,x,s,p0){const names=stg(it),st=names.map((n,i)=>s3(String(s[
   return k>=0?repWork(it,names[k])+' has been completed; no further activity was recorded on this day.':'No activity was recorded on this day.';}
 /* entries of one report group: elements of the same kind, at the same place, with the same work, become one entry with their photos together */
 function repEntries(rows,d,touched,ph){const m=new Map();for(const it of rows){const x=touched.get(it.id),s=x?x.s:stateOn(it,d),p0=x&&x.p?x.p:prevState(it.id,d),mine=ph.filter(p=>p.id===it.id);
-    const subj=repPlace(it)+' – '+repType(it),txt=repNarr(it,x,s,p0),k=subj+'|'+txt;if(!m.has(k))m.set(k,{subj,txt,mine:[],ps:[]});const e=m.get(k);e.mine.push(...mine);e.ps.push(prog(s));}
+    const subj=repPlace(it)+' – '+repType(it),txt=repNarr(it,x,s,p0),k=subj+'|'+txt;if(!m.has(k))m.set(k,{subj,txt,sh:repShort(it,x,s,p0),mine:[],ps:[]});const e=m.get(k);e.mine.push(...mine);e.ps.push(prog(s));}
   return[...m.values()].map(e=>({...e,mine:e.mine.sort((a,b)=>a.at-b.at),p:e.ps.reduce((a,b)=>a+b,0)/e.ps.length,txt:e.txt+repNote(e.mine)}));}
+/* the same in a few words, for the WhatsApp message */
+function repShort(it,x,s,p0){const names=stg(it),st=names.map((n,i)=>s3(String(s[i]??'').trim())),pv=names.map((n,i)=>x?s3(String(p0[i]??'').trim()):st[i]),w=n=>({'cast / installed':'casting / installation','protected':'protection','backfilled':'backfilling'})[n.toLowerCase()]||n.toLowerCase();
+  const done=[],started=[],cont=[];names.forEach((n,i)=>{const a=pv[i],b=st[i];if(b===2&&a<2)done.push(w(n));else if(b===1&&a===0)started.push(w(n));else if(b===1)cont.push(w(n));});
+  const out=[];if(done.length)out.push(rList(done)+' completed');if(started.length)out.push(rList(started)+' started');if(cont.length)out.push(rList(cont)+' ongoing');
+  return out.length?out.join(', '):st.length&&st.every(v=>v===2)?'completed':'no change today';}
+/* very short plain-text report for a WhatsApp group (Ammar, 22 Dec): date, then one line per entry under its unit */
+function waText(d,shown,touched,ph){const dt=new Date(d+'T00:00'),L=['*GPP Daily Progress Report*',dt.toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long',year:'numeric'})];
+  if(!shown.length)L.push('','No photos or ongoing activities on this day.');
+  for(const U of repGroups(shown)){L.push('','*'+U.t.split(' · ')[0]+'*');for(const G of U.g)for(const E of repEntries(G.rows,d,touched,ph))L.push('- '+E.subj.replace(/^Unit \d\d – /,'')+': '+E.sh);}
+  return L.join('\n');}
+let waReady=null;
 function repNote(mine){const c=[...new Set(mine.filter(p=>p.c).map(p=>p.c.trim()))].join('; ');return c?' Site note: '+c+(/[.!?]$/.test(c)?'':'.'):'';}
 /* exported reports list the elements with a photo on the day plus every element that has an ongoing stage on that day (Ammar, 22 Dec) */
 function repShown(d,rows,ph){const out=rows.filter(it=>ph.some(q=>q.id===it.id)),have=new Set(out);for(const it of items)if(!it.top&&!have.has(it)&&stateOn(it,d).some(v=>s3(String(v??'').trim())===1))out.push(it);return out;}

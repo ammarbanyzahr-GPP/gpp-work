@@ -776,8 +776,8 @@ async function camOpen(){
     $('camx').addEventListener('click',camStop);
     $('camo').addEventListener('click',()=>{camStop();$('phf').click();});
     $('cams').addEventListener('click',async()=>{const v=$('camv');if(!v.videoWidth){$('camm').textContent='The camera is not ready yet.';return;}
-      const k=document.createElement('canvas'),vw=v.videoWidth,vh=v.videoHeight,sw=camRot===90||camRot===-90;k.width=sw?vh:vw;k.height=sw?vw:vh;const x=k.getContext('2d');x.translate(k.width/2,k.height/2);x.rotate(camRot*Math.PI/180);x.drawImage(v,-vw/2,-vh/2);
-      const b=await new Promise(r=>k.toBlob(r,'image/jpeg',.9));camStop();if(!b){phSay('Photo not saved: the camera gave no picture.');return;}
+      const k=document.createElement('canvas'),vw=v.videoWidth,vh=v.videoHeight,sw=camRot===90||camRot===-90;k.width=sw?vh:vw;k.height=sw?vw:vh;const x=k.getContext('2d');x.translate(k.width/2,k.height/2);x.rotate(camRot*Math.PI/180);try{x.drawImage(v,-vw/2,-vh/2);}finally{camStop();}
+      const b=await new Promise(r=>k.toBlob(r,'image/jpeg',.9));if(!b){phSay('Photo not saved: the camera gave no picture.');return;}
       phAdd({files:[new File([b],'camera.jpg',{type:'image/jpeg'})],value:''});});}
   $('camm').textContent='Starting the camera…';c.hidden=false;camRot=0;c.style.setProperty('--cr','0deg');c.classList.remove('flip');
   addEventListener('devicemotion',camTilt);try{const M=window.DeviceMotionEvent;if(M&&typeof M.requestPermission==='function')M.requestPermission().catch(()=>{});}catch(_){}

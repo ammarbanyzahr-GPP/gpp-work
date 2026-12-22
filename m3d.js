@@ -350,10 +350,10 @@ export function create(A) {
     set(ctx.wall, dk ? '#a9b6c9' : '#7c8aa0'); set(ctx.colm, dk ? '#f1f5f9' : '#1e293b'); set(ctx.ol, dk ? '#cbd5e1' : '#475569', 0.7); set(ctx.dl, dk ? '#fbbf24' : '#b45309'); set(ctx.glass, dk ? '#60a5fa' : '#3b82f6'); set(ctx.leaf, dk ? '#fbbf24' : '#b45309');
     set(ctx.gtg, dk ? '#2a3c6c' : '#c9d1e2', 0.24); set(ctx.gtge, dk ? '#9aa4bb' : '#5a6275', 0.32);   // GTG foundation outlines: a faint watermark, only drawn in the Underground tab set(ctx.lp, dk ? '#9fb0c8' : '#64748b'); set(ctx.sf, dk ? '#94a3b8' : '#64748b', 0.8);
     for (const r of REC.values()) if (A.locked(r.it)) paintRec(r); inval(); }
-  function tab() { const c = body.classList, all = c.contains('allv'), fdn = c.contains('fdnv'), str = c.contains('strv'), bt = c.contains('archv'), ar = bt && !fdn && !str, plv = c.contains('plv'), rfv = c.contains('rfv'), arv = c.contains('arv'), hasA = M.ap.geometry.attributes.position.count > 0, apl = all || (ar && !arv);
+  function tab() { const c = body.classList, all = c.contains('allv'), fdn = c.contains('fdnv'), str = c.contains('strv'), bt = c.contains('archv'), ar = bt && !fdn && !str, rfv = c.contains('rfv'), arv = c.contains('arv'), hasA = M.ap.geometry.attributes.position.count > 0, apl = all || (ar && !arv);
     M.ap.visible = apl; M.ar.visible = ar && arv && !all;
-    M.ug.visible = !bt; M.fx.visible = M.ff.visible = M.fb.visible = all || (fdn && !plv); M.fp.visible = all || (fdn && plv); M.sc.visible = all || (str && !rfv); M.sr.visible = all || (str && rfv);
-    ctx.blk.visible = false; ctx.gtg.visible = ctx.gtge.visible = !bt && !all; ctx.foot.visible = ctx.edge.visible = bt || all; ctx.wall.visible = ctx.glass.visible = ctx.leaf.visible = !hasA && (ar || all); ctx.wsl.visible = hasA && apl; ctx.colm.visible = ctx.ol.visible = ctx.dl.visible = hasA ? apl : (ar || all); ctx.lp.visible = all || (fdn && !plv); ctx.sf.visible = all || (str && !rfv);
+    M.ug.visible = !bt; M.fx.visible = M.ff.visible = M.fb.visible = M.fp.visible = all || fdn; /* Ammar 22 Dec: footings and plinth beams are one view in 3D (the Map keeps its two sub-tabs) */ M.sc.visible = all || (str && !rfv); M.sr.visible = all || (str && rfv);
+    ctx.blk.visible = false; ctx.gtg.visible = ctx.gtge.visible = !bt && !all; ctx.foot.visible = ctx.edge.visible = bt || all; ctx.wall.visible = ctx.glass.visible = ctx.leaf.visible = !hasA && (ar || all); ctx.wsl.visible = hasA && apl; ctx.colm.visible = ctx.ol.visible = ctx.dl.visible = hasA ? apl : (ar || all); ctx.lp.visible = all || fdn; ctx.sf.visible = all || (str && !rfv);
     const sr = M.sr.material; if (sr.transparent !== all) { sr.transparent = all; sr.opacity = all ? 0.4 : 1; sr.depthWrite = !all; sr.side = all ? THREE.DoubleSide : THREE.FrontSide; sr.needsUpdate = true; M.sr.renderOrder = all ? 5 : 1; }
     drawHl(); inval(); }
 
@@ -380,13 +380,13 @@ export function create(A) {
     return nb || flat; }
   function pickBld(cx, cy) { const q = ray(cx, cy); let best = null, bt = 1e12; for (const x of A.blds()) { const H = bH.get(x.b) || { top: FGL + 4 }, bb = [x.e0 - E0, -0.5, -(x.n1 - N0), x.e1 - E0, H.top - FGL, -(x.n0 - N0)]; if (!hitBox(q.origin, q.direction, bb)) continue; const a = (x.e1 - x.e0) * (x.n1 - x.n0); if (a < bt) { bt = a; best = x.b; } } return best; }
   function tap(cx, cy) { const c = body.classList; let it = pick(cx, cy, A.inTab);
-    if (it && it.ty === 'FND' && A.locked(it)) it = c.contains('plv') && !c.contains('allv') ? null : (A.byId(it.fx || '') || null);
+    if (it && it.ty === 'FND' && A.locked(it)) it = A.byId(it.fx || '') || null;
     if (it) { A.hideBPop(); A.select(it, false, true); A.showPop(it, cx, cy); return; }
     if (A.desel) A.desel(); else A.hidePop(); if (c.contains('archv') || c.contains('allv')) { const b = pickBld(cx, cy); if (b) A.showBPop(b, cx, cy); else A.hideBPop(); } }
 
   /* ----- overlay: tags, names, warnings, GPS dot ----- */
   const NUG = new Set(['FEX', 'FND', 'COL', 'BM', 'SLB', 'PAR', 'RPD']);
-  function labOk(it) { const c = body.classList; if (c.contains('allv')) return !NUG.has(it.ty) || (it.ty === 'FND' && !it.pb && !it.bf); if (c.contains('strv')) return c.contains('rfv') ? (it.ty === 'RPD' || it.ty === 'SLB') : it.ty === 'COL'; if (c.contains('fdnv')) return it.ty === 'FND' && !!it.pb === c.contains('plv'); if (c.contains('archv')) return false; return !NUG.has(it.ty); }
+  function labOk(it) { const c = body.classList; if (c.contains('allv')) return !NUG.has(it.ty) || (it.ty === 'FND' && !it.pb && !it.bf); if (c.contains('strv')) return c.contains('rfv') ? (it.ty === 'RPD' || it.ty === 'SLB') : it.ty === 'COL'; if (c.contains('fdnv')) return it.ty === 'FND'; if (c.contains('archv')) return false; return !NUG.has(it.ty); }
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   function drawOv() { const c = body.classList, bt = c.contains('archv'), k = ppm();
     // watermark names: units always, buildings and GTG names per tab

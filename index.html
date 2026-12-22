@@ -119,7 +119,7 @@ body.archv:not(.fdnv):not(.strv):not(.arv) #arch .apl .aw,body.archv:not(.fdnv):
 #asub{top:58px;display:none}body.archv:not(.fdnv):not(.strv) #asub{display:flex}#asub button{font-size:12px;padding:5px 12px}
 #tb small.sn{display:block;font-size:9px;line-height:1.1;color:var(--mute);white-space:normal;margin-bottom:1px}#tb small.rn{display:block;font-size:10px;font-weight:400;color:var(--mute);white-space:normal}
 @media(max-width:600px){body.archv:not(.fdnv):not(.strv) .zb{top:102px}}
-#fsub{top:58px;display:none}body.fdnv #fsub{display:flex}#fsub button{font-size:12px;padding:5px 12px}
+#fsub{top:58px;display:none}body.fdnv #fsub{display:flex}body.v3d.fdnv #fsub{display:none}@media(max-width:600px){body.v3d.fdnv .zb{top:56px}}#fsub button{font-size:12px;padding:5px 12px}
 #items .it.t-COL{display:none}body.strv #items .it.t-COL{display:inline}body.strv #items g.it.t-COL path.pl{fill-opacity:.9;stroke:light-dark(#0f172a,#e2e8f0);stroke-width:.8px}
 #items .it.t-BM,#items .it.t-SLB{display:none}body.strv #items .it.t-BM,body.strv #items .it.t-SLB{display:inline}body.strv #items g.it.t-SLB path.pl{fill-opacity:.3;stroke:light-dark(#64748b,#94a3b8);stroke-width:.5px}body.strv #items g.it.t-BM path.pl{fill-opacity:.8;stroke:light-dark(#334155,#cbd5e1);stroke-width:.4px}
 .lab.t-BM,.lab.t-SLB{display:none!important}body.strv svg.near .lab.t-SLB{display:inline!important;opacity:.9!important;fill:light-dark(#0f172a,#fff)}
@@ -752,10 +752,10 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden&&camS)camSt
 /* ---- lasso select: draw a loop on the map, then set one stage for every item inside ---- */
 let lassoOn=false,lsRect=localStorage.getItem('gpp-lsmode')==='rect',lassoPts=null,lsSel=new Set(),lsUndo=null;
 const NUG=new Set(['FEX','FND','COL','BM','SLB','PAR','RPD',...AT]);
-function inTab(it){const c=document.body.classList;if(c.contains('allv'))return true;if(c.contains('strv'))return(c.contains('rfv')?['SLB','PAR','RPD']:['COL','BM']).includes(it.ty);if(c.contains('fdnv'))return it.ty==='FEX'?!c.contains('plv'):it.ty==='FND'&&!!it.pb===c.contains('plv');if(c.contains('archv'))return(c.contains('arv')?ARO:APL).includes(it.ty);return!NUG.has(it.ty);}
+function inTab(it){const c=document.body.classList;if(c.contains('allv'))return true;if(c.contains('strv'))return(c.contains('rfv')?['SLB','PAR','RPD']:['COL','BM']).includes(it.ty);if(c.contains('fdnv'))return c.contains('v3d')?it.ty==='FEX'||it.ty==='FND':it.ty==='FEX'?!c.contains('plv'):it.ty==='FND'&&!!it.pb===c.contains('plv');if(c.contains('archv'))return(c.contains('arv')?ARO:APL).includes(it.ty);return!NUG.has(it.ty);}
 function lsEligible(it){if(!it.el||!it.g.length)return false;if(document.body.classList.contains('allv'))return!locked(it);const f=document.body.classList.contains('fdnv');
   if(document.body.classList.contains('strv'))return(document.body.classList.contains('rfv')?['SLB','PAR','RPD']:['COL','BM']).includes(it.ty);if(document.body.classList.contains('archv')&&!f)return(document.body.classList.contains('arv')?ARO:APL).includes(it.ty);
-  return f?(it.ty==='FND'&&!locked(it)&&!!it.pb===document.body.classList.contains('plv')):!NUG.has(it.ty);}
+  return f?(it.ty==='FND'&&!locked(it)&&(document.body.classList.contains('v3d')||!!it.pb===document.body.classList.contains('plv'))):!NUG.has(it.ty);}
 function lsCentre(it){const b=bboxOf(it);return[(b.e0+b.e1)/2,(b.n0+b.n1)/2];}
 function initLasso(){
   const g=document.createElement('div');g.className='grp';g.innerHTML='<button id="lso" type="button" aria-label="Select items" title="Select items: draw a loop around them"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10c0-3.3 3.6-6 8-6s8 2.7 8 6-3.6 6-8 6c-1.2 0-2.3-.2-3.3-.5" stroke-dasharray="3 2.5"/><path d="M8.500 15.500c-1.500 0-2.500 1-2.500 2.200S7 20 8.500 20M6 17.700V22"/></svg></button>';
@@ -1164,6 +1164,8 @@ async function start(state){
 /* ---- 3D tab: the same items, tabs and tools as the map, drawn in 3D at their levels. The view is m3d.js (loaded the first time the tab is opened); G3 is its bridge to the map's state. ---- */
 let g3=null,g3p=null,D3=null;const v3=()=>document.body.classList.contains('v3d');
 /* the app opens on the 3D tab (Ammar 21 Dec: "make the 3d the default view when opening the app"); on a device where 3D cannot start it goes back to the Map by itself */
+/* Foundation tab: 3D shows footings and plinth beams together (Ammar 22 Dec: "In the 3d view, combine footing with plinth beams"), the Map keeps its two sub-tabs. Going back to the Map drops a selection its sub-tab does not show. */
+function fdn3Out(){const c=document.body.classList;if(!c.contains('fdnv')||c.contains('allv'))return;if(sel&&(sel.ty==='FND'||sel.ty==='FEX')&&!inTab(sel)){hidePop();select(null);}let ch=false;for(const it of[...lsSel])if(!lsEligible(it)){lsSel.delete(it);if(it.el)it.el.classList.remove('ls');ch=true;}if(ch&&$('lsbar'))lsBar();}
 let auto3=false;function open3(){const b=document.querySelector('.tabs button[data-tab="3d"]');if(b&&!v3()){auto3=true;b.click();}}
 const G3={get items(){return items},get data(){return D3},get full(){return full},get sel(){return sel},get lsSel(){return lsSel},get lassoOn(){return lassoOn},get lsRect(){return lsRect},get calOn(){return calOn},get isOwn(){return isOwn},get fix(){return fix},get geoPairs(){return geoPairs},get ok(){return!!geoT},GPS_ROUGH,
   key,prog,txtOf,inTab,lsEligible,locked,select,desel,showPop,hidePop,showBPop,hideBPop,toPlant,calAt,
@@ -1174,7 +1176,7 @@ const G3={get items(){return items},get data(){return D3},get full(){return full
   tip(it,x,y){const t=$('tip');if(!it){t.style.display='none';return;}const r=$('mapwrap').getBoundingClientRect();t.textContent=`${it.id} · ${Math.round(prog(it.s)*100)}% · ${/^Zone /.test(it.part)?it.part.replace(/^Zone /,'Unit '):'part '+it.part}`;t.style.display='block';t.style.left=(x-r.left+14)+'px';t.style.top=(y-r.top+10)+'px';}};
 function load3(){return g3p||(g3p=(async()=>{while(!D3||!full)await new Promise(r=>setTimeout(r,200));const m=await import('./m3d.js?v='+(CFG.dataVersion||1));g3=m.create(G3);try{totals();}catch(_){}return g3;})());}
 document.querySelector('.tabs').addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;
-  if(b.dataset.tab!=='3d'){if(v3()){document.body.classList.remove('v3d');if(g3)g3.hide();}return;}
+  if(b.dataset.tab!=='3d'){if(v3()){document.body.classList.remove('v3d');if(g3)g3.hide();fdn3Out();}return;}
   if(v3())return;document.body.classList.add('v3d');hidePop();hideBPop();$('tip').style.display='none';if(!g3)$('m3msg').textContent='Loading the 3D view…';
   try{await load3();const first=auto3;auto3=false;if(v3()){g3.show();if(first&&full)g3.fit(full,1.25);}}catch(err){g3p=null;if(auto3){auto3=false;document.querySelector('.tabs button[data-tab="map"]').click();return;}$('m3msg').hidden=false;$('m3msg').textContent='The 3D view could not start: '+(err&&err.message||'error')+'.';}});
 boot();

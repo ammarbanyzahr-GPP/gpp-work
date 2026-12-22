@@ -221,7 +221,7 @@ export function create(A) {
     return (L.as ? 'Levels (partly assumed): ' : 'Levels: ') + t + (L.rm ? '. ' + L.rm : '') + (L.as ? '. Not read from a drawing yet: ' + L.as + '.' : ''); }
 
   /* ================= scene ================= */
-  root.insertAdjacentHTML('beforeend', '<canvas></canvas><svg id="m3o" xmlns="http://www.w3.org/2000/svg"><g id="m3u"></g><g id="m3w"></g><g id="m3l"></g><g id="m3me"></g><path id="m3p"/></svg>');
+  root.insertAdjacentHTML('beforeend', '<canvas></canvas><svg id="m3o" xmlns="http://www.w3.org/2000/svg"><g id="m3u"></g><g id="m3w"></g><g id="m3me"></g><path id="m3p"/></svg>');
   const canvas = root.querySelector('canvas'), ov = $('m3o');
   let renderer; try { renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' }); } catch (e) { msg.textContent = '3D needs WebGL, which this browser or device has switched off.'; throw e; }
   renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
@@ -385,25 +385,19 @@ export function create(A) {
     it = T(it); if (it) { A.hideBPop(); A.select(it, false, true); A.showPop(it, cx, cy); return; }
     if (A.desel) A.desel(); else A.hidePop(); if (c.contains('archv') || c.contains('allv')) { const b = pickBld(cx, cy); if (b) A.showBPop(b, cx, cy); else A.hideBPop(); } }
 
-  /* ----- overlay: tags, names, warnings, GPS dot ----- */
-  const NUG = new Set(['FEX', 'FND', 'COL', 'BM', 'SLB', 'PAR', 'RPD']);
-  function labOk(it) { const c = body.classList; if (c.contains('allv')) return !NUG.has(it.ty) || (it.ty === 'FND' && !it.pb && !it.bf); if (c.contains('strv')) return c.contains('rfv') ? (it.ty === 'RPD' || it.ty === 'SLB') : it.ty === 'COL'; if (c.contains('fdnv')) return it.ty === 'FND'; if (c.contains('archv')) return false; return !NUG.has(it.ty); }
+  /* ----- overlay: names, warnings, GPS dot. No item tags in 3D (Ammar 22 Dec: "in the 3d view, hid all tags"); an item's tag is in its hover tip and pop-up ----- */
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   function drawOv() { const c = body.classList, bt = c.contains('archv'), k = ppm();
-    // watermark names: units always, buildings and GTG names per tab
-    let u = ''; for (const n of names) { if (n.cls === 'gn' && bt) continue; const top = 0, p = proj(n.p[0], n.p[1] + top, n.p[2]); if (!p || p[0] < -200 || p[0] > vw + 200 || p[1] < -100 || p[1] > vh + 100) continue; const d = camera.position.distanceTo(v3.set(n.p[0], n.p[1] + top, n.p[2])), s = vh / (2 * d * Math.tan(camera.fov * Math.PI / 360));
+    // watermark names: units and one see-through name per GTG train on every tab (Ammar 22 Dec: "add one transparent text only for that GTG is this"), building names
+    let u = ''; for (const n of names) { const top = 0, p = proj(n.p[0], n.p[1] + top, n.p[2]); if (!p || p[0] < -200 || p[0] > vw + 200 || p[1] < -100 || p[1] > vh + 100) continue; const d = camera.position.distanceTo(v3.set(n.p[0], n.p[1] + top, n.p[2])), s = vh / (2 * d * Math.tan(camera.fov * Math.PI / 360));
       if (n.cls === 'un') { const fs = clamp(n.w * s * 0.16, 0, 40); if (fs < 9) continue; u += `<text class="un" style="--uh:${n.hue}" x="${p[0].toFixed(1)}" y="${p[1].toFixed(1)}" font-size="${fs.toFixed(1)}">${esc(n.t)}</text>`; if (fs > 16) u += `<text class="uq" style="--uh:${n.hue}" x="${p[0].toFixed(1)}" y="${(p[1] + fs * 0.75).toFixed(1)}" font-size="${(fs * 0.42).toFixed(1)}">${esc(n.s)}</text>`; }
-      else { const fs = clamp((n.cls === 'bn' ? Math.min(n.W * 1.6 / n.t.length, n.w * 0.5) : n.w * 0.5) * s, 0, 18); if (fs < 8) continue; u += `<text class="${n.cls}" x="${p[0].toFixed(1)}" y="${p[1].toFixed(1)}" font-size="${fs.toFixed(1)}">${esc(n.t)}</text>`; } }
+      else if (n.cls === 'gn') { const f0 = n.w * s * 0.9; if (f0 < 7) continue; const fs = clamp(f0, 12, 60); u += `<text class="gn" x="${p[0].toFixed(1)}" y="${p[1].toFixed(1)}" font-size="${fs.toFixed(1)}">${esc(n.t)}</text>`; }
+      else { const fs = clamp(Math.min(n.W * 1.6 / n.t.length, n.w * 0.5) * s, 0, 18); if (fs < 8) continue; u += `<text class="${n.cls}" x="${p[0].toFixed(1)}" y="${p[1].toFixed(1)}" font-size="${fs.toFixed(1)}">${esc(n.t)}</text>`; } }
     $('m3u').innerHTML = u;
     // warnings of the Underground tab
     let w = ''; if (!bt) for (const x of D.warn || []) { const p = proj(x.p[0] - E0, 0, -(x.p[1] - N0)); if (!p || p[0] < 0 || p[0] > vw || p[1] < 0 || p[1] > vh) continue; w += `<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="5"/>`; if (k > 2.5) String('⚠ ' + x.t).split('\n').forEach((ln, i) => { w += `<text x="${(p[0] + 9).toFixed(1)}" y="${(p[1] + 4 + i * 14).toFixed(1)}">${esc(ln)}</text>`; }); else w += `<text x="${(p[0] + 9).toFixed(1)}" y="${(p[1] + 4).toFixed(1)}">⚠</text>`; }
     $('m3w').innerHTML = w;
-    // tags: nearest first, no overlaps
-    let l = ''; if (k > 4) { const cand = [], cp = camera.position; for (const r of REC.values()) { if (!M[r.k].visible || r.it.top || !labOk(r.it)) continue; /* elements of a group item (footings, columns, beams, walls) carry no tag in 3D (Ammar 22 Dec) */ const dx = r.c[0] - cp.x, dy = r.c[1] - cp.y, dz = r.c[2] - cp.z, d2 = dx * dx + dy * dy + dz * dz; if (d2 > 640000) continue; cand.push([d2, r]); }
-      cand.sort((a, b) => a[0] - b[0]); const used = []; let n = 0;
-      for (const [d2, r] of cand) { if (n >= 150) break; const s = vh / (2 * Math.sqrt(d2) * Math.tan(camera.fov * Math.PI / 360)); if (s < 5) break; const p = proj(r.c[0], r.c[1], r.c[2]); if (!p || p[0] < 0 || p[0] > vw || p[1] < 0 || p[1] > vh) continue; const t = A.txtOf(r.it), w2 = t.length * 3.4 + 4, x = p[0], y = p[1] - 6, bx = [x - w2, y - 12, x + w2, y + 3];
-        if (used.some(q => bx[0] < q[2] && bx[2] > q[0] && bx[1] < q[3] && bx[3] > q[1])) continue; used.push(bx); n++; l += `<text x="${x.toFixed(1)}" y="${y.toFixed(1)}">${esc(t)}</text>`; } }
-    $('m3l').innerHTML = l; drawMe(); }
+    drawMe(); }
   let meP = null;
   function drawMe() { const f = A.fix, g = $('m3me'); let s = '';
     if (meP && f) { const q = proj(meP[0] - E0, 0, -(meP[1] - N0)); if (q && f.acc <= A.GPS_ROUGH) s += `<circle class="dot" cx="${q[0].toFixed(1)}" cy="${q[1].toFixed(1)}" r="8"/>`; }

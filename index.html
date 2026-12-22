@@ -812,12 +812,16 @@ $('pdw').addEventListener('click',()=>{const on=$('psl').hidden;if(on)popMore(fa
 $('psl').addEventListener('click',e=>{const h=e.target.closest('button.hdg');if(h){const g=h.nextElementSibling,on=g.hidden;g.hidden=!on;h.setAttribute('aria-expanded',on);if(on)g.scrollIntoView({block:'nearest'});return;}const b=e.target.closest('button[data-i]');if(!b)return;const d=popDr[+b.dataset.i];if(!d)return;openDrawing(d.b);});
 function hidePop(){if(!popIt)return;popIt=null;$('pop').classList.remove('on');backDone('pop');}
 function popPaint(){if(!popIt)return;const p=prog(popIt.s),pc=$('ppc');pc.textContent=Math.round(p*100)+'%';pc.style.background=col(p);}
-function setStage(it,i,v,commit){if(!isOwn||locked(it))return;dayBase(it);it.s[i]=v;paint(it);totals();popPaint();
+/* Saved progress arrives after the plan (on a slow line a good while after). Until it is there the plan shows no progress, and a mark made then would be saved over the real record: so marks wait for it. stNote shows / hides the notice */
+let stReady=false;
+function stNote(t){let m=$('stn');if(t==null){if(m)m.remove();return;}if(!m){m=document.createElement('div');m.id='stn';m.setAttribute('role','status');m.style.cssText='position:fixed;left:50%;top:64px;transform:translateX(-50%);z-index:45;background:#b45309;color:#fff;border-radius:10px;padding:9px 14px;font-size:14px;font-weight:600;text-align:center;max-width:92%;box-shadow:0 6px 24px rgba(0,0,0,.35);pointer-events:none';document.body.appendChild(m);}m.textContent=t;}
+function stOk(){if(!db||stReady)return true;stNote('Saved progress is still loading. Marks can be made once it has arrived.');return false;}
+function setStage(it,i,v,commit){if(!isOwn||locked(it)||!stOk())return;dayBase(it);it.s[i]=v;paint(it);totals();popPaint();
   if(it.row)triSet(it.row.querySelector(`.tri[data-i="${i}"]`),v);
   if(popIt===it)triSet($('pf').querySelector(`.tri[data-pi="${i}"]`),v);
   if(commit)save(it);}
 /* a mark made by hand: marking a stage Complete also completes every earlier stage of the same item (Ammar 22 Dec). Ongoing or No work change only that stage. Returns what changed, for Undo */
-function markStage(it,i,v){const c=[];if(!isOwn||locked(it))return c;if(s3(v)===2)for(let j=0;j<i;j++)if(s3(it.s[j])<2){c.push([it,j,it.s[j]]);setStage(it,j,'100%',false);}
+function markStage(it,i,v){const c=[];if(!isOwn||locked(it)||!stOk())return c;if(s3(v)===2)for(let j=0;j<i;j++)if(s3(it.s[j])<2){c.push([it,j,it.s[j]]);setStage(it,j,'100%',false);}
   c.push([it,i,it.s[i]]);setStage(it,i,v,true);return c;}
 $('pf').addEventListener('click',e=>{const b=e.target.closest('.tri button');if(!b||!popIt)return;markStage(popIt,+b.parentNode.dataset.pi,SVV[+b.dataset.s]);});
 $('px').addEventListener('click',hidePop);
@@ -829,13 +833,16 @@ $('preset').addEventListener('click',()=>{if(!popIt)return;const it=popIt;it.tag
 addEventListener('keydown',e=>{if(e.key==='Escape'&&dv.hidden&&!$('wap'))hidePop();});
 document.addEventListener('pointerdown',e=>{if(!e.target.closest('#pop,#map,#m3,.zb,#cam,#dview,#wap'))hidePop();});/* shared saving */
 const pend=new Map();let busy=false;
-function save(it){it.sat=Date.now();const k=key(it.id),v={id:it.id,s:toStore(it,it.s),at:Date.now()};pend.set('status/'+k,v);pend.set('day/'+today()+'_'+k,{...v,d:today(),p:toStore(it,dayBase(it))});flush();}
+function save(it){if(db&&!stReady)return;it.sat=Date.now();const k=key(it.id),v={id:it.id,s:toStore(it,it.s),at:Date.now()};pend.set('status/'+k,v);pend.set('day/'+today()+'_'+k,{...v,d:today(),p:toStore(it,dayBase(it))});flush();}
 async function flush(){
   if(busy||!db)return;busy=true;
-  try{while(pend.size){const[k,v]=pend.entries().next().value;pend.delete(k);$('sync').textContent='saving…';await db.doc(k).set(v);}$('sync').textContent='saved';}
-  catch(err){$('sync').textContent='not saved: '+(err&&err.message||'error');}
+  /* an update that could not be sent stays in the queue and is sent again (every 20 s, when the line comes back, with the next save): before 22 Dec it was dropped, so a mark made on a bad line showed only on that device */
+  let k,v;
+  try{while(pend.size){[k,v]=pend.entries().next().value;$('sync').textContent='saving…';await db.doc(k).set(v);if(pend.get(k)===v)pend.delete(k);}$('sync').textContent='saved';}
+  catch(err){if(pend.get(k)===v){pend.delete(k);pend.set(k,v);}/* to the end of the queue, so one refused update does not hold up the others */$('sync').textContent='not saved yet, trying again: '+(err&&err.message||'error');clearTimeout(flushT);flushT=setTimeout(flush,20000);}
   busy=false;
 }
+let flushT=null;window.addEventListener('online',()=>flush());
 let editOn=false,isOwn=false,myRole='viewer',myEmail='';
 async function saveTag(it){if(!db||!isOwn)return;const k=key(it.id);try{$('sync').textContent='saving…';if(!it.tagT&&!it.fix)await db.doc('tags/'+k).delete();else await db.doc('tags/'+k).set({id:it.id,t:it.tagT||'',fix:it.fix||null,at:Date.now()});$('sync').textContent='saved';}catch(err){$('sync').textContent='tag not saved: '+(err&&err.message||'error');}}
 function applyTags(snap){const seen=new Set();const docs=[...snap.docs].sort((a,b)=>(byKey[a.id]?1:0)-(byKey[b.id]?1:0));for(const d of docs){const v=d.data(),it=look(d.id)||memK[d.id];if(!it)continue;seen.add(it);it.tagT=typeof v.t==='string'&&v.t?v.t.slice(0,40):null;const fx=v.fix;it.fix=fx&&isFinite(fx.x)&&isFinite(fx.y)?{x:+fx.x,y:+fx.y,j:[0,1,4].includes(fx.j)?fx.j:1,r:+fx.r||0}:null;}for(const it of items.concat(mems))if(!seen.has(it)){it.tagT=null;it.fix=null;}if(!drag)drawLabs();}
@@ -863,9 +870,11 @@ let sb=null,cryptoKey=null,me0=null;
 const RO=()=>isOwn?'':' disabled';
 function mkDb(){
   const watchers={};
-  async function loadAll(c){const out=new Map();for(let from=0;;from+=1000){const{data,error}=await sb.from('docs').select('id,data').eq('coll',c).range(from,from+999);if(error)throw error;for(const r of data)out.set(r.id,r.data);if(data.length<1000)break;}return out;}
+  /* Reads every doc of a collection, 1,000 at a time. The pages follow the id order and each page starts after the last id of the one before: without a fixed order the database may hand out the rows in a different order for each page, and docs were then left out once a collection had more than 1,000 (statuses went missing on a freshly loaded page, 22 Dec). It also works when the server gives fewer rows per request than asked for. */
+  async function loadAll(c){const out=new Map();let last=null;for(;;){let q=sb.from('docs').select('id,data').eq('coll',c);if(last!==null)q=q.gt('id',last);const{data,error}=await q.order('id',{ascending:true}).limit(1000);if(error)throw error;if(!data||!data.length)break;for(const r of data)out.set(r.id,r.data);last=data[data.length-1].id;}return out;}
   const snap=m=>({docs:[...m].map(([id,v])=>({id,data:()=>v}))});
-  async function refresh(c){const w=watchers[c];try{w.m=await loadAll(c);w.cbs.forEach(cb=>cb(snap(w.m)));}catch(err){w.ecbs.forEach(f=>f(err));}}
+  /* a load that fails is tried again by itself (after 3 s, then 6, 12, up to 30 s) until it succeeds */
+  async function refresh(c){const w=watchers[c];if(w.ld)return;w.ld=true;clearTimeout(w.rt);try{const m=await loadAll(c);w.m=m;w.n=0;w.ld=false;w.cbs.forEach(cb=>cb(snap(w.m)));}catch(err){w.ld=false;w.ecbs.forEach(f=>f(err));w.rt=setTimeout(()=>refresh(c),Math.min(30000,3000*2**(w.n||0)));w.n=(w.n||0)+1;}}
   function watch(c,cb,ecb){
     let w=watchers[c];
     if(!w){w=watchers[c]={m:new Map(),cbs:[],ecbs:[],t:null};
@@ -927,7 +936,8 @@ async function connect(){
         const{error}=await sb.storage.from('photos').upload(p,blob,{contentType:'image/jpeg'});if(error)throw error;return{id:p};},
       async delete(p){if(inR2(p))await pbFetch(pKey(p),{method:'DELETE'});if(!p.startsWith('c/')||!PB)await sb.storage.from('photos').remove([p]);}};$('edt').hidden=false;}
     if(popIt)photoPop(popIt);if(repOn)drawRep();
-    checkImport();db.collection('status').onSnapshot(s=>{clearTimeout(t);applyRemote(s);if(!busy)$('sync').textContent='live';flush();},err=>{clearTimeout(t);$('sync').textContent='offline: '+(err&&err.message||'error');});
+    const t2=setTimeout(()=>{if(!stReady)stNote('Loading the saved progress… The plan shows no progress until it arrives.');},1500);
+    checkImport();db.collection('status').onSnapshot(s=>{clearTimeout(t);clearTimeout(t2);stReady=true;stNote(null);applyRemote(s);if(!busy)$('sync').textContent='live';flush();},err=>{clearTimeout(t);clearTimeout(t2);$('sync').textContent='offline: '+(err&&err.message||'error');if(!stReady)stNote('Saved progress not loaded yet ('+(err&&err.message||'no connection')+'). Trying again…');});
   }catch(err){$('sync').textContent='edits stay on this screen';}
 }
 const unhex=s=>new Uint8Array(s.match(/../g).map(x=>parseInt(x,16)));

@@ -1357,11 +1357,9 @@ function repEntries(rows,d,touched,ph){const m=new Map();for(const it of rows){c
     const subj=repPlace(it)+' – '+repType(it),txt=repNarr(it,x,s,p0),k=subj+'|'+txt;if(!m.has(k))m.set(k,{subj,txt,sh:repShort(it,x,s,p0),mine:[],ps:[]});const e=m.get(k);e.mine.push(...mine);e.ps.push(prog(s));}
   return[...m.values()].map(e=>({...e,mine:e.mine.sort((a,b)=>a.at-b.at),p:e.ps.reduce((a,b)=>a+b,0)/e.ps.length,txt:e.txt+repNote(e.mine)}));}
 /* the same in a few words, for the WhatsApp message */
-function repShort(it,x,s,p0){const names=stg(it),st=names.map((n,i)=>s3(String(s[i]??'').trim())),pv=names.map((n,i)=>x?s3(String(p0[i]??'').trim()):st[i]),w=n=>({'cast / installed':'casting / installation','protected':'protection','backfilled':'backfilling'})[n.toLowerCase()]||n.toLowerCase();
-  /* only two words for the state: ongoing or completed (Ammar, 22 Dec), so work that began today reads as ongoing */
-  const done=[],cont=[];names.forEach((n,i)=>{const a=pv[i],b=st[i];if(b===2&&a<2)done.push(w(n));else if(b===1)cont.push(w(n));});
-  const out=[];if(done.length)out.push(rList(done)+' completed');if(cont.length)out.push(rList(cont)+' ongoing');
-  if(out.length)return out.join(', ');const k=st.lastIndexOf(2);return st.length&&st.every(v=>v===2)?'completed':k>=0?w(names[k])+' completed':'ongoing';}
+function repShort(it,x,s,p0){const names=stg(it),st=names.map((n,i)=>s3(String(s[i]??'').trim())),w=n=>({'cast / installed':'casting / installation','protected':'protection','backfilled':'backfilling'})[n.toLowerCase()]||n.toLowerCase();
+  /* only the latest activity (Ammar, 22 Dec): the furthest stage in the construction order that has any progress, as ongoing or completed; earlier stages are not mentioned */
+  let k=-1;st.forEach((v,i)=>{if(v>0)k=i;});return k<0?'ongoing':w(names[k])+(st[k]===2?' completed':' ongoing');}
 /* very short plain-text report for a WhatsApp group (Ammar, 22 Dec): date, then one line per entry under its unit */
 /* WhatsApp report (Ammar, 22 Dec): only elements with a photo on the day; entries that read the same within a unit become one line with their photos together */
 function waGroups(d){const{rows,touched,ph}=repData(d),shown=rows.filter(it=>ph.some(q=>q.id===it.id));

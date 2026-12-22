@@ -7,6 +7,7 @@ import android.content.ClipData;
 import android.content.ContentValues;
 import android.content.Intent;
 import android.content.pm.PackageManager;
+import android.graphics.Insets;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
@@ -14,6 +15,7 @@ import android.os.Environment;
 import android.provider.MediaStore;
 import android.util.Base64;
 import android.view.ViewGroup;
+import android.view.WindowInsets;
 import android.webkit.CookieManager;
 import android.webkit.GeolocationPermissions;
 import android.webkit.JavascriptInterface;
@@ -25,6 +27,7 @@ import android.webkit.WebResourceRequest;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
+import android.widget.FrameLayout;
 import android.widget.Toast;
 
 import org.json.JSONArray;
@@ -63,7 +66,21 @@ public class MainActivity extends Activity {
         web = new WebView(this);
         web.setLayoutParams(new ViewGroup.LayoutParams(-1, -1));
         web.setBackgroundColor(0xff0b1f4b);
-        setContentView(web);
+        // The page stays clear of the status bar, the navigation bar and the keyboard.
+        FrameLayout box = new FrameLayout(this);
+        box.setBackgroundColor(0xff0b1f4b);
+        box.addView(web);
+        box.setOnApplyWindowInsetsListener((v, in) -> {
+            if (Build.VERSION.SDK_INT >= 30) {
+                Insets i = in.getInsets(WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout() | WindowInsets.Type.ime());
+                v.setPadding(i.left, i.top, i.right, i.bottom);
+            } else {
+                v.setPadding(in.getSystemWindowInsetLeft(), in.getSystemWindowInsetTop(),
+                        in.getSystemWindowInsetRight(), in.getSystemWindowInsetBottom());
+            }
+            return in;
+        });
+        setContentView(box);
 
         WebSettings s = web.getSettings();
         s.setJavaScriptEnabled(true);
@@ -300,6 +317,10 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public int version() { return BuildConfig.VERSION_CODE; }
 
+        /** "link" for the version installed from the site, "play" for the Google Play version. */
+        @JavascriptInterface
+        public String store() { return BuildConfig.STORE; }
+
         @JavascriptInterface
         public void reload() { runOnUiThread(() -> { fresh = true; web.loadUrl(HOME); }); }
 
@@ -418,7 +439,7 @@ public class MainActivity extends Activity {
         /** Downloads the newer app file from the GPP Work site and hands it to Android to install. */
         @JavascriptInterface
         public void update(String url) {
-            if (!ours(url) || !url.endsWith(".apk")) return;
+            if (!"link".equals(BuildConfig.STORE) || !ours(url) || !url.endsWith(".apk")) return;
             MainActivity.this.toast("Downloading the new version…");
             new Thread(() -> {
                 try {

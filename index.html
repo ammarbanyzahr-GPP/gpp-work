@@ -327,7 +327,7 @@ body.v3d #m3{display:block}body.v3d svg#map{visibility:hidden}
 #m3o{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 #m3o text{font-family:Arial,"Liberation Sans",sans-serif;font-weight:700;text-anchor:middle;paint-order:stroke;stroke-linejoin:round}
 #m3u text{stroke:none;dominant-baseline:central}#m3u .un{fill:light-dark(hsl(var(--uh) 55% 32%),hsl(var(--uh) 60% 75%));opacity:.34;letter-spacing:.04em}#m3u .uq{fill:light-dark(hsl(var(--uh) 55% 32%),hsl(var(--uh) 60% 75%));opacity:.4}
-#m3u .bn{fill:light-dark(#1e3a8a,#dbeafe);opacity:.75;stroke:var(--map);stroke-width:3px}#m3u .gn,#m3u .en{fill:light-dark(#0f172a,#f8fafc);opacity:.4;letter-spacing:.04em}
+#m3u .gn,#m3u .en,#m3u .bn{fill:light-dark(rgb(15 23 42/.55),rgb(248 250 252/.4));letter-spacing:.04em}
 #m3w text{font-size:11px;fill:#dc2626;stroke:var(--map);stroke-width:3px;text-anchor:start}#m3w circle{fill:#dc2626;stroke:#fff;stroke-width:1.5px}
 #m3me .dot{fill:#2f6fed;stroke:#fff;stroke-width:2.5px}#m3me .cal{fill:none;stroke:#d97a2b;stroke-width:2px}
 #m3p{fill:rgba(217,122,43,.14);stroke:#d97a2b;stroke-width:2px;stroke-dasharray:6 4}
@@ -337,7 +337,7 @@ body.v3d #m3{display:block}body.v3d svg#map{visibility:hidden}
 /* Underground tab (Ammar 21 Dec: "hide the buildings blocks"): no building block, only its name as a faint watermark */
 body:not(.archv):not(.allv) #arch .bl{display:none}body:not(.archv):not(.allv) #arch .bn{fill:light-dark(#1e3a8a,#bfdbfe);opacity:.22}
 /* ... and the GTG foundation outlines and the 3D names are faint watermarks too (Ammar 21 Dec: "keep them as a faint water marks") */
-body:not(.archv):not(.allv) #gtgf{opacity:.3}body:not(.archv):not(.allv) #m3u .bn{opacity:.34}
+body:not(.archv):not(.allv) #gtgf{opacity:.3}
 /* All tab (Ammar 21 Dec: "a tab to show everything"): the Underground view with every other tab's items and the ground-floor plans on top */
 body.allv #items .it.t-FEX,body.allv #items .it.t-FND,body.allv #items .it.t-COL,body.allv #items .it.t-BM,body.allv #items .it.t-SLB,body.allv #items .it.t-PAR,body.allv #items .it.t-RPD{display:inline}
 body.allv #items .it.t-FND path.pl,body.allv #items g.it.t-BM path.pl{fill-opacity:.8}body.allv #items g.it.t-COL path.pl,body.allv #items g.it.t-PAR path.pl,body.allv #items g.it.t-RPD path.pl{fill-opacity:.9}body.allv #items g.it.t-SLB path.pl{fill-opacity:.1}

@@ -1278,9 +1278,14 @@ $('rwa').addEventListener('click',async()=>{const d=$('rd').value||today(),p=waP
   if(!document.body.contains(p))return;
   /* one share for everything (Ammar 22 Dec: no parts; he shares from the phone app). Chrome in a browser refuses more than 10 files with "Permission denied" (kMaxSharedFileCount), so there the button is off and a plain line says what to do */
   const nat=!!window.GPPNative,many=!nat&&files.length>10;
+  /* which GPP Work this is: the Android app (it has the sharing bridge), the website put on the home screen (looks like an app, is still a browser), or a browser tab */
+  const home=!nat&&!!((window.matchMedia&&matchMedia('(display-mode: standalone)').matches)||navigator.standalone);
+  let appV=0;try{if(nat)appV=GPPNative.version();}catch(_){}
+  const where=nat?'GPP Work Android app, version '+appV:home?'Website on the home screen (not the Android app)':'Website in a browser';
   const can=!many&&!!(navigator.share&&navigator.canShare&&navigator.canShare({files})),nph=files.length-1;
   $('wapd').textContent=`Report image + ${nph} photo${nph===1?'':'s'} ready`+(bad?`, ${bad} could not be loaded`:'')+(total>MAX-1?`, ${total-(MAX-1)} left out (WhatsApp takes 30 at a time)`:'')+'. '+(can?'Each photo carries its own label, and the report is the first image, in case WhatsApp drops the text.':many?'':'This browser cannot pass images to other apps. Use "Save images", then attach them in WhatsApp, or use the GPP Work phone app.');
-  st(can?'Ready. Tap the green button and pick WhatsApp, then the group.':many?'A browser can share at most 10 images at once. Use the GPP Work phone app to share this report, or "Save images" and attach them in WhatsApp.':'Ready, but direct sharing is not available here.');
+  st(can?'Ready. Tap the green button and pick WhatsApp, then the group.':many?(home?'This is the website added to the home screen, not the GPP Work Android app. It still runs in the browser, which shares at most 10 images at once.':'A browser can share at most 10 images at once.')+' Install the GPP Work Android app to share this report, or use "Save images" and attach them in WhatsApp.':'Ready, but direct sharing is not available here.');
+  {const w=document.createElement('div');w.style.marginTop='4px';w.textContent='You are using: '+where+'.';if(!nat){const l=document.createElement('a');l.href='install.html';l.target='_blank';l.rel='noopener';l.textContent=' Get the Android app';l.style.color='inherit';w.appendChild(l);}$('wapd').appendChild(w);}
   const a=$('wapa');a.disabled=!can;a.addEventListener('click',async()=>{try{navigator.clipboard&&navigator.clipboard.writeText(text).catch(()=>{});await navigator.share({files,text});st('Shared.');}catch(err){if(err&&err.name==='AbortError')st('Sharing was cancelled. Tap the green button to try again.');else st('Sharing failed at the share step: '+(err&&(err.name+': '+err.message)||'error'));}});
   $('waps2').addEventListener('click',()=>{files.forEach((f,i)=>setTimeout(()=>saveFile(f,f.name),i*350));st('Saving '+files.length+' images to Downloads…');});
 });

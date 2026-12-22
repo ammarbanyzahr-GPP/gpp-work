@@ -451,7 +451,7 @@ function drawItems(){
   for(const el of gi.children){byKey[el.dataset.k].el=el;}
   items.forEach(paint);
 }
-function paint(it){if(it.ty==='FEX')lockSoon();if(g3&&!it.arc)g3.paint(it);
+function paint(it){if(it.ty==='FEX')lockSoon();if(g3)g3.paint(it);
   const p=prog(it.s),c=it.hold?'#8a9099':col(p);
   if(it.el) for(const e of it.el.children){ if(e.tagName==='circle') e.style.stroke=c; else if(e.classList.contains('ln')) e.style.stroke=c; else e.style.fill=c; }
   if(it.row){const pc=it.row.querySelector('.pc'); pc.textContent=Math.round(p*100)+'%'; pc.style.background=c;}
@@ -1165,7 +1165,7 @@ async function start(state){
 let g3=null,g3p=null,D3=null;const v3=()=>document.body.classList.contains('v3d');
 /* the app opens on the 3D tab (Ammar 21 Dec: "make the 3d the default view when opening the app"); on a device where 3D cannot start it goes back to the Map by itself */
 let auto3=false;function open3(){const b=document.querySelector('.tabs button[data-tab="3d"]');if(b&&!v3()){auto3=true;b.click();}}
-let items3=null;const G3={get items(){return items3&&items3.n===items.length?items3.a:(items3={n:items.length,a:items.filter(i=>!i.arc)}).a},get data(){return D3},get full(){return full},get sel(){return sel},get lsSel(){return lsSel},get lassoOn(){return lassoOn},get lsRect(){return lsRect},get calOn(){return calOn},get isOwn(){return isOwn},get fix(){return fix},get geoPairs(){return geoPairs},get ok(){return!!geoT},GPS_ROUGH,
+const G3={get items(){return items},get data(){return D3},get full(){return full},get sel(){return sel},get lsSel(){return lsSel},get lassoOn(){return lassoOn},get lsRect(){return lsRect},get calOn(){return calOn},get isOwn(){return isOwn},get fix(){return fix},get geoPairs(){return geoPairs},get ok(){return!!geoT},GPS_ROUGH,
   key,prog,txtOf,inTab,lsEligible,locked,select,desel,showPop,hidePop,showBPop,hideBPop,toPlant,calAt,
   byId:id=>byKey[key(id)],lsBar:()=>{if($('lsbar'))lsBar();},lsMsg:t=>{if($('lsm'))$('lsm').textContent=t;},unfollow(){follow=false;},
   blds:()=>document.body.classList.contains('fdnv')?fdnB:document.body.classList.contains('strv')?strB:archB,

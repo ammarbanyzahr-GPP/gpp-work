@@ -409,7 +409,7 @@ body.allv svg.near .lab.t-FND:not(.pb){display:inline!important;fill:light-dark(
     </div>
     <div id="partinfo"></div>
     <div id="tw"><div id="tb"></div></div>
-    <div class="hint"><div class="leg" id="tleg"></div>Each stage is No work, Ongoing or Complete. Ongoing counts as half in the progress figures. Any backfill also counts Protected as done.</div>
+    <div class="hint"><div class="leg" id="tleg"></div>Each stage is No work, Ongoing or Complete. Marking a stage Complete also completes the stages before it. Ongoing counts as half in the progress figures. Any backfill also counts Protected as done.</div>
   </aside>
 </main>
 <section id="sum" hidden><div id="sumc"></div></section>
@@ -650,7 +650,7 @@ function select(it,zoom,scroll){
   if(zoom&&(it.g.length||it.lab))fit(bboxOf(it),1);
 }
 $('tb').addEventListener('click',e=>{
-  const sb3=e.target.closest('.tri button');if(sb3){const g=sb3.parentNode,it=byKey[sb3.closest('tr').dataset.k];setStage(it,+g.dataset.i,SVV[+sb3.dataset.s],true);return;}
+  const sb3=e.target.closest('.tri button');if(sb3){const g=sb3.parentNode,it=byKey[sb3.closest('tr').dataset.k];markStage(it,+g.dataset.i,SVV[+sb3.dataset.s]);return;}
   const nm=e.target.closest('td.nm');if(nm){select(byKey[nm.parentNode.dataset.k],true,false);return;}
   const ph=e.target.closest('tr.ph');if(ph){$('part').value=ph.dataset.p;drawTable();fit(parts.find(p=>p.id===ph.dataset.p));}
 });
@@ -696,7 +696,10 @@ function setStage(it,i,v,commit){if(!isOwn||locked(it))return;dayBase(it);it.s[i
   if(it.row)triSet(it.row.querySelector(`.tri[data-i="${i}"]`),v);
   if(popIt===it)triSet($('pf').querySelector(`.tri[data-pi="${i}"]`),v);
   if(commit)save(it);}
-$('pf').addEventListener('click',e=>{const b=e.target.closest('.tri button');if(!b||!popIt)return;setStage(popIt,+b.parentNode.dataset.pi,SVV[+b.dataset.s],true);});
+/* a mark made by hand: marking a stage Complete also completes every earlier stage of the same item (Ammar 22 Dec). Ongoing or No work change only that stage. Returns what changed, for Undo */
+function markStage(it,i,v){const c=[];if(!isOwn||locked(it))return c;if(s3(v)===2)for(let j=0;j<i;j++)if(s3(it.s[j])<2){c.push([it,j,it.s[j]]);setStage(it,j,'100%',false);}
+  c.push([it,i,it.s[i]]);setStage(it,i,v,true);return c;}
+$('pf').addEventListener('click',e=>{const b=e.target.closest('.tri button');if(!b||!popIt)return;markStage(popIt,+b.parentNode.dataset.pi,SVV[+b.dataset.s]);});
 $('px').addEventListener('click',hidePop);
 /* phone: sizes, levels, the photo date and caption sit behind "More" so the card stays small */
 function popMore(on){$('pop').classList.toggle('more',on);$('pmore').setAttribute('aria-expanded',on);$('pmore').textContent=on?'Less':'More';}
@@ -906,7 +909,7 @@ function initLasso(){
   md.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;lsRect=b.dataset.m==='rect';try{localStorage.setItem('gpp-lsmode',lsRect?'rect':'lasso');}catch(_){}mdP();lsBar();});
   $('lsc').addEventListener('click',()=>{lsClear();lsBar();});
   bar.querySelector('.lsv').addEventListener('click',e=>{const b=e.target.closest('button');if(b)lsApply($('lss').value,b.dataset.v);});
-  $('lsu').addEventListener('click',()=>{if(!lsUndo)return;const u=lsUndo;lsUndo=null;for(const[it,i,old]of u.c)setStage(it,i,old,true);$('lsm').textContent='Undone: '+u.c.length+' items back to how they were.';$('lsu').hidden=true;});
+  $('lsu').addEventListener('click',()=>{if(!lsUndo)return;const u=lsUndo;lsUndo=null;for(const[it,i,old]of u.c)setStage(it,i,old,true);$('lsm').textContent='Undone: '+(u.n||u.c.length)+' items back to how they were.';$('lsu').hidden=true;});
   $('lyr').addEventListener('click',()=>{if(lassoOn||lsSel.size){lsClear();lsBar();}});
   /* Ctrl (or Cmd) + click adds or removes one item at a time, without switching the selection tool on */
   $('mapwrap').addEventListener('pointerup',e=>{if(!(e.ctrlKey||e.metaKey)||lassoOn||moved>=6||!e.target.closest('#map'))return;e.stopPropagation();const was=moved;up(e);hidePop();hideBPop();lassoEnd(e,was);},true);
@@ -930,8 +933,8 @@ function lassoEnd(e,was){const pts=lassoPts;lassoPts=null;$('lsp').setAttribute(
   for(const it of items){if(!it.el||!it.g.length)continue;const c=lsCentre(it);if(!inPoly(c[0],c[1],poly))continue;
     if(lsEligible(it)){lsSel.add(it);it.el.classList.add('ls');}else if(locked(it)&&(document.body.classList.contains('fdnv')||allOn()))lk++;}
   lsBar();$('lsm').textContent=lk?lk+' locked footings skipped (Structural Fill not complete yet).':'';}
-function lsApply(name,v){const c=[];for(const it of lsSel){const i=stg(it).indexOf(name);if(i<0)continue;const old=it.s[i];if(s3(old)===s3(v))continue;c.push([it,i,old]);setStage(it,i,v,true);}
-  lsUndo=c.length?{c}:null;$('lsu').hidden=!lsUndo;$('lsm').textContent=c.length?name+' set to '+lab(v)+' on '+c.length+' items.':'Nothing to change.';}
+function lsApply(name,v){const c=[];let n=0;for(const it of lsSel){const i=stg(it).indexOf(name);if(i<0)continue;const old=it.s[i];if(s3(old)===s3(v))continue;const m=markStage(it,i,v);if(m.length){n++;c.push(...m);}}
+  lsUndo=c.length?{c,n}:null;$('lsu').hidden=!lsUndo;$('lsm').textContent=n?name+' set to '+lab(v)+' on '+n+' items.'+(c.length>n?' Earlier stages were completed too.':''):'Nothing to change.';}
 
 /* ---- who else has the app open (Office-style circles, top right) ---- */
 function startPresence(u){

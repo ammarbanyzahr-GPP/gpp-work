@@ -321,6 +321,40 @@ body.allv #fdn,body.allv #str{display:inline!important;opacity:1}body.allv #fdn 
 body.allv #arch .bl{fill:light-dark(rgba(136,170,195,.22),rgba(124,155,180,.16));stroke:light-dark(rgba(29,78,216,.45),rgba(96,165,250,.4));stroke-width:1px}body.allv #arch .bn{fill:light-dark(#1e3a8a,#bfdbfe);opacity:.22;stroke:none}
 body.allv svg.near .lab.t-FND:not(.pb){display:inline!important;fill:light-dark(#0f172a,#fff)}
 @media(max-width:600px){.lyr button{flex:1 1 auto;padding:6px 5px;font-size:11.5px}}
+/* ---- phone: compact, minimal item pop-up (Ammar 22 Dec). Stages in two columns, one action row, everything else behind "More" ---- */
+#pmore{display:none}
+@media(max-width:600px){
+  #pop{left:8px!important;right:8px;top:auto!important;width:auto;bottom:calc(68px + env(safe-area-inset-bottom))!important;max-height:46vh;border-radius:14px;padding:8px 10px;display:none;flex-wrap:wrap;align-items:center;align-content:flex-start;gap:6px}
+  #pop.on{display:flex}
+  #pop [hidden]{display:none!important}
+  #pop>*,#pph>*,#pop .phd>*{flex:0 0 100%;min-width:0;margin:0;box-sizing:border-box}
+  #pop .hd{order:1;gap:6px;margin:0}
+  #pop .hd b{font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #pop .pc{font-size:12.5px;padding:3px 8px;min-width:0}
+  #pop .x{width:32px;height:32px;font-size:22px;line-height:1;margin:-4px -6px -4px 0;padding:0}
+  #pnote{order:2;padding:4px 8px;font-size:12.5px}
+  #pop #pedit{order:3}
+  #pf{order:4;display:grid;grid-template-columns:1fr 1fr;gap:4px 12px}
+  #pop #pf label{grid-template-columns:1fr 66px;gap:6px;padding:0;font-size:12.5px;line-height:1.15}
+  #pop #pf label input{height:32px;border-radius:7px;padding:0;min-width:0}#pf input::-webkit-calendar-picker-indicator{display:none!important}
+  #phb{text-transform:capitalize}
+  #pop .q{order:5;gap:6px;margin:0}
+  #pop .q button{height:32px;font-size:13px;border-radius:8px}
+  #pph:not([hidden]),#pph .phd{display:contents}
+  #pph .phd>b{display:none}
+  #pop #pdr,#pop #phb,#pop #phg,#pmore{order:6;flex:1 1 0;height:32px;margin:0;padding:0 4px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink);font:inherit;font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer}
+  #pmore{display:block}#pmore[aria-expanded="true"]{background:var(--acc);border-color:var(--acc);color:#fff}
+  #pdr .ref,#phb .lg{display:none}
+  #pop #phl{order:7;display:flex;gap:6px;overflow-x:auto;margin:0}#pop #phl:empty{display:none}
+  #phl .ph{flex:0 0 52px}
+  #pop #phs{order:8;font-size:12px;margin:0}#phs:empty,#phe:empty{display:none}
+  #pop #phe{order:8;font-size:12px}
+  #pop #ppart{order:10}#pop #plv{order:11}#pop #pdb{order:12}#pop #phd{order:13;flex:0 0 auto;height:32px}#pop #phc{order:13;flex:1 1 0;height:32px;margin:0}
+  #pop:not(.more) :is(#ppart,#plv,#pdb,#phd,#phc,#phs.z){display:none!important}
+  #pop:not(.more) #pnote{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}#pop:not(.more) #pnote:empty{display:none}
+  #bpop{padding:10px 12px}#bpop .hd b{font-size:15px}#bpop small{margin-top:2px}
+  #bpop .bb{flex-direction:row;gap:6px;margin-top:8px}#bpop .bb button{flex:1;padding:7px 8px;font-size:13px;text-align:center}
+}
 </style>
 </head>
 <body>
@@ -336,7 +370,7 @@ body.allv svg.near .lab.t-FND:not(.pb){display:inline!important;fill:light-dark(
     <svg id="map" xmlns="http://www.w3.org/2000/svg"><g id="units"></g><path id="bg"/><path id="bg2" class="bgp"/><g id="bld"></g><g id="gtgf"></g><g id="arch"></g><g id="fdn"></g><g id="str"></g><g id="parts"></g><g id="items"></g><g id="labs"></g><g id="warns"></g><g id="me"></g><g id="eqn"></g></svg><div id="m3"><div id="m3msg"></div></div>
     <div class="zb"><div class="grp"><button id="zin" aria-label="Zoom in" title="Zoom in"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button><button id="zout" aria-label="Zoom out" title="Zoom out"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg></button></div><div class="grp"><button id="gps" aria-label="Show my location" title="Show my location"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2v3M12 19v3M2 12h3M19 12h3M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z"/></svg></button><button id="edt" hidden title="Edit tags (only you see this)" aria-label="Edit tags"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16zM14 6l4 4"/></svg></button></div></div><div id="lyr" class="lyr" role="tablist" aria-label="Map layer"><button type="button" data-l="ug" class="on">Underground</button><button type="button" data-l="fdn">Foundation</button><button type="button" data-l="str">Structural</button><button type="button" data-l="arch">Architecture</button><button type="button" data-l="all">All</button></div><div class="maplegend"><span>0%</span><div class="ramp"></div><span>100%</span></div>
     <div id="tip"></div><div id="gpsmsg"></div>
-    <div id="pop" role="dialog" aria-label="Item status"><div class="hd"><b id="pid"></b><span class="pc" id="ppc"></span><button class="x" id="px" aria-label="Close">×</button></div><small id="ppart"></small><small id="plv"></small><div id="pnote"></div><button id="pdr" type="button" hidden>📄 Foundation drawing</button><div id="pdb"></div><div id="pedit"><label for="ptag">Tag</label><input id="ptag" autocomplete="off"><button id="preset" title="Back to the drawing's tag text and place">Reset</button></div><div id="pf"></div><div id="pph" hidden><div class="phd"><b>Photos</b><input type="date" id="phd" aria-label="Photo date"><button id="phb" type="button">📷 Take photo</button><button id="phg" type="button" title="Choose photos already on this device">🖼 Gallery</button><input type="file" id="phf" accept="image/*" capture="environment" hidden><input type="file" id="phf2" accept="image/*" multiple hidden></div><input id="phc" placeholder="Caption for the next photo (optional)" autocomplete="off"><div id="phl"></div><small id="phs"></small><small id="phe"></small></div><div class="q"><button data-v="✓" title="Set the next unfinished stage to 100%">100% next</button><button data-v="50%">50%</button><button data-v="">Clear</button></div></div>
+    <div id="pop" role="dialog" aria-label="Item status"><div class="hd"><b id="pid"></b><span class="pc" id="ppc"></span><button class="x" id="px" aria-label="Close">×</button></div><small id="ppart"></small><small id="plv"></small><div id="pnote"></div><button id="pdr" type="button" hidden>📄 Foundation drawing</button><div id="pdb"></div><div id="pedit"><label for="ptag">Tag</label><input id="ptag" autocomplete="off"><button id="preset" title="Back to the drawing's tag text and place">Reset</button></div><div id="pf"></div><div id="pph" hidden><div class="phd"><b>Photos</b><input type="date" id="phd" aria-label="Photo date"><button id="phb" type="button">📷 <span class="lg">Take </span>photo</button><button id="phg" type="button" title="Choose photos already on this device">🖼 Gallery</button><input type="file" id="phf" accept="image/*" capture="environment" hidden><input type="file" id="phf2" accept="image/*" multiple hidden></div><input id="phc" placeholder="Caption for the next photo (optional)" autocomplete="off"><div id="phl"></div><small id="phs"></small><small id="phe"></small></div><button id="pmore" type="button" aria-expanded="false">More</button><div class="q"><button data-v="✓" title="Set the next unfinished stage to 100%">100% next</button><button data-v="50%">50%</button><button data-v="">Clear</button></div></div>
   </div>
   <aside>
     <div class="tools">
@@ -567,9 +601,9 @@ $('q').addEventListener('input',()=>{drawTable();hotSave();});
 let popIt=null,lastF=0;
 function showPop(it,cx,cy){
   popIt=it;const pop=$('pop');
-  $('pid').textContent=it.id+(it.nm&&it.ty==='ARM'?' · '+it.nm:'');$('plv').textContent=g3&&!it.arc?g3.lvText(it):'';$('ppart').textContent=it.g.length?(it.info||''):'Not drawn on the plan';{const q=qOf(it),e=eOf(it),l=lOf(it),t=q>0?'Concrete '+m3(q):e>0?(it.bf?'Backfill ':'Excavation ')+m3(e):l>0?'Length '+num3(l)+' m':'';if(t)$('ppart').textContent+=($('ppart').textContent?' · ':'')+t;$('ppart').hidden=!!it.g.length&&!it.info&&!t;}$('pnote').textContent=(it.ifr?'⚠ IFR DRAWING (not IFC). ':'')+(it.note||'');$('pdr').hidden=!(it.dr||isX(it)&&!['COL','BM','SLB','PAR','RPD'].includes(it.ty)&&fdnB.some(x=>x.b.name===it.bn));$('pdr').textContent=it.dr?'📄 Drawing '+it.dr.ref:'📄 Foundation drawing';if(locked(it))$('pnote').textContent='Locked until Structural Fill is 100% for this building.';$('pdb').innerHTML=dbHtml(it);$('pedit').classList.toggle('on',editOn);$('ptag').value=txtOf(it);
+  $('pid').textContent=it.id+(it.nm&&it.ty==='ARM'?' · '+it.nm:'');$('plv').textContent=g3&&!it.arc?g3.lvText(it):'';$('ppart').textContent=it.g.length?(it.info||''):'Not drawn on the plan';{const q=qOf(it),e=eOf(it),l=lOf(it),t=q>0?'Concrete '+m3(q):e>0?(it.bf?'Backfill ':'Excavation ')+m3(e):l>0?'Length '+num3(l)+' m':'';if(t)$('ppart').textContent+=($('ppart').textContent?' · ':'')+t;$('ppart').hidden=!!it.g.length&&!it.info&&!t;}$('pnote').textContent=(it.ifr?'⚠ IFR DRAWING (not IFC). ':'')+(it.note||'');$('pdr').hidden=!(it.dr||isX(it)&&!['COL','BM','SLB','PAR','RPD'].includes(it.ty)&&fdnB.some(x=>x.b.name===it.bn));$('pdr').innerHTML=it.dr?'📄 Drawing<span class="ref"> '+esc(it.dr.ref)+'</span>':'📄 <span class="ref">Foundation </span>drawing';if(locked(it))$('pnote').textContent='Locked until Structural Fill is 100% for this building.';$('pdb').innerHTML=dbHtml(it);$('pedit').classList.toggle('on',editOn);$('ptag').value=txtOf(it);
   $('pf').innerHTML=stg(it).map((n,i)=>`<label>${n}<input${RO()} list="opts" data-pi="${i}" autocomplete="off" value="${esc(it.s[i])}"></label>`).join('');
-  photoPop(it);popPaint();pop.querySelector('.q').hidden=!isOwn;pop.classList.add('on');
+  photoPop(it);popPaint();pop.querySelector('.q').hidden=!isOwn;popMore(false);$('pmore').hidden=!['ppart','plv','pdb'].some(k=>!$(k).hidden&&$(k).textContent)&&$('pph').hidden;pop.scrollTop=0;pop.classList.add('on');
   if(innerWidth>600){const r=$('mapwrap').getBoundingClientRect();let x=cx-r.left+16,y=cy-r.top-20;x=Math.min(x,r.width-pop.offsetWidth-8);if(x<8)x=8;y=Math.min(y,r.height-pop.offsetHeight-8);if(y<8)y=8;pop.style.left=x+'px';pop.style.top=y+'px';}
   else{pop.style.left='';pop.style.top='';}
 }
@@ -586,6 +620,9 @@ $('pop').querySelector('.q').addEventListener('click',e=>{const b=e.target.close
   let i=lastF; if(v==='✓'){i=popIt.s.findIndex(x=>!String(x).trim()||sv(x)<1);if(i<0)return;v='100%';}
   setStage(popIt,i,v,true);const inp=$('pf').querySelector(`input[data-pi="${i}"]`);if(inp)inp.value=v;lastF=Math.min(popIt.s.length-1,i+1);});
 $('px').addEventListener('click',hidePop);
+/* phone: sizes, levels, the photo date and caption sit behind "More" so the card stays small */
+function popMore(on){$('pop').classList.toggle('more',on);$('pmore').setAttribute('aria-expanded',on);$('pmore').textContent=on?'Less':'More';}
+$('pmore').addEventListener('click',()=>popMore(!$('pop').classList.contains('more')));
 $('ptag').addEventListener('change',()=>{if(!popIt||!isOwn)return;const it=popIt,v=$('ptag').value.trim();it.tagT=null;it.tagT=(v&&v!==txtOf(it))?v:null;$('ptag').value=txtOf(it);saveTag(it);drawLabs();});
 $('preset').addEventListener('click',()=>{if(!popIt)return;const it=popIt;it.tagT=null;it.fix=null;$('ptag').value=txtOf(it);saveTag(it);drawLabs();});
 addEventListener('keydown',e=>{if(e.key==='Escape')hidePop();});
@@ -1078,7 +1115,7 @@ const blobUrl=p=>purls.get(p.a)||'';
 function photoPop(it){const box=$('pph');box.hidden=!db;if(!db)return;if(!$('phd').value)$('phd').value=today();$('phb').hidden=$('phg').hidden=!assets;$('phc').hidden=!assets;drawPh();}
 function drawPh(){const it=popIt;if(!it)return;const d=$('phd').value||today(),mine=photos.filter(p=>p.id===it.id),on=mine.filter(p=>p.d===d);
   $('phl').innerHTML=on.map(p=>`<div class="ph"><img src="${esc(blobUrl(p))}" alt="${esc(p.c||it.id)}" data-u="${esc(blobUrl(p))}" loading="lazy">${assets?`<button type="button" data-del="${esc(p.k)}" aria-label="Delete photo">×</button>`:''}</div>`).join('');
-  const other=mine.length-on.length;$('phs').textContent=(on.length?on.length+' photo'+(on.length>1?'s':'')+' on '+d:'No photos on '+d)+(other?` · ${other} on other days`:'')+(assets?'':' · only editors can add photos');}
+  const other=mine.length-on.length;$('phs').classList.toggle('z',!on.length);$('phs').textContent=(on.length?on.length+' photo'+(on.length>1?'s':'')+' on '+d:'No photos on '+d)+(other?` · ${other} on other days`:'')+(assets?'':' · only editors can add photos');}
 $('phd').addEventListener('change',drawPh);
 let phT=null;$('phb').addEventListener('click',()=>{phT=popIt;camOpen();});$('phg').addEventListener('click',()=>{phT=popIt;$('phf2').click();});
 $('phl').addEventListener('click',async e=>{const del=e.target.closest('[data-del]');if(del){const p=photos.find(x=>x.k===del.dataset.del);if(!p||!confirm('Delete this photo for good?'))return;try{await db.doc('photos/'+p.k).delete();try{await assets.delete(p.a);}catch(_){}}catch(err){$('phs').textContent='Not deleted: '+(err&&err.message||'error');}return;}

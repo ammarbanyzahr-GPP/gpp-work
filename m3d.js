@@ -58,6 +58,7 @@ export function create(A) {
         for (const x of its) { if (c[0] < x.b[0] || c[0] > x.b[2] || c[1] < x.b[1] || c[1] > x.b[3]) continue; if (!x.i.g.some(g => g.k === 'p' && inPoly(c[0], c[1], g.p))) continue; if (!best || x.a < best.a) best = x; }
         if (best) { if (!peds.has(best.i)) peds.set(best.i, []); peds.get(best.i).push(r); } else loose.push({ r, f }); } } }
   const bld = it => LB[it.bn] || null;
+  const T = it => (it && it.top) || it;      // an element of a group item answers for its group (A.items holds the elements, the app selects and updates the group)
   const roofs = new Map(); function roofOf(bn) { if (!bn) return null; if (!roofs.has(bn)) { const sl = A.items.find(i => i.ty === 'SLB' && i.bn === bn); roofs.set(bn, sl ? elOf(sl.info || '') : null); } return roofs.get(bn); }
   function fthk(b, ring) { if (!b || !b.ft) return null; const q = box(ring), w = q[2] - q[0], h = q[3] - q[1], a = Math.min(w, h), c = Math.max(w, h); let best = null, bd = 0.08;
     for (const [x, y, t] of b.ft) { const d = Math.max(Math.abs(Math.min(x, y) - a), Math.abs(Math.max(x, y) - c)); if (d < bd) { bd = d; best = t; } } return best; }
@@ -242,8 +243,8 @@ export function create(A) {
   const ppm = () => vh / (2 * cam.dist * Math.tan(camera.fov * Math.PI / 360));
 
   /* ----- build the items ----- */
-  const GK = ['ug', 'ff', 'fp', 'sc', 'sr', 'fx', 'fb', 'ap', 'ar'], TRANS = { fx: 0.3, fb: 0.3 };
-  const grpOf = it => it.arc ? (it.ty === 'ARF' || it.ty === 'AEX' ? 'ar' : 'ap') : it.ty === 'FEX' ? 'fx' : it.ty === 'FND' ? (it.bf ? 'fb' : it.pb ? 'fp' : 'ff') : (it.ty === 'COL' || it.ty === 'BM') ? 'sc' : (it.ty === 'SLB' || it.ty === 'PAR' || it.ty === 'RPD') ? 'sr' : 'ug';
+  const GK = ['ug', 'ff', 'fp', 'sc', 'sw', 'sr', 'fx', 'fb', 'ap', 'ar'], TRANS = { fx: 0.3, fb: 0.3 };
+  const grpOf = it => it.arc ? (it.ty === 'ARF' || it.ty === 'AEX' ? 'ar' : 'ap') : it.ty === 'FEX' ? 'fx' : it.ty === 'FND' ? (it.bf ? 'fb' : it.pb ? 'fp' : 'ff') : it.ty === 'BM' && it.rw ? 'sw' : (it.ty === 'COL' || it.ty === 'BM') ? 'sc' : (it.ty === 'SLB' || it.ty === 'PAR' || it.ty === 'RPD') ? 'sr' : 'ug';
   const B = {}, M = {}, REC = new Map();
   function tris(rings) { const c = rings[0]; if (rings.length === 1) { if (c.length === 3) return { v: c, f: [[0, 1, 2]] };
       if (c.length === 4) { const s = i => { const a = c[i], b = c[(i + 1) % 4], d = c[(i + 2) % 4]; return (b[0] - a[0]) * (d[1] - b[1]) - (b[1] - a[1]) * (d[0] - b[0]) > 0; }; if (s(0) === s(1) && s(1) === s(2) && s(2) === s(3)) return { v: c, f: [[0, 1, 2], [0, 2, 3]] }; } }
@@ -352,7 +353,7 @@ export function create(A) {
     for (const r of REC.values()) if (A.locked(r.it)) paintRec(r); inval(); }
   function tab() { const c = body.classList, all = c.contains('allv'), fdn = c.contains('fdnv'), str = c.contains('strv'), bt = c.contains('archv'), ar = bt && !fdn && !str, rfv = c.contains('rfv'), arv = c.contains('arv'), hasA = M.ap.geometry.attributes.position.count > 0, apl = all || (ar && !arv);
     M.ap.visible = apl; M.ar.visible = ar && arv && !all;
-    M.ug.visible = !bt; M.fx.visible = M.ff.visible = M.fb.visible = M.fp.visible = all || fdn; /* Ammar 22 Dec: footings and plinth beams are one view in 3D (the Map keeps its two sub-tabs) */ M.sc.visible = all || (str && !rfv); M.sr.visible = all || (str && rfv);
+    M.ug.visible = !bt; M.fx.visible = M.ff.visible = M.fb.visible = M.fp.visible = all || fdn; /* Ammar 22 Dec: footings and plinth beams are one view in 3D (the Map keeps its two sub-tabs) */ M.sc.visible = all || (str && !rfv && !c.contains('wlv')); M.sw.visible = all || (str && c.contains('wlv')); /* concrete walls have their own Structural sub-tab */ M.sr.visible = all || (str && rfv);
     ctx.blk.visible = false; ctx.gtg.visible = ctx.gtge.visible = !bt && !all; ctx.foot.visible = ctx.edge.visible = bt || all; ctx.wall.visible = ctx.glass.visible = ctx.leaf.visible = !hasA && (ar || all); ctx.wsl.visible = hasA && apl; ctx.colm.visible = ctx.ol.visible = ctx.dl.visible = hasA ? apl : (ar || all); ctx.lp.visible = all || fdn; ctx.sf.visible = all || (str && !rfv);
     const sr = M.sr.material; if (sr.transparent !== all) { sr.transparent = all; sr.opacity = all ? 0.4 : 1; sr.depthWrite = !all; sr.side = all ? THREE.DoubleSide : THREE.FrontSide; sr.needsUpdate = true; M.sr.renderOrder = all ? 5 : 1; }
     drawHl(); inval(); }
@@ -360,7 +361,7 @@ export function create(A) {
   /* ----- selection outlines: the selected item (blue) and the lasso set (orange) ----- */
   const hl = { n: 0, m: [] };
   function drawHl() { for (const m of hl.m) { scene.remove(m); m.geometry.dispose(); } hl.m = []; hl.n = 0; hlD = cam.dist; const grow = clamp(cam.dist * 0.0035, 0.03, 6);
-    const add = (list, color) => { const buf = new Buf(); for (const it of list) { const L = LVL.get(it), r = REC.get(it); if (!L || !r || !M[r.k].visible) continue; emit(buf, L.P, grow); hl.n++; } if (!buf.n) return;
+    const add = (list, color) => { const buf = new Buf(); for (const g of list) for (const it of g.m || [g]) { const L = LVL.get(it), r = REC.get(it); if (!L || !r || !M[r.k].visible) continue; emit(buf, L.P, grow); hl.n++; } if (!buf.n) return;
       const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(buf.p), 3));
       const a = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color, side: THREE.BackSide })); a.renderOrder = 2; a.frustumCulled = false; const b = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color, side: THREE.BackSide, transparent: true, opacity: 0.22, depthTest: false, depthWrite: false })); b.renderOrder = 9; b.frustumCulled = false; scene.add(a, b); hl.m.push(a, b); };
     const ls = A.lsSel; if (ls && ls.size) add(ls, 0xd97a2b); if (A.sel && !(ls && ls.has(A.sel))) add([A.sel], dark() ? 0xffffff : 0x0b1f4b); inval(); }
@@ -381,7 +382,7 @@ export function create(A) {
   function pickBld(cx, cy) { const q = ray(cx, cy); let best = null, bt = 1e12; for (const x of A.blds()) { const H = bH.get(x.b) || { top: FGL + 4 }, bb = [x.e0 - E0, -0.5, -(x.n1 - N0), x.e1 - E0, H.top - FGL, -(x.n0 - N0)]; if (!hitBox(q.origin, q.direction, bb)) continue; const a = (x.e1 - x.e0) * (x.n1 - x.n0); if (a < bt) { bt = a; best = x.b; } } return best; }
   function tap(cx, cy) { const c = body.classList; let it = pick(cx, cy, A.inTab);
     if (it && it.ty === 'FND' && A.locked(it)) it = A.byId(it.fx || '') || null;
-    if (it) { A.hideBPop(); A.select(it, false, true); A.showPop(it, cx, cy); return; }
+    it = T(it); if (it) { A.hideBPop(); A.select(it, false, true); A.showPop(it, cx, cy); return; }
     if (A.desel) A.desel(); else A.hidePop(); if (c.contains('archv') || c.contains('allv')) { const b = pickBld(cx, cy); if (b) A.showBPop(b, cx, cy); else A.hideBPop(); } }
 
   /* ----- overlay: tags, names, warnings, GPS dot ----- */
@@ -450,12 +451,12 @@ export function create(A) {
   root.addEventListener('wheel', e => { e.preventDefault(); place(); zoomAt(Math.exp(e.deltaY * (e.deltaMode ? 0.05 : 0.0015)), e.clientX, e.clientY); }, { passive: false });
   root.addEventListener('dblclick', e => { place(); zoomAt(0.5, e.clientX, e.clientY); });
   root.addEventListener('pointerleave', () => A.tip(null));
-  function hover(e) { const t = performance.now(); if (t - hovT < 70) return; hovT = t; if (!on) return; place(); const it = pick(e.clientX, e.clientY, A.inTab); A.tip(it, e.clientX, e.clientY); }
+  function hover(e) { const t = performance.now(); if (t - hovT < 70) return; hovT = t; if (!on) return; place(); const it = T(pick(e.clientX, e.clientY, A.inTab)); A.tip(it, e.clientX, e.clientY); }
   function lassoDraw() { $('m3p').setAttribute('d', lasso && lasso.length > 1 ? 'M' + lasso.map(q => q[0].toFixed(1) + ' ' + q[1].toFixed(1)).join('L') + 'z' : ''); }
   function lassoEnd(cx, cy, was) { const pts = lasso; lasso = null; lassoDraw(); const S = A.lsSel, mark = (it, v) => { if (v) S.add(it); else S.delete(it); if (it.el) it.el.classList.toggle('ls', v); };
-    if (was < 6) { place(); let it = pick(cx, cy, A.inTab); if (it && A.lsEligible(it)) mark(it, !S.has(it)); else if (it && A.locked(it)) A.lsMsg('That footing is locked until Structural Fill is 100%.'); A.lsBar(); return; }
+    if (was < 6) { place(); let it = T(pick(cx, cy, A.inTab)); if (it && A.lsEligible(it)) mark(it, !S.has(it)); else if (it && A.locked(it)) A.lsMsg('That footing is locked until Structural Fill is 100%.'); A.lsBar(); return; }
     if (!pts || pts.length < 3) return; place(); let lk = 0;
-    for (const r of REC.values()) { if (!M[r.k].visible) continue; const q = proj(r.c[0], (r.bb[1] + r.bb[4]) / 2, r.c[2]); if (!q || !inPoly(q[0], q[1], pts)) continue; if (A.lsEligible(r.it)) mark(r.it, true); else if (A.locked(r.it) && (body.classList.contains('fdnv') || body.classList.contains('allv'))) lk++; }
+    for (const r of REC.values()) { if (!M[r.k].visible) continue; const q = proj(r.c[0], (r.bb[1] + r.bb[4]) / 2, r.c[2]); if (!q || !inPoly(q[0], q[1], pts)) continue; if (A.lsEligible(T(r.it))) mark(T(r.it), true); else if (A.locked(r.it) && (body.classList.contains('fdnv') || body.classList.contains('allv'))) lk++; }
     A.lsBar(); A.lsMsg(lk ? lk + ' locked footings skipped (Structural Fill not 100% yet).' : ''); }
 
   /* ----- view buttons: compass (tap = north up) and 3D / top view ----- */
@@ -477,7 +478,7 @@ export function create(A) {
     get on() { return on; }, cam, E0, N0, redraw: inval, lvText, vol, fit, centre, me, zoom: f => { place(); zoomAt(f); },
     show() { on = true; const r = root.getBoundingClientRect(); if (r.width) { vw = r.width; vh = r.height; renderer.setSize(vw, vh, false); camera.aspect = vw / vh; ov.setAttribute('viewBox', `0 0 ${vw} ${vh}`); } fromMap(); tab(); me(); inval(); },
     hide() { if (!on) return; on = false; toMap(); },
-    paint(it) { const r = REC.get(it); if (r) { paintRec(r); inval(); } },
+    paint(it) { for (const x of it.m || [it]) { const r = REC.get(x); if (r) paintRec(r); } inval(); },
     lock() { for (const r of REC.values()) if (r.it.ty === 'FND') paintRec(r); inval(); },
     sel() { drawHl(); }, ls() { root.classList.toggle('lasso', !!A.lassoOn); drawHl(); }, labs() { inval(); },
     _dbg: { A, REC, LVL, M, B, ctx, pick, proj, place, scene, camera, renderer }

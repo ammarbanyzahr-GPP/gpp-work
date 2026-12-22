@@ -1112,7 +1112,12 @@ function showBPop(b,cx,cy){bpB=b;$('bpn').textContent=b.name;$('bpr').textConten
   if(innerWidth>600){const r=$('mapwrap').getBoundingClientRect();let x=cx-r.left+16,y=cy-r.top-20;x=Math.min(x,r.width-bpop.offsetWidth-8);if(x<8)x=8;y=Math.min(y,r.height-bpop.offsetHeight-8);if(y<8)y=8;bpop.style.left=x+'px';bpop.style.top=y+'px';}else{bpop.style.left='';bpop.style.top='';}}
 function hideBPop(){bpB=null;bpop.classList.remove('on');}
 $('bpx').addEventListener('click',hideBPop);
-async function encBytes(name){const r=await fetch('drawings/'+name+'.enc?v='+(CFG.dataVersion||1),{cache:'no-cache'});if(!r.ok)throw new Error('the drawing file is missing');const b=new Uint8Array(await r.arrayBuffer());return new Uint8Array(await crypto.subtle.decrypt({name:'AES-GCM',iv:b.slice(0,12)},cryptoKey,b.slice(12)));}
+/* Drawing files: read from the storage bucket in CFG.drawBase (Cloudflare R2) when it is set; the copy in the site's drawings/ folder is the fallback. */
+async function encFetch(name){const f=name+'.enc?v='+(CFG.dataVersion||1),base=(CFG.drawBase||'').replace(/\/+$/,'');
+  if(base){try{const r=await fetch(base+'/'+f,{cache:'no-cache'});if(r.ok)return r;}catch(e){}}
+  let r=null;try{r=await fetch('drawings/'+f,{cache:'no-cache'});}catch(e){}
+  if(!r||!r.ok)throw new Error(navigator.onLine===false?'no connection':'the drawing file is missing');return r;}
+async function encBytes(name){const r=await encFetch(name);const b=new Uint8Array(await r.arrayBuffer());return new Uint8Array(await crypto.subtle.decrypt({name:'AES-GCM',iv:b.slice(0,12)},cryptoKey,b.slice(12)));}
 async function dlDwg(b,msg){if(!b||!b.dr)return;msg.textContent='Preparing '+b.dr.file+'.dwg…';
   try{const d=await encBytes(b.dr.dwg);saveFile(new Blob([d],{type:'application/octet-stream'}),b.dr.file+'.dwg');msg.textContent='Saved '+b.dr.file+'.dwg ('+(d.length/1048576).toFixed(1)+' MB)';}
   catch(e){msg.textContent='Could not get the file: '+(e&&e.message||'error');}}

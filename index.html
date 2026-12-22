@@ -1095,7 +1095,7 @@ async function waCard(d,groups){const W=1080,P=48,c=document.createElement('canv
   const wrap=(t,font,w)=>{x.font=font;const out=[];let cur='';for(const wd of t.split(' ')){const n=cur?cur+' '+wd:wd;if(cur&&x.measureText(n).width>w){out.push(cur);cur=wd;}else cur=n;}if(cur)out.push(cur);return out;};
   const dt=new Date(d+'T00:00').toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
   ops.push(['t','GPP Daily Progress Report','700 50px '+F,'#0b1f4b',P,y+46]);y+=70;ops.push(['t',dt,'400 32px '+F,'#444',P,y+30]);y+=58;
-  if(!groups.length){ops.push(['t','No photos or ongoing activities on this day.','400 32px '+F,'#111',P,y+30]);y+=50;}
+  if(!groups.length){ops.push(['t','No photos on this day.','400 32px '+F,'#111',P,y+30]);y+=50;}
   for(const U of groups){y+=14;ops.push(['r',P,y,W-2*P,58,'#dee4ee']);ops.push(['t',U.t,'700 32px '+F,'#0b1f4b',P+16,y+40]);y+=76;
     for(const E of U.e){const a=wrap(E.subj.replace(/^Unit \d\d – /,''),'700 30px '+F,W-2*P-36),b=wrap(E.sh.charAt(0).toUpperCase()+E.sh.slice(1),'400 30px '+F,W-2*P-36);ops.push(['r',P+6,y+10,10,10,'#1faa59']);
       for(const l of a){ops.push(['t',l,'700 30px '+F,'#111',P+36,y+26]);y+=38;}for(const l of b){ops.push(['t',l,'400 30px '+F,'#333',P+36,y+26]);y+=38;}y+=14;}}
@@ -1115,8 +1115,8 @@ function waPanel(){let p=$('wap');if(p)p.remove();p=document.createElement('div'
   document.body.appendChild(p);p.addEventListener('click',e=>{if(e.target===p)p.remove();});$('wapx').addEventListener('click',()=>p.remove());return p;}
 $('rwa').addEventListener('click',async()=>{const d=$('rd').value||today(),p=waPanel(),st=t=>{if($('waps'))$('waps').textContent=t;},MAX=30;let text='',files=[],bad=0,total=0;
   try{if(photos.some(q=>q.d===d&&!purls.has(q.a)))await signPhotos();
-    const{rows,touched,ph}=repData(d),shown=repShown(d,rows,ph),groups=repGroups(shown).map(U=>({t:U.t.split(' · ')[0],e:U.g.flatMap(G=>repEntries(G.rows,d,touched,ph))}));
-    text=waText(d,shown,touched,ph);$('wapt').textContent=text;$('wapl').href='https://wa.me/?text='+encodeURIComponent(text);
+    const groups=waGroups(d);
+    text=waText(d,groups);$('wapt').textContent=text;$('wapl').href='https://wa.me/?text='+encodeURIComponent(text);
     const add=(b,name)=>{files.push(new File([b],name,{type:'image/jpeg'}));const im=document.createElement('img');im.src=URL.createObjectURL(b);im.style.cssText='height:72px;border-radius:6px;flex:none';$('wapv').appendChild(im);};
     st('Preparing the report image…');add(await waCard(d,groups),`GPP-${d}-00-report.jpg`);
     const list=groups.flatMap(U=>U.e.flatMap(E=>E.mine.map(q=>[q,E.subj.replace(/^Unit \d\d – /,'')+': '+E.sh])));total=list.length;
@@ -1356,9 +1356,13 @@ function repShort(it,x,s,p0){const names=stg(it),st=names.map((n,i)=>s3(String(s
   const out=[];if(done.length)out.push(rList(done)+' completed');if(started.length)out.push(rList(started)+' started');if(cont.length)out.push(rList(cont)+' ongoing');
   return out.length?out.join(', '):st.length&&st.every(v=>v===2)?'completed':'no change today';}
 /* very short plain-text report for a WhatsApp group (Ammar, 22 Dec): date, then one line per entry under its unit */
-function waText(d,shown,touched,ph){const dt=new Date(d+'T00:00'),L=['*GPP Daily Progress Report*',dt.toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long',year:'numeric'})];
-  if(!shown.length)L.push('','No photos or ongoing activities on this day.');
-  for(const U of repGroups(shown)){L.push('','*'+U.t.split(' · ')[0]+'*');for(const G of U.g)for(const E of repEntries(G.rows,d,touched,ph))L.push('- '+E.subj.replace(/^Unit \d\d – /,'')+': '+E.sh);}
+/* WhatsApp report (Ammar, 22 Dec): only elements with a photo on the day; entries that read the same within a unit become one line with their photos together */
+function waGroups(d){const{rows,touched,ph}=repData(d),shown=rows.filter(it=>ph.some(q=>q.id===it.id));
+  return repGroups(shown).map(U=>{const m=new Map();for(const G of U.g)for(const E of repEntries(G.rows,d,touched,ph)){const subj=E.subj.replace(/^Unit \d\d – /,''),k=(subj+'|'+E.sh).toLowerCase();if(!m.has(k))m.set(k,{subj,sh:E.sh,mine:[]});m.get(k).mine.push(...E.mine);}
+    return{t:U.t.split(' · ')[0],e:[...m.values()]};});}
+function waText(d,groups){const dt=new Date(d+'T00:00'),L=['*GPP Daily Progress Report*',dt.toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long',year:'numeric'})];
+  if(!groups.length)L.push('','No photos on this day.');
+  for(const U of groups){L.push('','*'+U.t+'*');for(const E of U.e)L.push('- '+E.subj+': '+E.sh);}
   return L.join('\n');}
 function repNote(mine){const c=[...new Set(mine.filter(p=>p.c).map(p=>p.c.trim()))].join('; ');return c?' Site note: '+c+(/[.!?]$/.test(c)?'':'.'):'';}
 /* exported reports list the elements with a photo on the day plus every element that has an ongoing stage on that day (Ammar, 22 Dec) */

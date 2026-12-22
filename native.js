@@ -42,8 +42,9 @@
     im.onerror=()=>{o.remove();if(/^https?:/.test(u))N.openUrl(u);};im.src=u;o.appendChild(im);
     o.addEventListener('click',()=>o.remove());document.body.appendChild(o);return null;};
 
-  /* The phone's back button closes whatever is open on top */
-  window.GPPBack=function(){for(const id of['gppview','wap']){const e=document.getElementById(id);if(e){e.remove();return true;}}return false;};
+  /* The phone's back button closes the photo shown above first; the page's own panels and drawings
+     close through the page's history, which the app steps back through next */
+  window.GPPBack=function(){const e=document.getElementById('gppview');if(e){e.remove();return true;}return false;};
 
   /* A newer Android app: offer it once per start */
   function offer(){let v=0;try{v=N.version();}catch(_){}

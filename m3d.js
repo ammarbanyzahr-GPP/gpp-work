@@ -432,10 +432,15 @@ export function create(A) {
       if (g2.mode === 'tilt') { cam.tilt -= my * 0.006; lim(); inval(); }
       else if (g2.mode === 'pz') { place(); const g = ground(g2.x, g2.y); cam.dist = clamp(cam.dist * g2.d / t.d, 4, 9000); cam.az -= da; hold(g, t.x, t.y); lim(); inval(); }
       g2.d = t.d; g2.a = t.a; g2.x = t.x; g2.y = t.y; A.unfollow(); return; }
-    if (A.lassoOn && !turn) { const R = canvas.getBoundingClientRect(), q = [e.clientX - R.left, e.clientY - R.top]; if (!lasso) lasso = []; if (A.lsRect && lasso.length) { const a = lasso[0]; lasso = [a, [q[0], a[1]], q, [a[0], q[1]]]; } else lasso.push(q); lassoDraw(); return; }
+    if (A.lassoOn && !turn && !multi) { const R = canvas.getBoundingClientRect(), q = [e.clientX - R.left, e.clientY - R.top]; if (!lasso) lasso = []; if (A.lsRect && lasso.length) { const a = lasso[0]; lasso = [a, [q[0], a[1]], q, [a[0], q[1]]]; } else lasso.push(q); lassoDraw(); return; }
     if (turn) { cam.az += dx * 0.006; cam.tilt -= dy * 0.006; lim(); inval(); return; }
     if (moved < 4) return; if (anchor) { hold(anchor, e.clientX, e.clientY); } else { const s = 1 / ppm(), c = Math.cos(cam.az), sn = Math.sin(cam.az); cam.x -= (dx * c + dy * sn) * s; cam.z -= (-dx * sn + dy * c) * s; } lim(); inval(); });
-  const up = e => { if (!P.has(e.pointerId)) return false; P.delete(e.pointerId); if (!P.size) root.classList.remove('drag'); if (P.size < 2) g2 = null; return true; };
+  // when a finger lifts and others stay down they carry on from where they are now: the pinch restarts on the two that are left, and a single
+  // finger left after a pinch, twist or tilt pans from its own spot (it used to drag the first touch's ground point under it: the view jumped on release)
+  const up = e => { if (!P.has(e.pointerId)) return false; P.delete(e.pointerId); if (!P.size) root.classList.remove('drag');
+    if (P.size >= 2) { const t = two(); g2 = { ...t, sd: 0, sa: 0, sy: 0, sx: 0, mode: g2 ? g2.mode : null }; } else g2 = null;
+    if (P.size === 1 && !turn) { const [q] = [...P.values()]; place(); anchor = ground(q.x, q.y); }
+    return true; };
   root.addEventListener('pointercancel', e => { up(e); lasso = null; lassoDraw(); });
   root.addEventListener('pointerup', e => { if (!up(e) || P.size) return; const was = moved, cx = e.clientX, cy = e.clientY; if (multi) { multi = false; return; }
     if (A.lassoOn) { lassoEnd(cx, cy, was); return; }

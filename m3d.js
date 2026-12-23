@@ -96,6 +96,11 @@ export function create(A) {
   // Doors and windows with an opening rectangle in the wall (it.op = [[e0, n0, e1, n1, leaves]], heights from the door and window schedules: it.dh, it.ws, it.wh)
   // are built from parts: frame, leaf or shutter curtain, glass, handle. A part can carry f (lighter or darker than the item colour) or gl (glass).
   function archLv(it) { const b = (D.arch || []).find(x => x.name === it.bn), H0 = b ? bldLevels(b) : { ffl: 100.3, top: 104.3 }, polys = (it.g || []).filter(g => g.k === 'p').map(g => g.p), P = [];
+    // An architectural item with its own solids (AXT: canopies, roof access ladders, handrails): it.sol = [{r: rings, z: [bottom, top], f: shade, tn: material tint, gl: glass, n / nb: level names}], read from the roof plans and elevations
+    if (Array.isArray(it.sol) && it.sol.length) { const rows = [], seen = new Set(); let lo = 1e9, hi = -1e9;
+      it.sol.forEach((s, i) => { const a = +s.z[0], c = +s.z[1]; if (!(c > a) || !s.r || !s.r.length) return; P.push({ k: 'x', rings: s.r, z0: a, z1: c, ...(s.f ? { f: s.f } : {}), ...(s.tn ? { tn: s.tn } : {}), ...(s.gl ? { gl: 1 } : {}), ...(i ? { part: 1 } : {}) }); lo = Math.min(lo, a); hi = Math.max(hi, c);
+        for (const [n, v] of [[s.n === '' ? '' : s.n || (i ? '' : 'top'), c], [s.nb || '', a]]) if (n && !seen.has(n + v)) { seen.add(n + v); rows.push([n, v]); } });
+      if (!P.length) return null; rows.sort((x, y) => y[1] - x[1]); return { P, z0: lo, z1: hi, as: it.zn ? String(it.zn) : '', rows, rm: '' }; }
     // external blockwork of the steel buildings stops at the top of wall level of the section (cladding above): lv3 wte
     const H = it.ty === 'AWL' && H0.etop != null && H0.etop < H0.top && (/^External/.test(it.info || '') || (it.top && /^External/.test(it.top.nm || ''))) ? { ...H0, top: H0.etop } : H0; let z0 = H.ffl, z1 = H.top; const F = H.ffl;
     // a box along the opening: a = along the wall, c = across it
@@ -122,7 +127,7 @@ export function create(A) {
     } else if (it.sh) { // sloping solids: roof sheeting faces and wall cladding up to the roof line; each = convex plan polygon with a bottom and a top level per corner
       z0 = 1e9; z1 = -1e9; it.sh.forEach((h, i) => { P.push({ k: 'h', p: h, ...(i ? { part: 1 } : {}) }); for (const v of h) { z0 = Math.min(z0, v[2]); z1 = Math.max(z1, v[3]); } });
     } else if (it.ty === 'ARF' && it.rz) { z0 = 1e9; z1 = -1e9; polys.forEach((r, i) => { const z = it.rz[Math.min(i, it.rz.length - 1)]; P.push({ k: 'x', rings: [r], z0: +z[0], z1: +z[1], ...(i ? { part: 1 } : {}) }); z0 = Math.min(z0, +z[0]); z1 = Math.max(z1, +z[1]); });
-    } else if (it.ty === 'ARF') { z0 = H.top + 0.2; z1 = H.top + 0.35; } else if (it.ty === 'AEX') z1 = H.top + 0.2;
+    } else if (it.ty === 'ARF') { z0 = H.top + 0.2; z1 = H.top + 0.35; } else if (it.ty === 'AEX') { z1 = H.top + 0.2; /* the band is drawn 0.66 m outside the wall face so that it is easy to tap on a flat plan; in 3D it is pulled in to 0.12 m so that the door canopies, ladders and handrails (AXT) stand clear of it */ if (it.ev && polys.length > 1 && D.items.some(o => o.ty === 'AXT' && o.bn === it.bn)) { const g = offset(ccw(clean(polys[0]), true), 0.54); if (g && g.length >= 3) polys[0] = g; } }
     else if (it.ty === 'AWL' && it.fn) { // chain link fence: posts about every 2.5 m, top and bottom rails, mesh as thin bars both ways
       const fh = +it.fh || 2; z1 = F + fh;
       for (const r of polys) { const q = box(r), hz = q[2] - q[0] >= q[3] - q[1], a0 = hz ? q[0] : q[1], a1 = hz ? q[2] : q[3], cm = hz ? (q[1] + q[3]) / 2 : (q[0] + q[2]) / 2, o = null, L = a1 - a0, np = Math.max(1, Math.round(L / 2.5));
@@ -333,7 +338,7 @@ export function create(A) {
 
   /* ----- build the items ----- */
   const GK = ['ug', 'ff', 'fp', 'fg', 'sc', 'sw', 'sr', 'fx', 'fb', 'ap', 'ar', 'at'], TRANS = { fx: 0.3, fb: 0.3 };
-  const grpOf = it => it.arc ? ((it.ty === 'ARF' && it.rz) || it.at || it.sh ? 'at' /* a roof with no concrete slab under it (Admin transformer rooms): also on the All tab, see-through like the roof slabs */ : it.ty === 'ARF' || it.ty === 'AEX' ? 'ar' : 'ap') : it.ty === 'FEX' ? 'fx' : it.ty === 'FND' ? (it.gs ? 'fg' /* grade slabs: their own Foundation sub-tab, so they do not cover the footings */ : it.bf ? 'fb' : it.pb ? 'fp' : 'ff') : it.ty === 'BM' && it.rw ? 'sw' : (it.ty === 'COL' || it.ty === 'BM') ? 'sc' : (it.ty === 'SLB' || it.ty === 'PAR' || it.ty === 'RPD') ? 'sr' : 'ug';
+  const grpOf = it => it.arc ? ((it.ty === 'ARF' && it.rz) || it.at || it.sh ? 'at' /* a roof with no concrete slab under it (Admin transformer rooms): also on the All tab, see-through like the roof slabs */ : it.ty === 'ARF' || it.ty === 'AEX' || it.ty === 'AXT' ? 'ar' : 'ap') : it.ty === 'FEX' ? 'fx' : it.ty === 'FND' ? (it.gs ? 'fg' /* grade slabs: their own Foundation sub-tab, so they do not cover the footings */ : it.bf ? 'fb' : it.pb ? 'fp' : 'ff') : it.ty === 'BM' && it.rw ? 'sw' : (it.ty === 'COL' || it.ty === 'BM') ? 'sc' : (it.ty === 'SLB' || it.ty === 'PAR' || it.ty === 'RPD') ? 'sr' : 'ug';
   const B = {}, M = {}, REC = new Map();
   function tris(rings) { const c = rings[0]; if (rings.length === 1) { if (c.length === 3) return { v: c, f: [[0, 1, 2]] };
       if (c.length === 4) { const s = i => { const a = c[i], b = c[(i + 1) % 4], d = c[(i + 2) % 4]; return (b[0] - a[0]) * (d[1] - b[1]) - (b[1] - a[1]) * (d[0] - b[0]) > 0; }; if (s(0) === s(1) && s(1) === s(2) && s(2) === s(3)) return { v: c, f: [[0, 1, 2], [0, 2, 3]] }; } }

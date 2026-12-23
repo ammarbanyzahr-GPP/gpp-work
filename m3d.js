@@ -121,6 +121,13 @@ export function create(A) {
           for (const ax of [0, 1]) for (let v = Math.ceil((q[ax] + 0.05) / tw) * tw; v < q[ax + 2] - 0.05; v += tw) { const xs = cut(v, ax); for (let i = 0; i + 1 < xs.length; i += 2) { const a = xs[i], b2 = xs[i + 1]; if (b2 - a < 0.05) continue; P.push({ k: 'x', rings: [ax ? [[a, v - w], [b2, v - w], [b2, v + w], [a, v + w]] : [[v - w, a], [v + w, a], [v + w, b2], [v - w, b2]]], z0: cz - 0.004, z1: cz, under: 1, f: 0.7 }); } } } }
     } else if (it.ty === 'ARF' && it.rz) { z0 = 1e9; z1 = -1e9; polys.forEach((r, i) => { const z = it.rz[Math.min(i, it.rz.length - 1)]; P.push({ k: 'x', rings: [r], z0: +z[0], z1: +z[1], ...(i ? { part: 1 } : {}) }); z0 = Math.min(z0, +z[0]); z1 = Math.max(z1, +z[1]); });
     } else if (it.ty === 'ARF') { z0 = H.top + 0.2; z1 = H.top + 0.35; } else if (it.ty === 'AEX') z1 = H.top + 0.2;
+    else if (it.ty === 'AWL' && it.fn) { // chain link fence: posts about every 2.5 m, top and bottom rails, mesh as thin bars both ways
+      const fh = +it.fh || 2; z1 = F + fh;
+      for (const r of polys) { const q = box(r), hz = q[2] - q[0] >= q[3] - q[1], a0 = hz ? q[0] : q[1], a1 = hz ? q[2] : q[3], cm = hz ? (q[1] + q[3]) / 2 : (q[0] + q[2]) / 2, o = null, L = a1 - a0, np = Math.max(1, Math.round(L / 2.5));
+        for (let k = 0; k <= np; k++) { const a = a0 + L * k / np; bx(o, hz, a - 0.03, a + 0.03, cm - 0.03, cm + 0.03, F, z1, { f: 0.6, tn: 1, ...(k ? { part: 1 } : {}) }); }
+        bx(o, hz, a0, a1, cm - 0.02, cm + 0.02, z1 - 0.04, z1, { f: 0.6, tn: 1, part: 1 }); bx(o, hz, a0, a1, cm - 0.02, cm + 0.02, F + 0.03, F + 0.07, { f: 0.6, tn: 1, part: 1 });
+        const nv = Math.max(2, Math.round(L / 0.2)), nh = Math.max(2, Math.round(fh / 0.2)); for (let i = 1; i < nv; i++) { const v = a0 + L * i / nv; bx(o, hz, v - 0.006, v + 0.006, cm - 0.006, cm + 0.006, F + 0.07, z1 - 0.04, { f: 0.85, tn: 1, part: 1 }); }
+        for (let i = 1; i < nh; i++) { const z = F + fh * i / nh; bx(o, hz, a0, a1, cm - 0.006, cm + 0.006, z - 0.006, z + 0.006, { f: 0.85, tn: 1, part: 1 }); } } }
     else if (it.ty === 'AWL' && it.hz) { z0 = F + (+it.hz[0] || 0); z1 = it.hz[1] != null ? Math.min(F + +it.hz[1], H.top) : H.top; if (z1 - z0 < 0.03) return null; }
     else if (it.ty === 'ADR' && it.op) { const dh = Math.min(+it.dh || 2.2, H.top - F), top = F + dh, fw = 0.06, pr = 0.025; z1 = top;
       for (const o of it.op) { const hz = o[2] - o[0] >= o[3] - o[1], a0 = hz ? o[0] : o[1], a1 = hz ? o[2] : o[3], c0 = hz ? o[1] : o[0], c1 = hz ? o[3] : o[2], cm = (c0 + c1) / 2, nl = o[4] || 1;
@@ -345,7 +352,8 @@ export function create(A) {
   // Door and window openings in concrete walls (Ammar 23 Dec, accuracy of all walls): the wall solid is drawn with the openings of the architectural doors and windows
   // that sit in it cut out. Drawing only: the item's levels and concrete quantity are untouched (openings are not deducted from the quantity, as its note says).
   let OPN = null;
-  function cutRW(it, P) { if (!OPN) { OPN = new Map(); for (const o of A.items) if (o.arc && o.op && (o.ty === 'ADR' || o.ty === 'AWN')) { const b = (D.arch || []).find(x => x.name === o.bn), H = b ? bldLevels(b) : { ffl: 100.3, top: 104.3 }, F = H.ffl, za = o.ty === 'ADR' ? F : F + (+o.ws || 0), zb = o.ty === 'ADR' ? F + (+o.dh || 2.2) : za + (+o.wh || 1.3); if (!OPN.has(o.bn)) OPN.set(o.bn, []); for (const q of o.op) if (Math.max(q[2] - q[0], q[3] - q[1]) >= 0.7) OPN.get(o.bn).push({ b: q, za, zb }); } }
+  function cutRW(it, P) { if (!OPN) { OPN = new Map(); for (const o of A.items) if (o.arc && o.op && (o.ty === 'ADR' || o.ty === 'AWN')) { const b = (D.arch || []).find(x => x.name === o.bn), H = b ? bldLevels(b) : { ffl: 100.3, top: 104.3 }, F = H.ffl, za = o.ty === 'ADR' ? F : F + (+o.ws || 0), zb = o.ty === 'ADR' ? F + (+o.dh || 2.2) : za + (+o.wh || 1.3); if (!OPN.has(o.bn)) OPN.set(o.bn, []); for (const q of o.op) if (Math.max(q[2] - q[0], q[3] - q[1]) >= 0.7) OPN.get(o.bn).push({ b: q, za, zb }); }
+      for (const o of A.items) if (o.ho) for (const h of o.ho) if (h[4] != null) { if (!OPN.has(o.bn)) OPN.set(o.bn, []); OPN.get(o.bn).push({ b: h, za: h[4], zb: h[5] }); } }
     const ops = OPN.get(it.bn); if (!ops || !ops.length) return P; const out = [];
     for (const p of P) { const r = p.k === 'x' && p.rings.length === 1 && !p.eo ? p.rings[0] : null, w = r ? box(r) : null; if (!r || Math.abs(area(r)) < 0.97 * (w[2] - w[0]) * (w[3] - w[1])) { out.push(p); continue; }
       const hz = w[2] - w[0] >= w[3] - w[1], a0 = hz ? w[0] : w[1], a1 = hz ? w[2] : w[3], c0 = hz ? w[1] : w[0], c1 = hz ? w[3] : w[2], hit = [];
@@ -355,7 +363,13 @@ export function create(A) {
       for (const h of hit) { if (h.a1 <= cur + 0.01) continue; const s = Math.max(h.a0, cur); pc(cur, s, p.z0, p.z1); pc(s, h.a1, p.z0, h.za, 1); pc(s, h.a1, h.zb, p.z1, 1); cur = h.a1; }
       pc(cur, a1, p.z0, p.z1); }
     return out; }
-  function record(it, L) { const k = grpOf(it), buf = B[k], v0 = buf.n; emit(buf, it.rw ? cutRW(it, L.P) : L.P); const vn = buf.n - v0; if (!vn) return; LVL.set(it, L);
+  // openings a drawing puts under hold: a grey panel in the wall opening, or on top of the slab
+  function holdP(it, P) { if (!it.ho || !P.length) return P; const b0 = P[0], out = P.slice(); let zt = -1e9; for (const p of P) if (p.z1 > zt) zt = p.z1;
+    for (const h of it.ho) { const hz = h[2] - h[0] >= h[3] - h[1], wall = h[4] != null; let r = [h[0], h[1], h[2], h[3]];
+      if (wall) { if (hz) { const c = (h[1] + h[3]) / 2; r[1] = c - 0.02; r[3] = c + 0.02; } else { const c = (h[0] + h[2]) / 2; r[0] = c - 0.02; r[2] = c + 0.02; } }
+      out.push({ ...b0, k: 'x', rings: [[[r[0], r[1]], [r[2], r[1]], [r[2], r[3]], [r[0], r[3]]]], eo: undefined, z0: wall ? h[4] : zt, z1: wall ? h[5] : zt + 0.03, f: 0.55, tn: 1, part: 1 }); }
+    return out; }
+  function record(it, L) { const k = grpOf(it), buf = B[k], v0 = buf.n; emit(buf, holdP(it, it.rw ? cutRW(it, L.P) : L.P)); const vn = buf.n - v0; if (!vn) return; LVL.set(it, L);
     const bb = [1e9, 1e9, 1e9, -1e9, -1e9, -1e9], p = buf.p; for (let i = v0 * 3; i < (v0 + vn) * 3; i += 3) { if (p[i] < bb[0]) bb[0] = p[i]; if (p[i] > bb[3]) bb[3] = p[i]; if (p[i + 1] < bb[1]) bb[1] = p[i + 1]; if (p[i + 1] > bb[4]) bb[4] = p[i + 1]; if (p[i + 2] < bb[2]) bb[2] = p[i + 2]; if (p[i + 2] > bb[5]) bb[5] = p[i + 2]; }
     // skeleton for near-miss taps and the label anchor
     const sk = []; let c;
@@ -378,7 +392,7 @@ export function create(A) {
     /* Unit 01 walls and columns, lowest 1.2 m only, as a see-through ghost on the Underground tab, so pipes can be compared with the building above them.
        (Ammar 23 Dec asked first for ghost foundations, then: "I didnt really like it, lets try adding a 1.2meter portion of the walls and the columns instead".)
        Built from the plan shapes of the blockwork walls, concrete walls and columns, from the building's floor level up 1.2 m. It is not in REC, so taps, hover and box selection pass through it, and it never writes depth, so pipes inside or behind it stay visible. */
-    { const gb = new Buf(); for (const it of A.items) { if (!/^(OSA|Unit 01)$/.test(it.part || '') || !it.g || !it.g.length || !(it.ty === 'COL' || it.ty === 'AWL' || (it.ty === 'BM' && it.rw))) continue; const L = bld(it), f = L && L.ffl != null ? +L.ffl : FGL + 0.3; for (const q of it.g) if (q.k === 'p' && q.p.length >= 3) { try { prism(gb, [q.p], f, f + 1.2); } catch (e) { } } }
+    { const gb = new Buf(); for (const it of A.items) { if (!/^(OSA|Unit 01)$/.test(it.part || '') || !it.g || !it.g.length || !(it.ty === 'COL' || (it.ty === 'AWL' && !it.fn) || (it.ty === 'BM' && it.rw))) continue; const L = bld(it), f = L && L.ffl != null ? +L.ffl : FGL + 0.3; for (const q of it.g) if (q.k === 'p' && q.p.length >= 3) { try { prism(gb, [q.p], f, f + 1.2); } catch (e) { } } }
       const g = new THREE.BufferGeometry(), n = gb.p.length / 3, gc = new Float32Array(n * 3); for (let v = 0; v < n; v++) { const q = Math.min(1, Math.abs(gb.s[v]) || 1); gc[v * 3] = gc[v * 3 + 1] = gc[v * 3 + 2] = q; }
       g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(gb.p), 3)); g.setAttribute('color', new THREE.BufferAttribute(gc, 3));
       ghost = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.22, depthWrite: false, side: THREE.DoubleSide })); ghost.renderOrder = 4; ghost.frustumCulled = false; ghost.visible = false; scene.add(ghost); }

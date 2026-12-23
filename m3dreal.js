@@ -288,7 +288,7 @@ export function createReal(H) {
   /* ----- surroundings: sky, sand, asphalt, and the metal roofs that only the Roof sub-tab has as items ----- */
   const sky = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.ShaderMaterial({ vertexShader: SKYV, fragmentShader: SKYF, uniforms: { uIP: { value: camera.projectionMatrixInverse }, uCW: { value: camera.matrixWorld } }, depthTest: false, depthWrite: false })); sky.geometry.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1, -1, 0, 3, -1, 0, -1, 3, 0]), 3)); sky.frustumCulled = false; sky.renderOrder = -10; sky.visible = false; scene.add(sky);
   const sheet = (x0, z0, x1, z1, y) => { const b = new Buf(); b.tri([x0, y, z0], [x0, y, z1], [x1, y, z1], 0, 1, 0); b.tri([x0, y, z0], [x1, y, z1], [x1, y, z0], 0, 1, 0); return b; }, gx = (full.e1 - full.e0) / 2 + 2600, gz = (full.n1 - full.n0) / 2 + 2600;
-  const sand = fromBuf(sheet(-gx, -gz, gx, gz, -0.01), sp(K.SAND, '#cbb894'), mat({ po: 2 }), 0), sandG = new THREE.Mesh(sand.geometry, mat({ a: 0.36 })); sandG.material.side = THREE.FrontSide; sandG.frustumCulled = false; sandG.renderOrder = 3; sandG.visible = false; scene.add(sandG);
+  const sand = fromBuf(sheet(-gx, -gz, gx, gz, -0.01), sp(K.SAND, '#cbb894'), mat({ po: 2 }), 0);
   let road = null; function roads() { if (road || !ctx.rfill) return; const g0 = ctx.rfill.geometry.toNonIndexed(), s = g0.attributes.position.array, b = new Buf(); for (let i = 0; i < s.length; i += 9) b.tri([s[i], 0.012, s[i + 2]], [s[i + 3], 0.012, s[i + 5]], [s[i + 6], 0.012, s[i + 8]], 0, 1, 0); road = fromBuf(b, sp(K.ASPH, '#6d6c69'), mat({ po: 1 }), 0); }
   let extra = null; function extras() { if (extra) return; const b = new Buf(), P0 = [], S0 = []; for (const r of byK.ar || []) { const code = codeOf(r.it.bn), o = OUT[code]; if (!o || !o.rf || r.it.sh) continue; if (r.it.ty === 'ARF') { P0.push(...r.P.map(s => ({ ...s, f: 0, tn: 0 }))); S0.push([code, 'r', r.P.length]); }
         else if (code === 'FPS') { P0.push(...r.P.map(s => ({ ...s, f: 0, tn: 0, z0: 103.325 }))); S0.push([code, 'c', r.P.length]); } }
@@ -314,12 +314,12 @@ gl_Position=projectionMatrix*viewMatrix*p; if(k==${K.GLASS}||k==${K.HIDE}) gl_Po
     catch (e) { console.warn('3D shadows off', e); shOff = true; U.uSO.value = 0; } }
 
   /* ----- on / off ----- */
-  let on = false, ver = 0, casters = [], solid = false; const guests = []; const OFF = ['foot', 'edge', 'ol', 'dl', 'gnd', 'units', 'wall', 'glass', 'leaf', 'rfill'];
+  let on = false, ver = 0, casters = [], solid = false, roadC = '#8d877c'; const guests = []; const OFF = ['foot', 'edge', 'ol', 'dl', 'gnd', 'units', 'wall', 'glass', 'leaf', 'rfill'];
   const api = {
     get on() { return on; }, get solid() { return on && solid; },                    // solid: the ground hides what is under it, so taps do not go through it
-    set(v) { on = !!v; for (const k in M) M[k].material = on ? RM[k] : M[k].userData.pm; if (!on) { for (const k in glass) glass[k].visible = false; for (const o of [sky, sand, sandG, road, extra]) if (o) o.visible = false; for (const k in cx) ctx[k].material = cx[k].pm; } shKey = ''; },
+    set(v) { on = !!v; for (const k in M) M[k].material = on ? RM[k] : M[k].userData.pm; if (!on) { for (const k in glass) glass[k].visible = false; for (const o of [sky, sand, road, extra]) if (o) o.visible = false; for (const k in cx) ctx[k].material = cx[k].pm; } shKey = ''; },
     // called at the end of m3d.js tab(), after it has set what the shown tab draws in the progress look
-    tab(t) { if (!on) return; const plan = t.ar && !t.arv && !t.auv, under = !t.bt && !t.all, below = under || t.fdn;
+    tab(t) { if (!on) return; const plan = t.ar && !t.arv && !t.auv, below = t.nofl;                      // nofl: Underground and Foundation tabs, drawn without the site floor on the plain background of the progress look
       solid = !below; U.uBare.value = t.str && !t.all ? 1 : 0;
       if (plan) M.sw.visible = true;                                                  // the concrete walls of the Admin and Lab buildings close the plan (they are items of the Structural tab, so not tappable here)
       if (t.arv && !t.all) { M.ap.visible = M.sw.visible = true; }                      // Roof & external: the walls under the external finish, with their doors and windows
@@ -327,14 +327,14 @@ gl_Position=projectionMatrix*viewMatrix*p; if(k==${K.GLASS}||k==${K.HIDE}) gl_Po
       extras(); if (extra) extra.visible = t.all || (t.ar && t.arv); if (extra && t.ar && t.arv && !t.all) M.ar.visible = true;
       roads(); ctxMesh('colm', colS, mat({ po: -2 })); ctxMesh('lp', sp(K.CONC, CONCRETE), base);
       for (const k in cx) ctx[k].material = cx[k].rm; ctx.colm.visible = plan || (t.arv && t.ar && !t.all); if (t.all) ctx.sf.visible = false;
-      for (const k of OFF) if (ctx[k]) ctx[k].visible = false; if (ctx.units) ctx.units.visible = below;
+      for (const k of OFF) if (ctx[k]) ctx[k].visible = false; if (ctx.units) ctx.units.visible = below; if (ctx.roads) ctx.roads.material.color.set(below ? roadC : '#8d877c');
       for (const k in M) if (M[k].visible) ensure(k); for (const k in glass) glass[k].visible = M[k].visible;
-      sky.visible = true; sand.visible = solid; sandG.visible = !solid; if (road) road.visible = solid;
+      sky.visible = sand.visible = solid; if (road) road.visible = solid;
       casters = Object.keys(M).filter(k => M[k].visible && !['fx', 'fb', 'ug'].includes(k)).map(k => M[k]); if (extra && extra.visible) casters.push(extra); if (ctx.colm.visible) casters.push(ctx.colm); if (below) casters = []; ver++; },
     // colours that m3d.js theme() has just set for the progress look
-    look() { if (!on) return; if (ctx.roads) ctx.roads.material.color.set('#8d877c'); },
+    look() { if (ctx.roads) { roadC = '#' + ctx.roads.material.color.getHexString(); if (on && solid) ctx.roads.material.color.set('#8d877c'); } },
     // before every picture
-    frame() { if (!on) return; if (!road && ctx.rfill) { roads(); if (road) road.visible = solid; } U.uHz.value = wk.on ? 2.2e-6 : 0; if (casters.length || steel) shadow(guests.length ? casters.concat(guests.filter(m => m.visible)) : casters, ver); else U.uSO.value = 0; },
+    frame() { if (!on) return; if (!road && ctx.rfill) { roads(); if (road) road.visible = solid; } U.uHz.value = wk.on && solid ? 2.2e-6 : 0; if (casters.length || steel) shadow(guests.length ? casters.concat(guests.filter(m => m.visible)) : casters, ver); else U.uSO.value = 0; },
     // for other modules of the 3D view (furniture): dress() gives a geometry (also of an InstancedMesh) the two vertex attributes, mat is the shared material, cast() lets a mesh throw a shadow.
     // kind: a name of K; hex: colour; inside: lamp light of a room instead of daylight
     K, mat: base, glassMat: glassM, dress(g, kind, hex, inside = 1) { const p = g.attributes.position, q = g.attributes.normal, n = p.count, s = sp(K[kind] || K.PAINT, hex, 15, inside), rn = new Int8Array(n * 4), rc = new Uint8Array(n * 4); if (!q) { if (g.index) throw new Error('dress: an indexed geometry needs normals'); paint(p.array, 0, n, s, rn, rc); } else for (let i = 0; i < n; i++) { rn.set([Math.round(q.getX(i) * 127), Math.round(q.getY(i) * 127), Math.round(q.getZ(i) * 127), s.k], i * 4); rc.set([s.r, s.g, s.b, s.w], i * 4); }

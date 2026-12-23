@@ -608,7 +608,7 @@ export function create(A) {
       // each area is written outline first, then its holes, with opposite winding
       const shapes = []; let s0 = 0; for (const r of rings) { const s = Math.sign(THREE.ShapeUtils.area(r)); if (!s0) s0 = s; if (s === s0 || !shapes.length) shapes.push(new THREE.Shape(r)); else shapes[shapes.length - 1].holes.push(new THREE.Path(r)); }
       const g = new THREE.ShapeGeometry(shapes); const p = g.attributes.position; for (let i = 0; i < p.count; i++) p.setXYZ(i, p.getX(i) - E0, -0.02, p.getY(i) + N0);
-      ctx.rfill = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: 0x7c90b4, transparent: true, opacity: 0.22, depthWrite: false, side: THREE.DoubleSide })); ctx.rfill.frustumCulled = false; ctx.rfill.renderOrder = -1; scene.add(ctx.rfill); inval(); } catch (e) { console.warn('road fill', e); } }
+      ctx.rfill = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: 0x7c90b4, transparent: true, opacity: 0.22, depthWrite: false, side: THREE.DoubleSide })); ctx.rfill.frustumCulled = false; ctx.rfill.renderOrder = -1; scene.add(ctx.rfill); floor(); if (real()) ctx.rfill.visible = false; /* it has its own asphalt */ inval(); } catch (e) { console.warn('road fill', e); } }
   function theme() { const dk = dark(); renderer.setClearColor(new THREE.Color(css('--map') || (dk ? '#0a1430' : '#ffffff')), 1);
     const set = (o, c, op) => { if (!o) return; const m = o.userData.pm || o.material; m.color.set(c); if (op != null) m.opacity = op; };
     set(ctx.gnd, css('--map') || (dk ? '#0a1430' : '#ffffff'), dk ? 0.34 : 0.4); set(ctx.roads, dk ? '#5b6886' : '#a3a9b5'); set(ctx.blk, dk ? '#55617c' : '#c4cad6', dk ? 0.5 : 0.55); set(ctx.foot, dk ? '#7c9bb4' : '#88aac3', dk ? 0.16 : 0.22); set(ctx.edge, dk ? '#60a5fa' : '#1d4ed8', 0.4);
@@ -616,12 +616,16 @@ export function create(A) {
     set(ctx.gtg, dk ? '#2a3c6c' : '#c9d1e2', 0.24); set(ctx.gtge, dk ? '#9aa4bb' : '#5a6275', 0.32);   // GTG foundation outlines: a faint watermark, only drawn in the Underground tab set(ctx.lp, dk ? '#9fb0c8' : '#64748b'); set(ctx.sf, dk ? '#94a3b8' : '#64748b', 0.8);
     if (ghost) { ghost.material.color.set(dk ? '#9fb4d6' : '#5b6b86'); ghost.material.opacity = dk ? 0.22 : 0.26; }
     frTheme(); mm.col = null; if (RL) RL.look(); if (FUR) FUR.theme(); for (const r of REC.values()) if (A.locked(r.it)) paintRec(r); inval(); }
+  // Underground and Foundation tabs: no ground surface over the items (Ammar 23 Dec: "when activating underground or foundation tab, hide the site floor"). The ground sheet, the road fill and the unit tint go; the road and unit outlines stay to show where one is.
+  let nofl = false;
+  function floor() { for (const k of ['gnd', 'rfill']) if (ctx[k]) ctx[k].visible = !nofl; if (ctx.units) for (const o of ctx.units.children) if (o.isMesh) o.visible = !nofl; }
   function tab() { const c = body.classList, all = c.contains('allv'), fdn = c.contains('fdnv'), str = c.contains('strv'), bt = c.contains('archv'), ar = bt && !fdn && !str, rfv = c.contains('rfv'), arv = c.contains('arv'), gsv = fdn && c.contains('gsv'), hasA = M.ap.geometry.attributes.position.count > 0, auv = c.contains('auv'), apl = all || (ar && !arv && !auv);
     M.ap.visible = apl; M.ar.visible = ar && arv && !all; M.at.visible = all || (ar && arv); M.au.visible = all || (ar && auv);
     M.ug.visible = !bt; if (ghost) ghost.visible = !bt && !all; /* Underground tab only */ M.fx.visible = M.ff.visible = M.fb.visible = M.fp.visible = all || (fdn && !gsv); if (wk.on) M.fx.visible = M.fb.visible = false; /* walking: no earthwork, the excavation areas and backfill zones are see-through boxes one would stand inside (Ammar 23 Dec: "hide earthwork elements in walk mode") */ M.fg.visible = all || gsv; /* Ammar 22 Dec: footings and plinth beams are one view in 3D (the Map keeps its two sub-tabs) */ M.sc.visible = all || (str && !rfv && !c.contains('wlv')); M.sw.visible = all || (str && c.contains('wlv')); /* concrete walls have their own Structural sub-tab */ M.sr.visible = all || (str && rfv);
     ctx.blk.visible = false; ctx.gtg.visible = ctx.gtge.visible = !bt && !all; ctx.foot.visible = ctx.edge.visible = bt || all; ctx.wall.visible = ctx.glass.visible = ctx.leaf.visible = !hasA && (ar || all); ctx.wsl.visible = false; /* the wall under and over a window is a wall piece of the walls item now */ ctx.ol.visible = ctx.dl.visible = hasA ? apl : (ar || all); ctx.colm.visible = !all && ctx.ol.visible; /* All tab: the Structural column items stand there, so no grey architectural columns */ ctx.lp.visible = all || fdn; ctx.sf.visible = all || (str && !rfv);
     for (const k of ['sr', 'fg', 'at']) { const sr = M[k].userData.pm; if (sr.transparent !== all) { sr.transparent = all; sr.opacity = all ? 0.4 : 1; sr.depthWrite = !all; sr.side = all ? THREE.DoubleSide : THREE.FrontSide; sr.needsUpdate = true; } M[k].renderOrder = all && !real() ? 5 : 1; }
-    if (real()) RL.tab({ all, fdn, str, bt, ar, arv, auv }); frLook(); if ((ar && !arv) || (all && wk.on)) furLoad(); drawHl(); inval(); }
+    nofl = !all && (!bt || fdn); floor(); root.classList.toggle('nofl', nofl);
+    if (real()) RL.tab({ all, fdn, str, bt, ar, arv, auv, nofl }); frLook(); if ((ar && !arv) || (all && wk.on)) furLoad(); drawHl(); inval(); }
   /* furniture of the architectural plans (fur.js + fur.enc, Ammar 23 Dec: "start bringing in furnitrue, place it in the floor plan tab"): for information only, loaded the first time a view needs it */
   let FUR = null, furP = null;
   function furLoad() { if (furP) return; const q = new URL(import.meta.url).search; furP = Promise.all([import('./fur.js' + q), A.loadEnc('fur')]).then(([m, d]) => { const f = m.create({ THREE, scene, A, E0, N0, FGL, dark, inval, body, wrap }); f.load(JSON.parse(d)); FUR = f; if (real()) f.look(RL); inval(); }).catch(e => { console.warn('furniture', e); setTimeout(() => { furP = null; }, 60000); }); }
@@ -644,7 +648,7 @@ export function create(A) {
       if (!buf.n) return;
       const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(buf.p), 3));
       const a = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color, side: THREE.BackSide })); a.renderOrder = 2; a.frustumCulled = false; const b = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color, side: THREE.BackSide, transparent: true, opacity: 0.22, depthTest: false, depthWrite: false })); b.renderOrder = 9; b.frustumCulled = false; scene.add(a, b); hl.m.push(a, b); };
-    const ls = A.lsSel; if (ls && ls.size) add(ls, 0xd97a2b); if (A.sel && !(ls && ls.has(A.sel))) add([A.sel], real() ? 0x0a5cff : dark() ? 0xffffff : 0x0b1f4b); inval(); }
+    const ls = A.lsSel; if (ls && ls.size) add(ls, 0xd97a2b); if (A.sel && !(ls && ls.has(A.sel))) add([A.sel], real() && !nofl ? 0x0a5cff : dark() ? 0xffffff : 0x0b1f4b); inval(); }
 
   /* ----- picking ----- */
   function hitTri(o, d, p, i) { const ax = p[i], ay = p[i + 1], az = p[i + 2], e1x = p[i + 3] - ax, e1y = p[i + 4] - ay, e1z = p[i + 5] - az, e2x = p[i + 6] - ax, e2y = p[i + 7] - ay, e2z = p[i + 8] - az;

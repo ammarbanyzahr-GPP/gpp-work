@@ -241,6 +241,9 @@ export function create(A) {
   // Pipes: invert levels come from the manholes they join (their schedule lists each pipe by side and invert level)
   function pipeLevels(it, structs) {
     const g = (it.g || []).find(x => x.k === 'l' && x.p.length > 1); if (!g) return null; const pts = g.p, d = it.pp || {}, Z = Array.isArray(it.z) ? it.z.map(Number) : null;
+    /* building water supply and drainage: a level at every point (it.zp, pipe centre) and the size in mm (pp.dn); thin pipes are drawn at least 80 mm wide so they can be seen and picked */
+    if (Array.isArray(it.zp) && it.zp.length === pts.length) { const zs = it.zp.map(Number), dn = num(d.dn) || 110, rr = Math.max(dn / 2000, 0.04), lo = Math.min(...zs), hi = Math.max(...zs);
+      return { P: [{ k: 't', p: pts.map((p, i) => [p[0], p[1], zs[i]]), r: rr }], z0: lo - rr, z1: hi + rr, as: '', rows: hi - lo < 0.005 ? [['pipe level', lo], ['size (mm)', null, dn]] : [['pipe level, low end', lo], ['pipe level, high end', hi], ['size (mm)', null, dn]] }; }
     let as = ''; let dia = num(d.dia); if (!dia) { dia = 12; as = 'diameter of 12" assumed'; } const r = dia * 0.0254 / 2;
     const end = (p, o) => { let best = null, bd = 0.8; for (const s of structs) { const dd = Math.hypot(Math.max(s.b[0] - p[0], 0, p[0] - s.b[2]), Math.max(s.b[1] - p[1], 0, p[1] - s.b[3])); if (dd < bd) { bd = dd; best = s; } }
       if (!best) return null; const m = best.it.mh || best.it.cb || {}, c = [(best.b[0] + best.b[2]) / 2, (best.b[1] + best.b[3]) / 2], dx = o[0] - c[0], dy = o[1] - c[1], dir = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'E' : 'W') : (dy > 0 ? 'N' : 'S');

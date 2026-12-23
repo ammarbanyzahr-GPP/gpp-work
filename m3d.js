@@ -568,9 +568,13 @@ export function create(A) {
   /* mini-map (Ammar 23 Dec: "in the walk mode, add a game like mini-map showing the architectural plan of the building and our location in it"):
      the plan lines of data.arch (walls w, columns c, other lines o, doors d, windows n, outline ol), north up, with an arrow and a view cone at the walker.
      It follows the walker at a fixed scale; a tap switches to the whole building the walker stands in, and back. */
-  const mm = { full: false, P: null, col: null, cv: $('wkm').firstChild, cap: $('wkm').lastChild };
+  const mm = { full: false, P: null, R: null, col: null, cv: $('wkm').firstChild, cap: $('wkm').lastChild };
   function mmPlans() { if (mm.P) return mm.P; const mk = (a, close) => { const q = new Path2D(); for (const r of a || []) { if (!r || r.length < 2) continue; r.forEach((v, i) => i ? q.lineTo(v[0], -v[1]) : q.moveTo(v[0], -v[1])); if (close) q.closePath(); } return q; };
     return mm.P = (D.arch || []).map(b => { const pts = ((b.ol && b.ol.length ? b.ol : b.w) || []).flat(); return pts.length ? { b, bb: box(pts), ol: mk(b.ol, 1), w: mk(b.w, 1), c: mk(b.c, 1), o: mk(b.o), d: mk(b.d), n: mk(b.n) } : null; }).filter(Boolean); }
+  // room names (Ammar 23 Dec: "in the minimap, add the name of rooms"): the names of the room items (ARM), sized to their room, in two lines when that is larger.
+  // Rooms the drawings give no name ("Room 12", not matched to the finishing schedule) are left blank.
+  function mmRooms() { if (mm.R) return mm.R; mm.R = []; for (const it of A.items) { if (it.ty !== 'ARM' || !it.nm || /^Room \d+$/.test(it.nm)) continue; const g = (it.g || []).find(x => x.k === 'p'); if (!g) continue; const q = box(g.p), c = it.lab && it.lab.x != null ? [it.lab.x, it.lab.y] : [(q[0] + q[2]) / 2, (q[1] + q[3]) / 2];
+      mm.R.push({ t: it.nm, l2: twoLines(it.nm), r: g.p, bb: q, x: inPoly(c[0], c[1], g.p) ? c[0] : (q[0] + q[2]) / 2, y: inPoly(c[0], c[1], g.p) ? c[1] : (q[1] + q[3]) / 2, W: q[2] - q[0], H: q[3] - q[1] }); } return mm.R; }
   function drawMini() { const cv = mm.cv, dpr = Math.min(devicePixelRatio || 1, 2), cw = cv.clientWidth, ch = cv.clientHeight; if (!cw || !ch) return; if (cv.width !== Math.round(cw * dpr) || cv.height !== Math.round(ch * dpr)) { cv.width = Math.round(cw * dpr); cv.height = Math.round(ch * dpr); }
     const c = cv.getContext('2d'), P = mmPlans(), E = cam.x + E0, N = -cam.z + N0, dk = dark(); if (!mm.col) mm.col = { bg: css('--panel') || (dk ? '#0f1a38' : '#fff'), ink: css('--ink') || (dk ? '#e8edf7' : '#0b1f4b'), acc: css('--acc') || '#2f6fed' };
     const inB = x => E >= x.bb[0] && E <= x.bb[2] && N >= x.bb[1] && N <= x.bb[3] && (!x.b.ol || !x.b.ol.length || x.b.ol.some(r => inPoly(E, N, r))); let cur = P.find(inB) || null, near = cur;
@@ -582,11 +586,17 @@ export function create(A) {
       c.fillStyle = mm.col.ink; c.globalAlpha = 0.07; c.fill(x.ol); c.globalAlpha = 0.55; c.strokeStyle = mm.col.ink; c.lineWidth = 1 * px; c.stroke(x.ol);
       if (k > 2.2) { c.globalAlpha = 0.3; c.lineWidth = 0.7 * px; c.stroke(x.o); c.globalAlpha = 1; c.strokeStyle = dk ? '#60a5fa' : '#2563eb'; c.lineWidth = 1 * px; c.stroke(x.n); c.strokeStyle = dk ? '#fbbf24' : '#b45309'; c.stroke(x.d); }
       c.globalAlpha = 1; c.fillStyle = mm.col.ink; c.fill(x.w); c.fill(x.c); if (k <= 2.2) { c.strokeStyle = mm.col.ink; c.lineWidth = 0.8 * px; c.stroke(x.w); } }
+    // room names, in screen pixels, largest rooms first, never one over another
+    c.setTransform(dpr, 0, 0, dpr, 0, 0); let room = null; { const used = [], L = []; for (const m of mmRooms()) { if (!room && E >= m.bb[0] && E <= m.bb[2] && N >= m.bb[1] && N <= m.bb[3] && inPoly(E, N, m.r)) room = m; if (m.bb[2] < cE - hw || m.bb[0] > cE + hw || m.bb[3] < cN - hh || m.bb[1] > cN + hh) continue;
+        const f1 = Math.min(m.W * k * 0.9 / emW(m.t), m.H * k * 0.6), f2 = m.l2 ? Math.min(m.W * k * 0.9 / Math.max(emW(m.l2[0]), emW(m.l2[1])), m.H * k * 0.38) : 0, two = f2 > f1 * 1.1, f0 = Math.min(two ? f2 : f1, 11); if (f0 >= 6) L.push([m.W * m.H, m, two ? m.l2 : [m.t], f0]); }
+      L.sort((a, b) => b[0] - a[0]); c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = mm.col.ink; c.globalAlpha = 0.92;
+      for (const [, m, T2, fs] of L) { const x = cw / 2 + (m.x - cE) * k, y = ch / 2 - (m.y - cN) * k, w2 = fs * Math.max(...T2.map(emW)) / 2 + 1, h2 = fs * (0.6 + 0.55 * (T2.length - 1)), bx = [x - w2, y - h2, x + w2, y + h2]; if (used.some(q => bx[0] < q[2] && bx[2] > q[0] && bx[1] < q[3] && bx[3] > q[1])) continue; used.push(bx);
+        c.font = '700 ' + fs.toFixed(1) + 'px Arial,"Liberation Sans",sans-serif'; T2.forEach((t, i) => c.fillText(t, x, y + (i - (T2.length - 1) / 2) * fs * 1.1)); } c.globalAlpha = 1; }
     // the walker: view cone and arrow, in screen pixels
     c.setTransform(dpr, 0, 0, dpr, 0, 0); const sx = cw / 2 + (E - cE) * k, sy = ch / 2 - (N - cN) * k, a = cam.az - Math.PI / 2, hfv = Math.atan(Math.tan(camera.fov * Math.PI / 360) * camera.aspect), R = Math.min(cw, ch) * 0.3;
     c.globalAlpha = 0.22; c.fillStyle = mm.col.acc; c.beginPath(); c.moveTo(sx, sy); c.arc(sx, sy, R, a - hfv, a + hfv); c.closePath(); c.fill(); c.globalAlpha = 1;
     c.translate(sx, sy); c.rotate(cam.az); c.beginPath(); c.moveTo(0, -8); c.lineTo(5.5, 6); c.lineTo(0, 3); c.lineTo(-5.5, 6); c.closePath(); c.fillStyle = mm.col.acc; c.fill(); c.strokeStyle = '#fff'; c.lineWidth = 1.5; c.stroke(); c.setTransform(1, 0, 0, 1, 0, 0);
-    const t = cur ? cur.b.name : near ? 'Near ' + near.b.name : 'Outside'; if (mm.cap.textContent !== t) mm.cap.textContent = t; }
+    const t = (room ? room.t + ' · ' : '') + (cur ? cur.b.name : near ? 'Near ' + near.b.name : 'Outside'); if (mm.cap.textContent !== t) mm.cap.textContent = t; }
   $('wkm').addEventListener('click', () => { mm.full = !mm.full; inval(); });
   function wkMove(f, r) { const s = Math.sin(cam.az), c = Math.cos(cam.az); cam.x += s * f + c * r; cam.z += -c * f + s * r; lim(); A.unfollow(); inval(); }
   function wkHud(force) { const t = 'Eye level ' + (wk.h >= 0 ? '+' : '') + wk.h.toFixed(1) + ' m'; if (Math.abs(wk.h - 1.7) < 0.05 && !force) { if (performance.now() > wkHt) wkh.classList.remove('on'); return; } wkh.textContent = force || t; wkh.classList.add('on'); }

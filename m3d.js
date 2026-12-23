@@ -300,7 +300,7 @@ export function create(A) {
     camera.position.set(cam.x + f.x * cam.dist, f.y * cam.dist, cam.z + f.z * cam.dist); camera.near = Math.max(0.2, cam.dist / 60); camera.far = Math.max(9000, cam.dist * 14); camera.updateProjectionMatrix(); camera.updateMatrixWorld(true); }
   function inval() { dirty = true; if (on && !raf) raf = requestAnimationFrame(frame); }
   let hlD = 0;
-  function frame(t) { raf = 0; if (!on || !dirty) return; dirty = false; place(); if (hl.n && Math.abs(Math.log(cam.dist / hlD)) > 0.22) drawHl(); renderer.render(scene, camera); drawOv(); compass(); }
+  function frame(t) { raf = 0; if (!on || !dirty) return; dirty = false; place(); if (hl.n && Math.abs(Math.log(cam.dist / hlD)) > 0.22) drawHl(); renderer.render(scene, camera); drawOv(); compass(); if (wk.on) drawMini(); }
   const rc = new THREE.Raycaster(), v2 = new THREE.Vector2(), v3 = new THREE.Vector3();
   function ray(cx, cy) { const r = canvas.getBoundingClientRect(); v2.set((cx - r.left) / r.width * 2 - 1, -((cy - r.top) / r.height * 2 - 1)); rc.setFromCamera(v2, camera); return rc.ray; }
   function ground(cx, cy, y = 0) { const q = ray(cx, cy); if (q.direction.y > -1e-4) return null; const t = (y - q.origin.y) / q.direction.y; if (t <= 0 || t > 60000) return null; return [q.origin.x + q.direction.x * t, q.origin.z + q.direction.z * t]; }
@@ -432,7 +432,7 @@ export function create(A) {
     set(ctx.wall, dk ? '#a9b6c9' : '#7c8aa0'); set(ctx.colm, dk ? '#f1f5f9' : '#1e293b'); set(ctx.ol, dk ? '#cbd5e1' : '#475569', 0.7); set(ctx.dl, dk ? '#fbbf24' : '#b45309'); set(ctx.glass, dk ? '#60a5fa' : '#3b82f6'); set(ctx.leaf, dk ? '#fbbf24' : '#b45309');
     set(ctx.gtg, dk ? '#2a3c6c' : '#c9d1e2', 0.24); set(ctx.gtge, dk ? '#9aa4bb' : '#5a6275', 0.32);   // GTG foundation outlines: a faint watermark, only drawn in the Underground tab set(ctx.lp, dk ? '#9fb0c8' : '#64748b'); set(ctx.sf, dk ? '#94a3b8' : '#64748b', 0.8);
     if (ghost) { ghost.material.color.set(dk ? '#9fb4d6' : '#5b6b86'); ghost.material.opacity = dk ? 0.22 : 0.26; }
-    for (const r of REC.values()) if (A.locked(r.it)) paintRec(r); inval(); }
+    mm.col = null; for (const r of REC.values()) if (A.locked(r.it)) paintRec(r); inval(); }
   function tab() { const c = body.classList, all = c.contains('allv'), fdn = c.contains('fdnv'), str = c.contains('strv'), bt = c.contains('archv'), ar = bt && !fdn && !str, rfv = c.contains('rfv'), arv = c.contains('arv'), gsv = fdn && c.contains('gsv'), hasA = M.ap.geometry.attributes.position.count > 0, apl = all || (ar && !arv);
     M.ap.visible = apl; M.ar.visible = ar && arv && !all;
     M.ug.visible = !bt; if (ghost) ghost.visible = !bt && !all; /* Underground tab only */ M.fx.visible = M.ff.visible = M.fb.visible = M.fp.visible = all || (fdn && !gsv); M.fg.visible = all || gsv; /* Ammar 22 Dec: footings and plinth beams are one view in 3D (the Map keeps its two sub-tabs) */ M.sc.visible = all || (str && !rfv && !c.contains('wlv')); M.sw.visible = all || (str && c.contains('wlv')); /* concrete walls have their own Structural sub-tab */ M.sr.visible = all || (str && rfv);
@@ -513,7 +513,7 @@ export function create(A) {
   root.addEventListener('pointerdown', e => { if (e.target.closest('#m3msg,#wkui')) return; if (e.pointerType === 'touch') root.classList.add('tch'); root.setPointerCapture(e.pointerId); P.set(e.pointerId, { x: e.clientX, y: e.clientY }); root.classList.add('drag');
     if (P.size === 1) { moved = 0; multi = false; turn = e.pointerType === 'mouse' && (e.button === 2 || e.shiftKey || e.altKey); place(); anchor = turn ? null : ground(e.clientX, e.clientY); lasso = null; }
     else if (P.size === 2) { multi = true; lasso = null; lassoDraw(); const t = two(); g2 = { ...t, sd: 0, sa: 0, sy: 0, sx: 0, mode: null }; } });
-  root.addEventListener('pointermove', e => { const p = P.get(e.pointerId); if (!p) { if (e.pointerType === 'mouse') hover(e); return; } const dx = e.clientX - p.x, dy = e.clientY - p.y; p.x = e.clientX; p.y = e.clientY; moved += Math.abs(dx) + Math.abs(dy);
+  root.addEventListener('pointermove', e => { const p = P.get(e.pointerId); if (!p) { if (e.pointerType === 'mouse') { if (e.target.closest('#wkui')) A.tip(null); else hover(e); } return; } const dx = e.clientX - p.x, dy = e.clientY - p.y; p.x = e.clientX; p.y = e.clientY; moved += Math.abs(dx) + Math.abs(dy);
     if (wk.on && !A.lassoOn) { if (moved < 4) return; const k = camera.fov * Math.PI / 180 / vh * 1.15; cam.az += dx * k; wk.pitch = clamp(wk.pitch - dy * k, -1.45, 1.45); A.unfollow(); inval(); return; }   // walkthrough: a drag looks around
     if (P.size >= 2) { if (!g2) return; const t = two(); let da = t.a - g2.a; if (da > Math.PI) da -= 2 * Math.PI; if (da < -Math.PI) da += 2 * Math.PI; const dd = t.d - g2.d, my = t.y - g2.y, mx = t.x - g2.x; g2.sd += dd; g2.sa += da; g2.sy += my; g2.sx += mx;
       if (!g2.mode) { const tw = Math.abs(g2.sa) * t.d / 2; if (Math.abs(g2.sy) > 14 && Math.abs(g2.sy) > 2 * Math.abs(g2.sd) && Math.abs(g2.sy) > 2 * tw && Math.abs(g2.sy) > 1.5 * Math.abs(g2.sx)) g2.mode = 'tilt'; else if (Math.abs(g2.sd) > 8 || tw > 8 || Math.abs(g2.sx) > 14) g2.mode = 'pz'; }
@@ -558,8 +558,31 @@ export function create(A) {
      Computer: W A S D or the arrow keys move (left / right arrows turn), drag looks around, Shift runs, E / Q go up / down, wheel steps, Esc leaves.
      Phone: the left stick moves, a drag anywhere else looks around, the two arrows go up / down. A tap still opens an item. No collision: walls are walked through.
      The walker uses cam.x / cam.z / cam.az, so the GPS button, the compass and the tab switches work as they are. ----- */
-  root.insertAdjacentHTML('beforeend', '<div id="wkui" hidden><div id="wkj"><i></i></div><div id="wkv"><button type="button" data-v="1" aria-label="Go up"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 14l6-6 6 6"/></svg></button><button type="button" data-v="-1" aria-label="Go down"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 10l6 6 6-6"/></svg></button></div><div id="wkh"></div></div>');
+  root.insertAdjacentHTML('beforeend', '<div id="wkui" hidden><div id="wkj"><i></i></div><div id="wkv"><button type="button" data-v="1" aria-label="Go up"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 14l6-6 6 6"/></svg></button><button type="button" data-v="-1" aria-label="Go down"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 10l6 6 6-6"/></svg></button></div><div id="wkh"></div><div id="wkm" role="button" aria-label="Mini-map: tap to switch between the area around you and the whole building" title="Tap to switch between the area around you and the whole building"><canvas></canvas><span></span></div></div>');
   const wkui = $('wkui'), wkj = $('wkj'), wkh = $('wkh'); let wkHt = 0;
+  /* mini-map (Ammar 23 Dec: "in the walk mode, add a game like mini-map showing the architectural plan of the building and our location in it"):
+     the plan lines of data.arch (walls w, columns c, other lines o, doors d, windows n, outline ol), north up, with an arrow and a view cone at the walker.
+     It follows the walker at a fixed scale; a tap switches to the whole building the walker stands in, and back. */
+  const mm = { full: false, P: null, col: null, cv: $('wkm').firstChild, cap: $('wkm').lastChild };
+  function mmPlans() { if (mm.P) return mm.P; const mk = (a, close) => { const q = new Path2D(); for (const r of a || []) { if (!r || r.length < 2) continue; r.forEach((v, i) => i ? q.lineTo(v[0], -v[1]) : q.moveTo(v[0], -v[1])); if (close) q.closePath(); } return q; };
+    return mm.P = (D.arch || []).map(b => { const pts = ((b.ol && b.ol.length ? b.ol : b.w) || []).flat(); return pts.length ? { b, bb: box(pts), ol: mk(b.ol, 1), w: mk(b.w, 1), c: mk(b.c, 1), o: mk(b.o), d: mk(b.d), n: mk(b.n) } : null; }).filter(Boolean); }
+  function drawMini() { const cv = mm.cv, dpr = Math.min(devicePixelRatio || 1, 2), cw = cv.clientWidth, ch = cv.clientHeight; if (!cw || !ch) return; if (cv.width !== Math.round(cw * dpr) || cv.height !== Math.round(ch * dpr)) { cv.width = Math.round(cw * dpr); cv.height = Math.round(ch * dpr); }
+    const c = cv.getContext('2d'), P = mmPlans(), E = cam.x + E0, N = -cam.z + N0, dk = dark(); if (!mm.col) mm.col = { bg: css('--panel') || (dk ? '#0f1a38' : '#fff'), ink: css('--ink') || (dk ? '#e8edf7' : '#0b1f4b'), acc: css('--acc') || '#2f6fed' };
+    const inB = x => E >= x.bb[0] && E <= x.bb[2] && N >= x.bb[1] && N <= x.bb[3] && (!x.b.ol || !x.b.ol.length || x.b.ol.some(r => inPoly(E, N, r))); let cur = P.find(inB) || null, near = cur;
+    if (!near) { let bd = 40; for (const x of P) { const dx = Math.max(x.bb[0] - E, 0, E - x.bb[2]), dy = Math.max(x.bb[1] - N, 0, N - x.bb[3]), d0 = Math.hypot(dx, dy); if (d0 < bd) { bd = d0; near = x; } } }
+    let cE = E, cN = N, k; if (mm.full && near) { const q = near.bb; cE = (q[0] + q[2]) / 2; cN = (q[1] + q[3]) / 2; k = Math.min(cw / (q[2] - q[0] + 6), ch / (q[3] - q[1] + 6)); } else k = Math.min(cw, ch) / (cur ? 36 : 80);
+    c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, cv.width, cv.height); c.fillStyle = mm.col.bg; c.globalAlpha = 0.9; c.fillRect(0, 0, cv.width, cv.height); c.globalAlpha = 1;
+    c.setTransform(k * dpr, 0, 0, k * dpr, (cw / 2 - cE * k) * dpr, (ch / 2 + cN * k) * dpr); const px = 1 / k, hw = cw / 2 / k + 2, hh = ch / 2 / k + 2; c.lineJoin = c.lineCap = 'round';
+    for (const x of P) { if (x.bb[2] < cE - hw || x.bb[0] > cE + hw || x.bb[3] < cN - hh || x.bb[1] > cN + hh) continue;
+      c.fillStyle = mm.col.ink; c.globalAlpha = 0.07; c.fill(x.ol); c.globalAlpha = 0.55; c.strokeStyle = mm.col.ink; c.lineWidth = 1 * px; c.stroke(x.ol);
+      if (k > 2.2) { c.globalAlpha = 0.3; c.lineWidth = 0.7 * px; c.stroke(x.o); c.globalAlpha = 1; c.strokeStyle = dk ? '#60a5fa' : '#2563eb'; c.lineWidth = 1 * px; c.stroke(x.n); c.strokeStyle = dk ? '#fbbf24' : '#b45309'; c.stroke(x.d); }
+      c.globalAlpha = 1; c.fillStyle = mm.col.ink; c.fill(x.w); c.fill(x.c); if (k <= 2.2) { c.strokeStyle = mm.col.ink; c.lineWidth = 0.8 * px; c.stroke(x.w); } }
+    // the walker: view cone and arrow, in screen pixels
+    c.setTransform(dpr, 0, 0, dpr, 0, 0); const sx = cw / 2 + (E - cE) * k, sy = ch / 2 - (N - cN) * k, a = cam.az - Math.PI / 2, hfv = Math.atan(Math.tan(camera.fov * Math.PI / 360) * camera.aspect), R = Math.min(cw, ch) * 0.3;
+    c.globalAlpha = 0.22; c.fillStyle = mm.col.acc; c.beginPath(); c.moveTo(sx, sy); c.arc(sx, sy, R, a - hfv, a + hfv); c.closePath(); c.fill(); c.globalAlpha = 1;
+    c.translate(sx, sy); c.rotate(cam.az); c.beginPath(); c.moveTo(0, -8); c.lineTo(5.5, 6); c.lineTo(0, 3); c.lineTo(-5.5, 6); c.closePath(); c.fillStyle = mm.col.acc; c.fill(); c.strokeStyle = '#fff'; c.lineWidth = 1.5; c.stroke(); c.setTransform(1, 0, 0, 1, 0, 0);
+    const t = cur ? cur.b.name : near ? 'Near ' + near.b.name : 'Outside'; if (mm.cap.textContent !== t) mm.cap.textContent = t; }
+  $('wkm').addEventListener('click', () => { mm.full = !mm.full; inval(); });
   function wkMove(f, r) { const s = Math.sin(cam.az), c = Math.cos(cam.az); cam.x += s * f + c * r; cam.z += -c * f + s * r; lim(); A.unfollow(); inval(); }
   function wkHud(force) { const t = 'Eye level ' + (wk.h >= 0 ? '+' : '') + wk.h.toFixed(1) + ' m'; if (Math.abs(wk.h - 1.7) < 0.05 && !force) { if (performance.now() > wkHt) wkh.classList.remove('on'); return; } wkh.textContent = force || t; wkh.classList.add('on'); }
   function wkStep(t) { wk.raf = 0; if (!wk.on || !on) return; const dt = Math.min(0.2, (t - wk.t) / 1000 || 0); wk.t = t; const K = wk.keys, run = K.has('ShiftLeft') || K.has('ShiftRight') ? 4 : 1;

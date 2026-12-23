@@ -547,7 +547,10 @@ export function create(A) {
 
   /* ----- overlay: names, warnings, GPS dot. No item tags in 3D (Ammar 22 Dec: "in the 3d view, hid all tags"); an item's tag is in its hover tip and pop-up ----- */
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  function drawOv() { const c = body.classList, bt = c.contains('archv'), k = ppm();
+  // text switch (Ammar 23 Dec: "add a switch to hide all text"): the T button in the button column hides every name and warning drawn over the model, in walk mode too, and the device remembers it
+  let noTx = false; try { noTx = localStorage.getItem('gpp-notext') === '1'; } catch (_) { }
+  function drawOv() { if (noTx) { if ($('m3u').firstChild) $('m3u').innerHTML = ''; if ($('m3w').firstChild) $('m3w').innerHTML = ''; drawMe(); return; }
+    const c = body.classList, bt = c.contains('archv'), k = ppm();
     // watermark names: units, one see-through name per GTG train on every tab (Ammar 22 Dec: "add one transparent text only for that GTG is this"), one per building in the same style (Ammar 22 Dec: "building names should also be transparant text similar to the gtgs"), then the equipment names
     let u = ''; const used = [], eqs = [], bns = [], uns = [], clash = b => used.some(q => b[0] < q[2] && b[2] > q[0] && b[1] < q[3] && b[3] > q[1]), tbox = (x, y, fs, t) => { const hw = fs * emW(t) / 2 + 2; return [x - hw, y - fs * 0.6, x + hw, y + fs * 0.6]; };
     for (const n of names) { if (n.cls === 'en' && !M[n.k].visible) continue; const top = 0, p = proj(n.p[0], n.p[1] + top, n.p[2]); if (!p || p[0] < -200 || p[0] > vw + 200 || p[1] < -100 || p[1] > vh + 100) continue; const d = camera.position.distanceTo(v3.set(n.p[0], n.p[1] + top, n.p[2])), s = vh / (2 * d * Math.tan(camera.fov * Math.PI / 360)); if (wk.on && d > (n.cls === 'un' ? 220 : 90)) continue;   // walking: no distant text (Ammar 23 Dec: "in walking mode, hide distant text"); names within 90 m, a unit's name within 220 m of its centre
@@ -630,11 +633,13 @@ export function create(A) {
 
   /* ----- view buttons: compass (tap = north up) and 3D / top view ----- */
   const grp = document.createElement('div'); grp.className = 'grp'; grp.id = 'g3grp';
-  grp.innerHTML = '<button id="g3n" type="button" aria-label="North up" title="Turn the view north up"><svg viewBox="0 0 24 24" aria-hidden="true"><g id="g3na"><path d="M12 3l4 9H8z" fill="#e0115f" stroke="#e0115f"/><path d="M12 21l-4-9h8z"/></g></svg></button><button id="g3t" type="button" aria-label="Top view or tilted view" title="Switch between top view and tilted view"><b id="g3tt">2D</b></button><button id="g3w" type="button" aria-label="Walk through the site" title="Walk through the site"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="13" cy="4.3" r="1.7"/><path d="M13 8.2l-3.2 2.3v3.3M13 8.2v5l3 3.2.8 4.6M13 13.2l-1.6 4L8 21M13 8.2l2.6 2.8 2.9.6"/></svg></button>';
+  grp.innerHTML = '<button id="g3n" type="button" aria-label="North up" title="Turn the view north up"><svg viewBox="0 0 24 24" aria-hidden="true"><g id="g3na"><path d="M12 3l4 9H8z" fill="#e0115f" stroke="#e0115f"/><path d="M12 21l-4-9h8z"/></g></svg></button><button id="g3t" type="button" aria-label="Top view or tilted view" title="Switch between top view and tilted view"><b id="g3tt">2D</b></button><button id="g3w" type="button" aria-label="Walk through the site" title="Walk through the site"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="13" cy="4.3" r="1.7"/><path d="M13 8.2l-3.2 2.3v3.3M13 8.2v5l3 3.2.8 4.6M13 13.2l-1.6 4L8 21M13 8.2l2.6 2.8 2.9.6"/></svg></button><button id="g3x" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 8V5h12v3M12 5v14M9.5 19h5"/><path class="sb" d="M3.5 3.5l17 17"/><path class="sl" d="M3.5 3.5l17 17"/></svg></button>';
   document.querySelector('.zb').append(grp);
   const spin = (to, k) => { const from = cam[k], t0 = performance.now(); let d = to - from; if (k === 'az') { d = ((d + Math.PI) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI) - Math.PI; } const step = t => { const u = clamp((t - t0) / 260, 0, 1), s = u * u * (3 - 2 * u); cam[k] = from + d * s; inval(); if (u < 1 && on) requestAnimationFrame(step); else if (k === 'az') cam.az = ((cam.az + Math.PI) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI) - Math.PI; }; requestAnimationFrame(step); };
   $('g3n').addEventListener('click', () => spin(0, 'az'));
   $('g3t').addEventListener('click', () => spin(cam.tilt > 0.2 ? 0 : 0.95, 'tilt'));
+  const txBtn = () => { const b = $('g3x'), t = noTx ? 'Show the text' : 'Hide all text'; b.classList.toggle('on', noTx); b.title = t; b.setAttribute('aria-label', t); }; txBtn();
+  $('g3x').addEventListener('click', () => { $('g3x').blur(); noTx = !noTx; try { localStorage.setItem('gpp-notext', noTx ? '1' : '0'); } catch (_) { } txBtn(); inval(); });
 
   /* ----- walkthrough (Ammar 23 Dec: "add a walkthrough option where i can move around the site like a video game"): stand on the ground and move.
      Computer: W A S D or the arrow keys move (left / right arrows turn), drag looks around, Shift runs, E / Q go up / down, the wheel changes the walking speed, Esc leaves.

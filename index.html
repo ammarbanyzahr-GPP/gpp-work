@@ -497,12 +497,31 @@ const LEG=SL.map((t,j)=>`<span class="lg${j}">${ICO[j]}${t}</span>`).join('');
 function tri(attr,v,nm){const k=s3(v);return`<span class="tri" ${attr} role="group" aria-label="${esc(nm)}">`+SL.map((t,j)=>`<button type="button" data-s="${j}" title="${t}" aria-label="${t}" aria-pressed="${j===k}"${RO()}>${ICO[j]}</button>`).join('')+'</span>';}
 function triSet(el,v){if(!el)return;const k=s3(v);el.querySelectorAll('button').forEach((b,j)=>b.setAttribute('aria-pressed',j===k));}
 function prog(s){const n=s.length;if(!n)return 0;/* a foundation shown for information only has no stages */let t=0;for(let i=0;i<n;i++){t+=(i===n-2&&(s[n-1]||'').trim())?1:sv(s[i]);}return t/n;}
-/* Quantities drive the progress percentages, not the number of items (Ammar 21 Dec).
-   it.q = m³ of structural concrete (no blinding, junctions counted once), it.qe = m³ of earthwork (excavation areas, backfill zones); both are stored in data.enc
-   from the 3D solids (m3d.js vol()), and an item without one gets it from the 3D model once that is loaded. One progress figure mixes them through WQ: the weight of 1 m³ of earthwork against 1 m³ of reinforced concrete (rough cost and effort in place).
-   Pipes are not in the overall progress and have no card in the Summary (Ammar 22 Dec: "in the summery, remove the pipes progress and do not count them in the overall progress");
-   they stay on the map, in the table and in the reports, where a set of pipes alone is still averaged by item count. */
-const WQ={earth:0.04};
+/* Quantities drive the progress percentages, not the number of items (Ammar 21 Dec), and every element in our scope counts (Ammar 23 Dec: "include all the elements
+   within our scope into the progress percentage, add weight to them as you see fit"; this replaces his 22 Dec word that left the pipes out).
+   Each item weighs its quantity times the rate of its kind of work in WQ. The rates are in "m³ of reinforced concrete in place" (rough cost and effort), so 1 m³ of concrete = 1:
+   it.q = m³ of structural concrete (no blinding, junctions counted once) and it.qe = m³ of earthwork are stored in data.enc from the 3D solids (m3d.js vol()), and an item
+   without one gets it from the 3D model once that is loaded; pipes count by length and diameter; walls, rooms, doors, windows, roofs and external finishes by the size of
+   their own geometry, so an item added later is counted by itself. Items shown for information only (inf: out-of-scope foundations, steel) are not in `items` at all.
+   Items on hold are counted like the rest (as before). A set with no weight at all is averaged by item count. */
+const WQ={earth:0.04/* per m³ of excavation or backfill */,pipe:0.3/* per m of 12" pipe, other sizes in proportion to diameter (not under 2") */,wall:0.8/* per m³ of blockwork wall: plan area × height */,
+  fence:0.1/* per m² of fence */,room:0.3/* per m² of floor: screed, floor, wall and ceiling finishes */,door:0.7/* per m² of door */,win:0.8/* per m² of window */,roof:0.15/* per m² of roof finish or roof sheeting */,ext:0.08/* per m² of external wall finish or cladding */,misc:1/* each, for an architectural item of any other type */};
+const WKN={con:'Concrete',earth:'Earthwork',ugp:'Underground pipes',bws:'Building water supply and drainage',wall:'Blockwork walls and fences',fin:'Room, roof and external finishes',dw:'Doors and windows'};
+const pA=p=>{let a=0;for(let i=0,j=p.length-1;i<p.length;j=i++)a+=p[j][0]*p[i][1]-p[i][0]*p[j][1];return Math.abs(a)/2;},pL=p=>{let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;for(const q of p){x0=Math.min(x0,q[0]);x1=Math.max(x1,q[0]);y0=Math.min(y0,q[1]);y1=Math.max(y1,q[1]);}return Math.max(x1-x0,y1-y0);},pP=p=>{let t=0;for(let i=0,j=p.length-1;i<p.length;j=i++)t+=Math.hypot(p[i][0]-p[j][0],p[i][1]-p[j][1]);return t;};
+const gP=it=>(it.g||[]).filter(g=>g.k==='p'&&g.p&&g.p.length>2).map(g=>g.p);
+/* discipline of an item, for the Summary */
+function kOf(it){if(it.ty==='PIPE')return it.ws?'bws':'ugp';if(it.ty==='FEX'||it.bf)return'earth';if(it.arc)return it.ty==='AWL'?'wall':it.ty==='ADR'||it.ty==='AWN'?'dw':'fin';return'con';}
+/* weight of an architectural item, from its own geometry */
+function aW(it){const P=gP(it),sol=it.sol||[];let v=0;
+  if(it.ty==='AWL'){if(it.fn){for(const p of P)v+=pL(p);return v*(+it.fh||2)*WQ.fence;}if(sol.length){for(const q of sol)for(const r of q.r||[])v+=pA(r)*Math.max(0,q.z[1]-q.z[0]);}else for(const p of P)v+=pA(p)*3.5;return v*WQ.wall;}
+  if(it.ty==='ARM'){const m=/·\s*(\d+(?:\.\d+)?)\s*m²/.exec(it.info||'');v=m?+m[1]:P.reduce((t,p)=>t+pA(p),0);return v*WQ.room;}
+  if(it.ty==='ADR'||it.ty==='AWN'){const h=+(it.ty==='ADR'?it.dh:it.wh)||(it.ty==='ADR'?2.2:1.3);for(const o of it.op||[])v+=Math.max(Math.abs(o[2]-o[0]),Math.abs(o[3]-o[1]))*h;if(!v)v=(it.ty==='ADR'?0.9:1.05)*h;return v*(it.ty==='ADR'?WQ.door:WQ.win);}
+  if(it.ty==='ARF'){for(const p of P)v+=pA(p);return v*WQ.roof;}
+  if(it.ty==='AEX'){if(sol.length){for(const q of sol)for(const r of q.r||[])v+=pL(r)*Math.max(0,q.z[1]-q.z[0]);}else{let b=null,ba=0;for(const p of P){const a=pA(p);if(a>ba){ba=a;b=p;}}if(b)v=pP(b)*5;}return v*WQ.ext;}
+  return WQ.misc;/* any other architectural item (canopies, ladders, handrails and types added later): counted by number */}
+/* progress of an item as it counts in a roll-up: a room leaves out Subgrade Compaction and Ground Slab, which the grade slab items already carry */
+const DUP=/^(Subgrade Compaction|Ground Slab)$/;
+function pOf(it){if(it.ty!=='ARM')return prog(it.s);const n=stg(it);let k=0,t=0;n.forEach((x,i)=>{if(!DUP.test(x)){k++;t+=sv(it.s[i]);}});return k?t/k:prog(it.s);}
 function q3(it){if(it._q===undefined){it._q=null;if(g3&&g3.vol){try{it._q=g3.vol(it)||null;}catch(_){}}else it._q=undefined;}return it._q||null;}
 /* Steel frames shown for information (it.fr) are stored compactly: c = columns [E, N, bottom, top], b = beams [E0, N0, E1, N1, top of steel, depth], w = column width. They become the item's solids here. */
 function frSol(f){const s=[],w=(f.w||.3)/2;for(const[x,y,a,b]of f.c||[])s.push({r:[[[x-w,y-w],[x+w,y-w],[x+w,y+w],[x-w,y+w]]],z:[a,b],n:''});
@@ -511,8 +530,9 @@ function frSol(f){const s=[],w=(f.w||.3)/2;for(const[x,y,a,b]of f.c||[])s.push({
 function qOf(it){if(it.inf)return 0;if(it.m)return it.m.reduce((t,m)=>t+qOf(m),0);if(it.arc||it.ty==='PIPE'||it.ty==='FEX'||it.bf||it.stl)return 0;if(it.q>0)return+it.q;const v=q3(it);return v&&v.k==='c'?v.q:0;}
 function eOf(it){if(!(it.ty==='FEX'||it.bf))return 0;if(it.qe>0)return+it.qe;const v=q3(it);return v&&v.k==='e'?v.q:0;}
 function lOf(it){if(it.ty!=='PIPE')return 0;const l=+(it.pp&&it.pp.len);if(l>0)return l;if(it._l==null){let t=0;for(const g of it.g||[])for(let i=1;i<g.p.length;i++)t+=Math.hypot(g.p[i][0]-g.p[i-1][0],g.p[i][1]-g.p[i-1][1]);it._l=t;}return it._l;}
-function wOf(it){if(it.ty==='PIPE')return 0;if(it.ty==='FEX'||it.bf)return eOf(it)*WQ.earth;return qOf(it);}
-function wavg(a,f){f=f||(i=>prog(i.s));let w=0,t=0;for(const i of a){const q=wOf(i);if(q>0){w+=q;t+=q*f(i);}}if(w>0)return t/w;return a.length?a.reduce((x,i)=>x+f(i),0)/a.length:0;}
+function dOf(it){const p=it.pp||{};return +p.dia||(+p.dn?+p.dn/25.4:0)||(it.ws?2:12);}
+function wOf(it){if(it.inf)return 0;if(it.ty==='PIPE')return lOf(it)*WQ.pipe*Math.max(2,dOf(it))/12;if(it.ty==='FEX'||it.bf)return eOf(it)*WQ.earth;if(it.arc){if(it._w==null)it._w=aW(it);return it._w;}return qOf(it);}
+function wavg(a,f){f=f||pOf;let w=0,t=0;for(const i of a){const q=wOf(i);if(q>0){w+=q;t+=q*f(i);}}if(w>0)return t/w;return a.length?a.reduce((x,i)=>x+f(i),0)/a.length:0;}
 const sumBy=(a,f)=>a.reduce((t,i)=>t+f(i),0),qSum=a=>sumBy(a,qOf),pourOf=it=>{let k=0,t=0;stg(it).forEach((n,i)=>{if(/concrete|^Cast/i.test(n)&&!/protect|repair|curing|formwork removal/i.test(n)){k++;t+=sv(it.s[i]);}});return k?t/k:0;},qPour=a=>a.reduce((t,i)=>t+qOf(i)*pourOf(i),0);
 const num3=v=>!(v>0)?'0':v>=100?Math.round(v).toLocaleString('en-US'):v>=10?v.toFixed(1):v.toFixed(2),m3=v=>num3(v)+' m³';
 const isTr=it=>it.ty==='CT'||it.ty==='ICT';
@@ -709,18 +729,18 @@ function drawSum(){const box=$('sumc');if(!box)return;const pc=v=>Math.round(v*1
     let st='';if(cls!=='all'&&!a.some(i=>i.st!==a[0].st)){const names=stg(a[0]);st='<div class="st">'+names.map((n,k)=>{const v=wavg(a,i=>(k===names.length-2&&(i.s[names.length-1]||'').trim())?1:sv(i.s[k]));return`<span>${sn(a[0],n)}</span>${bar(v)}<b>${pc(v)}</b>`;}).join('')+'</div>';}
     const qt=[Q>0?`${m3(Q)} of concrete, ${m3(qPour(a))} poured`:'',E>0?`${m3(E)} of earthwork`:'',Lm>0?`${num3(Lm)} m of pipe`:''].filter(Boolean).join(' · ');
     return`<div class="sc ${cls||''}"><h3><span>${name}</span><span class="big" style="color:${col(p)}">${pc(p)}</span></h3>${bar(p)}<small>${qt?qt+' · ':''}${a.length} items · ${done} complete · ${a.length-done-none} in progress · ${none} not started${W>0?'':' · by item count'}${note?'<br>'+note:''}</small>${st}</div>`;};
-  const wtd=items.filter(i=>wOf(i)>0),con=items.filter(i=>qOf(i)>0),G=[];
-  for(const[ty,n]of GRP){const a=items.filter(i=>i.ty===ty);if(ty==='FND')G.push([n,a.filter(i=>!i.bf)],['Backfill zones',a.filter(i=>i.bf)]);else if(ty==='COL')G.push(['Concrete columns',a]);else if(ty==='BM')G.push([n,a.filter(i=>!i.rw)],['Concrete walls',a.filter(i=>i.rw)]);else if(ty!=='PIPE')G.push([n,a]);}
+  const wtd=items.filter(i=>wOf(i)>0),G=[];
+  for(const[ty,n]of GRP){const a=items.filter(i=>i.ty===ty);if(ty==='FND')G.push([n,a.filter(i=>!i.bf)],['Backfill zones',a.filter(i=>i.bf)]);else if(ty==='COL')G.push(['Concrete columns',a]);else if(ty==='BM')G.push([n,a.filter(i=>!i.rw)],['Concrete walls',a.filter(i=>i.rw)]);else if(ty==='PIPE')G.push(['Underground pipes',a.filter(i=>!i.ws)],['Building water supply and drainage pipes',a.filter(i=>i.ws)]);else G.push([n,a]);}
   const um=new Map();for(const i of wtd){const u=unitOf(i);if(!um.has(u.n))um.set(u.n,{t:u.t,a:[]});um.get(u.n).a.push(i);}
   const ub=um.size>1?`<div class="sc all"><h3><span>Progress by unit</span></h3><div class="st uq">${[...um].sort((x,y)=>x[0]<y[0]?-1:1).map(([,u])=>{const v=wavg(u.a);return`<span>${esc(u.t)}</span>${bar(v)}<b>${pc(v)}</b><small>${m3(qPour(u.a))} of ${m3(qSum(u.a))} concrete</small>`;}).join('')}</div></div>`:'';
-  const W=sumBy(wtd,wOf),share=f=>W>0?Math.round(sumBy(wtd.filter(f),wOf)/W*100)+'%':'0%';
-  box.innerHTML=card('Overall progress',wtd,'all',`Weighted by quantity: 1 m³ of concrete = 1, 1 m³ of earthwork = ${WQ.earth}. Share of the total: concrete ${share(i=>qOf(i)>0)}, earthwork ${share(i=>eOf(i)>0)}. Pipes are not counted.`)
-    +card('Concrete works',con,'all','Structural concrete only: no blinding, and beam, column, pedestal and slab junctions are counted once.')+card('Earthworks (foundation excavation and backfill)',items.filter(i=>eOf(i)>0),'all')+ub+G.map(([n,a])=>card(n,a)).join('');}
+  const W=sumBy(wtd,wOf),dk=new Map();for(const i of wtd){const k=kOf(i);if(!dk.has(k))dk.set(k,[]);dk.get(k).push(i);}
+  const db=`<div class="sc all"><h3><span>Progress by kind of work</span></h3><div class="st uq">${Object.keys(WKN).filter(k=>dk.has(k)).map(k=>{const a=dk.get(k),v=wavg(a);return`<span>${WKN[k]}</span>${bar(v)}<b>${pc(v)}</b><small>${W>0?(sumBy(a,wOf)/W*100).toFixed(1):0}% of the total</small>`;}).join('')}</div><small>Every element in our scope counts, each by its quantity. Weights, with 1 m³ of concrete = 1: earthwork ${WQ.earth} per m³ · pipe ${WQ.pipe} per m at 12" (in proportion to diameter) · blockwork ${WQ.wall} per m³ of wall · fence ${WQ.fence} per m² · room finishes ${WQ.room} per m² of floor · doors ${WQ.door} and windows ${WQ.win} per m² · roof finishes ${WQ.roof} per m² · external finishes ${WQ.ext} per m² · canopies, ladders and handrails ${WQ.misc} each. Concrete is structural concrete only, with no blinding and junctions counted once. Room finishes leave out Subgrade Compaction and Ground Slab, which the grade slabs carry. Items on hold are counted; items shown for information only are not.</small></div>`;
+  box.innerHTML=card('Overall progress',wtd,'all')+db+ub+G.map(([n,a])=>card(n,a)).join('');}
 document.querySelector('.tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const tb=b.dataset.tab,s=tb==='sum',r=tb==='rep';document.querySelectorAll('.tabs button').forEach(x=>x.classList.toggle('on',x===b));document.body.classList.toggle('sumv',s);document.body.classList.toggle('repv',r);$('sum').hidden=!s;$('rep').hidden=!r;repOn=r;if(s)drawSum();if(r)drawRep();});
 function totals(){drawSum();
   const avg=wavg;
   const all=avg(items); $('tot').textContent=Math.round(all*100)+'%';{const Q=qSum(items);
-  $('totn').textContent=Q>0?`overall by quantity · ${m3(qPour(items))} of ${m3(Q)} concrete poured`:`overall, ${items.length} items, ${items.filter(i=>prog(i.s)>=.999).length} complete`;$('tot').parentNode.title=Q>0?'Overall progress weighted by quantity: concrete (m³) and earthwork (m³); pipes are not counted. The weights are listed in the Summary.':'';}
+  $('totn').textContent=Q>0?`overall by quantity · ${m3(qPour(items))} of ${m3(Q)} concrete poured`:`overall, ${items.length} items, ${items.filter(i=>prog(i.s)>=.999).length} complete`;$('tot').parentNode.title=Q>0?'Overall progress of every element in our scope, weighted by quantity. The weights are listed in the Summary.':'';}
   for(const el of document.querySelectorAll('[data-pp]')){el.textContent='· '+Math.round(avg(items.filter(i=>i.ty===el.dataset.pp))*100)+'%';}
   const pf=$('part').value;
   if(editOn)$('partinfo').textContent='Tag edit mode: drag a tag to move it, or tap it to change its text. Turn off with ✎.';else if(pf){const a=items.filter(i=>i.ty===pf);$('partinfo').textContent=`${parts.find(p=>p.id===pf)?.name||pf}: ${Math.round(avg(a)*100)}% across ${a.length} items${qSum(a)>0?', '+m3(qSum(a))+' of concrete':sumBy(a,eOf)>0?', '+m3(sumBy(a,eOf))+' of earthwork':sumBy(a,lOf)>0?', '+num3(sumBy(a,lOf))+' m of pipe':''}`;}
@@ -1999,7 +2019,7 @@ $('n3d').addEventListener('click',()=>{$('n3d').hidden=true;});
 function fdn3Out(){const c=document.body.classList;if(!c.contains('fdnv')||c.contains('allv'))return;if(sel&&(sel.ty==='FND'||sel.ty==='FEX')&&!inTab(sel)){hidePop();select(null);}let ch=false;for(const it of[...lsSel])if(!lsEligible(it)){lsSel.delete(it);if(it.el)it.el.classList.remove('ls');ch=true;}if(ch&&$('lsbar'))lsBar();}
 let auto3=false;function open3(){const b=document.querySelector('.tabs button[data-tab="3d"]');if(b&&!v3()){auto3=true;b.click();}}
 const G3={get items(){return items3},get data(){return D3},get full(){return full},get sel(){return sel},get lsSel(){return lsSel},get lassoOn(){return lassoOn},get lsRect(){return lsRect},get isOwn(){return isOwn},get fix(){return fix},get ok(){return!!geoT},GPS_ROUGH,
-  key,prog,txtOf,inTab,lsEligible,locked,select,desel,showPop,hidePop,showBPop,hideBPop,toPlant,
+  key,prog,wOf,wavg,txtOf,inTab,lsEligible,locked,select,desel,showPop,hidePop,showBPop,hideBPop,toPlant,
   byId:id=>byKey[key(id)],lsBar:()=>{if($('lsbar'))lsBar();},lsMsg:t=>{if($('lsm'))$('lsm').textContent=t;},unfollow(){follow=false;},
   blds:()=>document.body.classList.contains('fdnv')?fdnB:document.body.classList.contains('strv')?strB:archB,
   view(){const r=svg.getBoundingClientRect();if(!vb||!r.width)return null;const s=Math.max(vb.w/r.width,vb.h/r.height);return{e:vb.x+vb.w/2,n:-(vb.y+vb.h/2),w:r.width*s};},

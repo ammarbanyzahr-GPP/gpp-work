@@ -97,7 +97,7 @@ export function create(A) {
   // are built from parts: frame, leaf or shutter curtain, glass, handle. A part can carry f (lighter or darker than the item colour) or gl (glass).
   function archLv(it) { const b = (D.arch || []).find(x => x.name === it.bn), H0 = b ? bldLevels(b) : { ffl: 100.3, top: 104.3 }, polys = (it.g || []).filter(g => g.k === 'p').map(g => g.p), P = [];
     // external blockwork of the steel buildings stops at the top of wall level of the section (cladding above): lv3 wte
-    const H = it.ty === 'AWL' && H0.etop != null && H0.etop < H0.top && (/^External/.test(it.info || '') || (it.top && /^External/.test(it.top.nm || ''))) ? { ...H0, top: H0.etop } : H0; let z0 = H.ffl, z1 = H.top; const F = H.ffl;
+    const H = it.ty === 'AWL' && H0.etop != null && H0.etop < H0.top && (/^External/.test(it.info || '') || (it.top && /^External/.test(it.top.nm || ''))) ? { ...H0, top: H0.etop } : H0; const F = it.fz != null ? +it.fz : H.ffl /* it.fz: the item's own base level, for items outside the buildings (step-up transformer fence, mesh and gate) */; let z0 = F, z1 = H.top;
     // a box along the opening: a = along the wall, c = across it
     const bx = (o, hz, a0, a1, c0, c1, za, zb, x) => { if (a1 - a0 < 0.005 || zb - za < 0.005) return; const r = hz ? [[a0, c0], [a1, c0], [a1, c1], [a0, c1]] : [[c0, a0], [c1, a0], [c1, a1], [c0, a1]]; P.push({ k: 'x', rings: [r], z0: za, z1: zb, ...x }); };
     if (it.ty === 'ARM') { z0 = F - 0.1; z1 = F + 0.02;

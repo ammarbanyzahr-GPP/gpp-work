@@ -364,7 +364,7 @@ body.wlk #g3t{display:none}#g3w svg circle{fill:var(--ink);stroke:none}#g3w.on s
 #g3x .sl,#g3x .sb{display:none}#g3x.on .sl,#g3x.on .sb{display:inline}#g3x.on .sb{stroke:var(--acc);stroke-width:6}
 /* the button column goes on in a second column, to the left, where the map is too low for all buttons; walking on a phone it ends above the up / down arrows */
 .zb{bottom:12px;flex-wrap:wrap-reverse;align-content:flex-start;pointer-events:none}.zb .grp{pointer-events:auto;flex:none}
-@media(max-height:480px){.zb{top:8px!important;bottom:8px;gap:6px}.zb button{height:36px}#m3 #wkv{right:126px}}
+@media(max-height:480px){.zb{top:8px!important;bottom:8px;gap:6px}.zb button{height:36px}}
 @media(min-height:481px) and (hover:none),(min-height:481px) and (pointer:coarse){body.wlk .zb{bottom:184px}}
 #wkui[hidden]{display:none}#wkj,#wkv{position:absolute;bottom:60px;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;display:none}
 #m3.tch #wkj,#m3.tch #wkv{display:flex}@media(hover:none),(pointer:coarse){#wkj,#wkv{display:flex}}
@@ -377,6 +377,10 @@ body.wlk #g3t{display:none}#g3w svg circle{fill:var(--ink);stroke:none}#g3w.on s
 #wkm span{position:absolute;left:0;right:0;bottom:0;padding:3px 6px;font-size:11px;line-height:1.25;text-align:center;color:var(--ink);background:color-mix(in srgb,var(--panel) 82%,transparent);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;pointer-events:none}
 @media(max-width:600px){#wkm{left:8px;top:56px;width:132px;height:132px}body.fdnv #wkm,body.strv #wkm,body.archv:not(.fdnv):not(.strv) #wkm{top:102px}}
 @media(max-width:600px){#wkh{top:auto;bottom:198px;max-width:calc(100% - 24px);width:max-content}}
+/* phone held sideways: along the bottom stand the stick, the mini-map to its right and the up / down arrows side by side; the colour bar gives way while walking, and on a narrow screen the layer tabs keep clear of the buttons */
+@media(max-height:480px){#m3 #wkj{left:12px;bottom:14px;width:112px;height:112px}#m3 #wkm{left:132px;top:auto;bottom:14px;width:104px;height:112px}#m3 #wkv{right:126px;bottom:14px;flex-direction:row}body.wlk .maplegend{display:none}}
+@media(max-height:480px) and (max-width:700px){#mapwrap .lyr{left:auto;right:118px;max-width:calc(100% - 126px);transform:none}}
+@media(max-height:340px){.zb button{height:32px}}
 #plv{display:block;font-size:12.5px;line-height:1.35;margin:2px 0 4px;padding:5px 8px;border-radius:8px;background:color-mix(in srgb,var(--acc) 10%,transparent)}#plv:empty{display:none}
 /* Underground tab (Ammar 21 Dec: "hide the buildings blocks"): no building block, only its name as a faint watermark */
 body:not(.archv):not(.allv) #arch .bl{display:none}body:not(.archv):not(.allv) #arch .bn{fill:light-dark(#1e3a8a,#bfdbfe);opacity:.22}

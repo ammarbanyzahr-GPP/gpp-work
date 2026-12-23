@@ -82,11 +82,14 @@ export function create(A) {
   // trOpen(it, ring) -> null, or per ring edge a list of openings {s0, s1 (m along the edge), zb (top of the other trench's base)}.
   let TJ = null;
   function trZ0(o) { if (Array.isArray(o.z)) return +o.z[0]; const m = /(\d{3,4})\s*W\s*[x×]\s*(\d{3,4})\s*D/i.exec(o.note || ''); return FGL + 0.15 - (m ? +m[2] / 1000 : 1.2); }
+  // An edge is the end of a trench when it is short: up to 2.6 m, or for a wide trench under 0.45 of its length (CT-05-004/005 are 3.6 m wide and meet end to end).
+  const trEnd = (l, mx) => (l <= 2.6 || l <= 0.45 * mx) && l < mx - 0.01;
   function trEdges() { if (TJ) return TJ; TJ = []; for (const o of A.items) if (o.ty === 'CT' || o.ty === 'ICT') for (const g of o.g || []) if (g.k === 'p') { const r = ccw(clean(g.p), true), L = r.map((p, i) => { const q = r[(i + 1) % r.length]; return Math.hypot(q[0] - p[0], q[1] - p[1]); }), mx = Math.max(...L);
-        for (let i = 0; i < r.length; i++) TJ.push({ o, a: r[i], b: r[(i + 1) % r.length], l: L[i], end: L[i] <= 2.6 && L[i] < mx - 0.01 }); } return TJ; }
-  function trOpen(it, r) { const E = trEdges(), n = r.length, L = r.map((p, i) => { const q = r[(i + 1) % n]; return Math.hypot(q[0] - p[0], q[1] - p[1]); }), mx = Math.max(...L), out = []; let any = false;
-    for (let i = 0; i < n; i++) { const a = r[i], b = r[(i + 1) % n], l = L[i], ops = []; out.push(ops); if (l < 0.45) continue; const ux = (b[0] - a[0]) / l, uy = (b[1] - a[1]) / l, mine = l <= 2.6 && l < mx - 0.01;
-      for (const e of E) { if (e.o === it) continue; if (Math.abs(a[0] - e.a[0]) > l + e.l + 1 || Math.abs(a[1] - e.a[1]) > l + e.l + 1) continue; if (Math.abs(ux * (e.a[1] - a[1]) - uy * (e.a[0] - a[0])) > 0.03 || Math.abs(ux * (e.b[1] - a[1]) - uy * (e.b[0] - a[0])) > 0.03) continue;
+        const rk = r[0][0] + ',' + r[0][1] + ',' + r.length;
+        for (let i = 0; i < r.length; i++) TJ.push({ o, rk, a: r[i], b: r[(i + 1) % r.length], l: L[i], end: trEnd(L[i], mx) }); } return TJ; }
+  function trOpen(it, r) { const E = trEdges(), n = r.length, L = r.map((p, i) => { const q = r[(i + 1) % n]; return Math.hypot(q[0] - p[0], q[1] - p[1]); }), mx = Math.max(...L), out = [], rk = r[0][0] + ',' + r[0][1] + ',' + n; let any = false;
+    for (let i = 0; i < n; i++) { const a = r[i], b = r[(i + 1) % n], l = L[i], ops = []; out.push(ops); if (l < 0.45) continue; const ux = (b[0] - a[0]) / l, uy = (b[1] - a[1]) / l, mine = trEnd(l, mx);
+      for (const e of E) { if (e.o === it && e.rk === rk) continue; if (Math.abs(a[0] - e.a[0]) > l + e.l + 1 || Math.abs(a[1] - e.a[1]) > l + e.l + 1) continue; if (Math.abs(ux * (e.a[1] - a[1]) - uy * (e.a[0] - a[0])) > 0.03 || Math.abs(ux * (e.b[1] - a[1]) - uy * (e.b[0] - a[0])) > 0.03) continue;
         const sa = ux * (e.a[0] - a[0]) + uy * (e.a[1] - a[1]), sb = ux * (e.b[0] - a[0]) + uy * (e.b[1] - a[1]); if (sb >= sa) continue; const lo = Math.max(0, sb), hi = Math.min(l, sa); if (hi - lo < 0.45) continue;
         if (!((mine && hi - lo >= l - 0.03) || (e.end && hi - lo >= e.l - 0.03))) continue; ops.push({ s0: lo + 0.2, s1: hi - 0.2, zb: trZ0(e.o) + 0.2 }); any = true; }
       ops.sort((x, y) => x.s0 - y.s0); for (let k = ops.length - 1; k > 0; k--) if (ops[k].s0 < ops[k - 1].s1 + 0.01) ops.splice(k, 1); }
@@ -274,7 +277,7 @@ export function create(A) {
       for (const p of L.P) for (const r0 of p.rings) { const r = ccw(clean(r0), true), c = chamber(it, r); let A0 = Math.abs(area(r)), w = shell(r, c.t); if (c.side) { A0 = c.side * c.side; w = A0 - (c.side - 2 * c.t) ** 2; }
         q += A0 * c.tb + Math.max(0, A0 - (c.hole || 0)) * c.tc + w * Math.max(0, H - c.tb - c.tc); src = c.src; }
       add(src); }
-    else if ((ty === 'CT' || ty === 'ICT') && H > 0.45) { for (const g of it.g || []) if (g.k === 'p') { const r = ccw(clean(g.p), true); q += Math.abs(area(r)) * 0.2 + shell(r, 0.2) * (H - 0.2); } }   // base + two walls; the covers are precast
+    else if ((ty === 'CT' || ty === 'ICT') && H > 0.45) { for (const g of it.g || []) if (g.k === 'p') { const r = ccw(clean(g.p), true); q += Math.abs(area(r)) * 0.2 + shell(r, 0.2) * (H - 0.2); const op = trOpen(it, r); if (op) for (const e of op) for (const o of e) q -= Math.max(0, o.s1 - o.s0) * 0.2 * Math.max(0, L.z1 - Math.max(o.zb, L.z0 + 0.2)); } }   // base + walls, less the wall left open where another trench joins; the covers are precast
     else { for (const p of L.P) if (p.k === 'x' && !p.open) q += ringsArea(p.rings) * Math.max(0, p.z1 - p.z0);
       if (ty === 'EDB' || ty === 'IDB') { const d = it.db || {}, n = (num(d.r) || 0) * (num(d.c) || 0), dia = (num(d.dia) || 0) / 1000; let len = num(d.l);
         if (len == null) { len = 0; for (const p of L.P) for (const r of p.rings) { const b = box(r); len += Math.max(b[2] - b[0], b[3] - b[1]); } }

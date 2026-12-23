@@ -157,7 +157,7 @@ export function create(A) {
     if (!P.length) { if (it.ev) P.push({ k: 'x', rings: polys, eo: 1, z0, z1 }); else for (const r of polys) P.push({ k: 'x', rings: [r], z0, z1 }); }
     return { P, z0, z1, as: H0.wsrc && it.ty === 'AWL' ? '' : 'wall top is typical', rows: [['top', z1], ['bottom', z0]], rm: '' }; }
   function levels(it) {
-    if (it.arc) return archLv(it);
+    if (it.arc && !(Array.isArray(it.sol) && it.sol.length)) return archLv(it);   // an architectural item with its own solids (step-up transformer walls and side sheeting) is built from them, below
     // An item can carry its own solids, read from its drawing: it.sol = [{r: [ring, ...] (first the outline, then holes; eo: 1 = even-odd ring set), z: [bottom, top], n: name of the level}].
     // Used by the foundations shown for information only (it.inf); the first solid is the body, the others are parts standing on it.
     if (Array.isArray(it.sol) && it.sol.length) { const P = [], rows = []; let lo = 1e9, hi = -1e9; const seen = new Set();
@@ -331,7 +331,7 @@ export function create(A) {
 
   /* ----- build the items ----- */
   const GK = ['ug', 'ff', 'fp', 'fg', 'sc', 'sw', 'sr', 'fx', 'fb', 'ap', 'ar', 'at'], TRANS = { fx: 0.3, fb: 0.3 };
-  const grpOf = it => it.arc ? (it.ty === 'ARF' && it.rz ? 'at' /* a roof with no concrete slab under it (Admin transformer rooms): also on the All tab, see-through like the roof slabs */ : it.ty === 'ARF' || it.ty === 'AEX' ? 'ar' : 'ap') : it.ty === 'FEX' ? 'fx' : it.ty === 'FND' ? (it.gs ? 'fg' /* grade slabs: their own Foundation sub-tab, so they do not cover the footings */ : it.bf ? 'fb' : it.pb ? 'fp' : 'ff') : it.ty === 'BM' && it.rw ? 'sw' : (it.ty === 'COL' || it.ty === 'BM') ? 'sc' : (it.ty === 'SLB' || it.ty === 'PAR' || it.ty === 'RPD') ? 'sr' : 'ug';
+  const grpOf = it => it.arc ? ((it.ty === 'ARF' && it.rz) || it.at ? 'at' /* a roof with no concrete slab under it (Admin transformer rooms): also on the All tab, see-through like the roof slabs */ : it.ty === 'ARF' || it.ty === 'AEX' ? 'ar' : 'ap') : it.ty === 'FEX' ? 'fx' : it.ty === 'FND' ? (it.gs ? 'fg' /* grade slabs: their own Foundation sub-tab, so they do not cover the footings */ : it.bf ? 'fb' : it.pb ? 'fp' : 'ff') : it.ty === 'BM' && it.rw ? 'sw' : (it.ty === 'COL' || it.ty === 'BM') ? 'sc' : (it.ty === 'SLB' || it.ty === 'PAR' || it.ty === 'RPD') ? 'sr' : 'ug';
   const B = {}, M = {}, REC = new Map();
   function tris(rings) { const c = rings[0]; if (rings.length === 1) { if (c.length === 3) return { v: c, f: [[0, 1, 2]] };
       if (c.length === 4) { const s = i => { const a = c[i], b = c[(i + 1) % 4], d = c[(i + 2) % 4]; return (b[0] - a[0]) * (d[1] - b[1]) - (b[1] - a[1]) * (d[0] - b[0]) > 0; }; if (s(0) === s(1) && s(1) === s(2) && s(2) === s(3)) return { v: c, f: [[0, 1, 2], [0, 2, 3]] }; } }

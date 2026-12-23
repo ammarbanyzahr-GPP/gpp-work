@@ -526,7 +526,7 @@ function pOf(it){if(it.ty!=='ARM')return prog(it.s);const n=stg(it);let k=0,t=0;
 function q3(it){if(it._q===undefined){it._q=null;if(g3&&g3.vol){try{it._q=g3.vol(it)||null;}catch(_){}}else it._q=undefined;}return it._q||null;}
 /* Steel frames shown for information (it.fr) are stored compactly: c = columns [E, N, bottom, top], b = beams [E0, N0, E1, N1, top of steel, depth], w = column width. They become the item's solids here. */
 function frSol(f){const s=[],w=(f.w||.3)/2;for(const[x,y,a,b]of f.c||[])s.push({r:[[[x-w,y-w],[x+w,y-w],[x+w,y+w],[x-w,y+w]]],z:[a,b],n:''});
-  for(const[x0,y0,x1,y1,t,d]of f.b||[]){const L=Math.hypot(x1-x0,y1-y0);if(!(L>0))continue;const px=-(y1-y0)/L*.1,py=(x1-x0)/L*.1;s.push({r:[[[x0+px,y0+py],[x1+px,y1+py],[x1-px,y1-py],[x0-px,y0-py]]],z:[t-d,t],n:''});}
+  for(const[x0,y0,x1,y1,t,d,t1]of f.b||[]){const L=Math.hypot(x1-x0,y1-y0);if(!(L>0))continue;const px=-(y1-y0)/L*.1,py=(x1-x0)/L*.1,r=[[x0+px,y0+py],[x1+px,y1+py],[x1-px,y1-py],[x0-px,y0-py]];/* a 7th value = top of steel at the far end: a sloping member (rafter) */if(t1!=null&&t1!==t)s.push({r:[r],h:r.map((q,i)=>{const z=i===1||i===2?t1:t;return[q[0],q[1],z-d,z];}),z:[Math.min(t,t1)-d,Math.max(t,t1)],n:''});else s.push({r:[r],z:[t-d,t],n:''});}
   let hi=null,lo=null;for(const q of s){if(!hi||q.z[1]>hi.z[1])hi=q;if(!lo||q.z[0]<lo.z[0])lo=q;}if(hi)hi.n='top of steel';if(lo)lo.nb='underside of base plate';return s;}
 function qOf(it){if(it.inf)return 0;if(it.m)return it.m.reduce((t,m)=>t+qOf(m),0);if(it.arc||it.ty==='PIPE'||it.ty==='FEX'||it.bf||it.stl)return 0;if(it.q>0)return+it.q;const v=q3(it);return v&&v.k==='c'?v.q:0;}
 function eOf(it){if(!(it.ty==='FEX'||it.bf))return 0;if(it.qe>0)return+it.qe;const v=q3(it);return v&&v.k==='e'?v.q:0;}

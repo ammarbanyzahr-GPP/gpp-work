@@ -361,6 +361,11 @@ body.v3d #m3{display:block}body.v3d svg#map{visibility:hidden}
 #m3msg{position:absolute;inset:0;z-index:1;display:flex;align-items:center;justify-content:center;padding:24px;text-align:center;color:var(--mute);font-size:15px}#m3msg[hidden]{display:none}
 #g3grp{display:none}body.v3d #g3grp{display:flex}body.v3d #edt{display:none}#g3t b{font:700 13px/1 "Red Hat Display",sans-serif;color:var(--ink)}#g3n svg path{stroke-width:1.2}
 body.wlk #g3t{display:none}#g3w svg circle{fill:var(--ink);stroke:none}#g3w.on svg circle{fill:#fff}
+#g3x .sl,#g3x .sb{display:none}#g3x.on .sl,#g3x.on .sb{display:inline}#g3x.on .sb{stroke:var(--acc);stroke-width:6}
+/* the button column goes on in a second column, to the left, where the map is too low for all buttons; walking on a phone it ends above the up / down arrows */
+.zb{bottom:12px;flex-wrap:wrap-reverse;align-content:flex-start;pointer-events:none}.zb .grp{pointer-events:auto;flex:none}
+@media(max-height:480px){.zb{top:8px!important;bottom:8px;gap:6px}.zb button{height:36px}#m3 #wkv{right:126px}}
+@media(min-height:481px) and (hover:none),(min-height:481px) and (pointer:coarse){body.wlk .zb{bottom:184px}}
 #wkui[hidden]{display:none}#wkj,#wkv{position:absolute;bottom:60px;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;display:none}
 #m3.tch #wkj,#m3.tch #wkv{display:flex}@media(hover:none),(pointer:coarse){#wkj,#wkv{display:flex}}
 #wkj{left:22px;width:124px;height:124px;border-radius:50%;background:color-mix(in srgb,var(--panel) 55%,transparent);border:1px solid var(--line);align-items:center;justify-content:center}

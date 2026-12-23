@@ -199,6 +199,12 @@ export function create(A) {
             else for (let i = 0; i < r.length; i++) { const j = (i + 1) % r.length, a = r[i], b = r[j], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, ux = (b[0] - a[0]) / l, uy = (b[1] - a[1]) / l, at = s => [a[0] + ux * s, a[1] + uy * s], inn = s => [a[0] + ux * s - uy * 0.2, a[1] + uy * s + ux * 0.2]; let po = a, pi = q[i];
               for (const o of op[i]) { P.push({ k: 'x', rings: [[po, at(o.s0), inn(o.s0), pi]], z0: z0 + 0.2, z1, part: 1 }); if (o.zb > z0 + 0.21) P.push({ k: 'x', rings: [[at(o.s0), at(o.s1), inn(o.s1), inn(o.s0)]], z0: z0 + 0.2, z1: Math.min(o.zb, z1), part: 1 }); po = at(o.s1); pi = inn(o.s1); }
               P.push({ k: 'x', rings: [[po, b, q[j], pi]], z0: z0 + 0.2, z1, part: 1 }); } } else P.push({ k: 'x', rings: [r], z0, z1 }); }
+        // Intermediate wall inside a trench (it.iw, from a drawing): a wall along the line p, t thick and h high above the base, with cable openings op = [E of the centre, width, height] at its foot.
+        if (z1 - z0 > 0.45) for (const w of it.iw || []) { const t = (w.t || 0.2) / 2, zb = z0 + 0.2, zt = Math.min(z1, zb + (w.h || z1 - zb));
+          for (let i = 0; i + 1 < w.p.length; i++) { const a = w.p[i], b = w.p[i + 1], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, ux = (b[0] - a[0]) / l, uy = (b[1] - a[1]) / l;
+            const qd = (s0, s1, za) => { if (s1 - s0 > 0.01 && zt - za > 0.01) P.push({ k: 'x', rings: [[[a[0] + ux * s0 + uy * t, a[1] + uy * s0 - ux * t], [a[0] + ux * s1 + uy * t, a[1] + uy * s1 - ux * t], [a[0] + ux * s1 - uy * t, a[1] + uy * s1 + ux * t], [a[0] + ux * s0 - uy * t, a[1] + uy * s0 + ux * t]]], z0: za, z1: zt, part: 1 }); };
+            const ops = (w.op || []).filter(o => o[0] >= Math.min(a[0], b[0]) && o[0] < Math.max(a[0], b[0])).map(o => { const c = (o[0] - a[0]) / ux; return [Math.max(0, c - o[1] / 2), Math.min(l, c + o[1] / 2), o[2]]; }).sort((x, y) => x[0] - y[0]);
+            let s = 0; for (const o of ops) { qd(s, o[0], zb); qd(o[0], o[1], zb + o[2]); s = o[1]; } qd(s, l, zb); } }
         break; }
       case 'PIPE': return null;                                  // placed afterwards, between the structures they join
       case 'FEX': { const bof = b && b.bof != null ? b.bof : 98; z1 = FGL; z0 = Z ? Z[0] : bof - 0.05 - ((b && b.fl) || 0.3); if (!Z && !(b && b.bof != null)) as = 'formation level taken as EL +97.650 (typical: bottom of footing EL +98.000, 50 mm blinding, 300 mm structural fill)';
@@ -282,7 +288,8 @@ export function create(A) {
       for (const p of L.P) for (const r0 of p.rings) { const r = ccw(clean(r0), true), c = chamber(it, r); let A0 = Math.abs(area(r)), w = shell(r, c.t); if (c.side) { A0 = c.side * c.side; w = A0 - (c.side - 2 * c.t) ** 2; }
         q += A0 * c.tb + Math.max(0, A0 - (c.hole || 0)) * c.tc + w * Math.max(0, H - c.tb - c.tc); src = c.src; }
       add(src); }
-    else if ((ty === 'CT' || ty === 'ICT') && H > 0.45) { for (const g of it.g || []) if (g.k === 'p') { const r = ccw(clean(g.p), true); q += Math.abs(area(r)) * 0.2 + shell(r, 0.2) * (H - 0.2); const op = trOpen(it, r); if (op) for (const e of op) for (const o of e) q -= Math.max(0, o.s1 - o.s0) * 0.2 * Math.max(0, L.z1 - Math.max(o.zb, L.z0 + 0.2)); } }   // base + walls, less the wall left open where another trench joins; the covers are precast
+    else if ((ty === 'CT' || ty === 'ICT') && H > 0.45) { for (const g of it.g || []) if (g.k === 'p') { const r = ccw(clean(g.p), true); q += Math.abs(area(r)) * 0.2 + shell(r, 0.2) * (H - 0.2); const op = trOpen(it, r); if (op) for (const e of op) for (const o of e) q -= Math.max(0, o.s1 - o.s0) * 0.2 * Math.max(0, L.z1 - Math.max(o.zb, L.z0 + 0.2)); }
+      for (const w of it.iw || []) { const t = w.t || 0.2, h = Math.min(H - 0.2, w.h || H - 0.2); for (let i = 0; i + 1 < w.p.length; i++) q += Math.hypot(w.p[i + 1][0] - w.p[i][0], w.p[i + 1][1] - w.p[i][1]) * t * h; for (const o of w.op || []) q -= o[1] * o[2] * t; } }   // base + walls, less the wall left open where another trench joins; the covers are precast
     else { for (const p of L.P) if (p.k === 'x' && !p.open) q += ringsArea(p.rings) * Math.max(0, p.z1 - p.z0);
       if (ty === 'EDB' || ty === 'IDB') { const d = it.db || {}, n = (num(d.r) || 0) * (num(d.c) || 0), dia = (num(d.dia) || 0) / 1000; let len = num(d.l);
         if (len == null) { len = 0; for (const p of L.P) for (const r of p.rings) { const b = box(r); len += Math.max(b[2] - b[0], b[3] - b[1]); } }

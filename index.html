@@ -496,7 +496,7 @@ function eOf(it){if(!(it.ty==='FEX'||it.bf))return 0;if(it.qe>0)return+it.qe;con
 function lOf(it){if(it.ty!=='PIPE')return 0;const l=+(it.pp&&it.pp.len);if(l>0)return l;if(it._l==null){let t=0;for(const g of it.g||[])for(let i=1;i<g.p.length;i++)t+=Math.hypot(g.p[i][0]-g.p[i-1][0],g.p[i][1]-g.p[i-1][1]);it._l=t;}return it._l;}
 function wOf(it){if(it.ty==='PIPE')return 0;if(it.ty==='FEX'||it.bf)return eOf(it)*WQ.earth;return qOf(it);}
 function wavg(a,f){f=f||(i=>prog(i.s));let w=0,t=0;for(const i of a){const q=wOf(i);if(q>0){w+=q;t+=q*f(i);}}if(w>0)return t/w;return a.length?a.reduce((x,i)=>x+f(i),0)/a.length:0;}
-const sumBy=(a,f)=>a.reduce((t,i)=>t+f(i),0),qSum=a=>sumBy(a,qOf),pourOf=it=>{let k=0,t=0;stg(it).forEach((n,i)=>{if(/concrete|^Cast/i.test(n)&&!/protect|repair|curing/i.test(n)){k++;t+=sv(it.s[i]);}});return k?t/k:0;},qPour=a=>a.reduce((t,i)=>t+qOf(i)*pourOf(i),0);
+const sumBy=(a,f)=>a.reduce((t,i)=>t+f(i),0),qSum=a=>sumBy(a,qOf),pourOf=it=>{let k=0,t=0;stg(it).forEach((n,i)=>{if(/concrete|^Cast/i.test(n)&&!/protect|repair|curing|formwork removal/i.test(n)){k++;t+=sv(it.s[i]);}});return k?t/k:0;},qPour=a=>a.reduce((t,i)=>t+qOf(i)*pourOf(i),0);
 const num3=v=>!(v>0)?'0':v>=100?Math.round(v).toLocaleString('en-US'):v>=10?v.toFixed(1):v.toFixed(2),m3=v=>num3(v)+' m³';
 const isTr=it=>it.ty==='CT'||it.ty==='ICT';
 const STG5=['Excavation','Subbase','Cast / installed','Protected','Backfilled'],STG6=['Excavation','Subbase','Blinding','Base formwork & rebar','Base concrete','Wall formwork & rebar','Wall concrete','Protection','Backfilling'];
@@ -522,7 +522,7 @@ const XUN=['Blinding','Rebar & Formwork'],STG5X=[...STG5R.slice(0,2),...XUN,...S
 /* The precast concrete of a valve pit is cast as base and walls (Ammar, 23 Dec: "divide precast concrete for the valve pits into base concrete and wall concrete"; "if the walls are poured, then the bases are poured").
    The earlier single stage Cast / installed is now the wall concrete; Base concrete is one more extra stage before it (VBC), saved as the entry after Rebar & Formwork (9th entry of the record).
    A record without it shows the base Complete as soon as the walls have any progress, so pits recorded as cast before the split show both Complete. */
-const VBC='Base concrete',VWC='Cast / installed',XVP=[...XUN,VBC],VPC=['Rebar & Formwork',VBC,VWC,RP,'Protected'],isVP=it=>!!it&&it.ty==='VAP'&&!it.st,vpc=(it,n)=>VPC.includes(n)||/ Curing$/.test(n);
+const VBC='Base concrete',VWC='Cast / installed',XVP=[...XUN,VBC],VPC=['Rebar & Formwork',VBC,VWC,RP,'Protected'],isVP=it=>!!it&&it.ty==='VAP'&&!it.st,vpc=(it,n)=>VPC.includes(n)||/ (Curing|Formwork Removal)$/.test(n);
 const STG5V=[...STG5X.slice(0,4),VBC,...STG5X.slice(4)];
 function implies(it,i,j){if(!isVP(it))return true;const L=stg(it),a=L[i],b=L[j];return a==='Backfilled'||vpc(it,a)===vpc(it,b);}
 const stgB=it=>it.st?it.st:isX(it)?(it.ty==='COL'?(it.stl?STGS:STGCR):it.ty==='BM'&&it.rw?STGCR:['BM','SLB','PAR','RPD'].includes(it.ty)?STGRR:it.ty==='FEX'?(x4(it)?STGX4:STGX):it.bf?STGB:it.pb?STGPBR:it.bk?STGPR:it.sf?STGWR:STGFPR):isTr(it)?STG6R:isP(it)?(it.ab?STGAB:STG3):it.xn&&!it._b&&isUX(it)?(isVP(it)?STG5V:STG5X):STG5R;
@@ -530,7 +530,7 @@ const stgB=it=>it.st?it.st:isX(it)?(it.ty==='COL'?(it.stl?STGS:STGCR):it.ty==='B
    the on-screen report and the WhatsApp message. The full description, worded from the drawings, is repWork() and is printed in the daily report. */
 const SNG={'Blinding':'Blinding Concrete','Protected':'Protective Coating','Protection':'Protective Coating','Concrete Protection':'Protective Coating','Backfilled':'Backfilling','Well Compacted Subgrade':'Subgrade Compaction','Base formwork & rebar':'Base Rebar & Formwork','Wall formwork & rebar':'Wall Rebar & Formwork','Base concrete':'Base Slab Concrete','Wall concrete':'Wall Concrete','Placement':'Pipe Laying','Concrete':'Concrete Casting','Base Concrete':'Footing Concrete'};
 function sn(it,n){const t=it&&it.ty;
-  if(isCu(n)){const b=sn(it,n.slice(0,-CUS.length)).replace(/\s*Concrete\b.*$/i,'').replace(/\s*&$/,'').trim();return(b&&!/^Ducts$/.test(b)?b:'Concrete')+' Curing';}
+  if(isCu(n)||isFr(n)){const f=isFr(n),b=sn(it,n.slice(0,-(f?FRS:CUS).length)).replace(/\s*Concrete\b.*$/i,'').replace(/\s*&$/,'').trim(),ok=b&&!/^Ducts$/.test(b);return f?(ok?b+' ':'')+'Formwork Removal':(ok?b:'Concrete')+' Curing';}
   if(n==='Subbase')return t==='PPS'?'Base Preparation':'Subgrade Compaction';
   if(n==='Cast / installed')return t==='EDB'||t==='IDB'?'Ducts & Concrete':t==='PPS'?'Slab Concrete':t==='VAP'?'Wall Concrete':'Concrete Structure';
   if(n==='Excavation'&&t==='PIPE')return'Trench Excavation';
@@ -568,20 +568,22 @@ function toStoreB(it,s){s=(s||[]).map(x=>String(x??''));
    so an item with a base and a wall pour has two. stgB() is the list without them, stg() the list on screen.
    Saving follows the rule of the repair stage: in a SAVED record the curing entries come after everything else, in the order of the list, so an earlier record is simply shorter.
    A record without them shows the curing Complete where its pour is Complete (work recorded as finished before the stage existed stays finished), otherwise No work.
-   fromStoreB / toStoreB / repInB are the earlier functions; they run with it._c set, which makes stg() give the list without curing. */
-const CUS=' Curing',isCu=n=>/ Curing$/.test(n),isPour=n=>/concrete|^Cast/i.test(n)&&!/protect|repair|curing|blinding|lean/i.test(n),cuOn=it=>!!it&&it.sq==null&&!it.arc,CUM=new Map();
-function stg(it){const L=stgB(it);if(it._c||!cuOn(it))return L;const k=L.join('|');let r=CUM.get(k);if(!r){r=[];for(const n of L){r.push(n);if(isPour(n))r.push(n+CUS);}CUM.set(k,r);}return r.length===L.length?L:r;}
+   fromStoreB / toStoreB / repInB are the earlier functions; they run with it._c set, which makes stg() give the list without curing.
+   Formwork removal (Ammar, 23 Dec: "Add formwork removal activity after every concrete pour"): the same pours are also followed by <pour stage> + " Formwork Removal", on screen between the pour and its curing.
+   In a SAVED record these entries come after the curing entries (appended again, so a record written before them is simply shorter), and a record without them follows the curing rule: Complete where the pour is Complete. */
+const CUS=' Curing',isCu=n=>/ Curing$/.test(n),FRS=' Formwork Removal',isFr=n=>/ Formwork Removal$/.test(n),isAdd=n=>isCu(n)||isFr(n),isPour=n=>/concrete|^Cast/i.test(n)&&!/protect|repair|curing|formwork removal|blinding|lean/i.test(n),cuOn=it=>!!it&&it.sq==null&&!it.arc,CUM=new Map();
+function stg(it){const L=stgB(it);if(it._c||!cuOn(it))return L;const k=L.join('|');let r=CUM.get(k);if(!r){r=[];for(const n of L){r.push(n);if(isPour(n))r.push(n+FRS,n+CUS);}CUM.set(k,r);}return r.length===L.length?L:r;}
 function cuB(it,f){const o=it._c;it._c=1;try{return f();}finally{it._c=o;}}
-/* L = list on screen, n = length of a full saved record without curing entries, has = the record a carries them */
-function cuSplit(it,a){const L=stg(it),B=stgB(it);if(L===B)return null;const n=cuB(it,()=>toStoreB(it,B.map(()=>'')).length);return{L,n,has:a.length>=n+L.length-B.length};}
-const cuIn=(it,a)=>{const c=Array.isArray(a)&&cuOn(it)&&!it._c?cuSplit(it,a):null;return!c||c.has;};
+/* L = list on screen, n = length of a full saved record without curing entries, nc = number of curing stages, has = the record a carries them, hasF = it carries the formwork removal entries too */
+function cuSplit(it,a){const L=stg(it),B=stgB(it);if(L===B)return null;const n=cuB(it,()=>toStoreB(it,B.map(()=>'')).length),nc=(L.length-B.length)/2;return{L,n,nc,has:a.length>=n+nc,hasF:a.length>=n+2*nc};}
+const cuIn=(it,a)=>{const c=Array.isArray(a)&&cuOn(it)&&!it._c?cuSplit(it,a):null;return!c||c.has;},frIn=(it,a)=>{const c=Array.isArray(a)&&cuOn(it)&&!it._c?cuSplit(it,a):null;return!c||c.hasF;};
 function repIn(it,a){if(it._c||!cuOn(it)||!Array.isArray(a))return repInB(it,a);const c=cuSplit(it,a);return cuB(it,()=>repInB(it,c&&c.has?a.slice(0,c.n):a));}
 function fromStore(it,a,dflt){if(it._c||!cuOn(it))return fromStoreB(it,a,dflt);a=(a||[]).map(x=>String(x??''));const c=cuSplit(it,a);if(!c)return fromStoreB(it,a,dflt);
-  const d=cuB(it,()=>fromStoreB(it,c.has?a.slice(0,c.n):a,dflt)),v=[];let k=0,j=0;
-  for(const n of c.L){if(!isCu(n)){v.push(d[k++]);continue;}v.push(c.has?a[c.n+j]:dflt!==undefined?dflt:cuDef(v[v.length-1]));j++;}return v;}
+  const d=cuB(it,()=>fromStoreB(it,c.has?a.slice(0,c.n):a,dflt)),v=[];let k=0,j=0,f=0,pv='';
+  for(const n of c.L){if(isFr(n)){v.push(c.hasF?a[c.n+c.nc+f]:dflt!==undefined?dflt:cuDef(pv));f++;}else if(isCu(n)){v.push(c.has?a[c.n+j]:dflt!==undefined?dflt:cuDef(pv));j++;}else{pv=d[k++];v.push(pv);}}return v;}
 const cuDef=x=>{x=String(x??'').trim();return /^(✓|✔)$/.test(x)||sv(x)>=1?'100%':'';};
 function toStore(it,s){if(it._c||!cuOn(it))return toStoreB(it,s);const L=stg(it);if(L===stgB(it))return toStoreB(it,s);s=(s||[]).map(x=>String(x??''));
-  return[...cuB(it,()=>toStoreB(it,s.filter((_,i)=>!isCu(L[i])))),...s.filter((_,i)=>isCu(L[i]))];}
+  return[...cuB(it,()=>toStoreB(it,s.filter((_,i)=>!isAdd(L[i])))),...s.filter((_,i)=>isCu(L[i])),...s.filter((_,i)=>isFr(L[i]))];}
 /* days since a pour (Ammar, 23 Dec: "add the days passed since the concreting have been done below the concreting activity"): counted from the site day on which the pour stage was marked Complete
    (today's own mark, else the latest day record that shows the change), else from the pour date written into the data from a site report (it.pd = {stage name: 'YYYY-MM-DD'}). No date known = no count. */
 function pourDay(it,i){const z=x=>s3(String(x??'').trim());if(z(it.s[i])<2)return null;const t=today();
@@ -913,7 +915,7 @@ function applyRemote(snap){
   const gs=new Map();for(const[m,v]of old){if(!gs.has(m.top))gs.set(m.top,[]);gs.get(m.top).push([m,v]);}
   const fold=new Map();
   for(const[g,a]of gs){const own=newest.get(g),at=Math.max(...a.map(x=>+x[1].at||0));const cs=a.map(([m,v])=>fromStore(g,v.s,'')),rp=stg(g).indexOf(RP);
-    const fv={at,dsp:1,s:stg(g).map((_,i)=>{let t=0,n=0;for(const c of cs){const p=sv(String(c[i]??''));t+=p;if(p>=1)n++;}return n>=g.m.filter(x=>!x.ai).length?'100%':t>0?'50%':'';/* ai = wall pieces over doors and around windows, added after the walls were grouped: they never had a record of their own */})};/* single elements never had a repair entry: the group's follows the usual rule */if(rp>=0)fv.s[rp]=fv.s.slice(rp+1).some(x=>sv(x)>0)?'100%':'';/* nor a curing entry: Complete where the pour is */stg(g).forEach((n,i)=>{if(isCu(n))fv.s[i]=cuDef(fv.s[i-1]);});fold.set(g,fv);if(own&&(+own.at||0)>=at)continue;newest.set(g,fv);}
+    const fv={at,dsp:1,s:stg(g).map((_,i)=>{let t=0,n=0;for(const c of cs){const p=sv(String(c[i]??''));t+=p;if(p>=1)n++;}return n>=g.m.filter(x=>!x.ai).length?'100%':t>0?'50%':'';/* ai = wall pieces over doors and around windows, added after the walls were grouped: they never had a record of their own */})};/* single elements never had a repair entry: the group's follows the usual rule */if(rp>=0)fv.s[rp]=fv.s.slice(rp+1).some(x=>sv(x)>0)?'100%':'';/* nor a formwork removal or curing entry: Complete where the pour is */stg(g).forEach((n,i)=>{if(isAdd(n))fv.s[i]=cuDef(fv.s[i-1]);});fold.set(g,fv);if(own&&(+own.at||0)>=at)continue;newest.set(g,fv);}
   /* a group split off another group (it.fr) starts from the status that group had when it was split (fa = time of the split), until it is updated itself; later updates of the other group do not carry over */
   for(const it of items)if(it.fr){const cur=newest.get(it);if(cur&&!cur.dsp)continue;/* a status folded from single elements (dsp) gives way to a newer one of the group it came from */const p=byKey[key(it.fr)],fk=key(it.fr);const ok=x=>!it.fa||(+x.at||0)<it.fa;let v=p&&fold.get(p)||null;if(v&&!ok(v))v=null;
     /* the group it came from may no longer exist (23 Dec: the external / internal wall groups became wall runs): its saved records are then read by their id */
@@ -1791,7 +1793,7 @@ const phSay=t=>{const e=$('phe');e.textContent=t;e.classList.toggle('bad',/not s
   $('phb').disabled=$('phg').disabled=false;inp.value='';}
 $('phf').addEventListener('change',()=>phAdd($('phf')));$('phf2').addEventListener('change',()=>phAdd($('phf2')));
 function applyPhotos(snap){setTimeout(signPhotos,0);phAll=snap.docs.map(d=>String((d.data()||{}).a||''));setTimeout(phMoveOffer,1500);photos=snap.docs.map(d=>{const v=d.data();return{k:d.id,id:canon(String(v.id||'')),d:String(v.d||''),a:String(v.a||''),c:String(v.c||''),at:+v.at||0};}).filter(p=>p.a&&byKey[key(p.id)]).sort((a,b)=>a.at-b.at);if(popIt)drawPh();if(repOn)drawRep();}
-function applyDays(snap){days=snap.docs.map(d=>{const v=d.data();return{id:canon(String(v.id||'')),d:String(v.d||''),s:Array.isArray(v.s)?v.s.map(x=>String(x??'')):[],p:Array.isArray(v.p)?v.p.map(x=>String(x??'')):null,at:+v.at||0};}).filter(x=>byKey[key(x.id)]);for(const x of days){const q=byKey[key(x.id)],rp=stg(q).indexOf(RP),h=repIn(q,x.s),raw=x.s.length,cu=cuIn(q,x.s),s2=fromStore(q,x.s);/* a day record written before the repair stage existed shows no change of that stage */if(x.p)x.p=fromStore(q,x.p,rp>=0&&!h?s2[rp]:undefined);/* the same for an extra stage the record does not carry */if(x.p&&hasX(q)){const L=stg(q),bl=stgB(q).length-q.xn.length;q.xn.forEach((n,j)=>{if(raw<=bl+j){const i=L.indexOf(n);x.p[i]=s2[i];}});}/* and for the curing stages */if(x.p&&!cu)stg(q).forEach((n,i)=>{if(isCu(n))x.p[i]=s2[i];});x.s=s2;}if(repOn)drawRep();popPaint();}
+function applyDays(snap){days=snap.docs.map(d=>{const v=d.data();return{id:canon(String(v.id||'')),d:String(v.d||''),s:Array.isArray(v.s)?v.s.map(x=>String(x??'')):[],p:Array.isArray(v.p)?v.p.map(x=>String(x??'')):null,at:+v.at||0};}).filter(x=>byKey[key(x.id)]);for(const x of days){const q=byKey[key(x.id)],rp=stg(q).indexOf(RP),h=repIn(q,x.s),raw=x.s.length,cu=cuIn(q,x.s),fr=frIn(q,x.s),s2=fromStore(q,x.s);/* a day record written before the repair stage existed shows no change of that stage */if(x.p)x.p=fromStore(q,x.p,rp>=0&&!h?s2[rp]:undefined);/* the same for an extra stage the record does not carry */if(x.p&&hasX(q)){const L=stg(q),bl=stgB(q).length-q.xn.length;q.xn.forEach((n,j)=>{if(raw<=bl+j){const i=L.indexOf(n);x.p[i]=s2[i];}});}/* and for the curing stages */if(x.p&&!cu)stg(q).forEach((n,i)=>{if(isCu(n))x.p[i]=s2[i];});/* and for the formwork removal stages */if(x.p&&!fr)stg(q).forEach((n,i)=>{if(isFr(n))x.p[i]=s2[i];});x.s=s2;}if(repOn)drawRep();popPaint();}
 let repOn=false;
 const tn=ty=>(GRP.find(g=>g[0]===ty)||[ty,ty])[1];
 function repData(d){
@@ -1818,7 +1820,7 @@ function repWork(it,n){const t=it.ty,k=n.toLowerCase(),tr=isTr(it),db=t==='EDB'|
   const el=t==='MH'?'manhole':t==='CB'?'catch basin':t==='VAP'?'valve pit':db?'duct bank':tr?'cable trench':t==='PPS'?'pipe protection slab':t==='PIPE'?'pipe':'structure';
   const mem=t==='COL'?(it.frm?'columns and beams':'columns'):t==='BM'?(it.rw?'reinforced concrete walls':'beams'):t==='SLB'?'roof slab':t==='PAR'?'parapet walls':t==='RPD'?'roof equipment pedestals':it.pb?'plinth beams':it.bk||it.st?'foundation':'footings';
   const SG='Compaction of the sub-grade to a minimum of 95% of the maximum dry density',BL='casting of the 50 mm thick lean concrete blinding',PE='laying of the polyethylene sheet (minimum 0.4 mm thick)';
-  if(isCu(n)){const b=n.slice(0,-CUS.length).toLowerCase(),own=isX(it)||!!it.st,C='Curing of the concrete of the ';return t==='VAP'?C+(/^base/.test(b)?'base slab':'walls')+' of the precast valve pit':tr?C+'cable trench '+(/^base/.test(b)?'base slab':'walls'):!own?C+el:/ring wall/.test(b)?C+'tank ring wall':/foundation/.test(b)?C+'tank foundation':/^(base|footing)/.test(b)?C+(it.st?'footing':'footing bases'):/pedestal/.test(b)?C+'pedestals':/wall/.test(b)?C+'walls':C+mem;}
+  if(isCu(n)||isFr(n)){const f=isFr(n),b=n.slice(0,-(f?FRS:CUS).length).toLowerCase(),own=isX(it)||!!it.st,C=f?'Removal of the formwork of the ':'Curing of the concrete of the ';return t==='VAP'?C+(/^base/.test(b)?'base slab':'walls')+' of the precast valve pit':tr?C+'cable trench '+(/^base/.test(b)?'base slab':'walls'):!own?C+el:/ring wall/.test(b)?C+'tank ring wall':/foundation/.test(b)?C+'tank foundation':/^(base|footing)/.test(b)?C+(it.st?'footing':'footing bases'):/pedestal/.test(b)?C+'pedestals':/wall/.test(b)?C+'walls':C+mem;}
   if(k==='excavation')return t==='FEX'?'Bulk excavation of the foundation area down to the formation level':t==='PIPE'?'Trench excavation for the underground pipe run':'Excavation down to the formation level of the '+el;
   if(k==='subbase')return t==='PPS'?'Preparation of the base under the pipe protection slab':SG+' under the '+el;
   if(k==='blinding')return db?'Casting of the 50 mm thick blinding concrete under the duct bank':pit?'Casting of the 50 mm thick lean concrete blinding and '+PE+' under the '+el:tr?'Casting of the 50 mm thick lean concrete blinding and '+PE+' under the cable trench':'Casting of the 50 mm thick blinding concrete (grade C20) over the well compacted sub-grade and laying of the 1000 gauge polythene sheet';

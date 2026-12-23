@@ -503,15 +503,19 @@ const XUN=['Blinding','Rebar & Formwork'],STG5X=[...STG5R.slice(0,2),...XUN,...S
 /* Valve pits are precast (Ammar, 23 Dec): their concrete activities (rebar & formwork, casting, repair, coating) run in the precast yard, independent of the earthwork on site
    (excavation, sub-grade, blinding, backfilling). The stage list and the saved records are unchanged; only what one stage implies about another differs:
    implies(it,i,j) = does progress of stage i mean that the earlier stage j is done? For a valve pit only within the same group, except Backfilling, which needs the pit in the ground and so implies everything. */
-const VPC=['Rebar & Formwork','Cast / installed',RP,'Protected'],isVP=it=>!!it&&it.ty==='VAP'&&!it.st,vpc=(it,n)=>VPC.includes(n);
-function implies(it,i,j){if(!isVP(it))return true;const L=STG5X,a=L[i],b=L[j];return a==='Backfilled'||vpc(it,a)===vpc(it,b);}
-const stg=it=>it.st?it.st:isX(it)?(it.ty==='COL'?(it.stl?STGS:STGCR):it.ty==='BM'&&it.rw?STGCR:['BM','SLB','PAR','RPD'].includes(it.ty)?STGRR:it.ty==='FEX'?(x4(it)?STGX4:STGX):it.bf?STGB:it.pb?STGPBR:it.bk?STGPR:it.sf?STGWR:STGFPR):isTr(it)?STG6R:isP(it)?STG3:it.xn&&!it._b&&isUX(it)?STG5X:STG5R;
+/* The precast concrete of a valve pit is cast as base and walls (Ammar, 23 Dec: "divide precast concrete for the valve pits into base concrete and wall concrete"; "if the walls are poured, then the bases are poured").
+   The earlier single stage Cast / installed is now the wall concrete; Base concrete is one more extra stage before it (VBC), saved as the entry after Rebar & Formwork (9th entry of the record).
+   A record without it shows the base Complete as soon as the walls have any progress, so pits recorded as cast before the split show both Complete. */
+const VBC='Base concrete',VWC='Cast / installed',XVP=[...XUN,VBC],VPC=['Rebar & Formwork',VBC,VWC,RP,'Protected'],isVP=it=>!!it&&it.ty==='VAP'&&!it.st,vpc=(it,n)=>VPC.includes(n);
+const STG5V=[...STG5X.slice(0,4),VBC,...STG5X.slice(4)];
+function implies(it,i,j){if(!isVP(it))return true;const L=STG5V,a=L[i],b=L[j];return a==='Backfilled'||vpc(it,a)===vpc(it,b);}
+const stg=it=>it.st?it.st:isX(it)?(it.ty==='COL'?(it.stl?STGS:STGCR):it.ty==='BM'&&it.rw?STGCR:['BM','SLB','PAR','RPD'].includes(it.ty)?STGRR:it.ty==='FEX'?(x4(it)?STGX4:STGX):it.bf?STGB:it.pb?STGPBR:it.bk?STGPR:it.sf?STGWR:STGFPR):isTr(it)?STG6R:isP(it)?STG3:it.xn&&!it._b&&isUX(it)?(isVP(it)?STG5V:STG5X):STG5R;
 /* Activity names (Ammar, 22 Dec): the stage names above are the stored keys and stay as they are; sn() gives the short professional name shown in the pop-up, the Table, the selection bar,
    the on-screen report and the WhatsApp message. The full description, worded from the drawings, is repWork() and is printed in the daily report. */
 const SNG={'Blinding':'Blinding Concrete','Protected':'Protective Coating','Protection':'Protective Coating','Concrete Protection':'Protective Coating','Backfilled':'Backfilling','Well Compacted Subgrade':'Subgrade Compaction','Base formwork & rebar':'Base Rebar & Formwork','Wall formwork & rebar':'Wall Rebar & Formwork','Base concrete':'Base Slab Concrete','Wall concrete':'Wall Concrete','Placement':'Pipe Laying','Concrete':'Concrete Casting','Base Concrete':'Footing Concrete'};
 function sn(it,n){const t=it&&it.ty;
   if(n==='Subbase')return t==='PPS'?'Base Preparation':'Subgrade Compaction';
-  if(n==='Cast / installed')return t==='EDB'||t==='IDB'?'Ducts & Concrete':t==='PPS'?'Slab Concrete':t==='VAP'?'Precast Concrete Casting':'Concrete Structure';
+  if(n==='Cast / installed')return t==='EDB'||t==='IDB'?'Ducts & Concrete':t==='PPS'?'Slab Concrete':t==='VAP'?'Wall Concrete':'Concrete Structure';
   if(n==='Excavation'&&t==='PIPE')return'Trench Excavation';
   return SNG[n]||n;}
 /* a tank's own list (it.st from the data) gets the repair stage before its Concrete Protection (else after its last concrete stage) */
@@ -520,7 +524,7 @@ function tankRep(it){if(!it.st||it.sq!=null||it.st.includes(RP))return;let i=it.
    Same saving rule as the repair stage: on screen the stage sits in its place, in a saved record it comes after everything else (after the repair entry), in the order of the list.
    A record without the entry shows the stage as Complete when a later stage has started, otherwise No work. */
 const XB=[['Foundation Formwork & Rebar','Foundation Concrete']];
-function tankX(it){if(isUX(it)){it.xn=XUN;return;}if(!it.st||it.sq!=null||it.xn)return;const x=it.xs||(it.st.includes('Foundation Concrete')?XB:null);if(!x)return;it.xn=[];for(const[n,b]of x){const i=it.st.indexOf(b);if(i<0||it.st.includes(n))continue;it.st=[...it.st.slice(0,i),n,...it.st.slice(i)];it.xn.push(n);}}
+function tankX(it){if(isUX(it)){it.xn=isVP(it)?XVP:XUN;return;}if(!it.st||it.sq!=null||it.xn)return;const x=it.xs||(it.st.includes('Foundation Concrete')?XB:null);if(!x)return;it.xn=[];for(const[n,b]of x){const i=it.st.indexOf(b);if(i<0||it.st.includes(n))continue;it.st=[...it.st.slice(0,i),n,...it.st.slice(i)];it.xn.push(n);}}
 /* run f with the item's list without its extra stages */
 function noX(it,f){const full=stg(it),own=it.st,base=full.filter(n=>!it.xn.includes(n));if(own)it.st=base;it._b=1;try{return f(base,full);}finally{if(own)it.st=own;it._b=0;}}
 const hasX=it=>!!(it.xn&&it.xn.length)&&!it._b;
@@ -828,7 +832,10 @@ function setStage(it,i,v,commit){if(!isOwn||locked(it)||!stOk())return;dayBase(i
   if(popIt===it)triSet($('pf').querySelector(`.tri[data-pi="${i}"]`),v);
   if(commit)save(it);}
 /* a mark made by hand: marking a stage Complete also completes every earlier stage of the same item (Ammar 22 Dec; for a precast valve pit only the earlier stages of the same group, see implies()). Ongoing or No work change only that stage. Returns what changed, for Undo */
-function markStage(it,i,v){const c=[];if(!isOwn||locked(it)||!stOk())return c;if(s3(v)===2)for(let j=0;j<i;j++)if(s3(it.s[j])<2&&implies(it,i,j)){c.push([it,j,it.s[j]]);setStage(it,j,'100%',false);}
+function markStage(it,i,v){const c=[];if(!isOwn||locked(it)||!stOk())return c;
+  /* precast valve pit: walls are only poured on a finished base, so any progress of the walls completes the base */
+  if(isVP(it)&&stg(it)[i]===VWC&&s3(v)===1){const b=stg(it).indexOf(VBC);if(b>=0&&s3(it.s[b])<2){c.push([it,b,it.s[b]]);setStage(it,b,'100%',false);}}
+  if(s3(v)===2)for(let j=0;j<i;j++)if(s3(it.s[j])<2&&implies(it,i,j)){c.push([it,j,it.s[j]]);setStage(it,j,'100%',false);}
   c.push([it,i,it.s[i]]);setStage(it,i,v,true);return c;}
 $('pf').addEventListener('click',e=>{const b=e.target.closest('.tri button');if(!b||!popIt)return;markStage(popIt,+b.parentNode.dataset.pi,SVV[+b.dataset.s]);});
 $('px').addEventListener('click',hidePop);
@@ -1559,7 +1566,7 @@ function repWork(it,n){const t=it.ty,k=n.toLowerCase(),tr=isTr(it),db=t==='EDB'|
   if(k==='blinding')return db?'Casting of the 50 mm thick blinding concrete under the duct bank':pit?'Casting of the 50 mm thick lean concrete blinding and '+PE+' under the '+el:tr?'Casting of the 50 mm thick lean concrete blinding and '+PE+' under the cable trench':'Casting of the 50 mm thick blinding concrete (grade C20) over the well compacted sub-grade and laying of the 1000 gauge polythene sheet';
   if(k==='base formwork & rebar')return'Reinforcement fixing and formwork installation for the base slab of the cable trench';
   if(k==='wall formwork & rebar')return'Reinforcement fixing and formwork installation for the walls of the cable trench';
-  if(k==='base concrete')return tr?'Concrete casting of the cable trench base slab (grade C35)':'Concrete casting of the footing bases (grade C45)';
+  if(k==='base concrete')return t==='VAP'?'Concrete casting of the base slab of the precast valve pit (grade C45)':tr?'Concrete casting of the cable trench base slab (grade C35)':'Concrete casting of the footing bases (grade C45)';
   if(k==='footing concrete')return'Concrete casting of the footings (grade C45)';
   if(k==='wall concrete')return tr?'Concrete casting of the cable trench walls (grade C35)':'Concrete casting of the walls';
   if(k==='ring wall concrete')return'Concrete casting of the tank ring wall (grade C45)';
@@ -1573,7 +1580,7 @@ function repWork(it,n){const t=it.ty,k=n.toLowerCase(),tr=isTr(it),db=t==='EDB'|
   if(k==='formwork')return'Formwork installation for the '+mem;
   if(k==='cast / installed')return t==='MH'?'Construction of the reinforced concrete manhole (base slab, walls and cover slab, grade C45) with its ladder rungs, cover frame and cover'
     :t==='CB'?'Construction of the reinforced concrete catch basin (base slab and walls, grade C45) with its grating cover'
-    :t==='VAP'?'Casting of the precast reinforced concrete valve pit (base slab and walls, grade C45)'
+    :t==='VAP'?'Concrete casting of the walls of the precast valve pit (grade C45)'
     :db?'Installation of the uPVC ducts and casting of the reinforced concrete duct bank (minimum compressive strength 35 MPa)'
     :t==='PPS'?'Casting of the reinforced concrete pipe protection slab':'Casting or installation of the structure';
   if(k==='protection'||k==='protected'||k==='concrete protection')return pit?'Application'+(t==='VAP'?' to the precast valve pit':'')+' of the internal epoxy coating (400 microns in two coats) and of the bituminous coating on the external faces in contact with the soil'

@@ -318,11 +318,13 @@ export function create(A) {
       g.setAttribute('position', new THREE.BufferAttribute(b.pos, 3)); g.setAttribute('color', new THREE.BufferAttribute(b.col, 3)); g.computeBoundingSphere();
       const t = TRANS[k], m = new THREE.Mesh(g, new THREE.MeshBasicMaterial(t ? { vertexColors: true, transparent: true, opacity: t, depthWrite: false, side: THREE.DoubleSide } : { vertexColors: true })); m.renderOrder = t ? 5 : 1; m.frustumCulled = false; M[k] = m; scene.add(m); }
     for (const r of REC.values()) paintRec(r);
-    /* Unit 01 foundations as a see-through ghost on the Underground tab (Ammar 23 Dec: "add the foundations as a transparent ghost to the underground tab, so i can compare the location of the pipes in relation to the foundations without obstructing the pipe presentation or selection").
-       A copy of the footing and plinth beam solids in one faint colour: it is not in REC, so taps, hover and box selection pass through it, and it never writes depth, so pipes inside or behind it stay visible. */
-    { const gp = [], gc = []; for (const r of REC.values()) { if ((r.k !== 'ff' && r.k !== 'fp') || !/^(OSA|Unit 01)$/.test(r.it.part || '')) continue; const b = B[r.k]; for (let v = r.v0, e = r.v0 + r.vn; v < e; v++) { gp.push(b.pos[v * 3], b.pos[v * 3 + 1], b.pos[v * 3 + 2]); const q = Math.min(1, Math.abs(b.sh[v]) || 1); gc.push(q, q, q); } }
-      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(gp), 3)); g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(gc), 3));
-      ghost = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.16, depthWrite: false, side: THREE.DoubleSide })); ghost.renderOrder = 4; ghost.frustumCulled = false; ghost.visible = false; scene.add(ghost); }
+    /* Unit 01 walls and columns, lowest 1.2 m only, as a see-through ghost on the Underground tab, so pipes can be compared with the building above them.
+       (Ammar 23 Dec asked first for ghost foundations, then: "I didnt really like it, lets try adding a 1.2meter portion of the walls and the columns instead".)
+       Built from the plan shapes of the blockwork walls, concrete walls and columns, from the building's floor level up 1.2 m. It is not in REC, so taps, hover and box selection pass through it, and it never writes depth, so pipes inside or behind it stay visible. */
+    { const gb = new Buf(); for (const it of A.items) { if (!/^(OSA|Unit 01)$/.test(it.part || '') || !it.g || !it.g.length || !(it.ty === 'COL' || it.ty === 'AWL' || (it.ty === 'BM' && it.rw))) continue; const L = bld(it), f = L && L.ffl != null ? +L.ffl : FGL + 0.3; for (const q of it.g) if (q.k === 'p' && q.p.length >= 3) { try { prism(gb, [q.p], f, f + 1.2); } catch (e) { } } }
+      const g = new THREE.BufferGeometry(), n = gb.p.length / 3, gc = new Float32Array(n * 3); for (let v = 0; v < n; v++) { const q = Math.min(1, Math.abs(gb.s[v]) || 1); gc[v * 3] = gc[v * 3 + 1] = gc[v * 3 + 2] = q; }
+      g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(gb.p), 3)); g.setAttribute('color', new THREE.BufferAttribute(gc, 3));
+      ghost = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.22, depthWrite: false, side: THREE.DoubleSide })); ghost.renderOrder = 4; ghost.frustumCulled = false; ghost.visible = false; scene.add(ghost); }
   }
   let ghost = null;
   const tc = new THREE.Color();
@@ -401,7 +403,7 @@ export function create(A) {
     set(ctx.gnd, css('--map') || (dk ? '#0a1430' : '#ffffff'), dk ? 0.34 : 0.4); set(ctx.roads, dk ? '#5b6886' : '#a3a9b5'); set(ctx.blk, dk ? '#55617c' : '#c4cad6', dk ? 0.5 : 0.55); set(ctx.foot, dk ? '#7c9bb4' : '#88aac3', dk ? 0.16 : 0.22); set(ctx.edge, dk ? '#60a5fa' : '#1d4ed8', 0.4);
     set(ctx.wall, dk ? '#a9b6c9' : '#7c8aa0'); set(ctx.colm, dk ? '#f1f5f9' : '#1e293b'); set(ctx.ol, dk ? '#cbd5e1' : '#475569', 0.7); set(ctx.dl, dk ? '#fbbf24' : '#b45309'); set(ctx.glass, dk ? '#60a5fa' : '#3b82f6'); set(ctx.leaf, dk ? '#fbbf24' : '#b45309');
     set(ctx.gtg, dk ? '#2a3c6c' : '#c9d1e2', 0.24); set(ctx.gtge, dk ? '#9aa4bb' : '#5a6275', 0.32);   // GTG foundation outlines: a faint watermark, only drawn in the Underground tab set(ctx.lp, dk ? '#9fb0c8' : '#64748b'); set(ctx.sf, dk ? '#94a3b8' : '#64748b', 0.8);
-    if (ghost) { ghost.material.color.set(dk ? '#9fb4d6' : '#5b6b86'); ghost.material.opacity = dk ? 0.16 : 0.2; }
+    if (ghost) { ghost.material.color.set(dk ? '#9fb4d6' : '#5b6b86'); ghost.material.opacity = dk ? 0.22 : 0.26; }
     for (const r of REC.values()) if (A.locked(r.it)) paintRec(r); inval(); }
   function tab() { const c = body.classList, all = c.contains('allv'), fdn = c.contains('fdnv'), str = c.contains('strv'), bt = c.contains('archv'), ar = bt && !fdn && !str, rfv = c.contains('rfv'), arv = c.contains('arv'), hasA = M.ap.geometry.attributes.position.count > 0, apl = all || (ar && !arv);
     M.ap.visible = apl; M.ar.visible = ar && arv && !all;

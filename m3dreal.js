@@ -1,0 +1,343 @@
+// GPP Work · 3D tab, realistic look.
+// The second visual of the 3D view (Ammar 23 Dec: "add a switch to change the visuals of the buildings, between the red/blue progress visual,
+// and the realistic visuals with the material stated in the drawings"). Loaded by m3d.js the first time the switch is used; the progress look never needs it.
+//
+// How it works
+//  - Same triangles, items, picking and pop-ups as the progress look. Only the material of each mesh is swapped, so switching back is instant and exact.
+//  - Every vertex gets 8 more bytes: rn = normal + surface kind (K below), rc = colour + building map number. Built per mesh group, the first time a tab shows the group.
+//  - Surfaces are drawn by one shader with small generated patterns (tile joints, ribs, plaster, concrete...). No image files.
+//  - Walls: one wall passes many rooms and has a different finish on each side, so walls, columns and beams (K.ROOM) do not carry a colour. The shader looks 16 cm out of
+//    the wall face into a room map (10 cm grid over every building, outside = the external finish) and takes the finish of the room it finds there: upper wall, lower wall
+//    up to its level, skirting, and bare concrete above the false ceiling.
+//  - Sun shadows come from one depth picture of the area in view, redrawn only when the view has moved on or another tab is shown.
+//
+// Finishes and colours are from the finishing schedules, door and window schedules and elevations of 244601 to 244608, 244620, 244621, 232156 and standard 240006.
+// Entries marked "assumed" have no material or colour on the drawings.
+
+/* ---------- colours: screen values of the RAL numbers printed on the drawings (approximate, as on any screen) ---------- */
+const RAL = { 1001: '#d0b084', 1014: '#ddc49a', 1015: '#e6d2b5', 6002: '#325928', 6005: '#114232', 7035: '#c5c7c4', 7040: '#9da3a6', 7047: '#c8c8c7', 9002: '#d7d5cb', 9003: '#ecece7', 9006: '#a1a1a0', 9010: '#f1ece1' };
+const GREY = '#a3a8aa';                                          // epoxy "GREY" with no RAL number (244603, 244605): assumed close to RAL 7040
+const CONCRETE = '#b3afa6', EARTH = '#a98a63', GALV = '#b4babd', SSTEEL = '#c3c6c8', CUT = '#a8a49b';
+
+/* ---------- surface kinds of the shader ---------- */
+const K = { PAINT: 1, TILE: 2, WTILE: 3, EPOXY: 4, VINYL: 5, RAISED: 6, CARPET: 7, MINERAL: 8, PERF: 9, STONE: 10, RIB: 11, PANEL: 12, CONC: 13, SCREED: 14, PAVER: 15, GRAVEL: 16, GALV: 17, STEEL: 18, GRES: 20, SAND: 22, ASPH: 23, CORR: 24, WOOD: 26, FABRIC: 27, GLASS: 30, ROOM: 31, SOFFIT: 33, HOLD: 34, EARTH: 35, HIDE: 40 };
+
+/* ---------- finishes: [kind, colour]; fl floor, w wall, d lower wall [kind, colour, top level], sk skirting colour, ce ceiling or painted soffit ---------- */
+const P = (c, k = K.PAINT) => [k, RAL[c] || c];
+const F = (fl, w, ce, o) => ({ fl, w, ce, sk: fl[1], ...o });
+const tile = c => P(c, K.TILE), wtile = c => P(c, K.WTILE), epoxy = c => P(c, K.EPOXY), mineral = P(9010, K.MINERAL), perf = P(9010, K.PERF), alu = P(9010, K.PANEL), panel = c => P(c, K.PANEL), raised = c => P(c, K.RAISED);
+const wet = (floor, ce) => F(tile(floor), wtile(floor), ce);      // toilets: wall tiles to match the floor tiles
+// per building: [test on the room name, finish], first match wins; the last entry (no test) is the typical finish, also used for the 35 rooms that match no line of the schedule (assumed)
+const ROOMS = {
+  ADM: [ // 244601 sheets 5, 6
+    [/^Female Toilet \/ Air Lock|^Male Print/, F(tile(1001), P(9010), mineral)],
+    [/Prayer/, F([K.CARPET, RAL[6002]], P(9010), mineral, { sk: RAL[9006] })],
+    [/Toilet|Janitor|Changing/, wet(9002, alu)],
+    [/HVAC|^Electrical Room|Water Tank|Diesel/, F(epoxy(7035), P(9010), P(9010))],
+    [/Emergency Room$|^Ward|Air Lock-1|First Aid|Reception|Doctor|Examination|Waiting Room|Medical/, F([K.VINYL, RAL[9002]], wtile(9010), mineral)],   // vinyl "grey white (RAL 9008)": no such RAL colour, 9002 grey white used
+    [/OTS|Instrument Engineering|Passage-2|Emergency Response|^UPS|\(CTR\)|Central Control|Security Op|Main Telecom/, F(raised(9006), P(9010), mineral)],
+    [/Conference/, F(tile(9002), P(9010), mineral)], [/Clean Agent/, F(tile(9002), P(9010), P(9010))],
+    [/Battery/, F([K.GRES, RAL[1001]], P(9010), P(9010), { d: [K.GRES, RAL[1001], 101.5] })],
+    [/Oil Storage/, F([K.SCREED, CONCRETE], P(9010), P(9010))],
+    [/Transformer/, F([K.GRAVEL, '#a29b90'], P(9010), panel(9010), { sk: CONCRETE })],
+    [null, F(tile(1001), P(9010), mineral)]],
+  LAB: [ // 244602 sheet 7
+    [/Toilet/, wet(9002, perf)],
+    [/Analysis|Reagent|Sample/, F(epoxy(7035), P(1015), perf, { d: [K.WTILE, RAL[7035], 101.5] })],
+    [/Gas Bottle/, F(epoxy(7035), P(9010), P(9010))], [/HVAC|Electrical/, F(epoxy(7035), P(1015), P(1015))],
+    [null, F(tile(1001), P(1015), mineral)]],
+  MW: [ // 244603 sheet 9
+    [/Toilet/, wet(9002, perf)],
+    [/^(Electrical|HVAC|Locked)\b(?!.*Workshop)/, F(epoxy(GREY), P(1015), panel(9010))],
+    [/Workshop|Mechanical Tool/, F(epoxy(1001), P(1015), panel(9010))],
+    [/Parking|Valve|Painting|Safe|Welding|HALL/, F(epoxy(GREY), panel(9010), panel(9010))],
+    [null, F(tile(1001), P(1015), mineral)]],
+  FS: [ // 244604 sheet 6
+    [/Garage/, F(epoxy(7035), panel('#e2e2dd'), panel('#e2e2dd'))],   // metal cladding without a colour: off-white assumed
+    [/Changing/, F(tile(9002), P(1015), perf)], [/Toilet|Shower/, wet(9002, perf)],
+    [/Electrical/, F(raised(7035), P(9002), P(9002))], [/HVAC/, F(epoxy(7035), P(9002), P(9002))], [/Equipment|PPE/, F(epoxy(7035), P(9002), mineral)],
+    [null, F(tile(1001), P(1015), mineral)]],
+  LOG: [ // 244605 sheet 7
+    [/Toilet/, wet(9002, alu)], [/HVAC|^Electrical/, F(epoxy(7035), P(1015), P(9010))],
+    [/Secure|Enclosed/, F(epoxy(1001), P(1015), P(1015))],
+    [/Reception|Storage|HALL/, F(epoxy(7035), panel(9010), panel(9010))],
+    [null, F(tile(1001), P(1015), mineral)]],
+  CHEM: [ // 244606 sheet 5
+    [/Protective/, F(epoxy(7035), P(1015), mineral, { d: [K.EPOXY, RAL[7035], 101.5] })], [/HVAC|Electrical/, F(epoxy(7035), P(1015), mineral)],
+    [null, F(epoxy(7035), P(1015), panel(1001), { d: [K.EPOXY, RAL[7035], 101.5] })]],
+  CAN: [ // 244608 sheet 5
+    [/Toilet|Hand Wash/, wet(9002, perf)],
+    [/Chiller|Freezer|Defrost/, F(panel(1001), panel(1015), panel(9010))],
+    [/Plate|Garbage|Utensil|Preparation|Kitchen|Pot Wash|Bakery/, F(tile(1001), wtile(1001), perf)],
+    [/HVAC/, F(epoxy(1001), P(1015), P(1015))], [/Electrical/, F([K.VINYL, RAL[1001]], P(1015), P(1015))], [/Store/, F(tile(1001), P(1015), P(1015))],
+    [null, F(tile(1001), P(1015), mineral)]],
+  WST: [[null, F(epoxy(7035), panel(1015), panel(1001), { d: [K.EPOXY, RAL[7035], 101.8] })]],        // 244607 sheet 1
+  TEL: [[null, F(epoxy(7035), panel(1015), panel(1001), { d: [K.EPOXY, RAL[7035], 100.45] })]],       // 244620 sheet 1
+  FPS: [[null, F(epoxy(7035), panel(1001), panel(1001))]] };                                         // 244621 sheet 6
+// outside: w = external wall finish, cl / ci = metal cladding outside / inside, rf / ri = metal roof outside / inside, wd = window frames
+const OUT = {
+  ADM: { w: P(9003, K.STONE), wd: 7047 }, LAB: { w: P(9003, K.STONE), wd: 7047 }, CAN: { w: P(1014), wd: 9002 }, FS: { w: P(9003), wd: 9002 },
+  MW: { w: P(9003, K.STONE), cl: 9010, ci: 9010, rf: 9010, ri: 9010, wd: 9002 }, LOG: { w: P(9003, K.STONE), cl: 9010, ci: 9010, rf: 9010, ri: 9010, wd: 9002 },
+  CHEM: { w: P(1014, K.STONE), cl: 7035, ci: 1015, rf: 7035, ri: 1001, wd: 9002 }, WST: { w: P(7035), cl: 7035, ci: 1015, rf: 7035, ri: 1001, wd: 9002 },
+  TEL: { w: P(7035, K.RIB), d: [K.STONE, RAL[9003], 100.45], cl: 7035, ci: 1015, rf: 7035, ri: 1001, wd: 9002 }, FPS: { w: P(7035), cl: 7035, ci: 1001, rf: 7035, ri: 1001, wd: 9002 } };
+const CODE = [[/^Admin/, 'ADM'], [/^Lab/, 'LAB'], [/^Maint/, 'MW'], [/^Fire St/, 'FS'], [/^Logis/, 'LOG'], [/^Chem/, 'CHEM'], [/^Cant/, 'CAN'], [/^Waste/, 'WST'], [/^Telec/, 'TEL'], [/^Fire Pu/, 'FPS']];
+const codeOf = bn => { for (const [r, c] of CODE) if (r.test(bn || '')) return c; return ''; };
+// door colours of the door schedules (door type -> RAL); everything else is 9002
+const DOORS = { ADM: [/^SD1[1-9]$/, 7040], LAB: [/^SD[1238]$/, 7040], MW: [/^SD(2|5|8|10|11)$/, 7047], FS: [/^SD[3-7]$/, 7040], CHEM: [/^SD[12368]$/, 7040], CAN: [/^SD[67]$/, 7040], WST: [/./, 7040], TEL: [/./, 7047] };
+function doorRal(it, code) { const m = /type\s+([A-Z]+)-?(\d+)/.exec(it.info || ''), t = m ? m[1] + m[2] : it.ty === 'ADR' ? '?' : '', d = DOORS[code]; return d && t && d[0].test(t) ? d[1] : 9002; }
+function finishOf(code, name) { const T = ROOMS[code]; if (!T) return null; for (const [r, f] of T) if (!r || r.test(name || '')) return f; return null; }
+
+/* ---------- shader ---------- */
+const VERT = `
+attribute vec4 rn; attribute vec4 rc; varying vec3 vP; varying vec3 vN; varying vec3 vC; flat varying int vK; flat varying int vM; uniform float uGl;
+void main(){ vec4 p=vec4(position,1.); vN=rn.xyz;
+  #ifdef USE_INSTANCING
+  p=instanceMatrix*p; vN=mat3(instanceMatrix)*vN;
+  #endif
+  vP=p.xyz; vC=rc.rgb; vK=int(rn.w*127.+.5); vM=int(rc.w*255.+.5);
+  gl_Position=projectionMatrix*viewMatrix*p; bool g=vK==${K.GLASS}; if(vK==${K.HIDE}||g!=(uGl>.5)) gl_Position=vec4(2.,2.,2.,1.); }`;
+const FRAG = `
+precision highp float; precision highp int; precision highp sampler2DShadow;
+varying vec3 vP; varying vec3 vN; varying vec3 vC; flat varying int vK; flat varying int vM;
+uniform sampler2D uNo; uniform sampler2D uMap; uniform sampler2D uPal; uniform vec4 uMR[12]; uniform vec2 uMS[12]; uniform sampler2DShadow uSh; uniform mat4 uSM; uniform float uSO; uniform float uSt;
+uniform vec3 uS; uniform float uA; uniform float uGl; uniform float uBare; uniform float uHz; uniform float uR; uniform float uAH;
+vec3 lin(vec3 c){ return pow(c,vec3(2.2)); }
+float h2(vec2 p){ p=fract(p*vec2(.1031,.1030)); p+=dot(p,p.yx+33.33); return fract((p.x+p.y)*p.x); }
+// a joint line of half width w every p metres, fading to its average when it gets thinner than a pixel
+float ln(float x,float p,float w,float f){ float d=abs(fract(x/p-.5)-.5)*p, e=f*.7+1e-5, a=1.-smoothstep(w-e,w+e,d); return mix(a*min(1.,w/e*1.2+.02),min(1.,2.*w/p),smoothstep(.25,.6,f/p)); }
+float grid(vec2 u,vec2 p,float w,vec2 f){ return max(ln(u.x,p.x,w,f.x),ln(u.y,p.y,w,f.y)); }
+const vec2 PD[8]=vec2[8](vec2(-.9,-.4),vec2(.4,-.9),vec2(.9,.4),vec2(-.4,.9),vec2(-1.9,.8),vec2(-.8,-1.9),vec2(1.9,-.8),vec2(.8,1.9));
+float shd(vec3 p){ if(uSO<.5) return 1.; vec3 q=(uSM*vec4(p,1.)).xyz; if(q.x<.002||q.y<.002||q.x>.998||q.y>.998||q.z>1.) return 1.;
+  float s=0.; for(int i=0;i<8;i++) s+=textureLod(uSh,vec3(q.xy+uSt*PD[i],q.z),0.);
+  vec2 e=min(q.xy,1.-q.xy); return mix(1.,s*.125,smoothstep(.002,.04,min(e.x,e.y))); }
+void main(){
+  vec3 N=normalize(vN), V=normalize(cameraPosition-vP), c=vC; int k=vK, m=vM&15; bool inn=(vM&16)!=0; float dist=length(cameraPosition-vP), y=vP.y;
+  vec2 u; if(abs(N.y)>.6) u=vP.xz; else { vec2 t=normalize(vec2(-N.z,N.x)); u=vec2(dot(vP.xz,t),y); }
+  vec2 f=fwidth(u); vec4 n0=texture2D(uNo,u*1.7), n1=texture2D(uNo,u*.23), n2=texture2D(uNo,u*.031);
+  float ao=1., gl=0.;
+  // rooms: the finish comes from the room map, 16 cm out of the face, or a little further where that is still inside the wall (a lintel set back in a thick wall)
+  if(k==${K.ROOM}||k==${K.SOFFIT}){
+    bool up=N.y>.6, dn=N.y<-.6;
+    if(uBare>.5){ k=${K.CONC}; c=vec3(.70,.685,.65); }
+    else if(up){ k=${K.SCREED}; c=vec3(.62,.605,.57); inn=false; }
+    else { int id=0; for(int i=1;i<5;i++){ ivec2 q=ivec2(floor((vP.xz+(dn?vec2(0.):N.xz*.16*float(i))-uMR[m].xy)*10.)); q=clamp(q,ivec2(0),ivec2(uMS[m])-1); int t=int(texelFetch(uMap,q+ivec2(uMR[m].zw),0).r*255.+.5);
+        if(i==1||t<128) id=t&127; if(t<128||dn) break; }
+      if(id==0) k=${K.PAINT};
+      else { vec4 L=texelFetch(uPal,ivec2(id,3),0)*255./20.-vec4(2.,2.,2.,0.); vec4 T; inn=texelFetch(uPal,ivec2(id,5),0).r>.5; float lo=inn?L.b:0., sk=texelFetch(uPal,ivec2(id,2),0).a*2.55;
+        if(dn){ T=texelFetch(uPal,ivec2(id,4),0); if(inn&&y>L.g+.02) T=vec4(.70,.685,.65,${K.CONC}./255.); }
+        else if(inn&&y>L.g){ T=vec4(.80,.785,.75,${K.SCREED}./255.); }
+        else if(inn&&y<lo+sk){ T=vec4(texelFetch(uPal,ivec2(id,2),0).rgb,${K.PAINT}./255.); gl=.3; }
+        else if(y<L.r) T=texelFetch(uPal,ivec2(id,1),0); else T=texelFetch(uPal,ivec2(id,0),0);
+        c=T.rgb; k=int(T.a*255.+.5); if(!dn) ao=inn?mix(.80,1.,smoothstep(0.,.55,y-lo)):mix(.78,1.,smoothstep(-.1,.7,y)); } } }
+  else if(inn&&m<12&&abs(N.y)>.6){ vec2 q=clamp((vP.xz-uMR[m].xy)*10.,vec2(.5),uMS[m]-.5); ao=mix(.74,1.,smoothstep(.02,.62,texture2D(uMap,(q+uMR[m].zw)/vec2(2048.,uAH)).g*1.275)); }
+  float s=1.;
+  if(k==${K.PAINT}) s+=(n0.g-.5)*.05+(n1.r-.5)*.05;
+  else if(k==${K.TILE}){ vec2 p=vec2(.6); float g=grid(u,p,.0022,f), h=h2(floor(u/p)+7.); s+=(h-.5)*.07+(n1.r-.5)*.07+(n0.r-.5)*.05; c=mix(c,c*.60,g); gl=.5*(1.-g); }
+  else if(k==${K.WTILE}){ vec2 p=vec2(.3,.6); float g=grid(u-vec2(0.,.3),p,.0016,f), h=h2(floor(u/p)+3.); s+=(h-.5)*.035; c=mix(c,c*.74,g); gl=.6*(1.-g); }
+  else if(k==${K.EPOXY}){ s+=(n2.r-.5)*.05+(n1.r-.5)*.03; gl=.75; }
+  else if(k==${K.VINYL}){ s+=(n0.a-.5)*.10*(1.-smoothstep(.002,.02,f.x))+(n1.r-.5)*.03; gl=.35; }
+  else if(k==${K.RAISED}){ s+=(n0.a-.5)*.14*(1.-smoothstep(.002,.02,f.x))+(h2(floor(u/.6))-.5)*.03; gl=.3; }
+  else if(k==${K.CARPET}) s+=(n0.g-.5)*.55*(1.-smoothstep(.004,.03,f.x))+(n1.r-.5)*.12;
+  else if(k==${K.MINERAL}) s+=-(1.-smoothstep(.18,.34,n0.a))*.22*(1.-smoothstep(.002,.012,f.x));
+  else if(k==${K.PERF}){ vec2 d=fract(u/.018)-.5; float o=1.-smoothstep(.16,.30,length(d)); s-=mix(o*.45,.06,smoothstep(.12,.45,f.x/.018)); gl=.25; }
+  else if(k==${K.STONE}){ float q=1.-smoothstep(.01,.12,f.x); s+=(n0.g-.5)*.26*q+(n0.a-.5)*.16*q+(n1.r-.5)*.08+(n2.r-.5)*.05; }
+  else if(k==${K.RIB}){ float up=abs(N.y)>.6?(abs(N.x)>abs(N.z)?vP.z:vP.x):u.x, fx=fwidth(up), x=fract(up/.25), e=fx/.25*.7+.03; float a=smoothstep(.10-e,.10+e,x)-smoothstep(.24-e,.24+e,x), b=smoothstep(.55-e,.55+e,x)-smoothstep(.69-e,.69+e,x); float q=1.-smoothstep(.2,.7,fx/.25); s+=(a*.13-b*.22)*q-.02+(n2.r-.5)*.04-ln(up,1.,.004,fx)*.25; gl=.35; }
+  else if(k==${K.CORR}){ float up=abs(N.y)>.6?(abs(N.x)>abs(N.z)?vP.z:vP.x):u.x, fx=fwidth(up); s+=cos(up*6.2832/.076)*.20*(1.-smoothstep(.2,.6,fx/.076))+(h2(floor(vec2(up/.76,3.)))-.5)*.06+(n1.r-.5)*.08-ln(up,.76,.004,fx)*.2; gl=.45; }
+  else if(k==${K.PANEL}){ s+=(n2.r-.5)*.03-ln(u.x,1.,.004,f.x)*.28; gl=.4; }
+  else if(k==${K.CONC}){ s+=(n1.r-.5)*.17+(n2.r-.5)*.10+(n0.g-.5)*.07; s-=max(ln(u.x,1.22,.004,f.x),ln(u.y,2.44,.004,f.y))*.10; }
+  else if(k==${K.SCREED}) s+=(n1.r-.5)*.18+(n2.r-.5)*.10+(n0.g-.5)*.10;
+  else if(k==${K.PAVER}){ vec2 p=vec2(.4); float g=grid(u,p,.005,f); s+=(h2(floor(u/p))-.5)*.13+(n2.r-.5)*.12+(n0.g-.5)*.08; c=mix(c,c*.52,g); }
+  else if(k==${K.GRAVEL}) s+=(n0.b-.5)*.9*(1.-smoothstep(.01,.08,f.x))+(n1.r-.5)*.2;
+  else if(k==${K.GALV}){ s+=(h2(floor(u/.05+n1.rg*2.))-.5)*.09*(1.-smoothstep(.2,.8,f.x/.05))+(n1.r-.5)*.05; gl=.4; }
+  else if(k==${K.STEEL}) gl=.45;
+  else if(k==${K.GRES}){ vec2 p=vec2(.24,.115); float r=floor(u.y/p.y), g=max(ln(u.x+mod(r,2.)*.12,p.x,.004,f.x),ln(u.y,p.y,.004,f.y)); s+=(h2(vec2(floor((u.x+mod(r,2.)*.12)/p.x),r))-.5)*.12; c=mix(c,vec3(.42,.40,.37),g); gl=.3*(1.-g); }
+  else if(k==${K.SAND}) s+=(n2.r-.5)*.16+(texture2D(uNo,u*.0043).r-.5)*.14+(n1.r-.5)*.08+(n0.b-.5)*.22*(1.-smoothstep(.01,.10,f.x));
+  else if(k==${K.ASPH}) s+=(n0.g-.5)*.5*(1.-smoothstep(.006,.05,f.x))+(n2.r-.5)*.14+(n1.r-.5)*.08;
+  else if(k==${K.WOOD}){ vec2 w=vec2(u.x*.9,u.y*9.); s+=(texture2D(uNo,w).r-.5)*.30+(n0.g-.5)*.06; gl=.25; }
+  else if(k==${K.FABRIC}) s+=(n0.g-.5)*.30*(1.-smoothstep(.004,.03,f.x))+(n1.r-.5)*.06;
+  else if(k==${K.EARTH}) s+=(n1.r-.5)*.3+(n0.b-.5)*.3;
+  // light: sun with shadows, sky from above, sand glow from below; rooms get an even lamp light
+  float nl=dot(N,uS), su=nl>0.?nl*shd(vP+N*(.05+.35*uSt*uR)):0.; vec3 L;
+  if(k==${K.HOLD}) L=vec3(.62+.3*max(nl,0.));
+  else if(inn) L=(vec3(.84,.835,.82)+.05*N.x+.035*N.z+(N.y<-.5?.08:0.))*ao+vec3(.24,.225,.195)*su;
+  else L=mix(vec3(.46,.43,.39),vec3(.56,.61,.69),N.y*.5+.5)*ao+vec3(1.02,.95,.84)*.62*su;
+  vec3 o=lin(c)*max(s,.05)*L; float fr=pow(1.-max(dot(N,V),0.),5.);
+  if(uGl>.5){ vec3 r=reflect(-V,N); vec3 sk=mix(vec3(.62,.66,.68),mix(vec3(.72,.80,.87),vec3(.34,.52,.78),clamp(r.y,0.,1.)),smoothstep(-.03,.05,r.y)); o=mix(vec3(.055,.085,.095),lin(sk),.22+.6*fr)+vec3(.9)*pow(max(dot(r,uS),0.),220.)*step(.01,su); gl_FragColor=vec4(o,mix(.42,.9,fr)); }
+  else { if(gl>0.){ vec3 r=reflect(-V,N); vec3 sk=inn?vec3(.75,.74,.71):mix(vec3(.55,.52,.46),vec3(.62,.72,.84),smoothstep(-.1,.3,r.y)); o+=lin(sk)*gl*(.02+.45*fr)*(inn?.8:1.); if(!inn) o+=vec3(.22)*gl*pow(max(dot(r,uS),0.),40.)*step(.01,su); }
+    gl_FragColor=vec4(o,uA); }
+  if(uHz>0.) gl_FragColor.rgb=mix(gl_FragColor.rgb,lin(vec3(.80,.84,.86)),(1.-exp(-dist*dist*uHz))*.75);
+  gl_FragColor.rgb=min(gl_FragColor.rgb,vec3(1.));
+  #include <colorspace_fragment>
+}`;
+const SKYV = `varying vec3 vD; uniform mat4 uIP; uniform mat4 uCW; void main(){ vec4 a=uIP*vec4(position.xy,1.,1.); vD=(uCW*vec4(a.xyz/a.w,0.)).xyz; gl_Position=vec4(position.xy,.99999,1.); }`;
+const SKYF = `precision highp float; varying vec3 vD; void main(){ vec3 d=normalize(vD); vec3 h=vec3(.80,.86,.91); vec3 c=d.y>0.?mix(h,vec3(.40,.60,.84),pow(clamp(d.y,0.,1.),.55)):mix(h,vec3(.78,.735,.64),smoothstep(0.,.06,-d.y)); gl_FragColor=vec4(pow(c,vec3(2.2)),1.);
+  #include <colorspace_fragment>
+}`;
+
+/* ================================================================================================================================== */
+// H: what m3d.js hands over: {THREE, A, D, B, M, REC, ctx, scene, renderer, cam, camera, wk, bldLevels, Buf, emit, box, E0, N0}
+export function createReal(H) {
+  const { THREE, A, D, B, M, REC, ctx, scene, renderer, cam, camera, wk, bldLevels, Buf, emit, box, E0, N0 } = H;
+  const t0 = performance.now();
+  const hex = h => { const n = parseInt(h.slice(1), 16); return [n >> 16 & 255, n >> 8 & 255, n & 255]; };
+
+  /* ----- room map: one byte per 10 cm cell = finish number, plus 128 for a cell inside a wall or an opening; palette: one column per finish ----- */
+  const C = 0.1, MAPS = [], IX = new Map(), FIN = [null], KEY = new Map();
+  const enc = z => Math.max(0, Math.min(255, Math.round((z - 98) * 20)));
+  function fin(o) { const k = JSON.stringify(o); let i = KEY.get(k); if (i == null) { i = FIN.length; if (i > 254) return 0; FIN.push(o); KEY.set(k, i); } return i; }
+  const stages = it => (D.asq && it.sq != null ? D.asq[it.sq] : it.st) || [];
+  function roomFin(it, code, H0, f0) { const f = f0 || finishOf(code, it.nm), LBn = ((D.lv3 || {}).b || {})[it.bn] || {}, fc = stages(it).includes('False Ceiling'), cl = it.cz != null ? +it.cz : LBn.cl != null ? +LBn.cl : H0.ffl + 3; return fin({ w: f.w, d: f.d || null, sk: f.sk, ce: f.ce, fl: H0.ffl, top: fc ? cl + 0.1 : 0, i: 1 }); }
+  function outFin(code) { const o = OUT[code]; return fin({ w: o.w, d: o.d || null, sk: o.w[1], ce: o.w, fl: 100, top: 0, i: 0 }); }
+  function fill(m, rings, id) { const { x0, y0, w, h, a } = m; let lo = 1e9, hi = -1e9; for (const r of rings) for (const p of r) { if (p[1] < lo) lo = p[1]; if (p[1] > hi) hi = p[1]; }
+    // rows run with world z = -(N - N0): row 0 is the north edge
+    for (let j = Math.max(0, Math.floor((y0 - hi) / C)); j < h && j <= Math.ceil((y0 - lo) / C); j++) { const n = y0 - (j + 0.5) * C, xs = []; for (const r of rings) for (let i = 0, k = r.length - 1; i < r.length; k = i++) { const p = r[i], q = r[k]; if ((p[1] > n) !== (q[1] > n)) xs.push(p[0] + (n - p[1]) / (q[1] - p[1]) * (q[0] - p[0])); }
+      xs.sort((u, v) => u - v); for (let i = 0; i + 1 < xs.length; i += 2) { const s = Math.max(0, Math.ceil((xs[i] - x0) / C - 0.5)), e = Math.min(w, Math.ceil((xs[i + 1] - x0) / C - 0.5)); if (e > s) a.fill(id, j * w + s, j * w + e); } } }
+  function addMap(key, bb, out, def, ol) { const x0 = bb[0] - 1.2, y0 = bb[3] + 1.2, w = Math.ceil((bb[2] + 1.2 - x0) / C), h = Math.ceil((y0 - bb[1] + 1.2) / C), m = { x0, y0, w, h, a: new Uint8Array(w * h).fill(out), out }; if (def) fill(m, ol, def); IX.set(key, MAPS.length); MAPS.push(m); return m; }
+  // the cells inside the walls (255 while the map is made) take the nearest room or the outside, so the edges of a wall, a window reveal and a column that stands proud of the wall
+  // are finished like the side they are on. m.d: distance to the nearest wall in 5 mm steps, for the soft darkening of floors and ceilings along the walls
+  function far(m, hit) { const { w, h, a } = m, n = w * h, d = new Uint16Array(n).fill(60000); for (let i = 0; i < n; i++) if (a[i] === hit) d[i] = 0;
+    for (let j = 0, i = 0; j < h; j++) for (let x = 0; x < w; x++, i++) { let v = d[i]; if (!v) continue; if (x) v = Math.min(v, d[i - 1] + 20); if (j) { v = Math.min(v, d[i - w] + 20); if (x) v = Math.min(v, d[i - w - 1] + 28); if (x < w - 1) v = Math.min(v, d[i - w + 1] + 28); } d[i] = v; }
+    for (let j = h - 1, i = n - 1; j >= 0; j--) for (let x = w - 1; x >= 0; x--, i--) { let v = d[i]; if (!v) continue; if (x < w - 1) v = Math.min(v, d[i + 1] + 20); if (j < h - 1) { v = Math.min(v, d[i + w] + 20); if (x < w - 1) v = Math.min(v, d[i + w + 1] + 28); if (x) v = Math.min(v, d[i + w - 1] + 28); } d[i] = v; } return d; }
+  function settle(m, def) { const { w, h, a } = m, n = w * h; if (def) { const o = far(m, m.out); for (let i = 0; i < n; i++) if (a[i] === def && o[i] < 120) a[i] = 255; } /* the strip along the outline that no room covers is wall too */ const d = far(m, 255);
+    m.d = new Uint8Array(n); for (let i = 0; i < n; i++) m.d[i] = Math.min(255, d[i]);
+    if (m.op) for (const r of m.op) fill(m, [[[r[0], r[1]], [r[2], r[1]], [r[2], r[3]], [r[0], r[3]]]], 255); m.in = a.map(v => v === 255 ? 128 : 0);
+    const nb = i => { const x = i % w; if (x && a[i - 1] !== 255) return a[i - 1]; if (x < w - 1 && a[i + 1] !== 255) return a[i + 1]; if (i >= w && a[i - w] !== 255) return a[i - w]; if (i < n - w && a[i + w] !== 255) return a[i + w]; return 0; };
+    let ring = []; for (let i = 0; i < n; i++) if (a[i] === 255) { const v = nb(i); if (v) ring.push(i, v); }
+    while (ring.length) { for (let k = 0; k < ring.length; k += 2) if (a[ring[k]] === 255) { a[ring[k]] = ring[k + 1]; } const nx = []; for (let k = 0; k < ring.length; k += 2) { const i = ring[k], x = i % w, v = a[i]; for (const o of [x ? i - 1 : -1, x < w - 1 ? i + 1 : -1, i - w, i + w]) if (o >= 0 && o < n && a[o] === 255) nx.push(o, v); } ring = nx; }
+    for (let i = 0; i < n; i++) if (a[i] === 255) a[i] = m.out; }
+  for (const b of D.arch || []) { const code = codeOf(b.name); if (!code || !(b.ol || []).length) continue; const H0 = bldLevels(b), ol = b.ol, m = addMap(code, box(ol.flat()), outFin(code), roomFin({ bn: b.name, nm: '', sq: null, st: [] }, code, H0, ROOMS[code][ROOMS[code].length - 1][1]), ol);
+    for (const r of [...(b.w || []), ...(b.c || []), ...A.items.filter(i => i.rw && i.bn === b.name).flatMap(i => i.g.filter(g => g.k === 'p').map(g => g.p))]) fill(m, [r], 255); m.op = A.items.filter(i => i.op && i.bn === b.name).flatMap(i => i.op);
+    const rooms = A.items.filter(i => i.ty === 'ARM' && i.bn === b.name && i.g && i.g.length).map(i => ({ i, r: i.g.filter(g => g.k === 'p').map(g => g.p) })).filter(x => x.r.length); for (const x of rooms) fill(m, x.r, roomFin(x.i, code, H0)); settle(m, roomFin({ bn: b.name, nm: '', sq: null, st: [] }, code, H0, ROOMS[code][ROOMS[code].length - 1][1])); }
+  { // Maintenance Workshop second floor: its own map, so its partitions take the finishes of the rooms up there and not of the rooms below
+    const R = A.items.filter(i => i.ty === 'AXT' && i.xk === 'room' && /^MW-2F/.test(i.id) && i.sol && i.sol.length); if (R.length) { const all = R.flatMap(i => i.sol[0].r[0]), z = +R[0].sol[0].z[1], hall = finishOf('MW', 'HALL'), H0 = { ffl: z }, m = addMap('MW2', box(all), fin({ w: hall.w, d: null, sk: hall.sk, ce: hall.ce, fl: z, top: 0, i: 1 })); for (const i of A.items) if (i.xk === 'partition' && i.sol) for (const s of i.sol) fill(m, [s.r[0]], 255); for (const i of R) fill(m, [i.sol[0].r[0]], roomFin({ bn: i.bn, nm: i.nm, st: ['False Ceiling'], cz: 107.55 }, 'MW', H0)); settle(m); } }
+  // pack the maps on shelves of one texture
+  const AW = 2048; let ax = 0, ay = 0, sh = 0; for (const i of MAPS.map((_, i) => i).sort((a, b) => MAPS[b].h - MAPS[a].h)) { const m = MAPS[i]; if (ax + m.w > AW) { ax = 0; ay += sh; sh = 0; } m.ax = ax; m.ay = ay; ax += m.w; sh = Math.max(sh, m.h); } const AH = Math.max(1, ay + sh), AT = new Uint8Array(AW * AH * 2);
+  for (const m of MAPS) for (let j = 0; j < m.h; j++) for (let i = 0, o = ((m.ay + j) * AW + m.ax) * 2, p = j * m.w; i < m.w; i++, p++) { AT[o++] = FIN.length < 128 ? m.a[p] | m.in[p] : m.a[p]; AT[o++] = m.d[p]; }
+  const tex = (d, w, h, f, l) => { const t = new THREE.DataTexture(d, w, h, f, THREE.UnsignedByteType); t.minFilter = t.magFilter = l ? THREE.LinearFilter : THREE.NearestFilter; t.unpackAlignment = 1; t.needsUpdate = true; return t; };
+  const uMR = [], uMS = []; for (let i = 0; i < 12; i++) { const m = MAPS[i]; uMR.push(m ? new THREE.Vector4(m.x0 - E0, -(m.y0 - N0), m.ax, m.ay) : new THREE.Vector4()); uMS.push(m ? new THREE.Vector2(m.w, m.h) : new THREE.Vector2(1, 1)); }
+  const PT = new Uint8Array(256 * 6 * 4); FIN.forEach((f, i) => { if (!f) return; const put = (row, a, w) => { PT.set([...a, w], (row * 256 + i) * 4); }, d = f.d || f.w; put(0, hex(f.w[1]), f.w[0]); put(1, hex(d[1]), d[0]); put(2, hex(f.sk), 10); put(3, [f.d ? enc(f.d[2]) : 0, f.top ? enc(f.top) : 255, enc(f.fl)], 0); put(4, hex(f.ce[1]), f.ce[0]); put(5, [f.i ? 255 : 0, 0, 0], 255); });
+  const idAt = (m, e, n) => { const i = Math.floor((e - m.x0) / C), j = Math.floor((m.y0 - n) / C); return i < 0 || j < 0 || i >= m.w || j >= m.h ? m.out : m.a[j * m.w + i]; };
+
+  /* ----- small generated noise: r soft clouds, g fine grain, b pebbles, a specks ----- */
+  function noise() { const S = 256, d = new Uint8Array(S * S * 4); let seed = 1234567; const rnd = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
+    const lat = g => { const a = new Float32Array(g * g); for (let i = 0; i < a.length; i++) a[i] = rnd(); return (x, y) => { const u = x * g / S, v = y * g / S, i = Math.floor(u), j = Math.floor(v), fx = u - i, fy = v - j, sx = fx * fx * (3 - 2 * fx), sy = fy * fy * (3 - 2 * fy), q = (p, r) => a[(r % g) * g + (p % g)]; return (q(i, j) * (1 - sx) + q(i + 1, j) * sx) * (1 - sy) + (q(i, j + 1) * (1 - sx) + q(i + 1, j + 1) * sx) * sy; }; };
+    const o = [lat(4), lat(8), lat(16), lat(32), lat(64)], gr = lat(128), pb = []; for (let i = 0; i < 576; i++) pb.push([(i % 24 + rnd()) / 24 * S, (Math.floor(i / 24) + rnd()) / 24 * S, rnd()]);
+    for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) { const i = (y * S + x) * 4; let v = 0, w = 0.5; for (const f of o) { v += f(x, y) * w; w *= 0.55; } v = (v / 1.05 - 0.5) * 1.9 + 0.5;
+      const ci = Math.floor(x / S * 24), cj = Math.floor(y / S * 24); let b1 = 1e9, bv = 0; for (let q = -1; q < 2; q++) for (let r = -1; r < 2; r++) { const p = pb[((cj + q + 24) % 24) * 24 + (ci + r + 24) % 24]; let dx = Math.abs(p[0] - x), dy = Math.abs(p[1] - y); dx = Math.min(dx, S - dx); dy = Math.min(dy, S - dy); const e = dx * dx + dy * dy; if (e < b1) { b1 = e; bv = p[2]; } }
+      d[i] = Math.max(0, Math.min(255, v * 255)); d[i + 1] = (gr(x, y) * 0.55 + rnd() * 0.45) * 255; d[i + 2] = Math.max(0, Math.min(255, (0.35 + bv * 0.65) * (1 - b1 / 110) * 255)); d[i + 3] = rnd() * 255; }
+    const t = new THREE.DataTexture(d, S, S, THREE.RGBAFormat, THREE.UnsignedByteType); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.anisotropy = Math.min(4, renderer.capabilities.getMaxAnisotropy()); t.needsUpdate = true; return t; }
+
+  /* ----- materials ----- */
+  const SUN = new THREE.Vector3(0.5, 0.8, 0.33).normalize(), full = A.full;
+  const U = { uNo: { value: noise() }, uMap: { value: tex(AT, AW, AH, THREE.RGFormat, 1) }, uPal: { value: tex(PT, 256, 6, THREE.RGBAFormat) }, uMR: { value: uMR }, uMS: { value: uMS }, uSh: { value: null }, uSM: { value: new THREE.Matrix4() }, uSO: { value: 0 }, uSt: { value: 1 / 2048 }, uS: { value: SUN }, uBare: { value: 0 }, uHz: { value: 0 }, uR: { value: 180 }, uAH: { value: AH } };
+  function mat(o = {}) { const m = new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, uniforms: { ...U, uA: { value: o.a || 1 }, uGl: { value: o.glass ? 1 : 0 } }, transparent: !!(o.a || o.glass), depthWrite: !(o.a || o.glass), side: o.a || o.glass ? THREE.DoubleSide : THREE.FrontSide }); if (o.po) { m.polygonOffset = true; m.polygonOffsetFactor = Math.max(0, o.po); m.polygonOffsetUnits = o.po * 8; } /* in front: a fixed step only; a slope factor would pull the sides of beams seen from above through the slab over them */ return m; }
+  const base = mat(), glassM = mat({ glass: 1 }), RM = {}; for (const k in M) RM[k] = k === 'fx' || k === 'fb' ? mat({ a: 0.35 }) : k === 'sc' ? mat({ po: -3 }) : k === 'sw' ? mat({ po: -1 }) : k === 'sr' || k === 'at' ? mat({ po: -5 }) /* roofs in front of the beams and steel that end flush with them */ : base;
+
+  /* ----- what each item is made of ----- */
+  const spc = new Map(); function sp(k, c, m = 15, inn = 0) { const q = k + c + m + '/' + inn; let s = spc.get(q); if (!s) { const [r, g, b] = hex(c); s = { k, r, g, b, w: m | (inn ? 16 : 0) }; spc.set(q, s); } return s; }
+  const mul = (c, f) => '#' + hex(c).map(v => Math.max(0, Math.min(255, Math.round(v * f))).toString(16).padStart(2, '0')).join('');
+  const fc = (side, top, bot) => ({ side, top: top || side, bot: bot || side });
+  const pair = (a, m, inn) => sp(a[0], a[1], m, inn);
+  // one spec per solid s of an item: {k,...} for every face, {side, top, bot}, or a function of the face normal and centre
+  function specOf(it, s, X) { const { code, o, m } = X, ty = it.ty;
+    if (it.hold || (it.ho && s.f === 0.55 && s.tn === 1)) return sp(K.HOLD, '#8a9099');
+    if (it.inf) return it.stl || ty === 'COL' || ty === 'BM' ? sp(K.STEEL, '#9ba1a7') : ty === 'FND' ? sp(K.CONC, '#a9a8a4') : sp(K.PAINT, '#a9adb2');
+    if (s.gl) return sp(K.GLASS, '#8fb0ba');
+    const metalDoor = c => s.f === 0.45 ? sp(K.STEEL, SSTEEL) : s.f === 0.62 ? sp(K.SCREED, '#b3aa9b', 15, 1) : s.f && s.f < 0.75 ? sp(K.STEEL, mul(RAL[c] || c, 0.93)) : sp(s.tn === 2 ? K.PAINT : K.STEEL, s.f && s.tn === 1 && s.f !== 1.05 ? mul(RAL[c] || c, s.f) : RAL[c] || c);
+    switch (ty) {
+      case 'ARM': { const f = finishOf(code, it.nm); if (!f) return sp(K.SCREED, CONCRETE, m, 1);
+        if (s.under) return s.f === 0.7 ? sp(K.PAINT, '#c9c8c3', m, 1) : pair(f.ce, m, 1); if (s.f === 0.55) return sp(K.PAINT, mul(f.fl[1], 0.55), m, 1); if (s.f === 0.6) return sp(K.GALV, GALV, m, 1); return pair(f.fl, m, 1); }
+      case 'AWL': if (it.fn) return /PVC/i.test(it.info || '') ? sp(K.STEEL, RAL[6005]) : sp(K.GALV, GALV);                       // PVC coating colour is not on the drawing: green assumed
+        if (!o) return fc(sp(K.PAINT, RAL[9010]), sp(K.SCREED, CUT)); return sp(K.ROOM, o.w[1], m);
+      case 'ADR': if (it.dk === 'mg') return code === 'ADM' ? sp(K.STEEL, RAL[7040]) : code ? sp(K.GALV, GALV) : sp(K.STEEL, RAL[6005]); return metalDoor(doorRal(it, code));
+      case 'AWN': return sp(K.STEEL, RAL[(o && o.wd) || 9002]);
+      case 'ARF': if (!o || (it.rz && !o.rf)) return sp(o ? K.RIB : K.CORR, GALV); if (o.rf) return fc(sp(K.PAINT, RAL[o.rf]), sp(K.RIB, RAL[o.rf]), sp(K.PANEL, RAL[o.ri], 15, 1)); return fc(pair(o.w), sp(K.PAVER, '#bdb8ad'));
+      case 'AEX': if (!o) return sp(K.CORR, GALV); if (!it.sh) return sp(K.HIDE, '#ffffff');                                     // the external finish of the concrete buildings is drawn on the walls themselves
+        { const a = sp(K.RIB, RAL[o.cl]), t = sp(K.PAINT, RAL[o.cl]), b = sp(K.PANEL, RAL[o.ci], 15, 1), M0 = MAPS[m]; return (nx, ny, nz, x, y, z) => Math.abs(ny) > 0.7 ? t : M0 && idAt(M0, x + E0 + nx * 0.45, -z + N0 - nz * 0.45) !== M0.out ? b : a; }
+      case 'AXT': switch (it.xk) {
+        case 'canopy': return /einforced/.test(it.info || '') ? fc(o ? pair(o.w) : sp(K.CONC, CONCRETE), sp(K.SCREED, '#b9b5ab')) : sp(K.STEEL, RAL[(o && o.cl) || 9010]);
+        case 'ladder': return sp(K.GALV, GALV); case 'handrail': return sp(K.STEEL, RAL[7040]); case 'railing': return sp(K.STEEL, SSTEEL);
+        case 'partition': return sp(K.ROOM, RAL[9010], IX.has('MW2') ? IX.get('MW2') : m);
+        case 'room': return /LOG/.test(it.id) ? sp(K.EPOXY, RAL[7035], 15, 1) : fc(pair((finishOf('MW', it.nm) || ROOMS.MW[4][1]).fl, 15, 1), null, sp(K.CONC, CONCRETE, 15, 1));
+        case 'door': return metalDoor(9002); case 'window': return sp(K.STEEL, RAL[9002]);
+        case 'stair': return s.tn === 1 ? sp(K.EPOXY, GREY, 15, 1) : fc(sp(K.CONC, CONCRETE, 15, 1), sp(K.TILE, RAL[1001], 15, 1)); case 'hatch': return s.tn === 1 ? sp(K.GALV, GALV) : sp(K.CONC, CONCRETE);
+        default: return sp(K.STEEL, RAL[7040]); }
+      case 'SLB': if (!o) return sp(K.CONC, CONCRETE); return o.rf ? fc(sp(K.CONC, CONCRETE, 15, 1)) : fc(pair(o.w), sp(K.PAVER, '#bdb8ad'), sp(K.SOFFIT, CONCRETE, m, 1));
+      case 'PAR': return o ? fc(pair(o.w), sp(K.STEEL, '#c4c7c9')) : sp(K.CONC, CONCRETE);
+      case 'COL': case 'BM': return o ? sp(K.ROOM, CONCRETE, m) : sp(K.CONC, CONCRETE);
+      case 'FEX': return sp(K.EARTH, EARTH);
+      case 'FND': return it.bf ? sp(K.EARTH, '#bfa67c') : sp(it.gs && !it.pav ? K.SCREED : K.CONC, it.pav ? '#bab6ad' : CONCRETE);
+      case 'PIPE': { const t = (it.pp && it.pp.mat) || ''; return sp(K.PAINT, /PVC/.test(t) ? '#a9adb0' : /^PP-R/.test(t) ? '#8fb49a' : /GRE|GRP/.test(t) ? '#c9b98c' : '#6f7780'); }   // pipe colours are not on the drawings: assumed
+      default: return sp(K.CONC, CONCRETE); } }
+
+  /* ----- the two extra vertex attributes ----- */
+  function paint(pos, a, b, S, rn, rc) { for (let v = a; v < b; v += 3) { const i = v * 3, x0 = pos[i], y0 = pos[i + 1], z0 = pos[i + 2], ux = pos[i + 3] - x0, uy = pos[i + 4] - y0, uz = pos[i + 5] - z0, vx = pos[i + 6] - x0, vy = pos[i + 7] - y0, vz = pos[i + 8] - z0; let nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx; const l = Math.hypot(nx, ny, nz) || 1; nx /= l; ny /= l; nz /= l;
+      const s = typeof S === 'function' ? S(nx, ny, nz, x0 + (ux + vx) / 3, y0 + (uy + vy) / 3, z0 + (uz + vz) / 3) : S.side ? (ny > 0.7 ? S.top : ny < -0.7 ? S.bot : S.side) : S; const X = Math.round(nx * 127), Y = Math.round(ny * 127), Z = Math.round(nz * 127);
+      for (let j = v * 4; j < v * 4 + 12; j += 4) { rn[j] = X; rn[j + 1] = Y; rn[j + 2] = Z; rn[j + 3] = s.k; rc[j] = s.r; rc[j + 1] = s.g; rc[j + 2] = s.b; rc[j + 3] = s.w; } } }
+  const attrs = (g, n, fn) => { const rn = new Int8Array(n * 4), rc = new Uint8Array(n * 4); fn(rn, rc); g.setAttribute('rn', new THREE.BufferAttribute(rn, 4, true)); g.setAttribute('rc', new THREE.BufferAttribute(rc, 4, true)); return rn; };
+  const done = new Set(), glass = {}, byK = {}; for (const r of REC.values()) (byK[r.k] = byK[r.k] || []).push(r);
+  function mesh(g, m, ro) { const o = new THREE.Mesh(g, m); o.frustumCulled = false; o.renderOrder = ro; o.visible = false; scene.add(o); return o; }
+  function ensure(k) { if (done.has(k)) return; done.add(k); const pos = B[k].pos, g = M[k].geometry, n = pos.length / 3; if (!n) return; let gl = 0;
+    const rn = attrs(g, n, (rn, rc) => { for (const r of byK[k] || []) { const it = r.it, code = it.part === 'OSA' ? codeOf(it.bn) : '', o = OUT[code] || null, X = { code, o, m: IX.has(code) ? IX.get(code) : 15 }; let v = r.v0; const Q = r.P, pv = r.pv; for (let i = 0; i < Q.length; i++) { const e = pv[i]; if (e <= v) continue; const S = specOf(it, Q[i], X); if (S.k === K.GLASS) gl += e - v; paint(pos, v, e, S, rn, rc); v = e; } } });
+    if (gl) { const p = new Float32Array(gl * 3); let j = 0; for (let v = 0; v < n; v++) if (rn[v * 4 + 3] === K.GLASS) { p[j++] = pos[v * 3]; p[j++] = pos[v * 3 + 1]; p[j++] = pos[v * 3 + 2]; } const q = new THREE.BufferGeometry(); q.setAttribute('position', new THREE.BufferAttribute(p, 3)); attrs(q, gl, (a, b) => paint(p, 0, gl, sp(K.GLASS, '#8fb0ba'), a, b)); glass[k] = mesh(q, glassM, 6); } }
+  const fromBuf = (b, S, m, ro) => { const p = new Float32Array(b.p), g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(p, 3)); attrs(g, p.length / 3, (a, c) => paint(p, 0, p.length / 3, S, a, c)); return mesh(g, m, ro); };
+
+  /* ----- surroundings: sky, sand, asphalt, and the metal roofs that only the Roof sub-tab has as items ----- */
+  const sky = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.ShaderMaterial({ vertexShader: SKYV, fragmentShader: SKYF, uniforms: { uIP: { value: camera.projectionMatrixInverse }, uCW: { value: camera.matrixWorld } }, depthTest: false, depthWrite: false })); sky.geometry.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1, -1, 0, 3, -1, 0, -1, 3, 0]), 3)); sky.frustumCulled = false; sky.renderOrder = -10; sky.visible = false; scene.add(sky);
+  const sheet = (x0, z0, x1, z1, y) => { const b = new Buf(); b.tri([x0, y, z0], [x0, y, z1], [x1, y, z1], 0, 1, 0); b.tri([x0, y, z0], [x1, y, z1], [x1, y, z0], 0, 1, 0); return b; }, gx = (full.e1 - full.e0) / 2 + 2600, gz = (full.n1 - full.n0) / 2 + 2600;
+  const sand = fromBuf(sheet(-gx, -gz, gx, gz, -0.01), sp(K.SAND, '#cbb894'), mat({ po: 2 }), 0), sandG = new THREE.Mesh(sand.geometry, mat({ a: 0.36 })); sandG.material.side = THREE.FrontSide; sandG.frustumCulled = false; sandG.renderOrder = 3; sandG.visible = false; scene.add(sandG);
+  let road = null; function roads() { if (road || !ctx.rfill) return; const g0 = ctx.rfill.geometry.toNonIndexed(), s = g0.attributes.position.array, b = new Buf(); for (let i = 0; i < s.length; i += 9) b.tri([s[i], 0.012, s[i + 2]], [s[i + 3], 0.012, s[i + 5]], [s[i + 6], 0.012, s[i + 8]], 0, 1, 0); road = fromBuf(b, sp(K.ASPH, '#6d6c69'), mat({ po: 1 }), 0); }
+  let extra = null; function extras() { if (extra) return; const b = new Buf(), P0 = [], S0 = []; for (const r of byK.ar || []) { const code = codeOf(r.it.bn), o = OUT[code]; if (!o || !o.rf || r.it.sh) continue; if (r.it.ty === 'ARF') { P0.push(...r.P.map(s => ({ ...s, f: 0, tn: 0 }))); S0.push([code, 'r', r.P.length]); }
+        else if (code === 'FPS') { P0.push(...r.P.map(s => ({ ...s, f: 0, tn: 0, z0: 103.325 }))); S0.push([code, 'c', r.P.length]); } }
+      const at = []; for (const s of P0) { emit(b, [s]); at.push(b.n); } if (!b.n) return; const p = new Float32Array(b.p), g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(p, 3)); attrs(g, p.length / 3, (a, c) => { let v = 0, i = 0; for (const [code, t, n] of S0) for (let q = 0; q < n; q++) { const o = OUT[code], M0 = MAPS[IX.get(code)]; paint(p, v, at[i], t === 'r' ? fc(sp(K.PAINT, RAL[o.rf]), sp(K.RIB, RAL[o.rf]), sp(K.PANEL, RAL[o.ri], 15, 1)) : (nx, ny, nz, x, y, z) => Math.abs(ny) > 0.7 ? sp(K.PAINT, RAL[o.cl]) : M0 && idAt(M0, x + E0 + nx * 1, -z + N0 - nz * 1) !== M0.out ? sp(K.PANEL, RAL[o.ci], 15, 1) : sp(K.RIB, RAL[o.cl]), a, c); v = at[i++]; } }); extra = mesh(g, base, 1); }
+  // context meshes of m3d.js that stay: plan columns (their own finish), loose pedestals
+  const cx = {}; function ctxMesh(k, S, m) { if (!ctx[k] || cx[k]) return; const g = ctx[k].geometry, p = g.attributes.position.array, n = p.length / 3; attrs(g, n, (a, c) => paint(p, 0, n, S, a, c)); cx[k] = { pm: ctx[k].material, rm: m }; ctx[k].userData.pm = ctx[k].material; }
+  const colS = (nx, ny, nz, x, y, z) => { for (const [code, i] of IX) { const q = MAPS[i]; if (code === 'MW2') continue; const e = x + E0, n = -z + N0; if (e > q.x0 && e < q.x0 + q.w * C && n < q.y0 && n > q.y0 - q.h * C) return OUT[code].rf ? sp(K.STEEL, '#b9bfc4') : ny > 0.7 ? sp(K.SCREED, CUT) : sp(K.ROOM, CONCRETE, i); } return sp(K.CONC, CONCRETE); };
+
+  /* ----- sun shadows: one depth picture around the view, redrawn when the view has moved to another cell or the shown groups change ----- */
+  const SS = 2048, lcam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1), dMat = new THREE.ShaderMaterial({ vertexShader: `attribute vec4 rn; void main(){ int k=int(rn.w*127.+.5); vec4 p=vec4(position,1.);
+#ifdef USE_INSTANCING
+p=instanceMatrix*p;
+#endif
+gl_Position=projectionMatrix*viewMatrix*p; if(k==${K.GLASS}||k==${K.HIDE}) gl_Position=vec4(2.,2.,2.,1.); }`, fragmentShader: 'void main(){ gl_FragColor=vec4(1.); }', colorWrite: false }); dMat.polygonOffset = true; dMat.polygonOffsetFactor = 1.5; dMat.polygonOffsetUnits = 3;
+  let rt = null, shKey = '', shOff = false;
+  function shadow(casters, ver) { if (shOff) return; const need = wk.on ? 80 : Math.max(80, cam.dist * 1.0); let R = 90; while (R < need && R < 1440) R *= 2; const st = R / 2, px = Math.round(cam.x / st) * st, pz = Math.round(cam.z / st) * st, key = ver + '|' + R + '|' + px + '|' + pz + '|' + wk.on; if (key === shKey) return; shKey = key;
+    try { if (!rt) { rt = new THREE.WebGLRenderTarget(SS, SS, { format: THREE.RedFormat, type: THREE.UnsignedByteType, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, generateMipmaps: false }); const dt = new THREE.DepthTexture(SS, SS, THREE.UnsignedIntType); dt.compareFunction = THREE.LessEqualCompare; dt.minFilter = dt.magFilter = THREE.LinearFilter; rt.depthTexture = dt; }
+      const L = R * 1.3 + 90; lcam.left = -R; lcam.right = R; lcam.top = R; lcam.bottom = -R; lcam.near = 0; lcam.far = L * 2; lcam.position.set(px + SUN.x * L, SUN.y * L, pz + SUN.z * L); lcam.lookAt(px, 0, pz); lcam.updateProjectionMatrix(); lcam.updateMatrixWorld(true);
+      const vis = scene.children.map(o => o.visible); for (const o of scene.children) o.visible = casters.includes(o); scene.overrideMaterial = dMat; dMat.side = wk.on ? THREE.DoubleSide : THREE.FrontSide; /* walking: the false ceilings, seen only from below, keep the sun out too */
+      const a = renderer.getRenderTarget(); U.uSO.value = 0; try { renderer.setRenderTarget(rt); renderer.clear(); renderer.render(scene, lcam); } finally { renderer.setRenderTarget(a); scene.overrideMaterial = null; scene.children.forEach((o, i) => { o.visible = vis[i]; }); }
+      U.uSM.value.set(0.5, 0, 0, 0.5, 0, 0.5, 0, 0.5, 0, 0, 0.5, 0.5, 0, 0, 0, 1).multiply(lcam.projectionMatrix).multiply(lcam.matrixWorldInverse); U.uSh.value = rt.depthTexture; U.uSt.value = 1 / SS; U.uR.value = R * 2; U.uSO.value = 1; }
+    catch (e) { console.warn('3D shadows off', e); shOff = true; U.uSO.value = 0; } }
+
+  /* ----- on / off ----- */
+  let on = false, ver = 0, casters = [], solid = false; const guests = []; const OFF = ['foot', 'edge', 'ol', 'dl', 'gnd', 'units', 'wall', 'glass', 'leaf', 'rfill'];
+  const api = {
+    get on() { return on; }, get solid() { return on && solid; },                    // solid: the ground hides what is under it, so taps do not go through it
+    set(v) { on = !!v; for (const k in M) M[k].material = on ? RM[k] : M[k].userData.pm; if (!on) { for (const k in glass) glass[k].visible = false; for (const o of [sky, sand, sandG, road, extra]) if (o) o.visible = false; for (const k in cx) ctx[k].material = cx[k].pm; } shKey = ''; },
+    // called at the end of m3d.js tab(), after it has set what the shown tab draws in the progress look
+    tab(t) { if (!on) return; const plan = t.ar && !t.arv && !t.auv, under = !t.bt && !t.all, below = under || t.fdn;
+      solid = !below; U.uBare.value = t.str && !t.all ? 1 : 0;
+      if (plan) M.sw.visible = true;                                                  // the concrete walls of the Admin and Lab buildings close the plan (they are items of the Structural tab, so not tappable here)
+      if (t.arv && !t.all) { M.ap.visible = M.sw.visible = true; }                      // Roof & external: the walls under the external finish, with their doors and windows
+      if (solid) M.fx.visible = M.fb.visible = false;
+      extras(); if (extra) extra.visible = t.all || (t.ar && t.arv); if (extra && t.ar && t.arv && !t.all) M.ar.visible = true;
+      roads(); ctxMesh('colm', colS, mat({ po: -2 })); ctxMesh('lp', sp(K.CONC, CONCRETE), base);
+      for (const k in cx) ctx[k].material = cx[k].rm; ctx.colm.visible = plan || (t.arv && t.ar && !t.all); if (t.all) ctx.sf.visible = false;
+      for (const k of OFF) if (ctx[k]) ctx[k].visible = false; if (ctx.units) ctx.units.visible = below;
+      for (const k in M) if (M[k].visible) ensure(k); for (const k in glass) glass[k].visible = M[k].visible;
+      sky.visible = true; sand.visible = solid; sandG.visible = !solid; if (road) road.visible = solid;
+      casters = Object.keys(M).filter(k => M[k].visible && !['fx', 'fb', 'ug'].includes(k)).map(k => M[k]); if (extra && extra.visible) casters.push(extra); if (ctx.colm.visible) casters.push(ctx.colm); if (below) casters = []; ver++; },
+    // colours that m3d.js theme() has just set for the progress look
+    look() { if (!on) return; if (ctx.roads) ctx.roads.material.color.set('#8d877c'); },
+    // before every picture
+    frame() { if (!on) return; if (!road && ctx.rfill) { roads(); if (road) road.visible = solid; } U.uHz.value = wk.on ? 2.2e-6 : 0; if (casters.length) shadow(guests.length ? casters.concat(guests.filter(m => m.visible)) : casters, ver); else U.uSO.value = 0; },
+    // for other modules of the 3D view (furniture): dress() gives a geometry (also of an InstancedMesh) the two vertex attributes, mat is the shared material, cast() lets a mesh throw a shadow.
+    // kind: a name of K; hex: colour; inside: lamp light of a room instead of daylight
+    K, mat: base, glassMat: glassM, dress(g, kind, hex, inside = 1) { const p = g.attributes.position, q = g.attributes.normal, n = p.count, s = sp(K[kind] || K.PAINT, hex, 15, inside), rn = new Int8Array(n * 4), rc = new Uint8Array(n * 4); if (!q) { if (g.index) throw new Error('dress: an indexed geometry needs normals'); paint(p.array, 0, n, s, rn, rc); } else for (let i = 0; i < n; i++) { rn.set([Math.round(q.getX(i) * 127), Math.round(q.getY(i) * 127), Math.round(q.getZ(i) * 127), s.k], i * 4); rc.set([s.r, s.g, s.b, s.w], i * 4); }
+      g.setAttribute('rn', new THREE.BufferAttribute(rn, 4, true)); g.setAttribute('rc', new THREE.BufferAttribute(rc, 4, true)); return g; },
+    cast(m) { if (!guests.includes(m)) guests.push(m); ver++; }, recast() { ver++; },
+    leave() { if (ctx.units) ctx.units.visible = true; if (ctx.gnd) ctx.gnd.visible = true; if (ctx.rfill) ctx.rfill.visible = true; if (ctx.roads) ctx.roads.visible = true; },
+    dbg: { K, FIN, MAPS, IX, U, glass, idAt, get extra() { return extra; }, get road() { return road; }, get ver() { return ver; }, ms: Math.round(performance.now() - t0) }
+  };
+  return api;
+}

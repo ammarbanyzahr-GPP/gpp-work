@@ -340,7 +340,7 @@ export function create(A) {
     camera.position.set(cam.x + f.x * cam.dist, f.y * cam.dist, cam.z + f.z * cam.dist); camera.near = Math.max(0.2, cam.dist / 60); camera.far = Math.max(9000, cam.dist * 14); camera.updateProjectionMatrix(); camera.updateMatrixWorld(true); }
   function inval() { dirty = true; if (on && !raf) raf = requestAnimationFrame(frame); }
   let hlD = 0;
-  function frame(t) { raf = 0; if (!on || !dirty) return; dirty = false; place(); if (hl.n && Math.abs(Math.log(cam.dist / hlD)) > 0.22) drawHl(); renderer.render(scene, camera); drawOv(); compass(); if (wk.on) drawMini(); }
+  function frame(t) { raf = 0; if (!on || !dirty) return; dirty = false; place(); if (hl.n && Math.abs(Math.log(cam.dist / hlD)) > 0.22) drawHl(); if (RL) RL.frame(); renderer.render(scene, camera); drawOv(); compass(); if (wk.on) drawMini(); }
   const rc = new THREE.Raycaster(), v2 = new THREE.Vector2(), v3 = new THREE.Vector3();
   function ray(cx, cy) { const r = canvas.getBoundingClientRect(); v2.set((cx - r.left) / r.width * 2 - 1, -((cy - r.top) / r.height * 2 - 1)); rc.setFromCamera(v2, camera); return rc.ray; }
   function ground(cx, cy, y = 0) { const q = ray(cx, cy); if (q.direction.y > -1e-4) return null; const t = (y - q.origin.y) / q.direction.y; if (t <= 0 || t > 60000) return null; return [q.origin.x + q.direction.x * t, q.origin.z + q.direction.z * t]; }
@@ -404,14 +404,14 @@ export function create(A) {
       for (const o of hit) { if (o.a1 <= cur + 0.01) continue; const s = Math.max(o.a0, cur); pc(cur, s, zb, zb, top(cur), top(s)); pc(s, o.a1, zb, zb, o.za, o.za); const u = Math.min(o.zb, top(s), top(o.a1)); pc(s, o.a1, u, u, top(s), top(o.a1)); cur = o.a1; }
       pc(cur, a1, zb, zb, top(cur), top(a1)); }
     return out; }
-  function record(it, L) { const k = grpOf(it), buf = B[k], v0 = buf.n; emit(buf, holdP(it, it.rw ? cutRW(it, L.P) : it.sh && it.ty === 'AEX' ? cutSH(it, L.P) : L.P)); const vn = buf.n - v0; if (!vn) return; LVL.set(it, L);
+  function record(it, L) { const k = grpOf(it), buf = B[k], v0 = buf.n, FP = holdP(it, it.rw ? cutRW(it, L.P) : it.sh && it.ty === 'AEX' ? cutSH(it, L.P) : L.P), pv = []; for (const s of FP) { emit(buf, [s]); pv.push(buf.n); } /* P, pv: the drawn solids and the vertex where each one ends, for the realistic look (m3dreal.js) */ const vn = buf.n - v0; if (!vn) return; LVL.set(it, L);
     const bb = [1e9, 1e9, 1e9, -1e9, -1e9, -1e9], p = buf.p; for (let i = v0 * 3; i < (v0 + vn) * 3; i += 3) { if (p[i] < bb[0]) bb[0] = p[i]; if (p[i] > bb[3]) bb[3] = p[i]; if (p[i + 1] < bb[1]) bb[1] = p[i + 1]; if (p[i + 1] > bb[4]) bb[4] = p[i + 1]; if (p[i + 2] < bb[2]) bb[2] = p[i + 2]; if (p[i + 2] > bb[5]) bb[5] = p[i + 2]; }
     // skeleton for near-miss taps and the label anchor
     const sk = []; let c;
     for (const s of L.P) { if (s.k === 't') { for (let i = 1; i < s.p.length; i++) sk.push(...W(...s.p[i - 1]), ...W(...s.p[i])); const m = s.p[Math.floor((s.p.length - 1) / 2)], n = s.p[Math.ceil((s.p.length - 1) / 2)]; c = W((m[0] + n[0]) / 2, (m[1] + n[1]) / 2, (m[2] + n[2]) / 2 + s.r); }
       else if (!s.part) { const r = clean(s.rings[0]); for (let i = 0; i < r.length; i++) { const q = r[(i + 1) % r.length]; sk.push(...W(r[i][0], r[i][1], s.z1), ...W(q[0], q[1], s.z1)); } } }
     if (!c) { const q = box(it.g.flatMap(g => g.p)); let e = (q[0] + q[2]) / 2, n = (q[1] + q[3]) / 2; const r0 = it.g.find(g => g.k === 'p'); if (r0 && !it.ev && it.g.length === 1 && !inPoly(e, n, r0.p)) { const i = inner(ccw(clean(r0.p), true)); e = i[0]; n = i[1]; } c = W(e, n, L.z1); }
-    REC.set(it, { it, k, v0, vn, bb, sk: new Float32Array(sk), c, flat: it.ty === 'FEX' || it.ty === 'SLB' || it.ty === 'ARM' || !!it.bf || !!it.gs }); }
+    REC.set(it, { it, k, v0, vn, P: FP, pv, bb, sk: new Float32Array(sk), c, flat: it.ty === 'FEX' || it.ty === 'SLB' || it.ty === 'ARM' || !!it.bf || !!it.gs }); }
   function build() { TJ = null;
     for (const k of GK) B[k] = new Buf(); linkPeds();
     const structs = []; for (const it of A.items) { if (it.ty === 'PIPE' || it.arc) continue; let L = null; try { L = levels(it); } catch (e) { console.warn('3D levels', it.id, e); } if (!L) continue; record(it, L); if ((it.ty === 'MH' || it.ty === 'CB' || it.ty === 'VAP') && it.g.length) structs.push({ it, b: box(it.g.flatMap(g => g.p)) }); }
@@ -419,7 +419,7 @@ export function create(A) {
     for (const it of A.items) if (it.arc) { let L = null; try { L = levels(it); } catch (e) { console.warn('3D arch', it.id, e); } if (L) record(it, L); }
     for (const k of GK) { const b = B[k], g = new THREE.BufferGeometry(); b.pos = new Float32Array(b.p); b.sh = new Float32Array(b.s); b.col = new Float32Array(b.pos.length); b.p = b.s = null;
       g.setAttribute('position', new THREE.BufferAttribute(b.pos, 3)); g.setAttribute('color', new THREE.BufferAttribute(b.col, 3)); g.computeBoundingSphere();
-      const t = TRANS[k], m = new THREE.Mesh(g, new THREE.MeshBasicMaterial(t ? { vertexColors: true, transparent: true, opacity: t, depthWrite: false, side: THREE.DoubleSide } : { vertexColors: true })); m.renderOrder = t ? 5 : 1; m.frustumCulled = false; M[k] = m; scene.add(m);
+      const t = TRANS[k], m = new THREE.Mesh(g, new THREE.MeshBasicMaterial(t ? { vertexColors: true, transparent: true, opacity: t, depthWrite: false, side: THREE.DoubleSide } : { vertexColors: true })); m.renderOrder = t ? 5 : 1; m.frustumCulled = false; m.userData.pm = m.material; M[k] = m; scene.add(m);
       // faces that lie in one plane (a column flush with a wall, a concrete wall against blockwork) used to flicker into each other in a comb pattern up close:
       // the structure is drawn a hair in front: columns and beams first, then the grey plan columns (set at the start), then concrete walls, then the rest
       const po = { sc: 3, sw: 1 }[k]; if (po) { m.material.polygonOffset = true; m.material.polygonOffsetFactor = -po; m.material.polygonOffsetUnits = -po * 2; } }
@@ -505,18 +505,26 @@ export function create(A) {
       const g = new THREE.ShapeGeometry(shapes); const p = g.attributes.position; for (let i = 0; i < p.count; i++) p.setXYZ(i, p.getX(i) - E0, -0.02, p.getY(i) + N0);
       ctx.rfill = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: 0x7c90b4, transparent: true, opacity: 0.22, depthWrite: false, side: THREE.DoubleSide })); ctx.rfill.frustumCulled = false; ctx.rfill.renderOrder = -1; scene.add(ctx.rfill); inval(); } catch (e) { console.warn('road fill', e); } }
   function theme() { const dk = dark(); renderer.setClearColor(new THREE.Color(css('--map') || (dk ? '#0a1430' : '#ffffff')), 1);
-    const set = (o, c, op) => { if (!o) return; o.material.color.set(c); if (op != null) o.material.opacity = op; };
+    const set = (o, c, op) => { if (!o) return; const m = o.userData.pm || o.material; m.color.set(c); if (op != null) m.opacity = op; };
     set(ctx.gnd, css('--map') || (dk ? '#0a1430' : '#ffffff'), dk ? 0.34 : 0.4); set(ctx.roads, dk ? '#5b6886' : '#a3a9b5'); set(ctx.blk, dk ? '#55617c' : '#c4cad6', dk ? 0.5 : 0.55); set(ctx.foot, dk ? '#7c9bb4' : '#88aac3', dk ? 0.16 : 0.22); set(ctx.edge, dk ? '#60a5fa' : '#1d4ed8', 0.4);
     set(ctx.wall, dk ? '#a9b6c9' : '#7c8aa0'); set(ctx.colm, dk ? '#f1f5f9' : '#1e293b'); set(ctx.ol, dk ? '#cbd5e1' : '#475569', 0.7); set(ctx.dl, dk ? '#fbbf24' : '#b45309'); set(ctx.glass, dk ? '#60a5fa' : '#3b82f6'); set(ctx.leaf, dk ? '#fbbf24' : '#b45309');
     set(ctx.gtg, dk ? '#2a3c6c' : '#c9d1e2', 0.24); set(ctx.gtge, dk ? '#9aa4bb' : '#5a6275', 0.32);   // GTG foundation outlines: a faint watermark, only drawn in the Underground tab set(ctx.lp, dk ? '#9fb0c8' : '#64748b'); set(ctx.sf, dk ? '#94a3b8' : '#64748b', 0.8);
     if (ghost) { ghost.material.color.set(dk ? '#9fb4d6' : '#5b6b86'); ghost.material.opacity = dk ? 0.22 : 0.26; }
-    mm.col = null; for (const r of REC.values()) if (A.locked(r.it)) paintRec(r); inval(); }
+    mm.col = null; if (RL) RL.look(); for (const r of REC.values()) if (A.locked(r.it)) paintRec(r); inval(); }
   function tab() { const c = body.classList, all = c.contains('allv'), fdn = c.contains('fdnv'), str = c.contains('strv'), bt = c.contains('archv'), ar = bt && !fdn && !str, rfv = c.contains('rfv'), arv = c.contains('arv'), gsv = fdn && c.contains('gsv'), hasA = M.ap.geometry.attributes.position.count > 0, auv = c.contains('auv'), apl = all || (ar && !arv && !auv);
     M.ap.visible = apl; M.ar.visible = ar && arv && !all; M.at.visible = all || (ar && arv); M.au.visible = all || (ar && auv);
     M.ug.visible = !bt; if (ghost) ghost.visible = !bt && !all; /* Underground tab only */ M.fx.visible = M.ff.visible = M.fb.visible = M.fp.visible = all || (fdn && !gsv); if (wk.on) M.fx.visible = M.fb.visible = false; /* walking: no earthwork, the excavation areas and backfill zones are see-through boxes one would stand inside (Ammar 23 Dec: "hide earthwork elements in walk mode") */ M.fg.visible = all || gsv; /* Ammar 22 Dec: footings and plinth beams are one view in 3D (the Map keeps its two sub-tabs) */ M.sc.visible = all || (str && !rfv && !c.contains('wlv')); M.sw.visible = all || (str && c.contains('wlv')); /* concrete walls have their own Structural sub-tab */ M.sr.visible = all || (str && rfv);
     ctx.blk.visible = false; ctx.gtg.visible = ctx.gtge.visible = !bt && !all; ctx.foot.visible = ctx.edge.visible = bt || all; ctx.wall.visible = ctx.glass.visible = ctx.leaf.visible = !hasA && (ar || all); ctx.wsl.visible = false; /* the wall under and over a window is a wall piece of the walls item now */ ctx.ol.visible = ctx.dl.visible = hasA ? apl : (ar || all); ctx.colm.visible = !all && ctx.ol.visible; /* All tab: the Structural column items stand there, so no grey architectural columns */ ctx.lp.visible = all || fdn; ctx.sf.visible = all || (str && !rfv);
-    for (const k of ['sr', 'fg', 'at']) { const sr = M[k].material; if (sr.transparent !== all) { sr.transparent = all; sr.opacity = all ? 0.4 : 1; sr.depthWrite = !all; sr.side = all ? THREE.DoubleSide : THREE.FrontSide; sr.needsUpdate = true; M[k].renderOrder = all ? 5 : 1; } }
-    drawHl(); inval(); }
+    for (const k of ['sr', 'fg', 'at']) { const sr = M[k].userData.pm; if (sr.transparent !== all) { sr.transparent = all; sr.opacity = all ? 0.4 : 1; sr.depthWrite = !all; sr.side = all ? THREE.DoubleSide : THREE.FrontSide; sr.needsUpdate = true; } M[k].renderOrder = all && !real() ? 5 : 1; }
+    if (real()) RL.tab({ all, fdn, str, bt, ar, arv, auv }); drawHl(); inval(); }
+  /* ----- the two looks: progress colours (this file) and realistic materials (m3dreal.js, loaded the first time it is asked for). Ammar 23 Dec: "add a switch to change the visuals of the buildings, between the red/blue progress visual, and the realistic visuals with the material stated in the drawings". Items, tabs, taps and pop-ups are the same in both. ----- */
+  let RL = null, want = false; const real = () => !!(RL && RL.on);
+  async function look(v) { v = !!v; want = v; if (v === real()) return v;
+    if (v && !RL) { msg.textContent = 'Loading the materials…'; msg.hidden = false; try { const m = await import('./m3dreal.js' + new URL(import.meta.url).search); await new Promise(r => setTimeout(r, 40)); if (!RL) RL = m.createReal({ THREE, A, D, B, M, REC, ctx, scene, renderer, cam, camera, wk, bldLevels, Buf, emit, box, E0, N0 }); } finally { msg.hidden = true; } if (!want) return false; }
+    let bad = ''; renderer.debug.onShaderError = v ? (gl, pr) => { bad = bad || gl.getProgramInfoLog(pr) || 'shader'; } : null;
+    RL.set(v); root.classList.toggle('real', v); if (!v) RL.leave(); theme(); tab();
+    if (v && on) { await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))); if (bad) throw new Error('materials: ' + bad); }   // a graphics chip that cannot run the materials: index.html goes back to the progress look and says so
+    return v; }
 
   /* ----- selection outlines: the selected item (blue) and the lasso set (orange) ----- */
   const hl = { n: 0, m: [] };
@@ -524,7 +532,7 @@ export function create(A) {
     const add = (list, color) => { const buf = new Buf(); for (const g of list) for (const it of g.m || [g]) { const L = LVL.get(it), r = REC.get(it); if (!L || !r || !M[r.k].visible) continue; emit(buf, L.P, grow); hl.n++; } if (!buf.n) return;
       const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(buf.p), 3));
       const a = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color, side: THREE.BackSide })); a.renderOrder = 2; a.frustumCulled = false; const b = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color, side: THREE.BackSide, transparent: true, opacity: 0.22, depthTest: false, depthWrite: false })); b.renderOrder = 9; b.frustumCulled = false; scene.add(a, b); hl.m.push(a, b); };
-    const ls = A.lsSel; if (ls && ls.size) add(ls, 0xd97a2b); if (A.sel && !(ls && ls.has(A.sel))) add([A.sel], dark() ? 0xffffff : 0x0b1f4b); inval(); }
+    const ls = A.lsSel; if (ls && ls.size) add(ls, 0xd97a2b); if (A.sel && !(ls && ls.has(A.sel))) add([A.sel], real() ? 0x0a5cff : dark() ? 0xffffff : 0x0b1f4b); inval(); }
 
   /* ----- picking ----- */
   function hitTri(o, d, p, i) { const ax = p[i], ay = p[i + 1], az = p[i + 2], e1x = p[i + 3] - ax, e1y = p[i + 4] - ay, e1z = p[i + 5] - az, e2x = p[i + 6] - ax, e2y = p[i + 7] - ay, e2z = p[i + 8] - az;
@@ -532,11 +540,12 @@ export function create(A) {
     const qx = sy * e1z - sz * e1y, qy = sz * e1x - sx * e1z, qz = sx * e1y - sy * e1x, v = f * (d.x * qx + d.y * qy + d.z * qz); if (v < 0 || u + v > 1) return -1; return f * (e2x * qx + e2y * qy + e2z * qz); }
   function hitBox(o, d, b) { let t0 = 0, t1 = 1e9; const O = [o.x, o.y, o.z], Dr = [d.x, d.y, d.z]; for (let k = 0; k < 3; k++) { if (Math.abs(Dr[k]) < 1e-12) { if (O[k] < b[k] || O[k] > b[k + 3]) return false; continue; } let a = (b[k] - O[k]) / Dr[k], c = (b[k + 3] - O[k]) / Dr[k]; if (a > c) { const t = a; a = c; c = t; } if (a > t0) t0 = a; if (c < t1) t1 = c; if (t0 > t1) return false; } return true; }
   // the item under a screen point: nearest surface along the view ray; thin items also answer within 16 px
-  function pick(cx, cy, ok) { const q = ray(cx, cy), o = q.origin, d = q.direction, thru = body.classList.contains('allv'); let best = null, bt = 1e12, flat = null, ft = 1e12, roof = null, rt = 1e12;   // All tab: the see-through roof slab is picked last, after the rooms and anything else under it
-    for (const r of REC.values()) { if (!M[r.k].visible || !ok(r.it) || !hitBox(o, d, r.bb)) continue; const p = B[r.k].pos; for (let i = r.v0 * 3, e = (r.v0 + r.vn) * 3; i < e; i += 9) { const t = hitTri(o, d, p, i); if (t > 0) { if (thru && r.flat && (r.k === 'sr' || r.k === 'fg' || r.k === 'at')) { if (t < rt) { rt = t; roof = r.it; } } else if (r.flat) { if (t < ft) { ft = t; flat = r.it; } } else if (t < bt) { bt = t; best = r.it; } } } }
+  function pick(cx, cy, ok) { const q = ray(cx, cy), o = q.origin, d = q.direction, thru = !real() && body.classList.contains('allv'), low = real() && RL.solid && o.y > 0 ? -0.03 : -1e9; /* realistic look: the roof is not see-through, and what the ground hides is not tapped through it */ let best = null, bt = 1e12, flat = null, ft = 1e12, roof = null, rt = 1e12;   // All tab: the see-through roof slab is picked last, after the rooms and anything else under it
+    for (const r of REC.values()) { if (!M[r.k].visible || r.bb[4] < low || !ok(r.it) || !hitBox(o, d, r.bb)) continue; const p = B[r.k].pos; for (let i = r.v0 * 3, e = (r.v0 + r.vn) * 3; i < e; i += 9) { const t = hitTri(o, d, p, i); if (t > 0 && o.y + d.y * t > low) { if (thru && r.flat && (r.k === 'sr' || r.k === 'fg' || r.k === 'at')) { if (t < rt) { rt = t; roof = r.it; } } else if (r.flat) { if (t < ft) { ft = t; flat = r.it; } } else if (t < bt) { bt = t; best = r.it; } } } }
+    if (real() && flat && ft <= bt + 0.02 && body.classList.contains('allv')) return flat;   // realistic, All tab: the slab or floor that is seen, not what is under it
     if (best) return best;
     const R = canvas.getBoundingClientRect(), x = cx - R.left, y = cy - R.top; let nb = null, nd = 16;
-    for (const r of REC.values()) { if (r.flat || !M[r.k].visible || !ok(r.it)) continue; const c = proj(r.c[0], r.c[1], r.c[2]); if (!c) continue; const lim = 16 + Math.hypot(r.bb[3] - r.bb[0], r.bb[5] - r.bb[2]) * ppm() * 1.2; if (Math.abs(c[0] - x) > lim || Math.abs(c[1] - y) > lim) continue;
+    for (const r of REC.values()) { if (r.flat || !M[r.k].visible || r.bb[4] < low || !ok(r.it)) continue; const c = proj(r.c[0], r.c[1], r.c[2]); if (!c) continue; const lim = 16 + Math.hypot(r.bb[3] - r.bb[0], r.bb[5] - r.bb[2]) * ppm() * 1.2; if (Math.abs(c[0] - x) > lim || Math.abs(c[1] - y) > lim) continue;
       const s = r.sk; for (let i = 0; i < s.length; i += 6) { const a = proj(s[i], s[i + 1], s[i + 2]); if (!a) continue; const ax = a[0], ay = a[1], b = proj(s[i + 3], s[i + 4], s[i + 5]); if (!b) continue; const dx = b[0] - ax, dy = b[1] - ay, l = dx * dx + dy * dy; let t = l ? ((x - ax) * dx + (y - ay) * dy) / l : 0; t = clamp(t, 0, 1); const dd = Math.hypot(ax + t * dx - x, ay + t * dy - y); if (dd < nd) { nd = dd; nb = r.it; } } }
     return nb || flat || roof; }
   function pickBld(cx, cy) { const q = ray(cx, cy); let best = null, bt = 1e12; for (const x of A.blds()) { const H = bH.get(x.b) || { top: FGL + 4 }, bb = [x.e0 - E0, -0.5, -(x.n1 - N0), x.e1 - E0, H.top - FGL, -(x.n0 - N0)]; if (!hitBox(q.origin, q.direction, bb)) continue; const a = (x.e1 - x.e0) * (x.n1 - x.n0); if (a < bt) { bt = a; best = x.b; } } return best; }
@@ -748,11 +757,11 @@ export function create(A) {
     get on() { return on; }, cam, E0, N0, redraw: inval, lvText, vol, fit, centre, me, zoom: f => { place(); zoomAt(f); },
     show() { on = true; wk.keys.clear(); const r = root.getBoundingClientRect(); if (r.width) { vw = r.width; vh = r.height; renderer.setSize(vw, vh, false); camera.aspect = vw / vh; ov.setAttribute('viewBox', `0 0 ${vw} ${vh}`); } if (!wk.on) fromMap(); /* a walker stays where it stood */ tab(); me(); inval(); },
     hide() { if (!on) return; on = false; toMap(); },
-    walk, get walking() { return wk.on; }, wk,
+    walk, get walking() { return wk.on; }, wk, look, get real() { return real(); },
     paint(it) { for (const x of it.m || [it]) { const r = REC.get(x); if (r) paintRec(r); } inval(); },
     lock() { for (const r of REC.values()) if (r.it.ty === 'FND') paintRec(r); inval(); },
     sel() { drawHl(); }, ls() { root.classList.toggle('lasso', !!A.lassoOn); drawHl(); }, labs() { inval(); },
-    _dbg: { A, REC, LVL, M, B, ctx, names, pick, proj, place, scene, camera, renderer }
+    _dbg: { A, REC, LVL, M, B, ctx, names, pick, proj, place, scene, camera, renderer, get RL() { return RL; } }
   };
   window.__g3 = api;                                           // handle for checks from the console
   return api;

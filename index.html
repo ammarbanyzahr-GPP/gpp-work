@@ -1892,6 +1892,9 @@ function repShort(it,x,s,p0){const names=stg(it),st=names.map((n,i)=>s3(String(s
   const last=()=>{let o=-1,c=-1;st.forEach((v,i)=>{if(v===1)o=i;else if(v===2)c=i;});return o>=0?o:c;};let k=-1;st.forEach((v,i)=>{if(v>0)k=i;});const one=i=>w(names[i])+(st[i]===2?' completed':' ongoing');
   /* a precast valve pit has two independent groups: the latest activity of each, unless backfilling has begun */
   if(isVP(it)&&k>=0&&names[k]!=='Backfilled'){let c=-1,e=-1;st.forEach((v,i)=>{if(v>0){if(vpc(it,names[i]))c=i;else e=i;}});return[c,e].filter(i=>i>=0).map(one).join(', ');}
+  /* Ammar, 23 Dec: the ongoing activities first, then an activity completed on the report day. The records do not tell a stage marked by hand from one completed automatically with a later stage, so of the stages completed that day only the furthest is named. With neither, the latest activity as before */
+  const b3=i=>s3(String((p0||[])[i]??'').trim()),on=[];let dn=-1;st.forEach((v,i)=>{if(v===1)on.push(i);else if(v===2&&b3(i)<2)dn=i;});
+  if(on.length)return on.concat(dn>=0?[dn]:[]).map(one).join(', ');
   k=last();return k<0?'ongoing':one(k);}
 /* very short plain-text report for a WhatsApp group (Ammar, 22 Dec): date, then one line per entry under its unit */
 /* WhatsApp report (Ammar, 22 Dec): only elements with a photo on the day; entries that read the same within a unit become one line with their photos together */

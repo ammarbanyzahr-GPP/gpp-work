@@ -1105,11 +1105,12 @@ function tdPop(){const b=$('ptd');if(!b||myRole!=='admin')return;b.hidden=!popIt
   l.innerHTML=(op.length?'<ul class="tdl">'+op.map(([i,v])=>tdRow(i,v,true)).join('')+'</ul>':'')+'<form id="ptdf"><input id="ptdt" maxlength="500" placeholder="Issue to follow up on this item" autocomplete="off" aria-label="Issue to follow up on this item"><button type="submit">Add</button></form><small id="ptdm"></small>';
   $('ptdt').value=keep;if(foc)$('ptdt').focus();}
 /* ---- Materials tab (Ammar 23 Dec): every material the drawings call for and the material approval request (MAR) that covers it.
-   Read from the Civil General Notes and the civil and architectural standard drawings, matched against each MAR's own
+   Read from the Civil General Notes and the civil and architectural standard drawings (read in full) and the foundation, structure,
+   architectural and water supply drawings of Units 00 to 02 (keyword scan of their text), matched against each MAR's own
    "Material to be used for" line and scope. Row = [material, drawings, state, MARs, note]; state 2 = covered, 1 = an MAR exists but for
    another use / size / product, 0 = no MAR in the folder. MAR2 = MARs of the folder that have no file in the app (not opened). */
 const MAR2={570037:['Steel Mesh · Dammam Wire Mesh','02'],570041:['PVC Conduit · GEPICO','02'],570094:['PPR Pipes-Fittings · Mas Plast','01'],570095:['PPR Pipes-Fittings · Aquapa','01'],570097:['UPVC Pipe-Fittings · Mas Plast','01'],570100:['Gravel · Allgreen','01'],570109:['Asphalt Concrete · Al-Nafees','01'],570110:['Asphalt Concrete · Al-Bashaer Al-Aalamia','02'],570131:['Welding Electrode · ESAB','03'],570133:['Welding Wire · ESAB','03'],570138:['Steel Grit · Safeer Al-Khaleej','01'],570140:['Lubricating Grease · Safeer Al-Khaleej','01'],570170:['PTFE Thread Tape · Alfairuz','01'],570176:['Waterproof Insulating Tape · 3M','01'],570180:['Heat-Shrinkable Wire Marker Sleeve · Hellermann','01'],570181:['Heat-Shrinkable Wire Marker Sleeve · 3M','01'],570212:['Hydrocarbon Resistant Flexible Joint · Fosroc','02'],570215:['Polystyrene EPS and XPS · Asia Alkhalij Insulation','01'],570243:['HDPE Pipe, Fittings and Flanges','01'],570244:['HDPE Pipe, Fittings and Flanges · Yuhui','01'],570252:['Round Steel · Cang Zhou Lingang','02'],570260:['Flat Steel-Channel Steel · Guang Xi Chi Ji','01'],570261:['Flat Steel · Modern Steel Rolling Mills','01'],570269:['UPVC Pipe-Fittings · Pimtas','01'],570307:['Earthing Protection · R&M SN','01'],570318:['Cellular Glass Tile · Huayue','01']};
-const MATD={230041:'Civil General Notes',230007:'Concrete Trench and Cover',230011:'Roads',230012:'Paving',230014:'Storm Water Drain Ditch',230015:'Fire Proofing on Equipment Supports',230042:'Valve Pits',230043:'Manholes',230044:'Catch Basin',230051:'Reinforcement Details',230053:'Anchor Bolts',230054:'Insert Plates',230056:'Concrete Protection',234649:'Duct Bank Structure Details',240004:'Architecture Notes, Symbols and Legends',240005:'Block Wall Details',240006:'Water Proofing Details',240007:'Floor',240008:'Isolation Joint Details',240009:'Skirting Details',240010:'Raise Floor Details',233246:'Concrete Pit for First Flush Basin',234639:'Fire Water Storage Tank Foundation',235335:'Sulphur Storage Tank Foundation',244617:'Canteen Water Supply and Drainage'};
+const MATD={230041:'Civil General Notes',230007:'Concrete Trench and Cover',230011:'Roads',230012:'Paving',230014:'Storm Water Drain Ditch',230015:'Fire Proofing on Equipment Supports',230042:'Valve Pits',230043:'Manholes',230044:'Catch Basin',230051:'Reinforcement Details',230053:'Anchor Bolts',230054:'Insert Plates',230056:'Concrete Protection',234649:'Duct Bank Structure Details',240004:'Architecture Notes, Symbols and Legends',240005:'Block Wall Details',240006:'Water Proofing Details',240007:'Floor',240008:'Isolation Joint Details',240009:'Skirting Details',240010:'Raise Floor Details',233246:'Concrete Pit for First Flush Basin',234639:'Fire Water Storage Tank Foundation',235335:'Sulphur Storage Tank Foundation',244617:'Canteen Water Supply and Drainage',231044:'LPG and Pentane Bullets Foundation',231241:'RO Reject Tank Foundation',231245:'Equalization Tank Foundation',232521:'Diesel Storage Tank Foundation',232721:'Raw Water Reception Tank Foundation',232821:'Fresh Water Tank Foundation',233022:'Demineralised Water Tank Foundation',233345:'Closed Drain Degassing Drum Pit',232150:'LER Foundation',232156:'Step-Up Transformer Foundation',222475:'Bus-Duct Supports',224376:'33kV Switchyard Fence and Gates',234612:'Admin and Control Complex Foundation',234613:'Lab Foundation',234615:'Fire Station Foundation',234625:'Maintenance Workshop Structure',234627:'Logistics Building Structure',234630:'Canteen Structure',244601:'Admin and Control Complex Architectural',244602:'Lab Architectural',244603:'Maintenance Workshop Architectural',244604:'Fire Station Architectural',244605:'Logistics Building Architectural',244606:'Chemical Storage Architectural',244608:'Canteen Architectural',244611:'Lab Water Supply and Drainage',244662:'Admin and Control Complex Water Supply and Drainage'};
 const MATL=[
 ['Concrete and reinforcement',[
 ['Structural concrete C20 to C45 (sulphate resisting cement below ground, ordinary Portland above)',[230041,230012,234649],2,[570002,570007,570235,570237],'570235 covers C20 and C45 only.'],
@@ -1219,14 +1220,44 @@ const MATL=[
 ['Skirting (ceramic, vinyl, PVC, wood, epoxy)',[240009,240010],0,[],''],
 ['Movement joint covers (aluminium cover plate, stainless steel plate, EPDM water stop, membrane)',[240008],0,[],''],
 ['Polyurethane sealant at building movement joints',[240008],1,[570278],'Stated use: sealant over fibreboard joint filler.']]],
-['From unit drawings named in the MARs',[
-['PPR pipes and fittings for cold and hot water in buildings',[244617],2,[570094,570095],''],
-['uPVC drainage pipes and fittings in buildings',[244617],2,[570097,570098,570269],''],
-['C45 expansion concrete at post-pour strips and construction joints',[233246],2,[570335],''],
-['Steel mesh at post-pour strips',[233246],2,[570038],''],
-['Geotextile under tank foundations',[234639],2,[570281],''],
+['Tank and equipment foundations (unit drawings)',[
+['HDPE liner, 2 mm, under tank foundations',[231245,232721,234639],2,[570230,570231,570233],''],
 ['Embedded lock for the HDPE liner',[234639],2,[570298,570299],''],
-['Cellular glass tile, 100 mm, under the sulphur tank',[235335],2,[570318],'']]]];
+['Geotextile under tank and bullet foundations',[234639,231044],2,[570281],''],
+['Cellular glass tile, 100 mm, under the sulphur tank',[235335],2,[570318],''],
+['C45 expansion concrete at post-pour strips and construction joints',[233246,234612],2,[570335],''],
+['Steel mesh at post-pour strips',[233246,234612],2,[570038],''],
+['Polystyrene foam board at building foundation joints',[234612,234615],2,[570215],''],
+['Sand asphalt (bituminous sand) layer under tank bottoms',[231241,232521,233022],0,[],''],
+['Bituminous felt, 25 mm, under tank bottom and annular plate',[232821,234639],0,[],''],
+['Polyethylene filler board, 20 mm, at tank expansion joints (Hydrocell XL or equal)',[231245,232521],1,[570034,570215],'570034 is Bitucell fibreboard and 570215 is polystyrene. Neither is the polyethylene board the drawings name.'],
+['Mild steel dowel bars with PVC cap and bitumastic paint at expansion joints',[231245,232521],0,[],''],
+['High density polyurethane foam at pipe penetrations',[232521],0,[],''],
+['Hilti HAS-U anchor rods',[232150,232156,222475],1,[570332],'The MAR is for the HIT-RE 500 V4 adhesive and post-installed rebar. The anchor rods are not named.'],
+['Perforated uPVC pipe, Schedule 80, under the bullets',[231044],1,[570270,570271],'Stated use: embedded sleeves in civil works.'],
+['Bituminous flax packing and waterproof sleeves (rigid and flexible) at pipe entries',[233246,233345,234630],0,[],''],
+['Rubber cushion, 6 mm x 5 layers',[234625,234627],0,[],''],
+['Tear-drop plate and grating covers on building trenches and tank foundations',[234612,234613,231245],1,[570379],'Stated use: manholes, first flush basins, catch basins and valve pits.'],
+['Galvanized, PVC coated chain link fence',[232150,232156,224376],0,[],''],
+['Granite slabs, 30 mm, on steps and ramps',[234612,234613,244601],0,[],''],
+['Gravel base, 5 to 32 mm, under aprons and steps',[234612,234613],1,[570100],'The MAR is for 20 mm gravel for backfilling and paving.']]],
+['Building finishes and services (unit drawings)',[
+['PPR pipes and fittings for cold and hot water in buildings',[244617,244611],2,[570094,570095],''],
+['uPVC drainage pipes and fittings in buildings',[244617,244611],2,[570097,570098,570269],''],
+['HDPE potable water pipe into buildings, with HDPE to PPR transition fittings',[244611,244662],1,[570243,570244],'Stated use: raw water transportation.'],
+['GRE / GRP service water pipe into buildings',[244611,244662],0,[],''],
+['Valves, floor drains and traps in building water supply and drainage',[244611,244617,244662],0,[],''],
+['Sanitary fixtures (water closets, basins, urinals, sinks, showers, eyewash, water heaters)',[244611,244617,244662],0,[],''],
+['Doors and hardware (steel, timber, aluminium, blast resistant, roller shutters)',[244601,244602,244603,244604],0,[],''],
+['Aluminium windows, louvers and glazing (double glazed, tempered, tinted, fire rated)',[244601,244602,244603,244604],0,[],''],
+['Suspended ceilings (mineral fibre tiles, aluminium panels, gypsum board)',[244601,244602,244603],0,[],''],
+['Insulated metal sandwich panels, metal cladding and roof sheeting, gutters and flashings',[244603,244605,244606],0,[],''],
+['Fire rated light steel partitions with gypsum board and rock wool, glass partitions',[244603,244604,244606],0,[],''],
+['Acid resistant bricks and tiles laid in epoxy mortar',[244601,244602],0,[],''],
+['Polyurethane cement and polyurethane screed flooring, self-levelling mortar',[244601,244605],0,[],''],
+['Epoxy wall paint and acrylic resin paint on fair faced concrete',[244605,244606,244608],0,[],''],
+['Stainless steel railings and steel pipe handrails',[244601,244602,244605],0,[],''],
+['Aluminium plate canopy panels',[244601,244602,244606],0,[],'']]]];
 let matF='all',matQ='';const MATS=['No MAR','Check use','Covered'];
 const matRows=()=>MATL.flatMap(([c,R])=>R.map(r=>({c,m:r[0],d:r[1],s:r[2],a:r[3],n:r[4]})));
 function matDoc(n){const d=MAR[n];return d?{name:'Material approval · '+d[0],dr:{pdf:'mar-'+n+'-pdf',ref:'IQ-GMP-10-CPE1-'+n+' rev '+d[1],doc:1}}:null;}
@@ -1249,7 +1280,7 @@ function initMat(){if($('mat'))return;
   b.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 4 7v10l8 4 8-4V7zM4 7l8 4 8-4M12 11v10M8 5l8 4"/></svg><span>Materials</span>';
   const tabs=document.querySelector('.tabs'),after=tabs.querySelector('button[data-tab="rep"]');after.after(b);
   const s=document.createElement('section');s.id='mat';s.hidden=true;
-  s.innerHTML='<div class="mtw"><div class="rpt"><b>Materials</b><small>Every material called for in the Civil General Notes and the civil and architectural standard drawings, with the material approval (MAR) that covers it. Matched on each MAR\'s stated use. Unit drawings are not read yet.</small></div><div id="mtf"></div><input id="mtq" type="search" placeholder="Search material, drawing or MAR" autocomplete="off" aria-label="Search material, drawing or MAR"><div id="mtbody"></div></div>';
+  s.innerHTML='<div class="mtw"><div class="rpt"><b>Materials</b><small>Every material called for in the Civil General Notes, the civil and architectural standard drawings and the foundation, architectural and water supply drawings of Units 00 to 02, with the material approval (MAR) that covers it. Matched on each MAR\'s stated use.</small></div><div id="mtf"></div><input id="mtq" type="search" placeholder="Search material, drawing or MAR" autocomplete="off" aria-label="Search material, drawing or MAR"><div id="mtbody"></div></div>';
   $('rep').after(s);
   tabs.addEventListener('click',e=>{const x=e.target.closest('button');if(!x)return;const on=x.dataset.tab==='mat';document.body.classList.toggle('matv',on);s.hidden=!on;if(on)drawMat();});
   $('mtf').addEventListener('click',e=>{const x=e.target.closest('button[data-f]');if(!x)return;matF=x.dataset.f;drawMat();});

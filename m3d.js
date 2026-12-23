@@ -116,6 +116,7 @@ export function create(A) {
     else if (it.ty === 'AWL' && it.hz) { z0 = F + (+it.hz[0] || 0); z1 = it.hz[1] != null ? Math.min(F + +it.hz[1], H.top) : H.top; if (z1 - z0 < 0.03) return null; }
     else if (it.ty === 'ADR' && it.op) { const dh = Math.min(+it.dh || 2.2, H.top - F), top = F + dh, fw = 0.06, pr = 0.025; z1 = top;
       for (const o of it.op) { const hz = o[2] - o[0] >= o[3] - o[1], a0 = hz ? o[0] : o[1], a1 = hz ? o[2] : o[3], c0 = hz ? o[1] : o[0], c1 = hz ? o[3] : o[2], cm = (c0 + c1) / 2, nl = o[4] || 1;
+        bx(o, hz, a0, a1, c0 - 0.03, c1 + 0.03, F - 0.1, F + 0.02, { f: 0.62, part: 1 }); // the floor runs through the door opening (Ammar 23 Dec: no openings in the floor at the doors)
         if (it.dk === 'sh') { // rolling shutter: side guides, slatted curtain, hood box over the opening
           bx(o, hz, a0, a0 + 0.08, c0 - pr, c1 + pr, F, top, { f: 0.7, part: 1 }); bx(o, hz, a1 - 0.08, a1, c0 - pr, c1 + pr, F, top, { f: 0.7, part: 1 });
           const n = Math.max(4, Math.round(dh / 0.3)), st = dh / n; for (let k = 0; k < n; k++) bx(o, hz, a0 + 0.08, a1 - 0.08, cm - (k % 2 ? 0.03 : 0.045), cm + (k % 2 ? 0.03 : 0.045), F + k * st, F + (k + 1) * st, { f: k % 2 ? 1.08 : 0.9, tn: 1, part: k ? 1 : 0 });

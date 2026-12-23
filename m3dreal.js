@@ -303,12 +303,13 @@ export function createReal(H) {
 p=instanceMatrix*p;
 #endif
 gl_Position=projectionMatrix*viewMatrix*p; if(k==${K.GLASS}||k==${K.HIDE}) gl_Position=vec4(2.,2.,2.,1.); }`, fragmentShader: 'void main(){ gl_FragColor=vec4(1.); }', colorWrite: false }); dMat.polygonOffset = true; dMat.polygonOffsetFactor = 1.5; dMat.polygonOffsetUnits = 3;
-  let rt = null, shKey = '', shOff = false;
+  let rt = null, shKey = '', shOff = false, steel = null;   // steel: the frames of m3d.js (instances with a shader of their own), so they go into the depth picture in a second pass
   function shadow(casters, ver) { if (shOff) return; const need = wk.on ? 80 : Math.max(80, cam.dist * 1.0); let R = 90; while (R < need && R < 1440) R *= 2; const st = R / 2, px = Math.round(cam.x / st) * st, pz = Math.round(cam.z / st) * st, key = ver + '|' + R + '|' + px + '|' + pz + '|' + wk.on; if (key === shKey) return; shKey = key;
     try { if (!rt) { rt = new THREE.WebGLRenderTarget(SS, SS, { format: THREE.RedFormat, type: THREE.UnsignedByteType, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, generateMipmaps: false }); const dt = new THREE.DepthTexture(SS, SS, THREE.UnsignedIntType); dt.compareFunction = THREE.LessEqualCompare; dt.minFilter = dt.magFilter = THREE.LinearFilter; rt.depthTexture = dt; }
       const L = R * 1.3 + 90; lcam.left = -R; lcam.right = R; lcam.top = R; lcam.bottom = -R; lcam.near = 0; lcam.far = L * 2; lcam.position.set(px + SUN.x * L, SUN.y * L, pz + SUN.z * L); lcam.lookAt(px, 0, pz); lcam.updateProjectionMatrix(); lcam.updateMatrixWorld(true);
       const vis = scene.children.map(o => o.visible); for (const o of scene.children) o.visible = casters.includes(o); scene.overrideMaterial = dMat; dMat.side = wk.on ? THREE.DoubleSide : THREE.FrontSide; /* walking: the false ceilings, seen only from below, keep the sun out too */
-      const a = renderer.getRenderTarget(); U.uSO.value = 0; try { renderer.setRenderTarget(rt); renderer.clear(); renderer.render(scene, lcam); } finally { renderer.setRenderTarget(a); scene.overrideMaterial = null; scene.children.forEach((o, i) => { o.visible = vis[i]; }); }
+      const a = renderer.getRenderTarget(); U.uSO.value = 0; try { renderer.setRenderTarget(rt); renderer.clear(); renderer.render(scene, lcam);
+          if (steel) { scene.overrideMaterial = null; const ms = steel.m.map(o => o.material), ac = renderer.autoClear; for (const o of scene.children) o.visible = false; for (const o of steel.m) { o.visible = true; o.material = steel.mat; } renderer.autoClear = false; try { renderer.render(scene, lcam); } finally { renderer.autoClear = ac; steel.m.forEach((o, i) => { o.material = ms[i]; }); } } } finally { renderer.setRenderTarget(a); scene.overrideMaterial = null; scene.children.forEach((o, i) => { o.visible = vis[i]; }); }
       U.uSM.value.set(0.5, 0, 0, 0.5, 0, 0.5, 0, 0.5, 0, 0, 0.5, 0.5, 0, 0, 0, 1).multiply(lcam.projectionMatrix).multiply(lcam.matrixWorldInverse); U.uSh.value = rt.depthTexture; U.uSt.value = 1 / SS; U.uR.value = R * 2; U.uSO.value = 1; }
     catch (e) { console.warn('3D shadows off', e); shOff = true; U.uSO.value = 0; } }
 
@@ -333,12 +334,13 @@ gl_Position=projectionMatrix*viewMatrix*p; if(k==${K.GLASS}||k==${K.HIDE}) gl_Po
     // colours that m3d.js theme() has just set for the progress look
     look() { if (!on) return; if (ctx.roads) ctx.roads.material.color.set('#8d877c'); },
     // before every picture
-    frame() { if (!on) return; if (!road && ctx.rfill) { roads(); if (road) road.visible = solid; } U.uHz.value = wk.on ? 2.2e-6 : 0; if (casters.length) shadow(guests.length ? casters.concat(guests.filter(m => m.visible)) : casters, ver); else U.uSO.value = 0; },
+    frame() { if (!on) return; if (!road && ctx.rfill) { roads(); if (road) road.visible = solid; } U.uHz.value = wk.on ? 2.2e-6 : 0; if (casters.length || steel) shadow(guests.length ? casters.concat(guests.filter(m => m.visible)) : casters, ver); else U.uSO.value = 0; },
     // for other modules of the 3D view (furniture): dress() gives a geometry (also of an InstancedMesh) the two vertex attributes, mat is the shared material, cast() lets a mesh throw a shadow.
     // kind: a name of K; hex: colour; inside: lamp light of a room instead of daylight
     K, mat: base, glassMat: glassM, dress(g, kind, hex, inside = 1) { const p = g.attributes.position, q = g.attributes.normal, n = p.count, s = sp(K[kind] || K.PAINT, hex, 15, inside), rn = new Int8Array(n * 4), rc = new Uint8Array(n * 4); if (!q) { if (g.index) throw new Error('dress: an indexed geometry needs normals'); paint(p.array, 0, n, s, rn, rc); } else for (let i = 0; i < n; i++) { rn.set([Math.round(q.getX(i) * 127), Math.round(q.getY(i) * 127), Math.round(q.getZ(i) * 127), s.k], i * 4); rc.set([s.r, s.g, s.b, s.w], i * 4); }
       g.setAttribute('rn', new THREE.BufferAttribute(rn, 4, true)); g.setAttribute('rc', new THREE.BufferAttribute(rc, 4, true)); return g; },
     cast(m) { if (!guests.includes(m)) guests.push(m); ver++; }, recast() { ver++; },
+    steel(s) { steel = solid ? s : null; ver++; },
     leave() { if (ctx.units) ctx.units.visible = true; if (ctx.gnd) ctx.gnd.visible = true; if (ctx.rfill) ctx.rfill.visible = true; if (ctx.roads) ctx.roads.visible = true; },
     dbg: { K, FIN, MAPS, IX, U, glass, idAt, get extra() { return extra; }, get road() { return road; }, get ver() { return ver; }, ms: Math.round(performance.now() - t0) }
   };

@@ -90,7 +90,8 @@ td input:focus{outline:2px solid var(--acc);outline-offset:-1px}
 .tri button:disabled{cursor:default}.tri button:focus-visible{outline:2px solid var(--acc);outline-offset:-2px}
 td .tri{width:100%;max-width:84px}
 .leg{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12px;color:var(--mute)}.leg span{display:inline-flex;align-items:center;gap:4px;white-space:nowrap}.leg svg{width:13px;height:13px}.leg .lg1{color:#d97706}.leg .lg2{color:#16a34a}.hint .leg{margin-bottom:4px}
-#pop .sg{font-size:11px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;opacity:.65;padding:5px 0 1px}#pop .sg:first-child{padding-top:0}#pop #pf .sg{grid-column:1/-1}
+#pop .sd{display:block;font-size:11px;line-height:1.15;opacity:.7;font-weight:400}.sd:empty{display:none}
+.sg{font-size:11px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;opacity:.65;padding:5px 0 1px}#pop .sg:first-child{padding-top:0}#pop #pf .sg{grid-column:1/-1}
 #pop .sr{display:grid;grid-template-columns:1fr 132px;align-items:center;gap:8px;padding:3px 0;font-size:15px}#pop .sr .tri{width:132px}#pop .sr .tri button{width:auto;height:40px}#pop .sr .tri svg{width:18px;height:18px}
 #pop .q.leg{margin:8px 0 2px;justify-content:center}
 #pop .q{display:flex;gap:6px;margin:8px 0 2px}
@@ -482,7 +483,7 @@ function eOf(it){if(!(it.ty==='FEX'||it.bf))return 0;if(it.qe>0)return+it.qe;con
 function lOf(it){if(it.ty!=='PIPE')return 0;const l=+(it.pp&&it.pp.len);if(l>0)return l;if(it._l==null){let t=0;for(const g of it.g||[])for(let i=1;i<g.p.length;i++)t+=Math.hypot(g.p[i][0]-g.p[i-1][0],g.p[i][1]-g.p[i-1][1]);it._l=t;}return it._l;}
 function wOf(it){if(it.ty==='PIPE')return 0;if(it.ty==='FEX'||it.bf)return eOf(it)*WQ.earth;return qOf(it);}
 function wavg(a,f){f=f||(i=>prog(i.s));let w=0,t=0;for(const i of a){const q=wOf(i);if(q>0){w+=q;t+=q*f(i);}}if(w>0)return t/w;return a.length?a.reduce((x,i)=>x+f(i),0)/a.length:0;}
-const sumBy=(a,f)=>a.reduce((t,i)=>t+f(i),0),qSum=a=>sumBy(a,qOf),pourOf=it=>{let k=0,t=0;stg(it).forEach((n,i)=>{if(/concrete|^Cast/i.test(n)&&!/protect|repair/i.test(n)){k++;t+=sv(it.s[i]);}});return k?t/k:0;},qPour=a=>a.reduce((t,i)=>t+qOf(i)*pourOf(i),0);
+const sumBy=(a,f)=>a.reduce((t,i)=>t+f(i),0),qSum=a=>sumBy(a,qOf),pourOf=it=>{let k=0,t=0;stg(it).forEach((n,i)=>{if(/concrete|^Cast/i.test(n)&&!/protect|repair|curing/i.test(n)){k++;t+=sv(it.s[i]);}});return k?t/k:0;},qPour=a=>a.reduce((t,i)=>t+qOf(i)*pourOf(i),0);
 const num3=v=>!(v>0)?'0':v>=100?Math.round(v).toLocaleString('en-US'):v>=10?v.toFixed(1):v.toFixed(2),m3=v=>num3(v)+' m³';
 const isTr=it=>it.ty==='CT'||it.ty==='ICT';
 const STG5=['Excavation','Subbase','Cast / installed','Protected','Backfilled'],STG6=['Excavation','Subbase','Blinding','Base formwork & rebar','Base concrete','Wall formwork & rebar','Wall concrete','Protection','Backfilling'];
@@ -506,14 +507,15 @@ const XUN=['Blinding','Rebar & Formwork'],STG5X=[...STG5R.slice(0,2),...XUN,...S
 /* The precast concrete of a valve pit is cast as base and walls (Ammar, 23 Dec: "divide precast concrete for the valve pits into base concrete and wall concrete"; "if the walls are poured, then the bases are poured").
    The earlier single stage Cast / installed is now the wall concrete; Base concrete is one more extra stage before it (VBC), saved as the entry after Rebar & Formwork (9th entry of the record).
    A record without it shows the base Complete as soon as the walls have any progress, so pits recorded as cast before the split show both Complete. */
-const VBC='Base concrete',VWC='Cast / installed',XVP=[...XUN,VBC],VPC=['Rebar & Formwork',VBC,VWC,RP,'Protected'],isVP=it=>!!it&&it.ty==='VAP'&&!it.st,vpc=(it,n)=>VPC.includes(n);
+const VBC='Base concrete',VWC='Cast / installed',XVP=[...XUN,VBC],VPC=['Rebar & Formwork',VBC,VWC,RP,'Protected'],isVP=it=>!!it&&it.ty==='VAP'&&!it.st,vpc=(it,n)=>VPC.includes(n)||/ Curing$/.test(n);
 const STG5V=[...STG5X.slice(0,4),VBC,...STG5X.slice(4)];
-function implies(it,i,j){if(!isVP(it))return true;const L=STG5V,a=L[i],b=L[j];return a==='Backfilled'||vpc(it,a)===vpc(it,b);}
-const stg=it=>it.st?it.st:isX(it)?(it.ty==='COL'?(it.stl?STGS:STGCR):it.ty==='BM'&&it.rw?STGCR:['BM','SLB','PAR','RPD'].includes(it.ty)?STGRR:it.ty==='FEX'?(x4(it)?STGX4:STGX):it.bf?STGB:it.pb?STGPBR:it.bk?STGPR:it.sf?STGWR:STGFPR):isTr(it)?STG6R:isP(it)?STG3:it.xn&&!it._b&&isUX(it)?(isVP(it)?STG5V:STG5X):STG5R;
+function implies(it,i,j){if(!isVP(it))return true;const L=stg(it),a=L[i],b=L[j];return a==='Backfilled'||vpc(it,a)===vpc(it,b);}
+const stgB=it=>it.st?it.st:isX(it)?(it.ty==='COL'?(it.stl?STGS:STGCR):it.ty==='BM'&&it.rw?STGCR:['BM','SLB','PAR','RPD'].includes(it.ty)?STGRR:it.ty==='FEX'?(x4(it)?STGX4:STGX):it.bf?STGB:it.pb?STGPBR:it.bk?STGPR:it.sf?STGWR:STGFPR):isTr(it)?STG6R:isP(it)?STG3:it.xn&&!it._b&&isUX(it)?(isVP(it)?STG5V:STG5X):STG5R;
 /* Activity names (Ammar, 22 Dec): the stage names above are the stored keys and stay as they are; sn() gives the short professional name shown in the pop-up, the Table, the selection bar,
    the on-screen report and the WhatsApp message. The full description, worded from the drawings, is repWork() and is printed in the daily report. */
 const SNG={'Blinding':'Blinding Concrete','Protected':'Protective Coating','Protection':'Protective Coating','Concrete Protection':'Protective Coating','Backfilled':'Backfilling','Well Compacted Subgrade':'Subgrade Compaction','Base formwork & rebar':'Base Rebar & Formwork','Wall formwork & rebar':'Wall Rebar & Formwork','Base concrete':'Base Slab Concrete','Wall concrete':'Wall Concrete','Placement':'Pipe Laying','Concrete':'Concrete Casting','Base Concrete':'Footing Concrete'};
 function sn(it,n){const t=it&&it.ty;
+  if(isCu(n)){const b=sn(it,n.slice(0,-CUS.length)).replace(/\s*Concrete\b.*$/i,'').replace(/\s*&$/,'').trim();return(b&&!/^Ducts$/.test(b)?b:'Concrete')+' Curing';}
   if(n==='Subbase')return t==='PPS'?'Base Preparation':'Subgrade Compaction';
   if(n==='Cast / installed')return t==='EDB'||t==='IDB'?'Ducts & Concrete':t==='PPS'?'Slab Concrete':t==='VAP'?'Wall Concrete':'Concrete Structure';
   if(n==='Excavation'&&t==='PIPE')return'Trench Excavation';
@@ -530,8 +532,8 @@ function noX(it,f){const full=stg(it),own=it.st,base=full.filter(n=>!it.xn.inclu
 const hasX=it=>!!(it.xn&&it.xn.length)&&!it._b;
 const isSF=it=>!!it&&it.ty==='FND'&&!!it.sf&&!it.st;
 /* does the saved record a carry its own repair entry? */
-function repIn(it,a){if(hasX(it))return noX(it,b=>repIn(it,Array.isArray(a)?a.slice(0,b.length):a));const L=stg(it);if(it.sq!=null||!L.includes(RP)||!Array.isArray(a))return false;return isTr(it)?a.length>=10:isPB(it)?a.length>=6:isSF(it)?a.length>=5:a.length===L.length;}
-function fromStore(it,a,dflt){a=(a||[]).map(x=>String(x??''));
+function repInB(it,a){if(hasX(it))return noX(it,b=>repIn(it,Array.isArray(a)?a.slice(0,b.length):a));const L=stg(it);if(it.sq!=null||!L.includes(RP)||!Array.isArray(a))return false;return isTr(it)?a.length>=10:isPB(it)?a.length>=6:isSF(it)?a.length>=5:a.length===L.length;}
+function fromStoreB(it,a,dflt){a=(a||[]).map(x=>String(x??''));
   if(hasX(it))return noX(it,(base,full)=>{const d=fromStore(it,a.slice(0,base.length),dflt),X=it.xn;let k=0;const v=full.map(n=>X.includes(n)?null:d[k++]);
     X.forEach((n,j)=>{const i=full.indexOf(n);v[i]=a.length>base.length+j?a[base.length+j]:v.some((x,k)=>k>i&&x!=null&&!!x.trim()&&sv(x)>0&&implies(it,k,i))?'100%':'';});return v;});
   const L=stg(it),p=it.sq!=null?-1:L.indexOf(RP);
@@ -544,9 +546,35 @@ function fromStore(it,a,dflt){a=(a||[]).map(x=>String(x??''));
   o=o.map(x=>String(x??''));
   if(!has)r=dflt!==undefined?dflt:o.slice(p).some(x=>!!x.trim()&&sv(x)>0)?'100%':'';
   return[...o.slice(0,p),String(r??''),...o.slice(p)];}
-function toStore(it,s){s=(s||[]).map(x=>String(x??''));
+function toStoreB(it,s){s=(s||[]).map(x=>String(x??''));
   if(hasX(it))return noX(it,(base,full)=>[...toStore(it,s.filter((_,i)=>!it.xn.includes(full[i]))),...it.xn.map(n=>s[full.indexOf(n)]??'')]);
   const p=it.sq!=null?-1:stg(it).indexOf(RP);if(p<0)return s;const o=[...s.slice(0,p),...s.slice(p+1)],r=s[p]??'';return isSF(it)?[o[0],o[1],'',o[2],r]:[...o,r];}
+/* Curing (Ammar, 23 Dec: "For every concreting stage in the project, add a curing activity"): every structural pour (not the blinding) is followed by its own curing stage, named <pour stage> + " Curing",
+   so an item with a base and a wall pour has two. stgB() is the list without them, stg() the list on screen.
+   Saving follows the rule of the repair stage: in a SAVED record the curing entries come after everything else, in the order of the list, so an earlier record is simply shorter.
+   A record without them shows the curing Complete where its pour is Complete (work recorded as finished before the stage existed stays finished), otherwise No work.
+   fromStoreB / toStoreB / repInB are the earlier functions; they run with it._c set, which makes stg() give the list without curing. */
+const CUS=' Curing',isCu=n=>/ Curing$/.test(n),isPour=n=>/concrete|^Cast/i.test(n)&&!/protect|repair|curing|blinding|lean/i.test(n),cuOn=it=>!!it&&it.sq==null&&!it.arc,CUM=new Map();
+function stg(it){const L=stgB(it);if(it._c||!cuOn(it))return L;const k=L.join('|');let r=CUM.get(k);if(!r){r=[];for(const n of L){r.push(n);if(isPour(n))r.push(n+CUS);}CUM.set(k,r);}return r.length===L.length?L:r;}
+function cuB(it,f){const o=it._c;it._c=1;try{return f();}finally{it._c=o;}}
+/* L = list on screen, n = length of a full saved record without curing entries, has = the record a carries them */
+function cuSplit(it,a){const L=stg(it),B=stgB(it);if(L===B)return null;const n=cuB(it,()=>toStoreB(it,B.map(()=>'')).length);return{L,n,has:a.length>=n+L.length-B.length};}
+const cuIn=(it,a)=>{const c=Array.isArray(a)&&cuOn(it)&&!it._c?cuSplit(it,a):null;return!c||c.has;};
+function repIn(it,a){if(it._c||!cuOn(it)||!Array.isArray(a))return repInB(it,a);const c=cuSplit(it,a);return cuB(it,()=>repInB(it,c&&c.has?a.slice(0,c.n):a));}
+function fromStore(it,a,dflt){if(it._c||!cuOn(it))return fromStoreB(it,a,dflt);a=(a||[]).map(x=>String(x??''));const c=cuSplit(it,a);if(!c)return fromStoreB(it,a,dflt);
+  const d=cuB(it,()=>fromStoreB(it,c.has?a.slice(0,c.n):a,dflt)),v=[];let k=0,j=0;
+  for(const n of c.L){if(!isCu(n)){v.push(d[k++]);continue;}v.push(c.has?a[c.n+j]:dflt!==undefined?dflt:cuDef(v[v.length-1]));j++;}return v;}
+const cuDef=x=>{x=String(x??'').trim();return /^(✓|✔)$/.test(x)||sv(x)>=1?'100%':'';};
+function toStore(it,s){if(it._c||!cuOn(it))return toStoreB(it,s);const L=stg(it);if(L===stgB(it))return toStoreB(it,s);s=(s||[]).map(x=>String(x??''));
+  return[...cuB(it,()=>toStoreB(it,s.filter((_,i)=>!isCu(L[i])))),...s.filter((_,i)=>isCu(L[i]))];}
+/* days since a pour (Ammar, 23 Dec: "add the days passed since the concreting have been done below the concreting activity"): counted from the site day on which the pour stage was marked Complete
+   (today's own mark, else the latest day record that shows the change), else from the pour date written into the data from a site report (it.pd = {stage name: 'YYYY-MM-DD'}). No date known = no count. */
+function pourDay(it,i){const z=x=>s3(String(x??'').trim());if(z(it.s[i])<2)return null;const t=today();
+  if(it.base&&it.base.d===t&&z(it.base.s[i])<2)return t;
+  let b=null;for(const x of days)if(x.id===it.id&&x.p&&x.d<=t&&z(x.s[i])===2&&z(x.p[i])<2&&(!b||x.d>b))b=x.d;
+  const n=stg(it)[i],q=it.pd&&it.pd[n];return b||(/^\d{4}-\d\d-\d\d$/.test(q||'')&&q<=t?q:null);}
+function pourTxt(it,i){const d=pourDay(it,i);if(!d)return'';const n=Math.round((Date.parse(today())-Date.parse(d))/864e5),w=new Date(d+'T00:00:00Z').toLocaleDateString('en-GB',{day:'numeric',month:'short',timeZone:'UTC'});
+  return(n<=0?'Poured today':n+(n===1?' day':' days')+' since pour')+(n>0&&innerWidth>600?' ('+w+')':'');}
 /* plinth beams have 5 stages (Rebar Fixing and Formwork added before Concrete, 22 Dec). Older 3-stage records are converted on reading: both are 100% when Concrete has any progress */
 const isPB=it=>!!it&&it.ty==='FND'&&!!it.pb&&!it.st;function toPB(a){a=(a||[]).map(x=>String(x??''));if(a.length>=5)return a.slice(0,5);const d=!!String(a[1]||'').trim()&&sv(String(a[1]))>0?'100%':'';return[a[0]||'',d,d,a[1]||'',a[2]||''];}
 function to3(a){a=a.map(x=>String(x??''));return a.length===3?a:[a[0]||'',a[2]||'',a[4]||''];}
@@ -750,7 +778,7 @@ try{if(history.state&&history.state.gppL)history.go(-history.state.gppL);}catch(
 function showPop(it,cx,cy){
   backOpen('pop',hidePop);popIt=it;const pop=$('pop');
   $('pid').textContent=it.id+(it.nm&&it.ty==='ARM'?' · '+it.nm:'');{const q=it.ty==='FND'||it.ty==='FEX'||it.m?(it.eq||it.bn||''):'';$('peq').textContent=q;$('peq').hidden=!q;}$('plv').textContent=g3&&!it.arc?g3.lvText(it):'';$('ppart').textContent=it.g.length?(it.info||''):'Not drawn on the plan';{const q=qOf(it),e=eOf(it),l=lOf(it),t=q>0?'Concrete '+m3(q):e>0?(it.bf?'Backfill ':'Excavation ')+m3(e):l>0?'Length '+num3(l)+' m':'';if(t)$('ppart').textContent+=($('ppart').textContent?' · ':'')+t;$('ppart').hidden=!!it.g.length&&!it.info&&!t;}$('pnote').textContent=(it.ifr?'⚠ IFR DRAWING (not IFC). ':'')+(it.note||'');stdShow(it);if(locked(it))$('pnote').textContent='Locked until Structural Fill is complete for this building.';$('pdb').innerHTML=dbHtml(it);$('pedit').classList.toggle('on',editOn);$('ptag').value=txtOf(it);
-  {const L=stg(it),row=(n,i)=>`<div class="sr"><span>${sn(it,n)}</span>${tri(`data-pi="${i}"`,it.s[i],sn(it,n))}</div>`,grp=(t,f)=>`<div class="sg">${t}</div>`+L.map((n,i)=>f(n)?row(n,i):'').join('');
+  {const L=stg(it),row=(n,i)=>`<div class="sr"><span>${sn(it,n)}${isPour(n)&&cuOn(it)?`<small class="sd" data-pd="${i}"></small>`:''}</span>${tri(`data-pi="${i}"`,it.s[i],sn(it,n))}</div>`,grp=(t,f)=>`<div class="sg">${t}</div>`+L.map((n,i)=>f(n)?row(n,i):'').join('');
     $('pf').innerHTML=isVP(it)?grp('Precast concrete',n=>vpc(it,n))+grp('Earthwork on site',n=>!vpc(it,n)):L.map(row).join('');}
   photoPop(it);popPaint();popMore(false);$('pinf').hidden=!['ppart','plv','pdb'].some(k=>!$(k).hidden&&$(k).textContent)&&(innerWidth>600||$('pph').hidden);pop.scrollTop=0;pop.classList.add('on');
   if(innerWidth>600){const r=$('mapwrap').getBoundingClientRect();let x=cx-r.left+16,y=cy-r.top-20;x=Math.min(x,r.width-pop.offsetWidth-8);if(x<8)x=8;y=Math.min(y,r.height-pop.offsetHeight-8);if(y<8)y=8;pop.style.left=x+'px';pop.style.top=y+'px';}
@@ -822,7 +850,7 @@ function stdShow(it){const D=drwOf(it),[M,S]=refOf(it);popDr=[...D,...M,...S];$(
 $('pdw').addEventListener('click',()=>{const on=$('psl').hidden;if(on)popMore(false);stdOpen(on);});
 $('psl').addEventListener('click',e=>{const h=e.target.closest('button.hdg');if(h){const g=h.nextElementSibling,on=g.hidden;g.hidden=!on;h.setAttribute('aria-expanded',on);if(on)g.scrollIntoView({block:'nearest'});return;}const b=e.target.closest('button[data-i]');if(!b)return;const d=popDr[+b.dataset.i];if(!d)return;openDrawing(d.b);});
 function hidePop(){if(!popIt)return;popIt=null;$('pop').classList.remove('on');backDone('pop');}
-function popPaint(){if(!popIt)return;const p=prog(popIt.s),pc=$('ppc');pc.textContent=Math.round(p*100)+'%';pc.style.background=col(p);}
+function popPaint(){if(!popIt)return;$('pf').querySelectorAll('.sd').forEach(e=>{e.textContent=pourTxt(popIt,+e.dataset.pd);});const p=prog(popIt.s),pc=$('ppc');pc.textContent=Math.round(p*100)+'%';pc.style.background=col(p);}
 /* Saved progress arrives after the plan (on a slow line a good while after). Until it is there the plan shows no progress, and a mark made then would be saved over the real record: so marks wait for it. stNote shows / hides the notice */
 let stReady=false;
 function stNote(t){let m=$('stn');if(t==null){if(m)m.remove();return;}if(!m){m=document.createElement('div');m.id='stn';m.setAttribute('role','status');m.style.cssText='position:fixed;left:50%;top:64px;transform:translateX(-50%);z-index:45;background:#b45309;color:#fff;border-radius:10px;padding:9px 14px;font-size:14px;font-weight:600;text-align:center;max-width:92%;box-shadow:0 6px 24px rgba(0,0,0,.35);pointer-events:none';document.body.appendChild(m);}m.textContent=t;}
@@ -867,7 +895,7 @@ function applyRemote(snap){
   const gs=new Map();for(const[m,v]of old){if(!gs.has(m.top))gs.set(m.top,[]);gs.get(m.top).push([m,v]);}
   const fold=new Map();
   for(const[g,a]of gs){const own=newest.get(g),at=Math.max(...a.map(x=>+x[1].at||0));const cs=a.map(([m,v])=>fromStore(g,v.s,'')),rp=stg(g).indexOf(RP);
-    const fv={at,dsp:1,s:stg(g).map((_,i)=>{let t=0,n=0;for(const c of cs){const p=sv(String(c[i]??''));t+=p;if(p>=1)n++;}return n>=g.m.filter(x=>!x.ai).length?'100%':t>0?'50%':'';/* ai = wall pieces over doors and around windows, added after the walls were grouped: they never had a record of their own */})};/* single elements never had a repair entry: the group's follows the usual rule */if(rp>=0)fv.s[rp]=fv.s.slice(rp+1).some(x=>sv(x)>0)?'100%':'';fold.set(g,fv);if(own&&(+own.at||0)>=at)continue;newest.set(g,fv);}
+    const fv={at,dsp:1,s:stg(g).map((_,i)=>{let t=0,n=0;for(const c of cs){const p=sv(String(c[i]??''));t+=p;if(p>=1)n++;}return n>=g.m.filter(x=>!x.ai).length?'100%':t>0?'50%':'';/* ai = wall pieces over doors and around windows, added after the walls were grouped: they never had a record of their own */})};/* single elements never had a repair entry: the group's follows the usual rule */if(rp>=0)fv.s[rp]=fv.s.slice(rp+1).some(x=>sv(x)>0)?'100%':'';/* nor a curing entry: Complete where the pour is */stg(g).forEach((n,i)=>{if(isCu(n))fv.s[i]=cuDef(fv.s[i-1]);});fold.set(g,fv);if(own&&(+own.at||0)>=at)continue;newest.set(g,fv);}
   /* a group split off another group (it.fr) starts from the status that group had when it was split (fa = time of the split), until it is updated itself; later updates of the other group do not carry over */
   for(const it of items)if(it.fr&&!newest.has(it)){const p=byKey[key(it.fr)];if(!p)continue;const ok=x=>!it.fa||(+x.at||0)<it.fa;let v=fold.get(p)||null;if(v&&!ok(v))v=null;
     for(const d of snap.docs){const x=d.data();if(!Array.isArray(x.s)||look(d.id)!==p||!ok(x)||(p.sa&&(+x.at||0)<p.sa))continue;if(!v||(+x.at||0)>=(+v.at||0))v=x;}
@@ -1535,7 +1563,7 @@ const phSay=t=>{const e=$('phe');e.textContent=t;e.classList.toggle('bad',/not s
   $('phb').disabled=$('phg').disabled=false;inp.value='';}
 $('phf').addEventListener('change',()=>phAdd($('phf')));$('phf2').addEventListener('change',()=>phAdd($('phf2')));
 function applyPhotos(snap){setTimeout(signPhotos,0);phAll=snap.docs.map(d=>String((d.data()||{}).a||''));setTimeout(phMoveOffer,1500);photos=snap.docs.map(d=>{const v=d.data();return{k:d.id,id:canon(String(v.id||'')),d:String(v.d||''),a:String(v.a||''),c:String(v.c||''),at:+v.at||0};}).filter(p=>p.a&&byKey[key(p.id)]).sort((a,b)=>a.at-b.at);if(popIt)drawPh();if(repOn)drawRep();}
-function applyDays(snap){days=snap.docs.map(d=>{const v=d.data();return{id:canon(String(v.id||'')),d:String(v.d||''),s:Array.isArray(v.s)?v.s.map(x=>String(x??'')):[],p:Array.isArray(v.p)?v.p.map(x=>String(x??'')):null,at:+v.at||0};}).filter(x=>byKey[key(x.id)]);for(const x of days){const q=byKey[key(x.id)],rp=stg(q).indexOf(RP),h=repIn(q,x.s),raw=x.s.length,s2=fromStore(q,x.s);/* a day record written before the repair stage existed shows no change of that stage */if(x.p)x.p=fromStore(q,x.p,rp>=0&&!h?s2[rp]:undefined);/* the same for an extra stage the record does not carry */if(x.p&&hasX(q)){const L=stg(q),bl=L.length-q.xn.length;q.xn.forEach((n,j)=>{if(raw<=bl+j){const i=L.indexOf(n);x.p[i]=s2[i];}});}x.s=s2;}if(repOn)drawRep();}
+function applyDays(snap){days=snap.docs.map(d=>{const v=d.data();return{id:canon(String(v.id||'')),d:String(v.d||''),s:Array.isArray(v.s)?v.s.map(x=>String(x??'')):[],p:Array.isArray(v.p)?v.p.map(x=>String(x??'')):null,at:+v.at||0};}).filter(x=>byKey[key(x.id)]);for(const x of days){const q=byKey[key(x.id)],rp=stg(q).indexOf(RP),h=repIn(q,x.s),raw=x.s.length,cu=cuIn(q,x.s),s2=fromStore(q,x.s);/* a day record written before the repair stage existed shows no change of that stage */if(x.p)x.p=fromStore(q,x.p,rp>=0&&!h?s2[rp]:undefined);/* the same for an extra stage the record does not carry */if(x.p&&hasX(q)){const L=stg(q),bl=stgB(q).length-q.xn.length;q.xn.forEach((n,j)=>{if(raw<=bl+j){const i=L.indexOf(n);x.p[i]=s2[i];}});}/* and for the curing stages */if(x.p&&!cu)stg(q).forEach((n,i)=>{if(isCu(n))x.p[i]=s2[i];});x.s=s2;}if(repOn)drawRep();popPaint();}
 let repOn=false;
 const tn=ty=>(GRP.find(g=>g[0]===ty)||[ty,ty])[1];
 function repData(d){
@@ -1561,6 +1589,7 @@ function repWork(it,n){const t=it.ty,k=n.toLowerCase(),tr=isTr(it),db=t==='EDB'|
   const el=t==='MH'?'manhole':t==='CB'?'catch basin':t==='VAP'?'valve pit':db?'duct bank':tr?'cable trench':t==='PPS'?'pipe protection slab':t==='PIPE'?'pipe':'structure';
   const mem=t==='COL'?(it.frm?'columns and beams':'columns'):t==='BM'?(it.rw?'reinforced concrete walls':'beams'):t==='SLB'?'roof slab':t==='PAR'?'parapet walls':t==='RPD'?'roof equipment pedestals':it.pb?'plinth beams':it.bk||it.st?'foundation':'footings';
   const SG='Compaction of the sub-grade to a minimum of 95% of the maximum dry density',BL='casting of the 50 mm thick lean concrete blinding',PE='laying of the polyethylene sheet (minimum 0.4 mm thick)';
+  if(isCu(n)){const b=n.slice(0,-CUS.length).toLowerCase(),own=isX(it)||!!it.st,C='Curing of the concrete of the ';return t==='VAP'?C+(/^base/.test(b)?'base slab':'walls')+' of the precast valve pit':tr?C+'cable trench '+(/^base/.test(b)?'base slab':'walls'):!own?C+el:/ring wall/.test(b)?C+'tank ring wall':/foundation/.test(b)?C+'tank foundation':/^(base|footing)/.test(b)?C+(it.st?'footing':'footing bases'):/pedestal/.test(b)?C+'pedestals':/wall/.test(b)?C+'walls':C+mem;}
   if(k==='excavation')return t==='FEX'?'Bulk excavation of the foundation area down to the formation level':t==='PIPE'?'Trench excavation for the underground pipe run':'Excavation down to the formation level of the '+el;
   if(k==='subbase')return t==='PPS'?'Preparation of the base under the pipe protection slab':SG+' under the '+el;
   if(k==='blinding')return db?'Casting of the 50 mm thick blinding concrete under the duct bank':pit?'Casting of the 50 mm thick lean concrete blinding and '+PE+' under the '+el:tr?'Casting of the 50 mm thick lean concrete blinding and '+PE+' under the cable trench':'Casting of the 50 mm thick blinding concrete (grade C20) over the well compacted sub-grade and laying of the 1000 gauge polythene sheet';

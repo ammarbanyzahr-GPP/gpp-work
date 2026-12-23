@@ -368,6 +368,9 @@ body.wlk #g3t{display:none}#g3w svg circle{fill:var(--ink);stroke:none}#g3w.on s
 #wkv{right:22px;flex-direction:column;gap:10px}#wkv button{width:52px;height:52px;border-radius:50%;border:1px solid var(--line);background:color-mix(in srgb,var(--panel) 55%,transparent);display:grid;place-items:center;padding:0;touch-action:none}
 #wkv svg{width:24px;height:24px;fill:none;stroke:var(--ink);stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
 #wkh{position:absolute;left:50%;top:12px;transform:translateX(-50%);max-width:calc(100% - 140px);padding:6px 12px;border-radius:var(--r);background:var(--panel);border:1px solid var(--line);box-shadow:var(--sh);color:var(--ink);font-size:12.5px;line-height:1.35;text-align:center;pointer-events:none;opacity:0;transition:opacity .25s}#wkh.on{opacity:1}
+#wkm{position:absolute;left:12px;top:12px;width:210px;height:210px;border-radius:var(--r);border:1px solid var(--line);box-shadow:var(--sh);overflow:hidden;cursor:pointer;touch-action:none}#wkm canvas{display:block;width:100%;height:100%}
+#wkm span{position:absolute;left:0;right:0;bottom:0;padding:3px 6px;font-size:11px;line-height:1.25;text-align:center;color:var(--ink);background:color-mix(in srgb,var(--panel) 82%,transparent);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;pointer-events:none}
+@media(max-width:600px){#wkm{left:8px;top:56px;width:132px;height:132px}body.fdnv #wkm,body.strv #wkm,body.archv:not(.fdnv):not(.strv) #wkm{top:102px}}
 @media(max-width:600px){#wkh{top:auto;bottom:198px;max-width:calc(100% - 24px);width:max-content}}
 #plv{display:block;font-size:12.5px;line-height:1.35;margin:2px 0 4px;padding:5px 8px;border-radius:8px;background:color-mix(in srgb,var(--acc) 10%,transparent)}#plv:empty{display:none}
 /* Underground tab (Ammar 21 Dec: "hide the buildings blocks"): no building block, only its name as a faint watermark */

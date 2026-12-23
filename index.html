@@ -260,6 +260,14 @@ body.archv #items .it:not(.t-FEX):not(.t-FND):not(.t-COL):not(.t-BM):not(.t-SLB)
   #camz,#cam.flip #camz{left:auto;top:0;bottom:0;right:calc(140px + env(safe-area-inset-right));flex-direction:column-reverse}}
 #phe{display:block;margin-top:4px;font-weight:600;color:light-dark(#166534,#86efac)}#phe:empty{display:none}#phe.bad{color:light-dark(#b91c1c,#fca5a5)}
 /* To do tab (admin only) and the follow-up panel of the item pop-up */
+body.matv main{display:none}#mat{flex:1;overflow:auto;padding:18px}#mat[hidden]{display:none}#mat .mtw{max-width:860px;margin:0 auto}#mat .rpt small{flex:1 1 100%;color:var(--mut,inherit);opacity:.8;line-height:1.4}
+#mtf{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}#mat button{font:inherit;color:var(--ink)}.mf{display:flex;align-items:center;gap:8px;height:40px;padding:0 12px;border:1px solid var(--line);border-radius:10px;background:var(--panel);cursor:pointer}.mf b{font-size:17px}.mf.on{border-color:#2f6fed;box-shadow:0 0 0 1px #2f6fed inset}.mf.s0 b{color:#d64545}.mf.s1 b{color:#c98a00}.mf.s2 b{color:#2e9e5b}
+#mtq{width:100%;height:40px;border:1px solid var(--line);border-radius:10px;background:var(--panel);color:var(--ink);font:inherit;padding:0 10px;box-sizing:border-box}
+#mtbody h4{margin:18px 0 8px;font-size:13px;text-transform:uppercase;letter-spacing:.04em;display:flex;gap:8px;align-items:center}#mtbody h4 span{opacity:.6;font-weight:400}.mtn{opacity:.7;margin:18px 0}
+.mt{border:1px solid var(--line);border-left:4px solid var(--line);border-radius:10px;background:var(--panel);padding:10px 12px;margin:0 0 8px}.mt.s0{border-left-color:#d64545}.mt.s1{border-left-color:#c98a00}.mt.s2{border-left-color:#2e9e5b}
+.mth{display:flex;gap:10px;align-items:flex-start}.mth b{flex:1;font-weight:600;line-height:1.35}.mth i{font-style:normal;font-size:12px;font-weight:700;white-space:nowrap;padding:2px 8px;border-radius:99px}.s0 .mth i{background:#d6454522;color:#d64545}.s1 .mth i{background:#c98a0022;color:#c98a00}.s2 .mth i{background:#2e9e5b22;color:#2e9e5b}
+.mtd,.mta{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.md,.mm{border:1px solid var(--line);border-radius:8px;background:transparent;padding:4px 8px;font-size:12.5px;text-align:left;cursor:pointer;line-height:1.3}.md{opacity:.85}.mm b{color:#2f6fed}.mm i{font-style:normal;opacity:.6}.md.off,.mm.off{cursor:default;border-style:dashed}.mm.off b{color:inherit}.mt small{display:block;margin-top:8px;opacity:.8;line-height:1.4}
+@media(max-width:700px){#mat{padding:12px 12px 90px}.mf{flex:1 1 calc(50% - 8px);box-sizing:border-box}}
 body.todov main{display:none}#todo{flex:1;overflow:auto;padding:18px}#todo[hidden]{display:none}#todo .tdw{max-width:760px;margin:0 auto}
 #tdf,.tdef,#ptdf{display:flex;flex-wrap:wrap;gap:8px;align-items:center}#tdf{margin:12px 0 0}#todo input,#ptdl input{height:40px;border:1px solid var(--line);border-radius:10px;background:var(--panel);color:var(--ink);font:inherit;padding:0 10px;min-width:0}#tdt,.tdef input[type=text]{flex:1 1 240px}
 #todo button,#ptdl button{font:inherit;cursor:pointer}#tdf button,.tdef button,#ptdf button{height:40px;border:0;border-radius:10px;background:#2f6fed;color:#fff;font-weight:700;padding:0 16px}.tdef button.tdcn{background:transparent;color:var(--ink);border:1px solid var(--line);font-weight:400}
@@ -1039,7 +1047,7 @@ async function boot(){
   const{data:k,error:ke}=await sb.from('docs').select('data').eq('coll','app').eq('id','key').maybeSingle();
   if(ke||!k){document.querySelector('main').innerHTML='<p style="padding:20px">Your account has no access to the map yet. Ask Ammar to add you.</p>';return;}
   cryptoKey=await crypto.subtle.importKey('raw',unhex(k.data.k),'AES-GCM',false,['decrypt']);
-  open3();start(hot.data||{});startPresence(session.user);logVisit(fresh);/* daily backup, second line of defence: the database takes it itself when its newest copy is older than a day (backups.sql) */if(isOwn)setTimeout(()=>{try{sb.rpc('backup_due').then(()=>{},()=>{});}catch(_){}},15000);if(isOwn)initLasso();if(myRole==='admin'){initTodo();initSettings();}
+  open3();start(hot.data||{});startPresence(session.user);logVisit(fresh);/* daily backup, second line of defence: the database takes it itself when its newest copy is older than a day (backups.sql) */if(isOwn)setTimeout(()=>{try{sb.rpc('backup_due').then(()=>{},()=>{});}catch(_){}},15000);if(isOwn)initLasso();initMat();if(myRole==='admin'){initTodo();initSettings();}
 }
 
 /* ---- login history: every sign-in / app open is logged (table logins); only the admin can read it ---- */
@@ -1096,6 +1104,157 @@ function tdPop(){const b=$('ptd');if(!b||myRole!=='admin')return;b.hidden=!popIt
   if(op.length)b.dataset.n=op.length;else delete b.dataset.n;const l=$('ptdl');if(l.hidden)return;const f=$('ptdt'),keep=f?f.value:'',foc=f&&document.activeElement===f;
   l.innerHTML=(op.length?'<ul class="tdl">'+op.map(([i,v])=>tdRow(i,v,true)).join('')+'</ul>':'')+'<form id="ptdf"><input id="ptdt" maxlength="500" placeholder="Issue to follow up on this item" autocomplete="off" aria-label="Issue to follow up on this item"><button type="submit">Add</button></form><small id="ptdm"></small>';
   $('ptdt').value=keep;if(foc)$('ptdt').focus();}
+/* ---- Materials tab (Ammar 23 Dec): every material the drawings call for and the material approval request (MAR) that covers it.
+   Read from the Civil General Notes and the civil and architectural standard drawings, matched against each MAR's own
+   "Material to be used for" line and scope. Row = [material, drawings, state, MARs, note]; state 2 = covered, 1 = an MAR exists but for
+   another use / size / product, 0 = no MAR in the folder. MAR2 = MARs of the folder that have no file in the app (not opened). */
+const MAR2={570037:['Steel Mesh · Dammam Wire Mesh','02'],570041:['PVC Conduit · GEPICO','02'],570094:['PPR Pipes-Fittings · Mas Plast','01'],570095:['PPR Pipes-Fittings · Aquapa','01'],570097:['UPVC Pipe-Fittings · Mas Plast','01'],570100:['Gravel · Allgreen','01'],570109:['Asphalt Concrete · Al-Nafees','01'],570110:['Asphalt Concrete · Al-Bashaer Al-Aalamia','02'],570131:['Welding Electrode · ESAB','03'],570133:['Welding Wire · ESAB','03'],570138:['Steel Grit · Safeer Al-Khaleej','01'],570140:['Lubricating Grease · Safeer Al-Khaleej','01'],570170:['PTFE Thread Tape · Alfairuz','01'],570176:['Waterproof Insulating Tape · 3M','01'],570180:['Heat-Shrinkable Wire Marker Sleeve · Hellermann','01'],570181:['Heat-Shrinkable Wire Marker Sleeve · 3M','01'],570212:['Hydrocarbon Resistant Flexible Joint · Fosroc','02'],570215:['Polystyrene EPS and XPS · Asia Alkhalij Insulation','01'],570243:['HDPE Pipe, Fittings and Flanges','01'],570244:['HDPE Pipe, Fittings and Flanges · Yuhui','01'],570252:['Round Steel · Cang Zhou Lingang','02'],570260:['Flat Steel-Channel Steel · Guang Xi Chi Ji','01'],570261:['Flat Steel · Modern Steel Rolling Mills','01'],570269:['UPVC Pipe-Fittings · Pimtas','01'],570307:['Earthing Protection · R&M SN','01'],570318:['Cellular Glass Tile · Huayue','01']};
+const MATD={230041:'Civil General Notes',230007:'Concrete Trench and Cover',230011:'Roads',230012:'Paving',230014:'Storm Water Drain Ditch',230015:'Fire Proofing on Equipment Supports',230042:'Valve Pits',230043:'Manholes',230044:'Catch Basin',230051:'Reinforcement Details',230053:'Anchor Bolts',230054:'Insert Plates',230056:'Concrete Protection',234649:'Duct Bank Structure Details',240004:'Architecture Notes, Symbols and Legends',240005:'Block Wall Details',240006:'Water Proofing Details',240007:'Floor',240008:'Isolation Joint Details',240009:'Skirting Details',240010:'Raise Floor Details',233246:'Concrete Pit for First Flush Basin',234639:'Fire Water Storage Tank Foundation',235335:'Sulphur Storage Tank Foundation',244617:'Canteen Water Supply and Drainage'};
+const MATL=[
+['Concrete and reinforcement',[
+['Structural concrete C20 to C45 (sulphate resisting cement below ground, ordinary Portland above)',[230041,230012,234649],2,[570002,570007,570235,570237],'570235 covers C20 and C45 only.'],
+['Lean / blinding concrete, 50 mm',[230041,230056,230007],2,[570002,570007,570235,570237],''],
+['Reinforcing bars, ASTM A615M Grade 60',[230041,230051],2,[570001,570003,570004,570005],'570003 covers T10 to T25, 570004 covers T32.'],
+['Welded wire mesh in paving (8 mm and 7 mm at 100 x 100)',[230041,230012],2,[570037],''],
+['Welded wire mesh outside paving (duct bank mesh option, lined ditch, roof screed)',[234649,230014,240006],1,[570037,570038],'570037 is for roads and paving only. 570038 is for construction joints and post-pour strips.'],
+['Polyethylene sheet, 1000 gauge, under foundations',[230041,230056],2,[570124],''],
+['Polyethylene sheet, minimum 0.4 mm, under trenches, pits, manholes, catch basins and ditches',[230007,230042,230043,230044,230014],1,[570124],'The MAR is for 1000 gauge sheet (about 0.25 mm). These sheets ask for 0.4 mm minimum.'],
+['Polyethylene film, 150 micron, under paving',[230012],2,[570124],'The approved 1000 gauge sheet is thicker than asked.'],
+['PVC water bar, minimum 230 mm wide x 6 mm thick',[230041,230042,230043,230044,230014],2,[570206,570207,570208],'Stated use: construction joints of manholes and concrete pits. Width and thickness not checked against the data sheets.'],
+['Rebar anchoring adhesive for post-installed bars (Hilti HIT-RE 100 on the ditch cover slab)',[230014,240005],1,[570332],'The MAR is for Hilti HIT-RE 500 V4. The ditch drawing names HIT-RE 100.'],
+['Repair mortar where lifting hooks are cut off',[230007,230044],2,[570112,570113],''],
+['Cement mortar (1:4, bedding under cover slabs, mortar fill)',[230007,230043,230044,230014],0,[],'Mixed on site.'],
+['Building paper membrane at contraction joints',[230041],0,[],''],
+['Sand free from stones (trench fill, bedding under precast, above and below the HDPE liner)',[230041,230007,230056],0,[],''],
+['Structural fill and backfill material',[230041,230056],0,[],'The general notes ask for backfill test results to be approved. 570100 covers only 20 mm gravel.']]],
+['Grout and anchors',[
+['Non-shrink cement grout, type G1 (under base plates)',[230041,230053],2,[570013,570014,570015],'570013 and 570015 are Fosroc Conbextra GP, 570014 is Colmef.'],
+['Epoxy grout, type G2 (vibrating equipment)',[230041],2,[570238,570239,570240,570241],''],
+['Non-shrink cement grout seal between pipe and wall',[230043,230044],2,[570013,570014],'Stated use: all civil grouting work.'],
+['Anchor bolts ASTM F1554, nuts A563M, washers F436M, hot dip galvanized',[230053,230041],2,[570019,570020,570021],'The MARs quote Grade 36. The general notes also list Grade 105.'],
+['Anchor bolt sleeves (3 mm steel tube, polystyrene or neoprene)',[230053],0,[],''],
+['Insert plates and flat lugs, Q235B, hot dip galvanized',[230054,230007],1,[570012,570258,570259,570261],'570012 and 570259 are limited to manholes, valve pits and catch basins. 570258 is for steel embedded in underground and drainage concrete. Insert plates in foundations and buildings are not named.']]],
+['Concrete protection',[
+['Bituminous coating below ground (emulsion with 55% bitumen, three coats, 1000 micron)',[230056,230042,230043],2,[570022,570023,570024,570301],''],
+['Epoxy coating on exposed concrete (Nitocote EP403, two coats, light grey)',[230056],2,[570016,570017],'570017 is Nitocote EPU, accepted as an alternative to EP403.'],
+['Internal coating of valve pits and catch basins (Nitocote EP405, 400 micron)',[230042,230043,230044],2,[570018],''],
+['Internal coal tar epoxy coating of manholes, two coats',[230043],2,[570054],''],
+['HDPE liner, 2 mm (around foundations, under lined ditches)',[230056,230014],1,[570230,570231,570233],'Stated use: tank foundations, evaporation ponds and under gravel paving. Ordinary foundations and ditches are not named.'],
+['Liner termination: aluminium strip 60 x 5, neoprene rubber 60 x 5, Hilti nails M8 x 34',[230056],0,[],'570298 and 570299 (embedded lock) are a different fixing, cast into the concrete.'],
+['Silicone sealant at the liner termination',[230056],1,[570082],'Stated use: sealing in buildings and equipment.'],
+['Paint for cable trench colour marking (red electrical, green instrument)',[230007],0,[],'']]],
+['Joints and sealants',[
+['Bitumen impregnated fibreboard joint filler (slabs on grade, around columns)',[230041],2,[570034],''],
+['Compressible filler board, 20 mm, in cable trench expansion and isolation joints',[230007],1,[570034],'Stated use: expansion joints in concrete slabs and around columns. Trenches are not named.'],
+['Two-part polysulphide sealant, oil resistant (expansion joints, trench joints and covers, ditch joints)',[230041,230007,230014],2,[570213,570484],'Both are Fosroc Thioflex 600. 570213 lists the trench drawing.'],
+['Hydrocarbon resistant flexible joint in paving',[230012],2,[570212,570213],''],
+['Polystyrene in paving expansion and separating joints',[230012],2,[570215],''],
+['Smooth dowel bars with sleeve at paving joints',[230012],0,[],''],
+['Hydrophilic sealant strip around pipes at manholes and catch basins (Hydrotite CJ or equal)',[230043,230044],2,[570209],'Fosroc Supercast SW30.'],
+['Hydrophilic sealant at cable trench sleeves',[230007],1,[570209],'Approved only for the drainage pipe to manhole connection. Its data sheet asks for 100 mm of concrete cover, which a thin trench wall may not give.'],
+['Filler at pipe sleeves (foam or cork in trenches, closed-cell rigid foam or cork in valve pits)',[230007,230042],0,[],'Closest is 570215, polystyrene for paving joints.'],
+['Sealant at valve pit pipe sleeves',[230042],2,[570484],''],
+['Sealing compound for conduits, cable openings and trench crossings',[230007],1,[570484],'Stated use: joints and pipe-to-wall gaps. Conduit sealing is not named.']]],
+['Embedded steel and covers',[
+['Cast iron manhole cover and frame, BS EN 124 (B125 and D400)',[230043],2,[570379],''],
+['Tear-drop plate covers on valve pits',[230042],2,[570379],''],
+['Galvanized grating covers (catch basins, ditches)',[230044,230014],2,[570379],'Stated use: manholes, first flush basins, catch basins and valve pits. Ditches are not named.'],
+['FRP grating, 30 mm, where acid contact',[230014],0,[],''],
+['Angle steel frames, galvanized (valve pits, catch basins, ditches)',[230042,230044,230014],2,[570251,570253,570258],''],
+['Flat bars and flat plates, galvanized (anchors, stiffeners, ditch grating bars)',[230042,230044,230014],2,[570259,570261,570258],'570259 uses 40 x 6 in place of 40 x 4.'],
+['Ladder rungs, 20 mm galvanized round bar',[230042,230043,230044],2,[570252],''],
+['Vent pipe, 4 inch Sch 40 carbon steel',[230043],2,[570257],''],
+['Steel pipe sleeves in valve pit walls',[230042],1,[570257],'Stated use: drainage of oily water, drainage of water and vent. Sleeves are not named.'],
+['Bird mesh and U-bolts on vent pipes',[230043],0,[],''],
+['Hot dip galvanizing of miscellaneous steel',[230007,230042,230043,230044,230054],0,[],'No MAR for the galvanizer. 570251 attaches an audit of the galvanizing plant.'],
+['Steel beams under wide trench covers (HW200 x 200, HM194 x 150) and M20 bolts',[230007],0,[],'Structural steel.']]],
+['Pipes, ducts and sleeves',[
+['uPVC ducts, 100, 150 and 200 mm, in duct banks, with long radius bends',[234649],2,[570099,570173],''],
+['Duct end caps, temporary closing plugs, galvanized wire tail and pull rope',[234649],0,[],''],
+['HDPE pipes for fibre optic cable at crossings',[234649],1,[570243,570244],'Stated use: raw water transportation.'],
+['PVC sleeves through trench walls',[230007],2,[570270,570271,570040],'Stated use: embedded sleeves in civil works.'],
+['PVC drain pipe, 110 mm, in the trench base',[230007],2,[570263,570264],'Stated use: embedded drainage pipe in concrete foundation.'],
+['Gravel (drain pipe fill, drain sump fill)',[230007],1,[570100],'Stated use: site backfilling and paving, 20 mm gravel.'],
+['Geotextile screen over the gravel sump',[230007],1,[570281],'Stated use: tank foundations, bullet foundations and retaining walls.'],
+['uPVC downspout, 110 mm',[240006],2,[570097,570098,570269],'Stated use: building water supply and drainage.'],
+['Puddle flange',[230041],0,[],'']]],
+['Roads and paving',[
+['Asphalt concrete (binder and wearing course), prime coat and tack coat',[230011],2,[570109,570110],''],
+['Gravel surface course, 40 mm',[230011],2,[570100],''],
+['Road base course and sub base',[230011,230012],0,[],''],
+['Interlocking tiles, 80 mm and 60 mm',[230012,230007,240006],0,[],''],
+['Precast kerb',[230012,230007],0,[],'The paving drawing itself says an MAR for the precast kerb must be submitted.']]],
+['Fireproofing',[
+['Lightweight cementitious fireproofing, PVC coated galvanized mesh and mastic seal',[230015],0,[],'']]],
+['Building walls',[
+['Perforated brick 240 x 115 x 75 (inner leaf of external wall type II)',[240005],2,[570057],''],
+['Solid brick, 115 and 230 mm walls',[240005],0,[],'570057 is for perforated brick only.'],
+['Hollow concrete block (100, 200 mm) and solid concrete block (150 mm)',[240004,240005],0,[],''],
+['Aerated autoclaved blocks, 100 and 200 mm',[240004],0,[],''],
+['Thermal insulation in external walls, 75 mm (extruded polystyrene or rock wool)',[240005],1,[570215],'Stated use: filling expansion and construction joints.'],
+['Damp-proofing on the inner face of external walls (bitumen emulsion)',[240005],2,[570247],'Sika Igolflex.'],
+['Cement plaster (13, 15, 20 mm) and waterproofing plaster',[240005,240006],0,[],''],
+['Acrylic emulsion paint and waterproofing acrylic paint',[240005],0,[],''],
+['Block reinforcement, wall ties, metal lath, wire mesh at junctions, plaster edge trim',[240004,240005],0,[],''],
+['Compressible filler and mastic sealant at wall control joints',[240005],1,[570082,570034],'570082 is a silicone for sealing in buildings. 570034 is for joints in slabs and around columns.'],
+['Rock wool firestop',[240005,240006,240008],0,[],''],
+['Light steel keel drywall, waterproof gypsum board, anti-crack putty',[240005],0,[],''],
+['Ceramic wall tiles and acid proof stoneware tiles',[240005,240007],0,[],''],
+['Polyurethane and liquid waterproof layers (wet areas, roof steps, plinths)',[240005,240006,240007,240008,240009],0,[],'']]],
+['Building roof',[
+['Roof waterproofing, 4 mm cold bituminous coating',[240006],0,[],''],
+['Extruded polystyrene rigid board, 50 mm',[240006],1,[570215],'Stated use: filling expansion and construction joints.'],
+['Polyethylene sheet, 100 gauge',[240006],2,[570124],'The approved 1000 gauge sheet is thicker than asked.'],
+['Lightweight concrete screed and cement mortar isolation layer',[240006],0,[],''],
+['Precast concrete roof tiles, 400 x 400 x 30',[240006],0,[],''],
+['Galvanized profiled steel sheet and polyester coated flashing',[240006],0,[],''],
+['Sealant at flashings and roof joints',[240006],1,[570082],'Stated use: sealing in buildings and equipment.']]],
+['Building floors and joints',[
+['Cement sand screed',[240007,240009,240010],0,[],''],
+['Ceramic floor tiles and tile adhesive',[240007,240009,240010],0,[],''],
+['Anti-static vinyl tile flooring',[240007,240009],0,[],''],
+['Epoxy floor topping, chemical resistant epoxy topping, anti-dust epoxy paint',[240007,240010],0,[],''],
+['Carpet tiles',[240007,240009],0,[],''],
+['Raised access floor system',[240010],0,[],''],
+['Skirting (ceramic, vinyl, PVC, wood, epoxy)',[240009,240010],0,[],''],
+['Movement joint covers (aluminium cover plate, stainless steel plate, EPDM water stop, membrane)',[240008],0,[],''],
+['Polyurethane sealant at building movement joints',[240008],1,[570278],'Stated use: sealant over fibreboard joint filler.']]],
+['From unit drawings named in the MARs',[
+['PPR pipes and fittings for cold and hot water in buildings',[244617],2,[570094,570095],''],
+['uPVC drainage pipes and fittings in buildings',[244617],2,[570097,570098,570269],''],
+['C45 expansion concrete at post-pour strips and construction joints',[233246],2,[570335],''],
+['Steel mesh at post-pour strips',[233246],2,[570038],''],
+['Geotextile under tank foundations',[234639],2,[570281],''],
+['Embedded lock for the HDPE liner',[234639],2,[570298,570299],''],
+['Cellular glass tile, 100 mm, under the sulphur tank',[235335],2,[570318],'']]]];
+let matF='all',matQ='';const MATS=['No MAR','Check use','Covered'];
+const matRows=()=>MATL.flatMap(([c,R])=>R.map(r=>({c,m:r[0],d:r[1],s:r[2],a:r[3],n:r[4]})));
+function matDoc(n){const d=MAR[n];return d?{name:'Material approval · '+d[0],dr:{pdf:'mar-'+n+'-pdf',ref:'IQ-GMP-10-CPE1-'+n+' rev '+d[1],doc:1}}:null;}
+function matStd(n){const s=STD[n];return s?{name:'Standard drawing · '+s[0],dr:{pdf:'std-'+n+'-pdf',ref:'IQ-GMP-10-CPE1-'+n+' rev '+s[1]}}:null;}
+function drawMat(){const box=$('mtbody');if(!box)return;const R=matRows(),cnt=[0,1,2].map(s=>R.filter(r=>r.s===s).length),q=matQ.trim().toLowerCase();
+  const chip=(k,l,n)=>'<button type="button" data-f="'+k+'" class="mf'+(k==='all'?'':' s'+k)+(String(matF)===String(k)?' on':'')+'"><b>'+n+'</b>'+l+'</button>';
+  $('mtf').innerHTML=chip(0,'No MAR in our folder',cnt[0])+chip(1,'MAR for another use',cnt[1])+chip(2,'Covered',cnt[2])+chip('all','All',R.length);
+  const hit=r=>(matF==='all'||r.s===+matF)&&(!q||(r.m+' '+r.n+' '+r.c+' '+r.a.join(' ')+' '+r.d.join(' ')+' '+r.d.map(d=>MATD[d]||'').join(' ')+' '+r.a.map(a=>(MAR[a]||MAR2[a]||[''])[0]).join(' ')).toLowerCase().includes(q));
+  const dr=d=>'<button type="button" class="md'+(STD[d]?'':' off')+'" data-d="'+d+'"'+(STD[d]?'':' disabled')+' title="'+esc(MATD[d]||'')+'">'+d+' '+esc(MATD[d]||'')+'</button>';
+  const mr=a=>{const x=MAR[a]||MAR2[a];return'<button type="button" class="mm'+(MAR[a]?'':' off')+'" data-a="'+a+'"'+(MAR[a]?'':' disabled')+'><b>'+a+'</b> '+esc(x[0])+' <i>rev '+x[1]+'</i></button>';};
+  let h='',shown=0;
+  for(const[c]of MATL){const L=R.filter(r=>r.c===c&&hit(r));if(!L.length)continue;shown+=L.length;
+    h+='<h4>'+esc(c)+'<span>'+L.length+'</span></h4>'+L.map(r=>'<div class="mt s'+r.s+'"><div class="mth"><b>'+esc(r.m)+'</b><i>'+MATS[r.s]+'</i></div><div class="mtd">'+r.d.map(dr).join('')+'</div>'+(r.a.length?'<div class="mta">'+r.a.map(mr).join('')+'</div>':'')+(r.n?'<small>'+esc(r.n)+'</small>':'')+'</div>').join('');}
+  if(!shown)h='<p class="mtn">Nothing matches.</p>';
+  if(matF==='all'&&!q){const used=new Set(R.flatMap(r=>r.a)),rest=[...Object.keys(MAR),...Object.keys(MAR2)].map(Number).filter(a=>!used.has(a)).sort((a,b)=>a-b);
+    if(rest.length)h+='<h4>MARs in our folder that match no material on these drawings<span>'+rest.length+'</span></h4><div class="mt"><div class="mta">'+rest.map(mr).join('')+'</div><small>Mechanical, electrical and welding items, and 570330 (water plug), which the drawings do not ask for.</small></div>';}
+  box.innerHTML=h;}
+function initMat(){if($('mat'))return;
+  const b=document.createElement('button');b.setAttribute('role','tab');b.dataset.tab='mat';b.title='Materials on the drawings and their material approvals';
+  b.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 4 7v10l8 4 8-4V7zM4 7l8 4 8-4M12 11v10M8 5l8 4"/></svg><span>Materials</span>';
+  const tabs=document.querySelector('.tabs'),after=tabs.querySelector('button[data-tab="rep"]');after.after(b);
+  const s=document.createElement('section');s.id='mat';s.hidden=true;
+  s.innerHTML='<div class="mtw"><div class="rpt"><b>Materials</b><small>Every material called for in the Civil General Notes and the civil and architectural standard drawings, with the material approval (MAR) that covers it. Matched on each MAR\'s stated use. Unit drawings are not read yet.</small></div><div id="mtf"></div><input id="mtq" type="search" placeholder="Search material, drawing or MAR" autocomplete="off" aria-label="Search material, drawing or MAR"><div id="mtbody"></div></div>';
+  $('rep').after(s);
+  tabs.addEventListener('click',e=>{const x=e.target.closest('button');if(!x)return;const on=x.dataset.tab==='mat';document.body.classList.toggle('matv',on);s.hidden=!on;if(on)drawMat();});
+  $('mtf').addEventListener('click',e=>{const x=e.target.closest('button[data-f]');if(!x)return;matF=x.dataset.f;drawMat();});
+  $('mtq').addEventListener('input',e=>{matQ=e.target.value;drawMat();});
+  $('mtbody').addEventListener('click',e=>{const d=e.target.closest('button[data-d]'),a=e.target.closest('button[data-a]');const o=d?matStd(+d.dataset.d):a?matDoc(+a.dataset.a):null;if(o)openDrawing(o);});}
 function initTodo(){
   const b=document.createElement('button');b.setAttribute('role','tab');b.dataset.tab='todo';b.title='Issues to follow up (only you see this)';
   b.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6.500l1.500 1.500L8 5M4 12.500l1.500 1.500L8 11M4 18.500l1.500 1.500L8 17M11.500 6.500H20M11.500 12.500H20M11.500 18.500H20"/></svg><span>To do</span><i id="tdn" hidden></i>';

@@ -55,6 +55,34 @@ class Buf { constructor() { this.p = []; this.s = []; }
     if ((uy * vz - uz * vy) * nx + (uz * vx - ux * vz) * ny + (ux * vy - uy * vx) * nz < 0) { const t = b; b = c; c = t; }
     const s = shade(nx, ny, nz); this.p.push(a[0], a[1], a[2], b[0], b[1], b[2], c[0], c[1], c[2]); this.s.push(s, s, s); } }
 
+/* ---------- steel frames with their real sections (Ammar 23 Dec: "for the steel structure, draw them following their design shape") ----------
+   An item's frame is it.fr:
+     k = [section names], c = columns [E, N, bottom, top, k, angle of the section depth in degrees from east],
+     b = beams [E0, N0, E1, N1, top of steel, k, (top at the far end), (depth at the near end, depth at the far end: tapered)],
+     x = members between two points, on their centre line [E0, N0, z0, E1, N1, z1, k, (turn about the axis in degrees)].
+   Section names: H/HN/HM/HW.. depth x width x web x flange (I and H sections; the thinner of the last two is the web), T.. (tees, flange on top), C.. (channels), L a x b x t (angles),
+   2L (two angles back to back), B h x b x t (box and hollow sections), P d x t (pipes), F h x b (flats and plates), X.. (crossed H).
+   A section is a set of flat plates in its own plane: [centre x, half width x, centre y, half height y, turn], x sideways, y along the depth; every plate is one instance of a single box.
+   So all the members of the site share one small shape, and far away a plate is drawn as a single rectangle. */
+const SECS = new Map();
+function secOf(name) { let q = SECS.get(name); if (q) return q; const m = /^(2L|[A-Z]+?)[A-Z]*?(\d.*)$/.exec(String(name).toUpperCase().replace(/^H[NMWPE][AB]?/, 'H').replace(/^T[NMW]/, 'T')), f = m ? m[1][0] === '2' ? '2L' : m[1][0] : 'H', n = (m ? m[2] : '300').split(/[X*]/).map(v => +v / 1000), pl = []; let h = n[0] || 0.3, b = n[1] || h;
+  if (f === 'H' || f === 'I' || f === 'X') { const t = [n[2] || b * 0.045, n[3] || b * 0.06], w = Math.min(...t), g = Math.max(...t), I = r => pl.push([0, b / 2, h / 2 - g / 2, g / 2, r], [0, b / 2, -h / 2 + g / 2, g / 2, r], [0, w / 2, 0, h / 2 - g, r]); I(0); if (f === 'X') I(Math.PI / 2); }
+  else if (f === 'T') { const t = [n[2] || b * 0.045, n[3] || b * 0.06], w = Math.min(...t), g = Math.max(...t); pl.push([0, b / 2, h / 2 - g / 2, g / 2, 0], [0, w / 2, -g / 2, (h - g) / 2, 0]); }
+  else if (f === 'C') { const t = [n[2] || 0.008, n[3] || 0.012], w = Math.min(...t), g = Math.max(...t); pl.push([-b / 2 + w / 2, w / 2, 0, h / 2, 0], [w / 2, (b - w) / 2, h / 2 - g / 2, g / 2, 0], [w / 2, (b - w) / 2, -h / 2 + g / 2, g / 2, 0]); }
+  else if (f === 'L') { if (n.length < 3) n.splice(1, 0, n[0]); b = n[1]; const t = n[2] || 0.008; pl.push([-b / 2 + t / 2, t / 2, 0, h / 2, 0], [t / 2, (b - t) / 2, -h / 2 + t / 2, t / 2, 0]); }
+  else if (f === '2L') { if (n.length < 3) n.splice(1, 0, n[0]); b = n[1]; const t = n[2] || 0.008; pl.push([0, b + 0.005, h / 2 - t / 2, t / 2, 0], [0, t + 0.005, -t / 2, (h - t) / 2, 0]); b = 2 * b + 0.01; }
+  else if (f === 'B' || f === 'R') { if (n.length < 3) n.splice(1, 0, n[0]); b = n[1]; const t = n[2] || 0.008; pl.push([0, b / 2, h / 2 - t / 2, t / 2, 0], [0, b / 2, -h / 2 + t / 2, t / 2, 0], [-b / 2 + t / 2, t / 2, 0, h / 2 - t, 0], [b / 2 - t / 2, t / 2, 0, h / 2 - t, 0]); }
+  else if (f === 'P') { b = h; const t = Math.min(n[1] || 0.006, h / 4), a = h / 2 * Math.tan(Math.PI / 8); for (let i = 0; i < 8; i++) pl.push([0, a, h / 2 - t / 2, t / 2, i * Math.PI / 4]); }
+  else pl.push([0, b / 2, 0, h / 2, 0]);
+  SECS.set(name, q = { h, b, pl }); return q; }
+// the members of a frame in plan coordinates: {p, q (axis ends [e, n, z] at mid depth), s: section, r: turn, up: depth direction for a column [e, n], h0, h1: depths of a tapered member}
+function frMembers(f) { const M = []; if (!f.k) { /* a frame without section names: c = [E, N, bottom, top], b = [E0, N0, E1, N1, top of steel, depth, (top at the far end)], w = column width: plain bars */ const w = Math.round((f.w || 0.3) * 1000), k = ['F' + w + 'x' + w], ix = d => { const n = 'F' + Math.round(d * 1000) + 'x200'; let i = k.indexOf(n); if (i < 0) i = k.push(n) - 1; return i; }; f = { k, c: (f.c || []).map(c => [...c.slice(0, 4), 0, 0]), b: (f.b || []).map(b => [...b.slice(0, 5), ix(b[5] || 0.3), ...(b.length > 6 ? [b[6]] : [])]), x: [] }; }
+  const K = f.k;
+  for (const [e, n, a, c, k, g] of f.c || []) { const t = (g || 0) * Math.PI / 180; M.push({ p: [e, n, a], q: [e, n, c], s: secOf(K[k]), r: 0, up: [Math.cos(t), Math.sin(t)] }); }
+  for (const [e0, n0, e1, n1, z, k, z1, d0, d1] of f.b || []) { const s = secOf(K[k]), t = z1 == null ? z : z1; if (Math.hypot(e1 - e0, n1 - n0) < 0.02) continue; M.push({ p: [e0, n0, z], q: [e1, n1, t], s, r: 0, top: 1, h0: d0 || s.h, h1: d1 || d0 || s.h }); }
+  for (const [e0, n0, z0, e1, n1, z1, k, g] of f.x || []) M.push({ p: [e0, n0, z0], q: [e1, n1, z1], s: secOf(K[k]), r: (g || 0) * Math.PI / 180 });
+  return M; }
+
 export function create(A) {
   const $ = id => document.getElementById(id), body = document.body, wrap = $('mapwrap'), root = $('m3'), msg = $('m3msg');
   const D = A.data || {}, LV = D.lv3 || {}, LB = LV.b || {}, LT = LV.t || {};
@@ -344,7 +372,7 @@ export function create(A) {
     camera.position.set(cam.x + f.x * cam.dist, f.y * cam.dist, cam.z + f.z * cam.dist); camera.near = Math.max(0.2, cam.dist / 60); camera.far = Math.max(9000, cam.dist * 14); camera.updateProjectionMatrix(); camera.updateMatrixWorld(true); }
   function inval() { dirty = true; if (on && !raf) raf = requestAnimationFrame(frame); }
   let hlD = 0;
-  function frame(t) { raf = 0; if (!on || !dirty) return; dirty = false; place(); if (FUR) FUR.tick(cam, wk.on); if (hl.n && Math.abs(Math.log(cam.dist / hlD)) > 0.22) drawHl(); if (RL) RL.frame(); renderer.render(scene, camera); drawOv(); compass(); if (wk.on) drawMini(); }
+  function frame(t) { raf = 0; if (!on || !dirty) return; dirty = false; place(); if (FUR) FUR.tick(cam, wk.on); if (hl.n && Math.abs(Math.log(cam.dist / hlD)) > 0.22) drawHl(); frLod(); if (RL) RL.frame(); renderer.render(scene, camera); drawOv(); compass(); if (wk.on) drawMini(); }
   const rc = new THREE.Raycaster(), v2 = new THREE.Vector2(), v3 = new THREE.Vector3();
   function ray(cx, cy) { const r = canvas.getBoundingClientRect(); v2.set((cx - r.left) / r.width * 2 - 1, -((cy - r.top) / r.height * 2 - 1)); rc.setFromCamera(v2, camera); return rc.ray; }
   function ground(cx, cy, y = 0) { const q = ray(cx, cy); if (q.direction.y > -1e-4) return null; const t = (y - q.origin.y) / q.direction.y; if (t <= 0 || t > 60000) return null; return [q.origin.x + q.direction.x * t, q.origin.z + q.direction.z * t]; }
@@ -418,9 +446,80 @@ export function create(A) {
       else if (!s.part) { const r = clean(s.rings[0]); for (let i = 0; i < r.length; i++) { const q = r[(i + 1) % r.length]; sk.push(...W(r[i][0], r[i][1], s.z1), ...W(q[0], q[1], s.z1)); } } }
     if (!c) { const q = box(it.g.flatMap(g => g.p)); let e = (q[0] + q[2]) / 2, n = (q[1] + q[3]) / 2; const r0 = it.g.find(g => g.k === 'p'); if (r0 && !it.ev && it.g.length === 1 && !inPoly(e, n, r0.p)) { const i = inner(ccw(clean(r0.p), true)); e = i[0]; n = i[1]; } c = W(e, n, L.z1); }
     REC.set(it, { it, k, v0, vn, P: FP, pv, bb, sk: new Float32Array(sk), c, flat: it.ty === 'FEX' || it.ty === 'SLB' || it.ty === 'ARM' || !!it.bf || !!it.gs }); }
+  /* ----- steel frames (it.fr): plates as instances, see the section notes at the top ----- */
+  const FRV = `attribute vec3 iA; attribute vec3 iB; attribute vec4 iU; attribute vec4 iP; attribute vec2 iQ; uniform float uGrow;
+    #ifdef REAL
+    varying vec3 vP; varying vec3 vN;
+    #else
+    varying float vS; varying float vT;
+    #endif
+    float sh(vec3 n) { return 0.34 + 0.66 * clamp(dot(n, vec3(${LX}, ${LY}, ${LZ})) / 0.8, 0.0, 1.0); }
+    void main() { vec3 ax = iB - iA; float L = max(length(ax), 1e-4); ax /= L; vec3 X = abs(ax.y) > 0.98 ? normalize(cross(iU.xyz, ax)) : normalize(cross(ax, vec3(0.0, 1.0, 0.0))), Y = cross(X, ax);
+      float c = cos(iU.w), s = sin(iU.w); vec3 X2 = X * c + Y * s, Y2 = Y * c - X * s; float t = position.z, cy = mix(iP.z, iQ.x, t), hy = mix(iP.w, iQ.y, t);
+      #ifdef FLAT
+        bool th = iP.y < iP.w; float u = position.x, x = iP.x + (th ? 0.0 : u * iP.y), y = cy + (th ? u * hy : 0.0); vec3 N = th ? -X2 : Y2;
+      #else
+        float x = iP.x + position.x * (iP.y + uGrow), y = cy + position.y * (hy + uGrow); vec3 N = X2 * normal.x + Y2 * normal.y + ax * normal.z;
+      #endif
+      vec3 P = mix(iA, iB, t) + ax * ((t * 2.0 - 1.0) * uGrow) + X2 * x + Y2 * y;
+      #ifdef REAL
+        vP = P; vN = N;
+      #else
+        vS = sh(N); vT = sh(-N);
+      #endif
+      gl_Position = projectionMatrix * viewMatrix * vec4(P, 1.0); }`;
+  const FRF = `uniform vec3 uColor; uniform float uOp; uniform float uSh; varying float vS; varying float vT;
+    void main() { gl_FragColor = vec4(uColor * mix(1.0, gl_FrontFacing ? vS : vT, uSh), uOp);
+      #include <colorspace_fragment>
+    }`;
+  // realistic look: grey steel in the same sun, sky and shadows as m3dreal.js (its uniforms are shared, so the picture of the shadows is too)
+  const FRR = `precision highp float; precision highp sampler2DShadow; varying vec3 vP; varying vec3 vN; uniform vec3 uColor; uniform sampler2DShadow uSh; uniform mat4 uSM; uniform float uSO; uniform float uSt; uniform float uR; uniform vec3 uS; uniform float uHz;
+    float shd(vec3 p) { if (uSO < 0.5) return 1.0; vec3 q = (uSM * vec4(p, 1.0)).xyz; if (min(q.x, q.y) < 0.002 || max(q.x, q.y) > 0.998 || q.z > 1.0) return 1.0; return 0.25 * (textureLod(uSh, vec3(q.xy + uSt * vec2(-0.9, -0.4), q.z), 0.0) + textureLod(uSh, vec3(q.xy + uSt * vec2(0.4, -0.9), q.z), 0.0) + textureLod(uSh, vec3(q.xy + uSt * vec2(0.9, 0.4), q.z), 0.0) + textureLod(uSh, vec3(q.xy + uSt * vec2(-0.4, 0.9), q.z), 0.0)); }
+    void main() { vec3 V = normalize(cameraPosition - vP), N = normalize(vN); if (dot(N, V) < 0.0) N = -N; float nl = dot(N, uS), su = nl > 0.0 ? nl * shd(vP + N * (0.05 + 0.35 * uSt * uR)) : 0.0, fr = pow(1.0 - max(dot(N, V), 0.0), 5.0), dist = length(cameraPosition - vP);
+      vec3 o = uColor * (mix(vec3(0.46, 0.43, 0.39), vec3(0.56, 0.61, 0.69), N.y * 0.5 + 0.5) + vec3(1.02, 0.95, 0.84) * 0.62 * su), r = reflect(-V, N); o += pow(mix(vec3(0.55, 0.52, 0.46), vec3(0.62, 0.72, 0.84), smoothstep(-0.1, 0.3, r.y)), vec3(2.2)) * 0.45 * (0.02 + 0.45 * fr) + vec3(0.1) * pow(max(dot(r, uS), 0.0), 40.0) * step(0.01, su);
+      if (uHz > 0.0) o = mix(o, pow(vec3(0.80, 0.84, 0.86), vec3(2.2)), (1.0 - exp(-dist * dist * uHz)) * 0.75);
+      gl_FragColor = vec4(min(o, vec3(1.0)), 1.0);
+      #include <colorspace_fragment>
+    }`;
+  const frMat = (o, u, d) => new THREE.ShaderMaterial({ vertexShader: FRV, fragmentShader: FRF, defines: d || {}, uniforms: { uColor: { value: new THREE.Color(0x7d848e) }, uGrow: { value: 0 }, uOp: { value: 1 }, uSh: { value: 1 }, ...u }, ...o });
+  const FR = { ch: [], items: [], box: null, flat: null, near: null, far: null };   // chunks of frames that stand together: {near mesh, far mesh, box}
+  function frBase(flatOne) { const p = [], n = [], x = []; const quad = (a, b, c, d, m) => { const i = p.length / 3; for (const v of [a, b, c, d]) { p.push(...v); n.push(...m); } x.push(i, i + 1, i + 2, i, i + 2, i + 3); };
+    if (flatOne) quad([-1, 0, 0], [-1, 0, 1], [1, 0, 1], [1, 0, 0], [0, 1, 0]);
+    else { quad([1, -1, 0], [1, 1, 0], [1, 1, 1], [1, -1, 1], [1, 0, 0]); quad([-1, -1, 0], [-1, -1, 1], [-1, 1, 1], [-1, 1, 0], [-1, 0, 0]); quad([-1, 1, 0], [-1, 1, 1], [1, 1, 1], [1, 1, 0], [0, 1, 0]); quad([-1, -1, 0], [1, -1, 0], [1, -1, 1], [-1, -1, 1], [0, -1, 0]); quad([-1, -1, 0], [-1, 1, 0], [1, 1, 0], [1, -1, 0], [0, 0, -1]); quad([-1, -1, 1], [1, -1, 1], [1, 1, 1], [-1, 1, 1], [0, 0, 1]); }
+    return { p: new Float32Array(p), n: new Float32Array(n), x }; }
+  // instance data of a list of members: 16 numbers per plate
+  function frInst(ms) { let n = 0; for (const m of ms) n += m.s.pl.length; const a = new Float32Array(n * 16); let i = 0;
+    for (const m of ms) { const A3 = W(...m.p), B3 = W(...m.q), up = m.up ? [m.up[0], 0, -m.up[1]] : [1, 0, 0], h = m.s.h;
+      for (const [cx, hx, cy, hy, r] of m.s.pl) { const fit = H => { if (!m.top) return [cy, hy]; if (Math.abs(H - h) < 1e-4) return [cy - h / 2, hy]; /* tapered: flanges keep their thickness, the web takes the rest */ const web = Math.abs(cy) < 1e-6; return web ? [-H / 2, hy + (H - h) / 2] : [(cy > 0 ? cy - h / 2 : cy + h / 2 - H), hy]; };
+        const u = fit(m.h0), v = fit(m.h1); a.set(A3, i); a.set(B3, i + 3); a.set(up, i + 6); a[i + 9] = m.r + r; a[i + 10] = cx; a[i + 11] = hx; a[i + 12] = u[0]; a[i + 13] = u[1]; a[i + 14] = v[0]; a[i + 15] = v[1]; i += 16; } }
+    return { a, n }; }
+  function frGeom(base, inst, bs) { const g = new THREE.InstancedBufferGeometry(); g.setIndex(base.ix); g.setAttribute('position', base.pa); g.setAttribute('normal', base.na); const ib = inst.ib; g.setAttribute('iA', new THREE.InterleavedBufferAttribute(ib, 3, 0)); g.setAttribute('iB', new THREE.InterleavedBufferAttribute(ib, 3, 3)); g.setAttribute('iU', new THREE.InterleavedBufferAttribute(ib, 4, 6)); g.setAttribute('iP', new THREE.InterleavedBufferAttribute(ib, 4, 10)); g.setAttribute('iQ', new THREE.InterleavedBufferAttribute(ib, 2, 14)); g.instanceCount = inst.n; g.boundingSphere = bs; return g; }
+  const frb = f => { const q = frBase(f); return { pa: new THREE.BufferAttribute(q.p, 3), na: new THREE.BufferAttribute(q.n, 3), ix: new THREE.BufferAttribute(new Uint16Array(q.x), 1) }; };
+  function recordFr(it) { const ms = frMembers(it.fr); if (!ms.length) return; let lo = 1e9, hi = -1e9; const bb = [1e9, 1e9, 1e9, -1e9, -1e9, -1e9], sk = new Float32Array(ms.length * 6);
+    ms.forEach((m, i) => { const g = Math.max(m.s.h, m.s.b, m.h0 || 0, m.h1 || 0) / 2 * (m.top ? 2 : 1), v = m.up ? 0 : 1; lo = Math.min(lo, m.p[2] - (v && m.top ? m.h0 : 0), m.q[2] - (v && m.top ? m.h1 : 0)); hi = Math.max(hi, m.p[2], m.q[2]); m.a = W(...m.p); m.b = W(...m.q); m.g = g; sk.set(m.a, i * 6); sk.set(m.b, i * 6 + 3); for (const w of [m.a, m.b]) for (let k = 0; k < 3; k++) { bb[k] = Math.min(bb[k], w[k] - g); bb[k + 3] = Math.max(bb[k + 3], w[k] + g); } });
+    LVL.set(it, { P: [], z0: lo, z1: hi, as: it.zn ? String(it.zn) : '', rows: [['top of steel', hi], ['underside of base plate', lo]], rm: it.zr ? String(it.zr) : '' });
+    const q = [(bb[0] + bb[3]) / 2, bb[4], (bb[2] + bb[5]) / 2]; REC.set(it, { it, k: 'sc', v0: 0, vn: 0, P: [], pv: [], bb, sk, c: q, flat: false, fr: ms }); FR.items.push(it); }
+  // frames within the same 60 m square are drawn together
+  function buildFr() { if (!FR.items.length) return; FR.box = frb(false); FR.flat = frb(true); FR.near = frMat({ side: THREE.FrontSide }); FR.far = frMat({ side: THREE.DoubleSide }, null, { FLAT: 1 });
+    const G = new Map(); for (const it of FR.items) { const r = REC.get(it), k = Math.floor(r.c[0] / 60) + ',' + Math.floor(r.c[2] / 60); let g = G.get(k); if (!g) G.set(k, g = { ms: [], bb: r.bb.slice() }); g.ms.push(...r.fr); for (let i = 0; i < 3; i++) { g.bb[i] = Math.min(g.bb[i], r.bb[i]); g.bb[i + 3] = Math.max(g.bb[i + 3], r.bb[i + 3]); } }
+    for (const g of G.values()) { const q = frInst(g.ms), b = g.bb, inst = { n: q.n, ib: new THREE.InstancedInterleavedBuffer(q.a, 16, 1) }, bs = new THREE.Sphere(new THREE.Vector3((b[0] + b[3]) / 2, (b[1] + b[4]) / 2, (b[2] + b[5]) / 2), Math.hypot(b[3] - b[0], b[4] - b[1], b[5] - b[2]) / 2);
+      const nm = new THREE.Mesh(frGeom(FR.box, inst, bs), FR.near), fm = new THREE.Mesh(frGeom(FR.flat, inst, bs), FR.far); for (const m of [nm, fm]) { m.renderOrder = 1; m.visible = false; scene.add(m); } FR.ch.push({ nm, fm, bb: b }); } }
+  // near the camera the plates have their thickness, further away they are flat: the switch is where 12 mm is about a third of a screen pixel
+  function frLod() { const vis = M.sc.visible, p = camera.position, lim = clamp(vh * renderer.getPixelRatio() * 0.012 / (0.35 * 2 * Math.tan(camera.fov * Math.PI / 360)), 45, 110);
+    for (const c of FR.ch) { const b = c.bb, d = Math.hypot(Math.max(b[0] - p.x, 0, p.x - b[3]), Math.max(b[1] - p.y, 0, p.y - b[4]), Math.max(b[2] - p.z, 0, p.z - b[5])), n = d < lim; c.nm.visible = vis && n; c.fm.visible = vis && !n; } }
+  // the materials and the shadow of the frames in the realistic look
+  function frLook() { if (!FR.near) return; const v = real(); if (v && !FR.rn) { const U = RL.dbg.U, col = { value: new THREE.Color('#9ba1a7') }, mk = (side, d) => new THREE.ShaderMaterial({ vertexShader: FRV, fragmentShader: FRR, side, defines: { REAL: 1, ...d }, uniforms: { uSh: U.uSh, uSM: U.uSM, uSO: U.uSO, uSt: U.uSt, uR: U.uR, uS: U.uS, uHz: U.uHz, uColor: col, uGrow: { value: 0 } } }); FR.rn = mk(THREE.FrontSide, {}); FR.rf = mk(THREE.DoubleSide, { FLAT: 1 }); FR.dm = frMat({ side: THREE.DoubleSide, colorWrite: false, polygonOffset: true, polygonOffsetFactor: 1.5, polygonOffsetUnits: 3 }, null, { FLAT: 1 }); }
+    for (const c of FR.ch) { c.nm.material = v ? FR.rn : FR.near; c.fm.material = v ? FR.rf : FR.far; }
+    if (v) RL.steel(M.sc.visible ? { m: FR.ch.map(c => c.fm), mat: FR.dm } : null); }
+  function frTheme() { if (!FR.near) return; const c = colour({ inf: 1 }); FR.near.uniforms.uColor.value.copy(c); FR.far.uniforms.uColor.value.copy(c); }
+  // nearest hit of the view ray on the members of a frame, taken as solid bars of the section's outer size
+  function frHit(o, d, r) { let best = 1e12; for (const m of r.fr) { const a = m.a, b = m.b, hh = (m.top ? Math.max(m.h0, m.h1) : m.s.h) / 2, R = Math.hypot(hh, m.s.b / 2); let ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2]; const L = Math.hypot(ux, uy, uz); if (L < 1e-4) continue; ux /= L; uy /= L; uz /= L; const dy = m.top ? -hh : 0;
+      const wx = o.x - a[0], wy = o.y - a[1] - dy, wz = o.z - a[2], du = d.x * ux + d.y * uy + d.z * uz, wu = wx * ux + wy * uy + wz * uz, dw = d.x * wx + d.y * wy + d.z * wz, den = 1 - du * du; let t = den < 1e-9 ? -dw : (du * wu - dw) / den; let s = clamp(wu + t * du, 0, L); t = s * du - dw; if (t <= 0) continue;
+      const x = wx + d.x * t - ux * s, y = wy + d.y * t - uy * s, z = wz + d.z * t - uz * s; if (x * x + y * y + z * z < R * R * 0.64 && t < best) best = t; } return best; }
+
   function build() { TJ = null;
     for (const k of GK) B[k] = new Buf(); linkPeds();
-    const structs = []; for (const it of A.items) { if (it.ty === 'PIPE' || it.arc) continue; let L = null; try { L = levels(it); } catch (e) { console.warn('3D levels', it.id, e); } if (!L) continue; record(it, L); if ((it.ty === 'MH' || it.ty === 'CB' || it.ty === 'VAP') && it.g.length) structs.push({ it, b: box(it.g.flatMap(g => g.p)) }); }
+    const structs = []; for (const it of A.items) { if (it.ty === 'PIPE' || it.arc) continue; if (it.stl && it.fr) { try { recordFr(it); } catch (e) { console.warn('3D steel', it.id, e); } continue; } let L = null; try { L = levels(it); } catch (e) { console.warn('3D levels', it.id, e); } if (!L) continue; record(it, L); if ((it.ty === 'MH' || it.ty === 'CB' || it.ty === 'VAP') && it.g.length) structs.push({ it, b: box(it.g.flatMap(g => g.p)) }); }
     for (const it of A.items) if (it.ty === 'PIPE') { let L = null; try { L = pipeLevels(it, structs); } catch (e) { console.warn('3D pipe', it.id, e); } if (L) record(it, L); }
     for (const it of A.items) if (it.arc) { let L = null; try { L = levels(it); } catch (e) { console.warn('3D arch', it.id, e); } if (L) record(it, L); }
     for (const k of GK) { const b = B[k], g = new THREE.BufferGeometry(); b.pos = new Float32Array(b.p); b.sh = new Float32Array(b.s); b.col = new Float32Array(b.pos.length); b.p = b.s = null;
@@ -429,7 +528,7 @@ export function create(A) {
       // faces that lie in one plane (a column flush with a wall, a concrete wall against blockwork) used to flicker into each other in a comb pattern up close:
       // the structure is drawn a hair in front: columns and beams first, then the grey plan columns (set at the start), then concrete walls, then the rest
       const po = { sc: 3, sw: 1 }[k]; if (po) { m.material.polygonOffset = true; m.material.polygonOffsetFactor = -po; m.material.polygonOffsetUnits = -po * 2; } }
-    for (const r of REC.values()) paintRec(r);
+    buildFr(); for (const r of REC.values()) paintRec(r);
     /* Unit 01 walls and columns, lowest 1.2 m only, as a see-through ghost on the Underground tab, so pipes can be compared with the building above them.
        (Ammar 23 Dec asked first for ghost foundations, then: "I didnt really like it, lets try adding a 1.2meter portion of the walls and the columns instead".)
        Built from the plan shapes of the blockwork walls, concrete walls and columns, from the building's floor level up 1.2 m. It is not in REC, so taps, hover and box selection pass through it, and it never writes depth, so pipes inside or behind it stay visible. */
@@ -441,7 +540,7 @@ export function create(A) {
   let ghost = null;
   const tc = new THREE.Color();
   function colour(it) { if (it.inf) return tc.set(dark() ? '#7d848e' : '#a3a9b2'); /* shown for information only: always grey */ if (it.hold) return tc.set('#8a9099'); if (A.locked(it)) return tc.set(dark() ? '#3b4a63' : '#c3cedc'); const p = A.prog(it.s); return tc.setHSL(Math.round(p * 230) / 360, (p > .35 && p < .65 ? 70 : 80) / 100, (p > .3 && p < .6 ? 40 : 48) / 100, THREE.SRGBColorSpace); }
-  function paintRec(r) { const b = B[r.k], c = colour(r.it), op = !!r.it.op, fk = r.it.ty === 'ARM' ? 0.55 : !op && (r.it.ty === 'ADR' || r.it.ty === 'AWN') ? 1.25 : 1, cr = Math.min(1, c.r * fk + (fk > 1 ? 0.12 : 0)), cg = Math.min(1, c.g * fk + (fk > 1 ? 0.12 : 0)), cb = Math.min(1, c.b * fk + (fk > 1 ? 0.12 : 0)), col = b.col, sh = b.sh; for (let v = r.v0, e = r.v0 + r.vn; v < e; v++) { const s = sh[v]; if (s < 0) { /* glass: light blue with a little of the item colour */ col[v * 3] = Math.min(1, -s * (0.55 + cr * 0.1)); col[v * 3 + 1] = Math.min(1, -s * (0.76 + cg * 0.1)); col[v * 3 + 2] = Math.min(1, -s * (0.95 + cb * 0.1)); } else if (s >= 10) { /* door leaf or shutter: half the item colour, half the material (1 steel grey, 2 timber) */ const tm = s >= 20, q = s - (tm ? 20 : 10), tr = tm ? 0.74 : 0.8, tg = tm ? 0.54 : 0.82, tb = tm ? 0.34 : 0.85; col[v * 3] = Math.min(1, q * (cr + tr) / 2); col[v * 3 + 1] = Math.min(1, q * (cg + tg) / 2); col[v * 3 + 2] = Math.min(1, q * (cb + tb) / 2); } else { col[v * 3] = Math.min(1, cr * s); col[v * 3 + 1] = Math.min(1, cg * s); col[v * 3 + 2] = Math.min(1, cb * s); } } M[r.k].geometry.attributes.color.needsUpdate = true; }
+  function paintRec(r) { if (r.fr) return; /* steel frames: one colour for all, see frTheme() */ const b = B[r.k], c = colour(r.it), op = !!r.it.op, fk = r.it.ty === 'ARM' ? 0.55 : !op && (r.it.ty === 'ADR' || r.it.ty === 'AWN') ? 1.25 : 1, cr = Math.min(1, c.r * fk + (fk > 1 ? 0.12 : 0)), cg = Math.min(1, c.g * fk + (fk > 1 ? 0.12 : 0)), cb = Math.min(1, c.b * fk + (fk > 1 ? 0.12 : 0)), col = b.col, sh = b.sh; for (let v = r.v0, e = r.v0 + r.vn; v < e; v++) { const s = sh[v]; if (s < 0) { /* glass: light blue with a little of the item colour */ col[v * 3] = Math.min(1, -s * (0.55 + cr * 0.1)); col[v * 3 + 1] = Math.min(1, -s * (0.76 + cg * 0.1)); col[v * 3 + 2] = Math.min(1, -s * (0.95 + cb * 0.1)); } else if (s >= 10) { /* door leaf or shutter: half the item colour, half the material (1 steel grey, 2 timber) */ const tm = s >= 20, q = s - (tm ? 20 : 10), tr = tm ? 0.74 : 0.8, tg = tm ? 0.54 : 0.82, tb = tm ? 0.34 : 0.85; col[v * 3] = Math.min(1, q * (cr + tr) / 2); col[v * 3 + 1] = Math.min(1, q * (cg + tg) / 2); col[v * 3 + 2] = Math.min(1, q * (cb + tb) / 2); } else { col[v * 3] = Math.min(1, cr * s); col[v * 3 + 1] = Math.min(1, cg * s); col[v * 3 + 2] = Math.min(1, cb * s); } } M[r.k].geometry.attributes.color.needsUpdate = true; }
 
   /* ----- context: roads, unit areas, buildings, GTG foundations, architecture plans ----- */
   const ctx = {};
@@ -516,13 +615,13 @@ export function create(A) {
     set(ctx.wall, dk ? '#a9b6c9' : '#7c8aa0'); set(ctx.colm, dk ? '#f1f5f9' : '#1e293b'); set(ctx.ol, dk ? '#cbd5e1' : '#475569', 0.7); set(ctx.dl, dk ? '#fbbf24' : '#b45309'); set(ctx.glass, dk ? '#60a5fa' : '#3b82f6'); set(ctx.leaf, dk ? '#fbbf24' : '#b45309');
     set(ctx.gtg, dk ? '#2a3c6c' : '#c9d1e2', 0.24); set(ctx.gtge, dk ? '#9aa4bb' : '#5a6275', 0.32);   // GTG foundation outlines: a faint watermark, only drawn in the Underground tab set(ctx.lp, dk ? '#9fb0c8' : '#64748b'); set(ctx.sf, dk ? '#94a3b8' : '#64748b', 0.8);
     if (ghost) { ghost.material.color.set(dk ? '#9fb4d6' : '#5b6b86'); ghost.material.opacity = dk ? 0.22 : 0.26; }
-    mm.col = null; if (RL) RL.look(); if (FUR) FUR.theme(); for (const r of REC.values()) if (A.locked(r.it)) paintRec(r); inval(); }
+    frTheme(); mm.col = null; if (RL) RL.look(); if (FUR) FUR.theme(); for (const r of REC.values()) if (A.locked(r.it)) paintRec(r); inval(); }
   function tab() { const c = body.classList, all = c.contains('allv'), fdn = c.contains('fdnv'), str = c.contains('strv'), bt = c.contains('archv'), ar = bt && !fdn && !str, rfv = c.contains('rfv'), arv = c.contains('arv'), gsv = fdn && c.contains('gsv'), hasA = M.ap.geometry.attributes.position.count > 0, auv = c.contains('auv'), apl = all || (ar && !arv && !auv);
     M.ap.visible = apl; M.ar.visible = ar && arv && !all; M.at.visible = all || (ar && arv); M.au.visible = all || (ar && auv);
     M.ug.visible = !bt; if (ghost) ghost.visible = !bt && !all; /* Underground tab only */ M.fx.visible = M.ff.visible = M.fb.visible = M.fp.visible = all || (fdn && !gsv); if (wk.on) M.fx.visible = M.fb.visible = false; /* walking: no earthwork, the excavation areas and backfill zones are see-through boxes one would stand inside (Ammar 23 Dec: "hide earthwork elements in walk mode") */ M.fg.visible = all || gsv; /* Ammar 22 Dec: footings and plinth beams are one view in 3D (the Map keeps its two sub-tabs) */ M.sc.visible = all || (str && !rfv && !c.contains('wlv')); M.sw.visible = all || (str && c.contains('wlv')); /* concrete walls have their own Structural sub-tab */ M.sr.visible = all || (str && rfv);
     ctx.blk.visible = false; ctx.gtg.visible = ctx.gtge.visible = !bt && !all; ctx.foot.visible = ctx.edge.visible = bt || all; ctx.wall.visible = ctx.glass.visible = ctx.leaf.visible = !hasA && (ar || all); ctx.wsl.visible = false; /* the wall under and over a window is a wall piece of the walls item now */ ctx.ol.visible = ctx.dl.visible = hasA ? apl : (ar || all); ctx.colm.visible = !all && ctx.ol.visible; /* All tab: the Structural column items stand there, so no grey architectural columns */ ctx.lp.visible = all || fdn; ctx.sf.visible = all || (str && !rfv);
     for (const k of ['sr', 'fg', 'at']) { const sr = M[k].userData.pm; if (sr.transparent !== all) { sr.transparent = all; sr.opacity = all ? 0.4 : 1; sr.depthWrite = !all; sr.side = all ? THREE.DoubleSide : THREE.FrontSide; sr.needsUpdate = true; } M[k].renderOrder = all && !real() ? 5 : 1; }
-    if (real()) RL.tab({ all, fdn, str, bt, ar, arv, auv }); if ((ar && !arv) || (all && wk.on)) furLoad(); drawHl(); inval(); }
+    if (real()) RL.tab({ all, fdn, str, bt, ar, arv, auv }); frLook(); if ((ar && !arv) || (all && wk.on)) furLoad(); drawHl(); inval(); }
   /* furniture of the architectural plans (fur.js + fur.enc, Ammar 23 Dec: "start bringing in furnitrue, place it in the floor plan tab"): for information only, loaded the first time a view needs it */
   let FUR = null, furP = null;
   function furLoad() { if (furP) return; const q = new URL(import.meta.url).search; furP = Promise.all([import('./fur.js' + q), A.loadEnc('fur')]).then(([m, d]) => { const f = m.create({ THREE, scene, A, E0, N0, FGL, dark, inval, body, wrap }); f.load(JSON.parse(d)); FUR = f; if (real()) f.look(RL); inval(); }).catch(e => { console.warn('furniture', e); setTimeout(() => { furP = null; }, 60000); }); }
@@ -538,8 +637,11 @@ export function create(A) {
 
   /* ----- selection outlines: the selected item (blue) and the lasso set (orange) ----- */
   const hl = { n: 0, m: [] };
-  function drawHl() { for (const m of hl.m) { scene.remove(m); m.geometry.dispose(); } hl.m = []; hl.n = 0; hlD = cam.dist; const grow = clamp(cam.dist * 0.0035, 0.03, 6);
-    const add = (list, color) => { const buf = new Buf(); for (const g of list) for (const it of g.m || [g]) { const L = LVL.get(it), r = REC.get(it); if (!L || !r || !M[r.k].visible) continue; emit(buf, L.P, grow); hl.n++; } if (!buf.n) return;
+  function drawHl() { for (const m of hl.m) { scene.remove(m); m.geometry.dispose(); m.material.dispose(); } hl.m = []; hl.n = 0; hlD = cam.dist; const grow = clamp(cam.dist * 0.0035, 0.03, 6);
+    const add = (list, color) => { const buf = new Buf(), fr = []; for (const g of list) for (const it of g.m || [g]) { const L = LVL.get(it), r = REC.get(it); if (!L || !r || !M[r.k].visible) continue; hl.n++; if (r.fr) { fr.push(...r.fr); continue; } emit(buf, L.P, grow); }
+      if (fr.length) { const q = frInst(fr), g = frGeom(frb(false), { n: q.n, ib: new THREE.InstancedInterleavedBuffer(q.a, 16, 1) }, null), u = () => ({ uColor: { value: new THREE.Color(color) }, uGrow: { value: clamp(grow, 0.03, 0.35) }, uSh: { value: 0 } });
+        const a = new THREE.Mesh(g, frMat({ side: THREE.BackSide }, u())); a.renderOrder = 2; const b = new THREE.Mesh(g, frMat({ side: THREE.BackSide, transparent: true, depthTest: false, depthWrite: false }, { ...u(), uOp: { value: 0.22 } })); b.renderOrder = 9; for (const m of [a, b]) { m.frustumCulled = false; scene.add(m); hl.m.push(m); } }
+      if (!buf.n) return;
       const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(buf.p), 3));
       const a = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color, side: THREE.BackSide })); a.renderOrder = 2; a.frustumCulled = false; const b = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color, side: THREE.BackSide, transparent: true, opacity: 0.22, depthTest: false, depthWrite: false })); b.renderOrder = 9; b.frustumCulled = false; scene.add(a, b); hl.m.push(a, b); };
     const ls = A.lsSel; if (ls && ls.size) add(ls, 0xd97a2b); if (A.sel && !(ls && ls.has(A.sel))) add([A.sel], real() ? 0x0a5cff : dark() ? 0xffffff : 0x0b1f4b); inval(); }
@@ -551,7 +653,7 @@ export function create(A) {
   function hitBox(o, d, b) { let t0 = 0, t1 = 1e9; const O = [o.x, o.y, o.z], Dr = [d.x, d.y, d.z]; for (let k = 0; k < 3; k++) { if (Math.abs(Dr[k]) < 1e-12) { if (O[k] < b[k] || O[k] > b[k + 3]) return false; continue; } let a = (b[k] - O[k]) / Dr[k], c = (b[k + 3] - O[k]) / Dr[k]; if (a > c) { const t = a; a = c; c = t; } if (a > t0) t0 = a; if (c < t1) t1 = c; if (t0 > t1) return false; } return true; }
   // the item under a screen point: nearest surface along the view ray; thin items also answer within 16 px
   function pick(cx, cy, ok) { const q = ray(cx, cy), o = q.origin, d = q.direction, thru = !real() && body.classList.contains('allv'), low = real() && RL.solid && o.y > 0 ? -0.03 : -1e9; /* realistic look: the roof is not see-through, and what the ground hides is not tapped through it */ let best = null, bt = 1e12, flat = null, ft = 1e12, vt = 1e12, roof = null, rt = 1e12;   // All tab: the see-through roof slab is picked last, after the rooms and anything else under it
-    for (const r of REC.values()) { if (!M[r.k].visible || r.bb[4] < low || !ok(r.it) || !hitBox(o, d, r.bb)) continue; const p = B[r.k].pos; for (let i = r.v0 * 3, e = (r.v0 + r.vn) * 3; i < e; i += 9) { const t = hitTri(o, d, p, i); if (t > 0 && o.y + d.y * t > low) { if (thru && r.flat && (r.k === 'sr' || r.k === 'fg' || r.k === 'at')) { if (t < rt) { rt = t; roof = r.it; } } else if (r.flat) { if (t < ft) { ft = t; flat = r.it; } if (t < vt && ((p[i + 5] - p[i + 2]) * (p[i + 6] - p[i]) - (p[i + 3] - p[i]) * (p[i + 8] - p[i + 2])) * d.y <= 0) vt = t; /* the nearest floor or ceiling that is drawn towards the viewer: a false ceiling is not seen from above */ } else if (t < bt) { bt = t; best = r.it; } } } }
+    for (const r of REC.values()) { if (!M[r.k].visible || r.bb[4] < low || !ok(r.it) || !hitBox(o, d, r.bb)) continue; if (r.fr) { const t = frHit(o, d, r); if (t < bt && o.y + d.y * t > low) { bt = t; best = r.it; } continue; } const p = B[r.k].pos; for (let i = r.v0 * 3, e = (r.v0 + r.vn) * 3; i < e; i += 9) { const t = hitTri(o, d, p, i); if (t > 0 && o.y + d.y * t > low) { if (thru && r.flat && (r.k === 'sr' || r.k === 'fg' || r.k === 'at')) { if (t < rt) { rt = t; roof = r.it; } } else if (r.flat) { if (t < ft) { ft = t; flat = r.it; } if (t < vt && ((p[i + 5] - p[i + 2]) * (p[i + 6] - p[i]) - (p[i + 3] - p[i]) * (p[i + 8] - p[i + 2])) * d.y <= 0) vt = t; /* the nearest floor or ceiling that is drawn towards the viewer: a false ceiling is not seen from above */ } else if (t < bt) { bt = t; best = r.it; } } } }
     if (real() && flat && ft <= bt + 0.02 && body.classList.contains('allv')) return flat;   // realistic, All tab: the slab or floor that is seen, not what is under it
     pick.t = Math.min(bt, vt); if (best) return best;
     const R = canvas.getBoundingClientRect(), x = cx - R.left, y = cy - R.top; let nb = null, nd = 16;

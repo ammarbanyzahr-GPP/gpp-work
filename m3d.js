@@ -95,7 +95,9 @@ export function create(A) {
   // Walls: floor to wall top, or the height band of a piece over a door / under or over a window (it.hz, metres above floor level).
   // Doors and windows with an opening rectangle in the wall (it.op = [[e0, n0, e1, n1, leaves]], heights from the door and window schedules: it.dh, it.ws, it.wh)
   // are built from parts: frame, leaf or shutter curtain, glass, handle. A part can carry f (lighter or darker than the item colour) or gl (glass).
-  function archLv(it) { const b = (D.arch || []).find(x => x.name === it.bn), H = b ? bldLevels(b) : { ffl: 100.3, top: 104.3 }, polys = (it.g || []).filter(g => g.k === 'p').map(g => g.p), P = []; let z0 = H.ffl, z1 = H.top; const F = H.ffl;
+  function archLv(it) { const b = (D.arch || []).find(x => x.name === it.bn), H0 = b ? bldLevels(b) : { ffl: 100.3, top: 104.3 }, polys = (it.g || []).filter(g => g.k === 'p').map(g => g.p), P = [];
+    // external blockwork of the steel buildings stops at the top of wall level of the section (cladding above): lv3 wte
+    const H = it.ty === 'AWL' && H0.etop != null && H0.etop < H0.top && (/^External/.test(it.info || '') || (it.top && /^External/.test(it.top.nm || ''))) ? { ...H0, top: H0.etop } : H0; let z0 = H.ffl, z1 = H.top; const F = H.ffl;
     // a box along the opening: a = along the wall, c = across it
     const bx = (o, hz, a0, a1, c0, c1, za, zb, x) => { if (a1 - a0 < 0.005 || zb - za < 0.005) return; const r = hz ? [[a0, c0], [a1, c0], [a1, c1], [a0, c1]] : [[c0, a0], [c1, a0], [c1, a1], [c0, a1]]; P.push({ k: 'x', rings: [r], z0: za, z1: zb, ...x }); };
     if (it.ty === 'ARM') { z0 = F - 0.1; z1 = F + 0.02;
@@ -112,11 +114,18 @@ export function create(A) {
         if (top - pt - zs > 0.05) for (const r of polys) { const q = box(r), x0 = Math.ceil((q[0] + 0.05) / pw) * pw, y0 = Math.ceil((q[1] + 0.05) / pw) * pw;
           for (let x = x0; x < q[2] - 0.05; x += pw) for (let y = y0; y < q[3] - 0.05; y += pw) if (inPoly(x, y, r)) { P.push({ k: 'x', rings: [[[x - hp, y - hp], [x + hp, y - hp], [x + hp, y + hp], [x - hp, y + hp]]], z0: zs, z1: top - pt, f: 0.6 });
             P.push({ k: 'x', rings: [[[x - 0.06, y - 0.06], [x + 0.06, y - 0.06], [x + 0.06, y + 0.06], [x - 0.06, y + 0.06]]], z0: zs, z1: zs + 0.012, f: 0.6 }); } } }
+    } else if (it.ty === 'ARF' && it.rz) { z0 = 1e9; z1 = -1e9; polys.forEach((r, i) => { const z = it.rz[Math.min(i, it.rz.length - 1)]; P.push({ k: 'x', rings: [r], z0: +z[0], z1: +z[1], ...(i ? { part: 1 } : {}) }); z0 = Math.min(z0, +z[0]); z1 = Math.max(z1, +z[1]); });
     } else if (it.ty === 'ARF') { z0 = H.top + 0.2; z1 = H.top + 0.35; } else if (it.ty === 'AEX') z1 = H.top + 0.2;
     else if (it.ty === 'AWL' && it.hz) { z0 = F + (+it.hz[0] || 0); z1 = it.hz[1] != null ? Math.min(F + +it.hz[1], H.top) : H.top; if (z1 - z0 < 0.03) return null; }
     else if (it.ty === 'ADR' && it.op) { const dh = Math.min(+it.dh || 2.2, H.top - F), top = F + dh, fw = 0.06, pr = 0.025; z1 = top;
       for (const o of it.op) { const hz = o[2] - o[0] >= o[3] - o[1], a0 = hz ? o[0] : o[1], a1 = hz ? o[2] : o[3], c0 = hz ? o[1] : o[0], c1 = hz ? o[3] : o[2], cm = (c0 + c1) / 2, nl = o[4] || 1;
         bx(o, hz, a0, a1, c0 - 0.03, c1 + 0.03, F - 0.1, F + 0.02, { f: 0.62, part: 1 }); // the floor runs through the door opening (Ammar 23 Dec: no openings in the floor at the doors)
+        if (it.dk === 'mg') { // steel mesh gate (door schedule): posts, framed panels of the widths in gw (fixed side panels and leaves), mesh as thin bars both ways
+          const gw = it.gw && it.gw.length ? it.gw : [a1 - a0], tw = gw.reduce((m, n) => m + n, 0), k = (a1 - a0) / tw; let x = a0;
+          for (const w0 of gw) { const w = w0 * k, p0 = x, p1 = x + w; x = p1; bx(o, hz, p0, p0 + 0.05, cm - 0.03, cm + 0.03, F, top, { f: 0.6, tn: 1, part: 1 }); bx(o, hz, p1 - 0.05, p1, cm - 0.03, cm + 0.03, F, top, { f: 0.6, tn: 1, part: 1 }); bx(o, hz, p0 + 0.05, p1 - 0.05, cm - 0.03, cm + 0.03, top - 0.05, top, { f: 0.6, tn: 1, part: 1 }); bx(o, hz, p0 + 0.05, p1 - 0.05, cm - 0.03, cm + 0.03, F + 0.05, F + 0.1, { f: 0.6, tn: 1, part: 1 });
+            const nv = Math.max(2, Math.round((w - 0.1) / 0.15)), nh = Math.max(2, Math.round((dh - 0.15) / 0.15)); for (let i = 1; i < nv; i++) { const v = p0 + 0.05 + (w - 0.1) * i / nv; bx(o, hz, v - 0.006, v + 0.006, cm - 0.006, cm + 0.006, F + 0.1, top - 0.05, { f: 0.85, tn: 1, part: 1 }); }
+            for (let i = 1; i < nh; i++) { const z = F + 0.1 + (dh - 0.15) * i / nh; bx(o, hz, p0 + 0.05, p1 - 0.05, cm - 0.006, cm + 0.006, z - 0.006, z + 0.006, { f: 0.85, tn: 1, part: 1 }); } }
+          continue; }
         if (it.dk === 'sh') { // rolling shutter: side guides, slatted curtain, hood box over the opening
           bx(o, hz, a0, a0 + 0.08, c0 - pr, c1 + pr, F, top, { f: 0.7, part: 1 }); bx(o, hz, a1 - 0.08, a1, c0 - pr, c1 + pr, F, top, { f: 0.7, part: 1 });
           const n = Math.max(4, Math.round(dh / 0.3)), st = dh / n; for (let k = 0; k < n; k++) bx(o, hz, a0 + 0.08, a1 - 0.08, cm - (k % 2 ? 0.03 : 0.045), cm + (k % 2 ? 0.03 : 0.045), F + k * st, F + (k + 1) * st, { f: k % 2 ? 1.08 : 0.9, tn: 1, part: k ? 1 : 0 });
@@ -134,7 +143,7 @@ export function create(A) {
         if (z1 - z0 > 1.8) { const zm = (z0 + z1) / 2; bx(o, hz, a0 + fw, a1 - fw, cm - 0.04, cm + 0.04, zm - 0.022, zm + 0.022, { f: 0.72, part: 1 }); } } }
     else if (it.ty === 'ADR') z1 = Math.min(F + 2.1, H.top); else if (it.ty === 'AWN') { z0 = Math.min(F + 0.9, H.top - 0.4); z1 = Math.min(F + 2.1, H.top - 0.1); }
     if (!P.length) { if (it.ev) P.push({ k: 'x', rings: polys, eo: 1, z0, z1 }); else for (const r of polys) P.push({ k: 'x', rings: [r], z0, z1 }); }
-    return { P, z0, z1, as: 'wall top is typical', rows: [['top', z1], ['bottom', z0]], rm: '' }; }
+    return { P, z0, z1, as: H0.wsrc && it.ty === 'AWL' ? '' : 'wall top is typical', rows: [['top', z1], ['bottom', z0]], rm: '' }; }
   function levels(it) {
     if (it.arc) return archLv(it);
     // An item can carry its own solids, read from its drawing: it.sol = [{r: [ring, ...] (first the outline, then holes; eo: 1 = even-odd ring set), z: [bottom, top], n: name of the level}].
@@ -309,8 +318,8 @@ export function create(A) {
   const ppm = () => vh / (2 * cam.dist * Math.tan(camera.fov * Math.PI / 360));
 
   /* ----- build the items ----- */
-  const GK = ['ug', 'ff', 'fp', 'fg', 'sc', 'sw', 'sr', 'fx', 'fb', 'ap', 'ar'], TRANS = { fx: 0.3, fb: 0.3 };
-  const grpOf = it => it.arc ? (it.ty === 'ARF' || it.ty === 'AEX' ? 'ar' : 'ap') : it.ty === 'FEX' ? 'fx' : it.ty === 'FND' ? (it.gs ? 'fg' /* grade slabs: their own Foundation sub-tab, so they do not cover the footings */ : it.bf ? 'fb' : it.pb ? 'fp' : 'ff') : it.ty === 'BM' && it.rw ? 'sw' : (it.ty === 'COL' || it.ty === 'BM') ? 'sc' : (it.ty === 'SLB' || it.ty === 'PAR' || it.ty === 'RPD') ? 'sr' : 'ug';
+  const GK = ['ug', 'ff', 'fp', 'fg', 'sc', 'sw', 'sr', 'fx', 'fb', 'ap', 'ar', 'at'], TRANS = { fx: 0.3, fb: 0.3 };
+  const grpOf = it => it.arc ? (it.ty === 'ARF' && it.rz ? 'at' /* a roof with no concrete slab under it (Admin transformer rooms): also on the All tab, see-through like the roof slabs */ : it.ty === 'ARF' || it.ty === 'AEX' ? 'ar' : 'ap') : it.ty === 'FEX' ? 'fx' : it.ty === 'FND' ? (it.gs ? 'fg' /* grade slabs: their own Foundation sub-tab, so they do not cover the footings */ : it.bf ? 'fb' : it.pb ? 'fp' : 'ff') : it.ty === 'BM' && it.rw ? 'sw' : (it.ty === 'COL' || it.ty === 'BM') ? 'sc' : (it.ty === 'SLB' || it.ty === 'PAR' || it.ty === 'RPD') ? 'sr' : 'ug';
   const B = {}, M = {}, REC = new Map();
   function tris(rings) { const c = rings[0]; if (rings.length === 1) { if (c.length === 3) return { v: c, f: [[0, 1, 2]] };
       if (c.length === 4) { const s = i => { const a = c[i], b = c[(i + 1) % 4], d = c[(i + 2) % 4]; return (b[0] - a[0]) * (d[1] - b[1]) - (b[1] - a[1]) * (d[0] - b[0]) > 0; }; if (s(0) === s(1) && s(1) === s(2) && s(2) === s(3)) return { v: c, f: [[0, 1, 2], [0, 2, 3]] }; } }
@@ -327,7 +336,20 @@ export function create(A) {
         buf.tri(p0, p1, q1, nx, ny, nz); buf.tri(p0, q1, q0, nx, ny, nz); if (s === 1) buf.tri(a, p0, p1, -dx, -dy, -dz); if (s === pts.length - 1) buf.tri(b, q0, q1, dx, dy, dz); } } }
   function emit(buf, P, grow = 0) { for (const s of P) { if (s.k === 't') { tube(buf, s.p, s.r + grow); continue; }
       const polys = s.eo ? nest(s.rings) : [s.rings]; for (let rr of polys) { if (grow) { const o = ccw(clean(rr[0]), true), g = offset(o, -grow); rr = [g || o]; } const n0 = buf.s.length; prism(buf, rr, s.z0 - grow, s.z1 + grow, grow ? null : s); if (!grow && (s.f || s.gl || s.tn)) for (let i = n0; i < buf.s.length; i++) buf.s[i] = s.gl ? -buf.s[i] : Math.min(9, buf.s[i] * (s.f || 1)) + 10 * (s.tn || 0); } } }
-  function record(it, L) { const k = grpOf(it), buf = B[k], v0 = buf.n; emit(buf, L.P); const vn = buf.n - v0; if (!vn) return; LVL.set(it, L);
+  // Door and window openings in concrete walls (Ammar 23 Dec, accuracy of all walls): the wall solid is drawn with the openings of the architectural doors and windows
+  // that sit in it cut out. Drawing only: the item's levels and concrete quantity are untouched (openings are not deducted from the quantity, as its note says).
+  let OPN = null;
+  function cutRW(it, P) { if (!OPN) { OPN = new Map(); for (const o of A.items) if (o.arc && o.op && (o.ty === 'ADR' || o.ty === 'AWN')) { const b = (D.arch || []).find(x => x.name === o.bn), H = b ? bldLevels(b) : { ffl: 100.3, top: 104.3 }, F = H.ffl, za = o.ty === 'ADR' ? F : F + (+o.ws || 0), zb = o.ty === 'ADR' ? F + (+o.dh || 2.2) : za + (+o.wh || 1.3); if (!OPN.has(o.bn)) OPN.set(o.bn, []); for (const q of o.op) if (Math.max(q[2] - q[0], q[3] - q[1]) >= 0.7) OPN.get(o.bn).push({ b: q, za, zb }); } }
+    const ops = OPN.get(it.bn); if (!ops || !ops.length) return P; const out = [];
+    for (const p of P) { const r = p.k === 'x' && p.rings.length === 1 && !p.eo ? p.rings[0] : null, w = r ? box(r) : null; if (!r || Math.abs(area(r)) < 0.97 * (w[2] - w[0]) * (w[3] - w[1])) { out.push(p); continue; }
+      const hz = w[2] - w[0] >= w[3] - w[1], a0 = hz ? w[0] : w[1], a1 = hz ? w[2] : w[3], c0 = hz ? w[1] : w[0], c1 = hz ? w[3] : w[2], hit = [];
+      for (const o of ops) { const q = o.b, oa0 = Math.max(a0, hz ? q[0] : q[1]), oa1 = Math.min(a1, hz ? q[2] : q[3]), oc0 = hz ? q[1] : q[0], oc1 = hz ? q[3] : q[2]; if ((q[2] - q[0] >= q[3] - q[1]) !== hz || oa1 - oa0 < 0.3 || Math.min(c1, oc1 + 0.15) - Math.max(c0, oc0 - 0.15) < 0.05 || o.zb <= p.z0 + 0.05 || o.za >= p.z1 - 0.05) continue; hit.push({ a0: oa0, a1: oa1, za: Math.max(o.za, p.z0), zb: Math.min(o.zb, p.z1) }); }
+      if (!hit.length) { out.push(p); continue; } hit.sort((m, n) => m.a0 - n.a0); let cur = a0, first = true;
+      const pc = (x0, x1, za, zb, part) => { if (x1 - x0 < 0.01 || zb - za < 0.01) return; out.push({ ...p, rings: [hz ? [[x0, c0], [x1, c0], [x1, c1], [x0, c1]] : [[c0, x0], [c1, x0], [c1, x1], [c0, x1]]], z0: za, z1: zb, ...(part || !first ? { part: 1 } : {}) }); if (!part) first = false; };
+      for (const h of hit) { if (h.a1 <= cur + 0.01) continue; const s = Math.max(h.a0, cur); pc(cur, s, p.z0, p.z1); pc(s, h.a1, p.z0, h.za, 1); pc(s, h.a1, h.zb, p.z1, 1); cur = h.a1; }
+      pc(cur, a1, p.z0, p.z1); }
+    return out; }
+  function record(it, L) { const k = grpOf(it), buf = B[k], v0 = buf.n; emit(buf, it.rw ? cutRW(it, L.P) : L.P); const vn = buf.n - v0; if (!vn) return; LVL.set(it, L);
     const bb = [1e9, 1e9, 1e9, -1e9, -1e9, -1e9], p = buf.p; for (let i = v0 * 3; i < (v0 + vn) * 3; i += 3) { if (p[i] < bb[0]) bb[0] = p[i]; if (p[i] > bb[3]) bb[3] = p[i]; if (p[i + 1] < bb[1]) bb[1] = p[i + 1]; if (p[i + 1] > bb[4]) bb[4] = p[i + 1]; if (p[i + 2] < bb[2]) bb[2] = p[i + 2]; if (p[i + 2] > bb[5]) bb[5] = p[i + 2]; }
     // skeleton for near-miss taps and the label anchor
     const sk = []; let c;
@@ -368,7 +390,7 @@ export function create(A) {
   function flat(buf, ring, z) { const r = ccw(clean(ring), true); if (r.length < 3) return; const T = tris([r]); for (const [i, j, k] of T.f) buf.tri(W(T.v[i][0], T.v[i][1], z), W(T.v[j][0], T.v[j][1], z), W(T.v[k][0], T.v[k][1], z), 0, 1, 0); }
   const names = [];                 // watermark names shown over the view: {t, s, p:[x,y,z], w (metres across), cls, show()}
   const bH = new Map();             // building -> {ffl, top}
-  function bldLevels(b) { const t = LB[b.name] || {}, ffl = t.ffl != null ? t.ffl : 100.3; let top = t.wt != null ? t.wt : null; if (top == null) { let roof = t.roof; if (roof == null) for (const it of A.items) if (it.ty === 'SLB' && it.bn === b.name) { const L = LVL.get(it); if (L) roof = L.z0; } top = roof != null ? roof : ffl + 4; } return { ffl, top }; }
+  function bldLevels(b) { const t = LB[b.name] || {}, ffl = t.ffl != null ? t.ffl : 100.3; let top = t.wt != null ? t.wt : null; if (top == null) { let roof = t.roof; if (roof == null) for (const it of A.items) if (it.ty === 'SLB' && it.bn === b.name) { const L = LVL.get(it); if (L) roof = L.z0; } top = roof != null ? roof : ffl + 4; } return { ffl, top, etop: t.wte != null ? Math.min(t.wte, top) : top, wsrc: t.wsrc || '' }; }
   // a standing quad over the plan line p-q, from level z0 to z1
   function quadV(buf, p, q, z0, z1) { const l = Math.hypot(q[0] - p[0], q[1] - p[1]); if (l < 0.05) return; const nx = (q[1] - p[1]) / l, nz = (q[0] - p[0]) / l, a = W(p[0], p[1], z0), c = W(q[0], q[1], z0), e = W(q[0], q[1], z1), f = W(p[0], p[1], z1); buf.tri(a, c, e, nx, 0, nz); buf.tri(a, e, f, nx, 0, nz); }
   // window openings of a plan: the parallel lines (or the frame rectangle) of one window joined into one rectangle {r:[e0,n0,e1,n1], h: runs east-west}; lines off the plant axes come back as {p,q}
@@ -435,10 +457,10 @@ export function create(A) {
     if (ghost) { ghost.material.color.set(dk ? '#9fb4d6' : '#5b6b86'); ghost.material.opacity = dk ? 0.22 : 0.26; }
     mm.col = null; for (const r of REC.values()) if (A.locked(r.it)) paintRec(r); inval(); }
   function tab() { const c = body.classList, all = c.contains('allv'), fdn = c.contains('fdnv'), str = c.contains('strv'), bt = c.contains('archv'), ar = bt && !fdn && !str, rfv = c.contains('rfv'), arv = c.contains('arv'), gsv = fdn && c.contains('gsv'), hasA = M.ap.geometry.attributes.position.count > 0, apl = all || (ar && !arv);
-    M.ap.visible = apl; M.ar.visible = ar && arv && !all;
+    M.ap.visible = apl; M.ar.visible = ar && arv && !all; M.at.visible = all || (ar && arv);
     M.ug.visible = !bt; if (ghost) ghost.visible = !bt && !all; /* Underground tab only */ M.fx.visible = M.ff.visible = M.fb.visible = M.fp.visible = all || (fdn && !gsv); M.fg.visible = all || gsv; /* Ammar 22 Dec: footings and plinth beams are one view in 3D (the Map keeps its two sub-tabs) */ M.sc.visible = all || (str && !rfv && !c.contains('wlv')); M.sw.visible = all || (str && c.contains('wlv')); /* concrete walls have their own Structural sub-tab */ M.sr.visible = all || (str && rfv);
     ctx.blk.visible = false; ctx.gtg.visible = ctx.gtge.visible = !bt && !all; ctx.foot.visible = ctx.edge.visible = bt || all; ctx.wall.visible = ctx.glass.visible = ctx.leaf.visible = !hasA && (ar || all); ctx.wsl.visible = false; /* the wall under and over a window is a wall piece of the walls item now */ ctx.ol.visible = ctx.dl.visible = hasA ? apl : (ar || all); ctx.colm.visible = !all && ctx.ol.visible; /* All tab: the Structural column items stand there, so no grey architectural columns */ ctx.lp.visible = all || fdn; ctx.sf.visible = all || (str && !rfv);
-    for (const k of ['sr', 'fg']) { const sr = M[k].material; if (sr.transparent !== all) { sr.transparent = all; sr.opacity = all ? 0.4 : 1; sr.depthWrite = !all; sr.side = all ? THREE.DoubleSide : THREE.FrontSide; sr.needsUpdate = true; M[k].renderOrder = all ? 5 : 1; } }
+    for (const k of ['sr', 'fg', 'at']) { const sr = M[k].material; if (sr.transparent !== all) { sr.transparent = all; sr.opacity = all ? 0.4 : 1; sr.depthWrite = !all; sr.side = all ? THREE.DoubleSide : THREE.FrontSide; sr.needsUpdate = true; M[k].renderOrder = all ? 5 : 1; } }
     drawHl(); inval(); }
 
   /* ----- selection outlines: the selected item (blue) and the lasso set (orange) ----- */
@@ -456,7 +478,7 @@ export function create(A) {
   function hitBox(o, d, b) { let t0 = 0, t1 = 1e9; const O = [o.x, o.y, o.z], Dr = [d.x, d.y, d.z]; for (let k = 0; k < 3; k++) { if (Math.abs(Dr[k]) < 1e-12) { if (O[k] < b[k] || O[k] > b[k + 3]) return false; continue; } let a = (b[k] - O[k]) / Dr[k], c = (b[k + 3] - O[k]) / Dr[k]; if (a > c) { const t = a; a = c; c = t; } if (a > t0) t0 = a; if (c < t1) t1 = c; if (t0 > t1) return false; } return true; }
   // the item under a screen point: nearest surface along the view ray; thin items also answer within 16 px
   function pick(cx, cy, ok) { const q = ray(cx, cy), o = q.origin, d = q.direction, thru = body.classList.contains('allv'); let best = null, bt = 1e12, flat = null, ft = 1e12, roof = null, rt = 1e12;   // All tab: the see-through roof slab is picked last, after the rooms and anything else under it
-    for (const r of REC.values()) { if (!M[r.k].visible || !ok(r.it) || !hitBox(o, d, r.bb)) continue; const p = B[r.k].pos; for (let i = r.v0 * 3, e = (r.v0 + r.vn) * 3; i < e; i += 9) { const t = hitTri(o, d, p, i); if (t > 0) { if (thru && r.flat && (r.k === 'sr' || r.k === 'fg')) { if (t < rt) { rt = t; roof = r.it; } } else if (r.flat) { if (t < ft) { ft = t; flat = r.it; } } else if (t < bt) { bt = t; best = r.it; } } } }
+    for (const r of REC.values()) { if (!M[r.k].visible || !ok(r.it) || !hitBox(o, d, r.bb)) continue; const p = B[r.k].pos; for (let i = r.v0 * 3, e = (r.v0 + r.vn) * 3; i < e; i += 9) { const t = hitTri(o, d, p, i); if (t > 0) { if (thru && r.flat && (r.k === 'sr' || r.k === 'fg' || r.k === 'at')) { if (t < rt) { rt = t; roof = r.it; } } else if (r.flat) { if (t < ft) { ft = t; flat = r.it; } } else if (t < bt) { bt = t; best = r.it; } } } }
     if (best) return best;
     const R = canvas.getBoundingClientRect(), x = cx - R.left, y = cy - R.top; let nb = null, nd = 16;
     for (const r of REC.values()) { if (r.flat || !M[r.k].visible || !ok(r.it)) continue; const c = proj(r.c[0], r.c[1], r.c[2]); if (!c) continue; const lim = 16 + Math.hypot(r.bb[3] - r.bb[0], r.bb[5] - r.bb[2]) * ppm() * 1.2; if (Math.abs(c[0] - x) > lim || Math.abs(c[1] - y) > lim) continue;

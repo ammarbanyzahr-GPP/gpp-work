@@ -31,11 +31,12 @@ const wet = (floor, ce) => F(tile(floor), wtile(floor), ce);      // toilets: wa
 const ROOMS = {
   ADM: [ // 244601 sheets 5, 6
     [/^Female Toilet \/ Air Lock|^Male Print/, F(tile(1001), P(9010), mineral)],
+    [/^Paved gap/, F([K.PAVER, '#bab6ad'], P(9003, K.STONE), P(9010))],   // outside, beside the transformer rooms
     [/Prayer/, F([K.CARPET, RAL[6002]], P(9010), mineral, { sk: RAL[9006] })],
     [/Toilet|Janitor|Changing/, wet(9002, alu)],
     [/HVAC|^Electrical Room|Water Tank|Diesel/, F(epoxy(7035), P(9010), P(9010))],
     [/Emergency Room$|^Ward|Air Lock-1|First Aid|Reception|Doctor|Examination|Waiting Room|Medical/, F([K.VINYL, RAL[9002]], wtile(9010), mineral)],   // vinyl "grey white (RAL 9008)": no such RAL colour, 9002 grey white used
-    [/OTS|Instrument Engineering|Passage-2|Emergency Response|^UPS|\(CTR\)|Central Control|Security Op|Main Telecom/, F(raised(9006), P(9010), mineral)],
+    [/OTS|Instrument Engineering|Passage-2|Single Office-2|Emergency Response|^UPS|\(CTR\)|Central Control|Security Op|Main Telecom/, F(raised(9006), P(9010), mineral)],
     [/Conference/, F(tile(9002), P(9010), mineral)], [/Clean Agent/, F(tile(9002), P(9010), P(9010))],
     [/Battery/, F([K.GRES, RAL[1001]], P(9010), P(9010), { d: [K.GRES, RAL[1001], 101.5] })],
     [/Oil Storage/, F([K.SCREED, CONCRETE], P(9010), P(9010))],
@@ -47,7 +48,7 @@ const ROOMS = {
     [/Gas Bottle/, F(epoxy(7035), P(9010), P(9010))], [/HVAC|Electrical/, F(epoxy(7035), P(1015), P(1015))],
     [null, F(tile(1001), P(1015), mineral)]],
   MW: [ // 244603 sheet 9
-    [/Toilet/, wet(9002, perf)],
+    [/Toilet|Shower|Change Room/, wet(9002, perf)], [/^Main Workshop Hall|Compressors|Washdown|Access Way/, F(epoxy(GREY), panel(9010), panel(9010))],
     [/^(Electrical|HVAC|Locked)\b(?!.*Workshop)/, F(epoxy(GREY), P(1015), panel(9010))],
     [/Workshop|Mechanical Tool/, F(epoxy(1001), P(1015), panel(9010))],
     [/Parking|Valve|Painting|Safe|Welding|HALL/, F(epoxy(GREY), panel(9010), panel(9010))],
@@ -66,6 +67,7 @@ const ROOMS = {
     [/Protective/, F(epoxy(7035), P(1015), mineral, { d: [K.EPOXY, RAL[7035], 101.5] })], [/HVAC|Electrical/, F(epoxy(7035), P(1015), mineral)],
     [null, F(epoxy(7035), P(1015), panel(1001), { d: [K.EPOXY, RAL[7035], 101.5] })]],
   CAN: [ // 244608 sheet 5
+    [/^Dining/, F(tile(1001), P(1015), mineral)],
     [/Toilet|Hand Wash/, wet(9002, perf)],
     [/Chiller|Freezer|Defrost/, F(panel(1001), panel(1015), panel(9010))],
     [/Plate|Garbage|Utensil|Preparation|Kitchen|Pot Wash|Bakery/, F(tile(1001), wtile(1001), perf)],
@@ -194,7 +196,7 @@ export function createReal(H) {
   const enc = z => Math.max(0, Math.min(255, Math.round((z - 98) * 20)));
   function fin(o) { const k = JSON.stringify(o); let i = KEY.get(k); if (i == null) { i = FIN.length; if (i > 254) return 0; FIN.push(o); KEY.set(k, i); } return i; }
   const stages = it => (D.asq && it.sq != null ? D.asq[it.sq] : it.st) || [];
-  function roomFin(it, code, H0, f0) { const f = f0 || finishOf(code, it.nm), LBn = ((D.lv3 || {}).b || {})[it.bn] || {}, fc = stages(it).includes('False Ceiling'), cl = it.cz != null ? +it.cz : LBn.cl != null ? +LBn.cl : H0.ffl + 3; return fin({ w: f.w, d: f.d || null, sk: f.sk, ce: f.ce, fl: H0.ffl, top: fc ? cl + 0.1 : 0, i: 1 }); }
+  function roomFin(it, code, H0, f0) { const f = f0 || finishOf(code, it.nm), LBn = ((D.lv3 || {}).b || {})[it.bn] || {}, fc = stages(it).includes('False Ceiling'), cl = it.ca ? Math.max(...it.ca.map(c => c[1])) : it.cz != null ? +it.cz : LBn.cl != null ? +LBn.cl : H0.ffl + 3; return fin({ w: f.w, d: f.d || null, sk: f.sk, ce: f.ce, fl: H0.ffl, top: fc ? cl + 0.1 : 0, i: 1 }); }
   function outFin(code) { const o = OUT[code]; return fin({ w: o.w, d: o.d || null, sk: o.w[1], ce: o.w, fl: 100, top: 0, i: 0 }); }
   function fill(m, rings, id) { const { x0, y0, w, h, a } = m; let lo = 1e9, hi = -1e9; for (const r of rings) for (const p of r) { if (p[1] < lo) lo = p[1]; if (p[1] > hi) hi = p[1]; }
     // rows run with world z = -(N - N0): row 0 is the north edge
@@ -254,13 +256,15 @@ export function createReal(H) {
     const metalDoor = c => s.f === 0.45 ? sp(K.STEEL, SSTEEL) : s.f === 0.62 ? sp(K.SCREED, '#b3aa9b', 15, 1) : s.f && s.f < 0.75 ? sp(K.STEEL, mul(RAL[c] || c, 0.93)) : sp(s.tn === 2 ? K.PAINT : K.STEEL, s.f && s.tn === 1 && s.f !== 1.05 ? mul(RAL[c] || c, s.f) : RAL[c] || c);
     switch (ty) {
       case 'ARM': { const f = finishOf(code, it.nm); if (!f) return sp(K.SCREED, CONCRETE, m, 1);
-        if (s.under) return s.f === 0.7 ? sp(K.PAINT, '#c9c8c3', m, 1) : pair(f.ce, m, 1); if (s.f === 0.55) return sp(K.PAINT, mul(f.fl[1], 0.55), m, 1); if (s.f === 0.6) return sp(K.GALV, GALV, m, 1); return pair(f.fl, m, 1); }
+        if (s.cu) return sp(K.PAINT, RAL[9010], m, 1); /* upstand between two ceiling levels */ if (s.under) return s.f === 0.7 ? sp(K.PAINT, '#c9c8c3', m, 1) : pair(f.ce, m, 1); if (s.f === 0.55) return sp(K.PAINT, mul(f.fl[1], 0.55), m, 1); if (s.f === 0.6) return sp(K.GALV, GALV, m, 1); return pair(f.fl, m, 1); }
       case 'AWL': if (it.fn) return /PVC/i.test(it.info || '') ? sp(K.STEEL, RAL[6005]) : sp(K.GALV, GALV);                       // PVC coating colour is not on the drawing: green assumed
+        if (s.kb) return sp(K.CONC, CONCRETE); if (it.rl && code === 'FS') return sp(K.CORR, GALV);                                      // Fire Station garage: galvanised sheeting on a concrete kerb
+        if (it.sol && /ubicle/.test(it.nm || '')) return sp(K.PAINT, RAL[9002]); if (it.sol && /^Freezer/.test(it.nm || '')) return sp(K.PANEL, RAL[1015], 15, 1);   // cubicle panels: colour assumed
         if (!o) return fc(sp(K.PAINT, RAL[9010]), sp(K.SCREED, CUT)); return sp(K.ROOM, o.w[1], m);
       case 'ADR': if (it.dk === 'mg') return code === 'LAB' ? sp(K.STEEL, RAL[6005]) /* gates of the PVC coated fence */ : code === 'ADM' ? sp(K.STEEL, RAL[7040]) : code ? sp(K.GALV, GALV) : sp(K.STEEL, RAL[6005]); return metalDoor(doorRal(it, code));
       case 'AWN': return sp(K.STEEL, RAL[(o && o.wd) || 9002]);
-      case 'ARF': if (!o || (it.rz && !o.rf)) return sp(o ? K.RIB : K.CORR, GALV); if (o.rf) return fc(sp(K.PAINT, RAL[o.rf]), sp(K.RIB, RAL[o.rf]), sp(K.PANEL, RAL[o.ri], 15, 1)); return fc(pair(o.w), sp(K.PAVER, '#bdb8ad'));
-      case 'AEX': if (!o) return sp(K.CORR, GALV); if (!it.sh) return sp(K.HIDE, '#ffffff');                                     // the external finish of the concrete buildings is drawn on the walls themselves
+      case 'ARF': if (it.sh && o && !o.rf) return sp(K.CORR, GALV); /* Fire Station garage roof */ if (!o || (it.rz && !o.rf)) return sp(o ? K.RIB : K.CORR, GALV); if (o.rf) return fc(sp(K.PAINT, RAL[o.rf]), sp(K.RIB, RAL[o.rf]), sp(K.PANEL, RAL[o.ri], 15, 1)); return fc(pair(o.w), sp(K.PAVER, '#bdb8ad'));
+      case 'AEX': if (!o || (it.sh && !o.cl)) return sp(K.CORR, GALV); if (!it.sh) return sp(K.HIDE, '#ffffff');                                     // the external finish of the concrete buildings is drawn on the walls themselves
         { const a = sp(K.RIB, RAL[o.cl]), t = sp(K.PAINT, RAL[o.cl]), b = sp(K.PANEL, RAL[o.ci], 15, 1), M0 = MAPS[m]; return (nx, ny, nz, x, y, z) => Math.abs(ny) > 0.7 ? t : M0 && idAt(M0, x + E0 + nx * 0.45, -z + N0 - nz * 0.45) !== M0.out ? b : a; }
       case 'AXT': switch (it.xk) {
         case 'canopy': return /einforced/.test(it.info || '') ? fc(o ? pair(o.w) : sp(K.CONC, CONCRETE), sp(K.SCREED, '#b9b5ab')) : sp(K.STEEL, RAL[(o && o.cl) || 9010]);
@@ -313,6 +317,8 @@ export function createReal(H) {
         else if (code === 'FPS') { P0.push(...r.P.map(s => ({ ...s, f: 0, tn: 0, z0: 103.325 }))); S0.push([code, 'c', r.P.length]); } }
       const at = []; for (const s of P0) { emit(b, [s]); at.push(b.n); } if (!b.n) return; const p = new Float32Array(b.p), g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(p, 3)); attrs(g, p.length / 3, (a, c) => { let v = 0, i = 0; for (const [code, t, n] of S0) for (let q = 0; q < n; q++) { const o = OUT[code], M0 = MAPS[IX.get(code)]; paint(p, v, at[i], t === 'r' ? fc(sp(K.PAINT, RAL[o.rf]), sp(K.RIB, RAL[o.rf]), sp(K.PANEL, RAL[o.ri], 15, 1)) : (nx, ny, nz, x, y, z) => Math.abs(ny) > 0.7 ? sp(K.PAINT, RAL[o.cl]) : M0 && idAt(M0, x + E0 + nx * 1, -z + N0 - nz * 1) !== M0.out ? sp(K.PANEL, RAL[o.ci], 15, 1) : sp(K.RIB, RAL[o.cl]), a, c); v = at[i++]; } }); extra = mesh(g, base, 1); }
   // context meshes of m3d.js that stay: plan columns (their own finish), loose pedestals
+  // roof parapets: the external wall finish on the outside, bare concrete on the roof side and on top
+  const parS = (nx, ny, nz, x, y, z) => { if (Math.abs(ny) < 0.7) for (const i of IX.values()) { const M0 = MAPS[i], e = x + E0, n = -z + N0; if (e > M0.x0 && e < M0.x0 + M0.w * C && n < M0.y0 && n > M0.y0 - M0.h * C) return idAt(M0, e + nx * 0.45, n - nz * 0.45) === M0.out ? colS(nx, ny, nz, x, y, z) : sp(K.CONC, CONCRETE); } return sp(K.CONC, CONCRETE); };
   const cx = {}; function ctxMesh(k, S, m) { if (!ctx[k] || cx[k]) return; const g = ctx[k].geometry, p = g.attributes.position.array, n = p.length / 3; attrs(g, n, (a, c) => paint(p, 0, n, S, a, c)); cx[k] = { pm: ctx[k].material, rm: m }; ctx[k].userData.pm = ctx[k].material; }
   const colS = (nx, ny, nz, x, y, z) => { for (const [code, i] of IX) { const q = MAPS[i]; if (code === 'MW2') continue; const e = x + E0, n = -z + N0; if (e > q.x0 && e < q.x0 + q.w * C && n < q.y0 && n > q.y0 - q.h * C) return OUT[code].rf ? sp(K.STEEL, '#b9bfc4') : ny > 0.7 ? sp(K.SCREED, CUT) : sp(K.ROOM, CONCRETE, i); } return sp(K.CONC, CONCRETE); };
 
@@ -346,12 +352,12 @@ gl_Position=projectionMatrix*viewMatrix*p; if(k==${K.GLASS}||k==${K.HIDE}) gl_Po
       if (sit && !t.all) { M.ap.visible = M.sw.visible = true; }                      // Roof & external: the walls under the external finish, with their doors and windows
       if (solid) M.fx.visible = M.fb.visible = false;
       extras(); if (extra) extra.visible = t.all || (t.ar && sit); if (extra && t.ar && sit && !t.all) M.ar.visible = true;
-      roads(); ctxMesh('colm', colS, mat({ po: -2 })); ctxMesh('lp', sp(K.CONC, CONCRETE), base);
-      for (const k in cx) ctx[k].material = cx[k].rm; ctx.colm.visible = plan || (sit && t.ar && !t.all); if (t.all) ctx.sf.visible = false;
+      roads(); ctxMesh('colm', colS, mat({ po: -2 })); ctxMesh('lp', sp(K.CONC, CONCRETE), base); ctxMesh('par', parS, mat({ po: 2 }));
+      for (const k in cx) ctx[k].material = cx[k].rm; ctx.colm.visible = plan || (sit && t.ar && !t.all); ctx.par.visible = !!(sit && t.ar && !t.all); if (t.all) ctx.sf.visible = false;
       for (const k of OFF) if (ctx[k]) ctx[k].visible = false; if (ctx.units) ctx.units.visible = below; if (ctx.roads) ctx.roads.material.color.set(below ? roadC : '#8d877c');
       for (const k in M) if (M[k].visible) ensure(k); for (const k in glass) glass[k].visible = M[k].visible;
       sky.visible = sand.visible = solid; for (const o of [road, ...surf]) if (o) o.visible = solid;
-      casters = Object.keys(M).filter(k => M[k].visible && !['fx', 'fb', 'ug'].includes(k)).map(k => M[k]); if (extra && extra.visible) casters.push(extra); if (ctx.colm.visible) casters.push(ctx.colm); if (below) casters = []; ver++; },
+      casters = Object.keys(M).filter(k => M[k].visible && !['fx', 'fb', 'ug'].includes(k)).map(k => M[k]); if (extra && extra.visible) casters.push(extra); if (ctx.colm.visible) casters.push(ctx.colm); if (ctx.par.visible) casters.push(ctx.par); if (below) casters = []; ver++; },
     // colours that m3d.js theme() has just set for the progress look
     look() { if (ctx.roads) { roadC = '#' + ctx.roads.material.color.getHexString(); if (on && solid) ctx.roads.material.color.set('#8d877c'); } },
     // before every picture

@@ -98,7 +98,21 @@ export function create(A) {
   function archLv(it) { const b = (D.arch || []).find(x => x.name === it.bn), H = b ? bldLevels(b) : { ffl: 100.3, top: 104.3 }, polys = (it.g || []).filter(g => g.k === 'p').map(g => g.p), P = []; let z0 = H.ffl, z1 = H.top; const F = H.ffl;
     // a box along the opening: a = along the wall, c = across it
     const bx = (o, hz, a0, a1, c0, c1, za, zb, x) => { if (a1 - a0 < 0.005 || zb - za < 0.005) return; const r = hz ? [[a0, c0], [a1, c0], [a1, c1], [a0, c1]] : [[c0, a0], [c1, a0], [c1, a1], [c0, a1]]; P.push({ k: 'x', rings: [r], z0: za, z1: zb, ...x }); };
-    if (it.ty === 'ARM') { z0 = F - 0.1; z1 = F + 0.02; } else if (it.ty === 'ARF') { z0 = H.top + 0.2; z1 = H.top + 0.35; } else if (it.ty === 'AEX') z1 = H.top + 0.2;
+    if (it.ty === 'ARM') { z0 = F - 0.1; z1 = F + 0.02;
+      // Raised access floor (Ammar 23 Dec): rooms with a Raised Floor stage are drawn as floor panels at finished floor level on pedestals standing on the slab below
+      // (standard 240010: panels on adjustable pedestals, height "see building section"). Slab top = the grade slab under the room (gs item), else it.rfz, else 300 mm below (the standard's minimum).
+      const sq = D.asq && it.sq != null ? D.asq[it.sq] : it.st;
+      if (sq && sq.includes('Raised Floor') && polys.length) { const lb = it.lab || {}, bb0 = box(polys[0]), cx = lb.x != null ? lb.x : (bb0[0] + bb0[2]) / 2, cy = lb.y != null ? lb.y : (bb0[1] + bb0[3]) / 2; let zs = null;
+        for (const o of A.items) if (o.gs && o.bn === it.bn && o.z && o.g.some(g => g.k === 'p' && inPoly(cx, cy, g.p))) { zs = o.z[1]; break; }
+        if (zs == null) zs = it.rfz != null ? +it.rfz : F - 0.3; const m = /(\d{3})\s*x\s*(\d{3})\s*mm[^·]*raised/i.exec(it.info || ''), pw = m ? +m[1] / 1000 : 0.6, pt = 0.04, top = F + 0.02, hp = 0.03;
+        z0 = zs; z1 = top; for (const r of polys) P.push({ k: 'x', rings: [r], z0: top - pt, z1: top });
+        // panel joints: thin darker strips on the grid lines, cut to the room outline
+        for (const r of polys) { const q = box(r), cut = (v, ax) => { const xs = []; for (let i = 0, j = r.length - 1; i < r.length; j = i++) { const a = r[i][ax], b2 = r[j][ax]; if ((a > v) !== (b2 > v)) xs.push(r[i][1 - ax] + (v - a) / (b2 - a) * (r[j][1 - ax] - r[i][1 - ax])); } return xs.sort((m, n) => m - n); }, w = 0.008;
+          for (const ax of [0, 1]) for (let v = Math.ceil((q[ax] + 0.05) / pw) * pw; v < q[ax + 2] - 0.05; v += pw) { const xs = cut(v, ax); for (let i = 0; i + 1 < xs.length; i += 2) { const a = xs[i], b2 = xs[i + 1]; if (b2 - a < 0.05) continue; P.push({ k: 'x', rings: [ax ? [[a, v - w], [b2, v - w], [b2, v + w], [a, v + w]] : [[v - w, a], [v + w, a], [v + w, b2], [v - w, b2]]], z0: top - 0.01, z1: top + 0.003, f: 0.55 }); } } }
+        if (top - pt - zs > 0.05) for (const r of polys) { const q = box(r), x0 = Math.ceil((q[0] + 0.05) / pw) * pw, y0 = Math.ceil((q[1] + 0.05) / pw) * pw;
+          for (let x = x0; x < q[2] - 0.05; x += pw) for (let y = y0; y < q[3] - 0.05; y += pw) if (inPoly(x, y, r)) { P.push({ k: 'x', rings: [[[x - hp, y - hp], [x + hp, y - hp], [x + hp, y + hp], [x - hp, y + hp]]], z0: zs, z1: top - pt, f: 0.6 });
+            P.push({ k: 'x', rings: [[[x - 0.06, y - 0.06], [x + 0.06, y - 0.06], [x + 0.06, y + 0.06], [x - 0.06, y + 0.06]]], z0: zs, z1: zs + 0.012, f: 0.6 }); } } }
+    } else if (it.ty === 'ARF') { z0 = H.top + 0.2; z1 = H.top + 0.35; } else if (it.ty === 'AEX') z1 = H.top + 0.2;
     else if (it.ty === 'AWL' && it.hz) { z0 = F + (+it.hz[0] || 0); z1 = it.hz[1] != null ? Math.min(F + +it.hz[1], H.top) : H.top; if (z1 - z0 < 0.03) return null; }
     else if (it.ty === 'ADR' && it.op) { const dh = Math.min(+it.dh || 2.2, H.top - F), top = F + dh, fw = 0.06, pr = 0.025; z1 = top;
       for (const o of it.op) { const hz = o[2] - o[0] >= o[3] - o[1], a0 = hz ? o[0] : o[1], a1 = hz ? o[2] : o[3], c0 = hz ? o[1] : o[0], c1 = hz ? o[3] : o[2], cm = (c0 + c1) / 2, nl = o[4] || 1;

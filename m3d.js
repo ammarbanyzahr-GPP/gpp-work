@@ -272,12 +272,16 @@ export function create(A) {
   let renderer; try { renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' }); } catch (e) { msg.textContent = '3D needs WebGL, which this browser or device has switched off.'; throw e; }
   renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
   const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(36, 1, 1, 20000);
-  const cam = { x: 0, z: 0, az: 0, tilt: 0.95, dist: 900 };
+  const cam = { x: 0, z: 0, az: 0, tilt: 0.95, dist: 900 }, FOV = 36;
+  const wk = { on: false, pitch: 0, h: 1.7, dist0: 0, keys: new Set(), jx: 0, jy: 0, jv: 0, raf: 0, t: 0 };   // walkthrough state, see "walkthrough" below
   let on = false, dirty = false, raf = 0, vw = 1, vh = 1;
   const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
   const dark = () => document.documentElement.dataset.theme !== 'light';
 
-  function place() { camera.quaternion.setFromEuler(new THREE.Euler(-Math.PI / 2 + cam.tilt, -cam.az, 0, 'YXZ')); const f = new THREE.Vector3(0, 0, 1).applyQuaternion(camera.quaternion);
+  function place() { if (wk.on) { // walkthrough: the camera stands at cam.x / cam.z, wk.h above the ground, and looks along cam.az with its own pitch
+      const hf = Math.tan(35 * Math.PI / 180), fv = clamp(2 * Math.atan(hf / Math.min(camera.aspect, 1.15)) * 180 / Math.PI, 55, 92); camera.fov = fv;
+      camera.quaternion.setFromEuler(new THREE.Euler(wk.pitch, -cam.az, 0, 'YXZ')); camera.position.set(cam.x, wk.h, cam.z); camera.near = 0.15; camera.far = 9000; camera.updateProjectionMatrix(); camera.updateMatrixWorld(true); return; }
+    camera.quaternion.setFromEuler(new THREE.Euler(-Math.PI / 2 + cam.tilt, -cam.az, 0, 'YXZ')); const f = new THREE.Vector3(0, 0, 1).applyQuaternion(camera.quaternion);
     camera.position.set(cam.x + f.x * cam.dist, f.y * cam.dist, cam.z + f.z * cam.dist); camera.near = Math.max(0.2, cam.dist / 60); camera.far = Math.max(9000, cam.dist * 14); camera.updateProjectionMatrix(); camera.updateMatrixWorld(true); }
   function inval() { dirty = true; if (on && !raf) raf = requestAnimationFrame(frame); }
   let hlD = 0;
@@ -452,11 +456,11 @@ export function create(A) {
     let u = ''; const used = [], eqs = [], bns = [], uns = [], clash = b => used.some(q => b[0] < q[2] && b[2] > q[0] && b[1] < q[3] && b[3] > q[1]), tbox = (x, y, fs, t) => { const hw = fs * emW(t) / 2 + 2; return [x - hw, y - fs * 0.6, x + hw, y + fs * 0.6]; };
     for (const n of names) { if (n.cls === 'en' && !M[n.k].visible) continue; const top = 0, p = proj(n.p[0], n.p[1] + top, n.p[2]); if (!p || p[0] < -200 || p[0] > vw + 200 || p[1] < -100 || p[1] > vh + 100) continue; const d = camera.position.distanceTo(v3.set(n.p[0], n.p[1] + top, n.p[2])), s = vh / (2 * d * Math.tan(camera.fov * Math.PI / 360));
       if (n.cls === 'un') { const fs = clamp(n.w * s * 0.16, 0, 40); if (fs >= 9) uns.push([n, p, fs]); }
-      else if (n.cls === 'gn') { const f0 = n.w * s * 0.9; if (f0 < 7) continue; const fs = clamp(f0, 12, 60); used.push(tbox(p[0], p[1], fs, n.t)); u += `<text class="gn" x="${p[0].toFixed(1)}" y="${p[1].toFixed(1)}" font-size="${fs.toFixed(1)}">${esc(n.t)}</text>`; }
+      else if (n.cls === 'gn') { const f0 = n.w * s * 0.9; if (f0 < 7) continue; const fs = clamp(f0, 12, wk.on ? 24 : 60); used.push(tbox(p[0], p[1], fs, n.t)); u += `<text class="gn" x="${p[0].toFixed(1)}" y="${p[1].toFixed(1)}" font-size="${fs.toFixed(1)}">${esc(n.t)}</text>`; }
       else if (n.cls === 'en') { const f0 = Math.min(n.W * 1.15 / emW(n.t), n.w * 0.9, 3.4) * s; if (f0 >= 6.5) eqs.push([n.W * n.w, n, p, clamp(f0, 10.5, 30)]); }
       else if (n.cls === 'bn') { // as wide as the building looks on screen from this side, in two lines when that makes it larger
         let x0 = 1e9, x1 = -1e9; for (const c of n.b4) { const q = proj(c[0], c[1], c[2]); if (!q) { x0 = 1e9; x1 = -1e9; break; } if (q[0] < x0) x0 = q[0]; if (q[0] > x1) x1 = q[0]; } const hx = x1 > x0 ? x1 - x0 : n.W * s;
-        const f1 = Math.min(hx * 0.9 / emW(n.t), n.w * s * 0.9), f2 = n.l2 ? Math.min(hx * 0.9 / Math.max(emW(n.l2[0]), emW(n.l2[1])), n.w * s * 0.45) : 0, two = f2 > f1 * 1.15, f0 = two ? f2 : f1; if (f0 >= 7) bns.push([n.W * n.w, n, p, clamp(f0, 11, 60), two]); } }
+        const f1 = Math.min(hx * 0.9 / emW(n.t), n.w * s * 0.9), f2 = n.l2 ? Math.min(hx * 0.9 / Math.max(emW(n.l2[0]), emW(n.l2[1])), n.w * s * 0.45) : 0, two = f2 > f1 * 1.15, f0 = two ? f2 : f1; if (f0 >= 7) bns.push([n.W * n.w, n, p, clamp(f0, 11, wk.on ? 24 : 60), two]);   /* names stay small while walking: up close they would cover the view */ } }
     bns.sort((a, b) => b[0] - a[0]); for (const [, n, p, fs, two] of bns) { const L = two ? n.l2 : [n.t], hw = fs * Math.max(...L.map(emW)) / 2 + 2, hh = fs * (0.6 + 0.55 * (L.length - 1)), bx = [p[0] - hw, p[1] - hh, p[0] + hw, p[1] + hh]; if (clash(bx)) continue; used.push(bx);
       L.forEach((t, i) => { u += `<text class="bn" x="${p[0].toFixed(1)}" y="${(p[1] + (i - (L.length - 1) / 2) * fs * 1.1).toFixed(1)}" font-size="${fs.toFixed(1)}">${esc(t)}</text>`; }); }
     eqs.sort((a, b) => b[0] - a[0]); for (const [, n, p, fs] of eqs) { const bx = tbox(p[0], p[1], fs, n.t); if (clash(bx)) continue; used.push(bx); u += `<text class="en" x="${p[0].toFixed(1)}" y="${p[1].toFixed(1)}" font-size="${fs.toFixed(1)}">${esc(n.t)}</text>`; }
@@ -478,9 +482,9 @@ export function create(A) {
   const lim = () => { cam.tilt = clamp(cam.tilt, 0, 1.5); cam.dist = clamp(cam.dist, 4, 9000); cam.x = clamp(cam.x, full.e0 - E0 - 400, full.e1 - E0 + 400); cam.z = clamp(cam.z, -(full.n1 - N0) - 400, -(full.n0 - N0) + 400); };
   // keep the ground point g under the screen point after a change of the camera
   function hold(g, cx, cy) { if (!g) return; place(); const h = ground(cx, cy); if (h) { cam.x += g[0] - h[0]; cam.z += g[1] - h[1]; } }
-  function zoomAt(f, cx, cy) { const R = canvas.getBoundingClientRect(); if (cx == null) { cx = R.left + R.width / 2; cy = R.top + R.height / 2; } const g = ground(cx, cy), d0 = cam.dist; cam.dist = clamp(cam.dist * f, 4, 9000); if (g && Math.hypot(g[0] - cam.x, g[1] - cam.z) < d0 * 6) hold(g, cx, cy); lim(); inval(); }
-  function fit(b, pad = 1.08) { if (!b) return; const w = (b.e1 - b.e0) * pad, h = (b.n1 - b.n0) * pad, vf = Math.tan(camera.fov * Math.PI / 360), hf = vf * camera.aspect; cam.x = (b.e0 + b.e1) / 2 - E0; cam.z = -((b.n0 + b.n1) / 2 - N0); cam.dist = Math.max(w / (2 * hf), h * Math.max(Math.cos(cam.tilt), 0.45) / (2 * vf), 8) * 1.05; lim(); inval(); }
-  function centre(e, n) { cam.x = e - E0; cam.z = -(n - N0); const w = 80 / (2 * Math.tan(camera.fov * Math.PI / 360) * camera.aspect); if (cam.dist > w) cam.dist = Math.max(w, 30); lim(); inval(); }
+  function zoomAt(f, cx, cy) { if (wk.on) { wkMove(f < 1 ? 5 : -5, 0); return; } const R = canvas.getBoundingClientRect(); if (cx == null) { cx = R.left + R.width / 2; cy = R.top + R.height / 2; } const g = ground(cx, cy), d0 = cam.dist; cam.dist = clamp(cam.dist * f, 4, 9000); if (g && Math.hypot(g[0] - cam.x, g[1] - cam.z) < d0 * 6) hold(g, cx, cy); lim(); inval(); }
+  function fit(b, pad = 1.08) { if (!b) return; if (wk.on) walk(false); const w = (b.e1 - b.e0) * pad, h = (b.n1 - b.n0) * pad, vf = Math.tan(camera.fov * Math.PI / 360), hf = vf * camera.aspect; cam.x = (b.e0 + b.e1) / 2 - E0; cam.z = -((b.n0 + b.n1) / 2 - N0); cam.dist = Math.max(w / (2 * hf), h * Math.max(Math.cos(cam.tilt), 0.45) / (2 * vf), 8) * 1.05; lim(); inval(); }
+  function centre(e, n) { cam.x = e - E0; cam.z = -(n - N0); if (wk.on) { lim(); inval(); return; } const w = 80 / (2 * Math.tan(camera.fov * Math.PI / 360) * camera.aspect); if (cam.dist > w) cam.dist = Math.max(w, 30); lim(); inval(); }
   function fromMap() { const v = A.view(); if (!v) return; cam.x = v.e - E0; cam.z = -(v.n - N0); cam.dist = v.w / (2 * Math.tan(camera.fov * Math.PI / 360) * camera.aspect); lim(); }
   function toMap() { A.setView({ e: cam.x + E0, n: -cam.z + N0, w: 2 * cam.dist * Math.tan(camera.fov * Math.PI / 360) * camera.aspect }); }
 
@@ -488,10 +492,11 @@ export function create(A) {
   const P = new Map(); let moved = 0, anchor = null, turn = false, multi = false, g2 = null, lasso = null, hovT = 0;
   const two = () => { const [a, b] = [...P.values()]; return { d: Math.hypot(a.x - b.x, a.y - b.y) || 1, a: Math.atan2(b.y - a.y, b.x - a.x), x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }; };
   root.addEventListener('contextmenu', e => e.preventDefault());
-  root.addEventListener('pointerdown', e => { if (e.target.closest('#m3msg')) return; root.setPointerCapture(e.pointerId); P.set(e.pointerId, { x: e.clientX, y: e.clientY }); root.classList.add('drag');
+  root.addEventListener('pointerdown', e => { if (e.target.closest('#m3msg,#wkui')) return; if (e.pointerType === 'touch') root.classList.add('tch'); root.setPointerCapture(e.pointerId); P.set(e.pointerId, { x: e.clientX, y: e.clientY }); root.classList.add('drag');
     if (P.size === 1) { moved = 0; multi = false; turn = e.pointerType === 'mouse' && (e.button === 2 || e.shiftKey || e.altKey); place(); anchor = turn ? null : ground(e.clientX, e.clientY); lasso = null; }
     else if (P.size === 2) { multi = true; lasso = null; lassoDraw(); const t = two(); g2 = { ...t, sd: 0, sa: 0, sy: 0, sx: 0, mode: null }; } });
   root.addEventListener('pointermove', e => { const p = P.get(e.pointerId); if (!p) { if (e.pointerType === 'mouse') hover(e); return; } const dx = e.clientX - p.x, dy = e.clientY - p.y; p.x = e.clientX; p.y = e.clientY; moved += Math.abs(dx) + Math.abs(dy);
+    if (wk.on && !A.lassoOn) { if (moved < 4) return; const k = camera.fov * Math.PI / 180 / vh * 1.15; cam.az += dx * k; wk.pitch = clamp(wk.pitch - dy * k, -1.45, 1.45); A.unfollow(); inval(); return; }   // walkthrough: a drag looks around
     if (P.size >= 2) { if (!g2) return; const t = two(); let da = t.a - g2.a; if (da > Math.PI) da -= 2 * Math.PI; if (da < -Math.PI) da += 2 * Math.PI; const dd = t.d - g2.d, my = t.y - g2.y, mx = t.x - g2.x; g2.sd += dd; g2.sa += da; g2.sy += my; g2.sx += mx;
       if (!g2.mode) { const tw = Math.abs(g2.sa) * t.d / 2; if (Math.abs(g2.sy) > 14 && Math.abs(g2.sy) > 2 * Math.abs(g2.sd) && Math.abs(g2.sy) > 2 * tw && Math.abs(g2.sy) > 1.5 * Math.abs(g2.sx)) g2.mode = 'tilt'; else if (Math.abs(g2.sd) > 8 || tw > 8 || Math.abs(g2.sx) > 14) g2.mode = 'pz'; }
       if (g2.mode === 'tilt') { cam.tilt -= my * 0.006; lim(); inval(); }
@@ -512,8 +517,8 @@ export function create(A) {
     if ((e.ctrlKey || e.metaKey) && was < 6 && A.isOwn) { A.hidePop(); A.hideBPop(); lassoEnd(cx, cy, was); return; }
     if (was >= 6) { A.unfollow(); return; }
     place(); tap(cx, cy); });
-  root.addEventListener('wheel', e => { e.preventDefault(); place(); zoomAt(Math.exp(e.deltaY * (e.deltaMode ? 0.05 : 0.0015)), e.clientX, e.clientY); }, { passive: false });
-  root.addEventListener('dblclick', e => { place(); zoomAt(0.5, e.clientX, e.clientY); });
+  root.addEventListener('wheel', e => { e.preventDefault(); if (wk.on) { wkMove(-e.deltaY * (e.deltaMode ? 0.6 : 0.02), 0); return; } place(); zoomAt(Math.exp(e.deltaY * (e.deltaMode ? 0.05 : 0.0015)), e.clientX, e.clientY); }, { passive: false });
+  root.addEventListener('dblclick', e => { if (wk.on) return; place(); zoomAt(0.5, e.clientX, e.clientY); });
   root.addEventListener('pointerleave', () => A.tip(null));
   function hover(e) { const t = performance.now(); if (t - hovT < 70) return; hovT = t; if (!on) return; place(); const it = T(pick(e.clientX, e.clientY, A.inTab)); A.tip(it, e.clientX, e.clientY); }
   function lassoDraw() { $('m3p').setAttribute('d', lasso && lasso.length > 1 ? 'M' + lasso.map(q => q[0].toFixed(1) + ' ' + q[1].toFixed(1)).join('L') + 'z' : ''); }
@@ -525,11 +530,46 @@ export function create(A) {
 
   /* ----- view buttons: compass (tap = north up) and 3D / top view ----- */
   const grp = document.createElement('div'); grp.className = 'grp'; grp.id = 'g3grp';
-  grp.innerHTML = '<button id="g3n" type="button" aria-label="North up" title="Turn the view north up"><svg viewBox="0 0 24 24" aria-hidden="true"><g id="g3na"><path d="M12 3l4 9H8z" fill="#e0115f" stroke="#e0115f"/><path d="M12 21l-4-9h8z"/></g></svg></button><button id="g3t" type="button" aria-label="Top view or tilted view" title="Switch between top view and tilted view"><b id="g3tt">2D</b></button>';
+  grp.innerHTML = '<button id="g3n" type="button" aria-label="North up" title="Turn the view north up"><svg viewBox="0 0 24 24" aria-hidden="true"><g id="g3na"><path d="M12 3l4 9H8z" fill="#e0115f" stroke="#e0115f"/><path d="M12 21l-4-9h8z"/></g></svg></button><button id="g3t" type="button" aria-label="Top view or tilted view" title="Switch between top view and tilted view"><b id="g3tt">2D</b></button><button id="g3w" type="button" aria-label="Walk through the site" title="Walk through the site"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="13" cy="4.3" r="1.7"/><path d="M13 8.2l-3.2 2.3v3.3M13 8.2v5l3 3.2.8 4.6M13 13.2l-1.6 4L8 21M13 8.2l2.6 2.8 2.9.6"/></svg></button>';
   document.querySelector('.zb').append(grp);
   const spin = (to, k) => { const from = cam[k], t0 = performance.now(); let d = to - from; if (k === 'az') { d = ((d + Math.PI) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI) - Math.PI; } const step = t => { const u = clamp((t - t0) / 260, 0, 1), s = u * u * (3 - 2 * u); cam[k] = from + d * s; inval(); if (u < 1 && on) requestAnimationFrame(step); else if (k === 'az') cam.az = ((cam.az + Math.PI) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI) - Math.PI; }; requestAnimationFrame(step); };
   $('g3n').addEventListener('click', () => spin(0, 'az'));
   $('g3t').addEventListener('click', () => spin(cam.tilt > 0.2 ? 0 : 0.95, 'tilt'));
+
+  /* ----- walkthrough (Ammar 23 Dec: "add a walkthrough option where i can move around the site like a video game"): stand on the ground and move.
+     Computer: W A S D or the arrow keys move (left / right arrows turn), drag looks around, Shift runs, E / Q go up / down, wheel steps, Esc leaves.
+     Phone: the left stick moves, a drag anywhere else looks around, the two arrows go up / down. A tap still opens an item. No collision: walls are walked through.
+     The walker uses cam.x / cam.z / cam.az, so the GPS button, the compass and the tab switches work as they are. ----- */
+  root.insertAdjacentHTML('beforeend', '<div id="wkui" hidden><div id="wkj"><i></i></div><div id="wkv"><button type="button" data-v="1" aria-label="Go up"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 14l6-6 6 6"/></svg></button><button type="button" data-v="-1" aria-label="Go down"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 10l6 6 6-6"/></svg></button></div><div id="wkh"></div></div>');
+  const wkui = $('wkui'), wkj = $('wkj'), wkh = $('wkh'); let wkHt = 0;
+  function wkMove(f, r) { const s = Math.sin(cam.az), c = Math.cos(cam.az); cam.x += s * f + c * r; cam.z += -c * f + s * r; lim(); A.unfollow(); inval(); }
+  function wkHud(force) { const t = 'Eye level ' + (wk.h >= 0 ? '+' : '') + wk.h.toFixed(1) + ' m'; if (Math.abs(wk.h - 1.7) < 0.05 && !force) { if (performance.now() > wkHt) wkh.classList.remove('on'); return; } wkh.textContent = force || t; wkh.classList.add('on'); }
+  function wkStep(t) { wk.raf = 0; if (!wk.on || !on) return; const dt = Math.min(0.2, (t - wk.t) / 1000 || 0); wk.t = t; const K = wk.keys, run = K.has('ShiftLeft') || K.has('ShiftRight') ? 4 : 1;
+    let f = (K.has('KeyW') || K.has('ArrowUp') ? 1 : 0) - (K.has('KeyS') || K.has('ArrowDown') ? 1 : 0), r = (K.has('KeyD') ? 1 : 0) - (K.has('KeyA') ? 1 : 0); const tr = (K.has('ArrowRight') ? 1 : 0) - (K.has('ArrowLeft') ? 1 : 0), v = (K.has('KeyE') || K.has('Space') ? 1 : 0) - (K.has('KeyQ') || K.has('KeyC') ? 1 : 0) + wk.jv;
+    const n = Math.hypot(f, r); if (n > 1) { f /= n; r /= n; } f *= 6 * run; r *= 6 * run;
+    const jm = Math.hypot(wk.jx, wk.jy); if (jm > 0.08) { const sp = 2 + 14 * jm * jm; f += -wk.jy / jm * sp; r += wk.jx / jm * sp; }   // stick: slow near the middle, fast at the rim
+    if (!f && !r && !tr && !v) return;
+    if (tr) cam.az += tr * 1.5 * dt; if (v) { wk.h = clamp(wk.h + v * 3 * run * dt, -12, 80); wkHt = performance.now() + 1500; wkHud(); }
+    if (f || r) wkMove(f * dt, r * dt); else inval();
+    wk.raf = requestAnimationFrame(wkStep); }
+  const wkGo = () => { if (wk.on && on && !wk.raf) { wk.t = performance.now(); wk.raf = requestAnimationFrame(wkStep); } };
+  function walk(v) { v = !!v; if (v === wk.on) return; wk.keys.clear(); wk.jx = wk.jy = wk.jv = 0; wkj.firstChild.style.transform = '';
+    if (v) { wk.dist0 = cam.dist; wk.pitch = 0; wk.h = 1.7; cam.dist = 25; wk.on = true; if (window.backOpen) window.backOpen('walk', () => walk(false));
+      wkHt = performance.now() + 7000; wkHud(matchMedia('(hover:hover) and (pointer:fine)').matches && !root.classList.contains('tch') ? 'W A S D or arrows: move  ·  Drag: look around  ·  Shift: run  ·  E / Q: up / down  ·  Esc: leave' : 'Left stick: move  ·  Drag: look around  ·  Arrows: up / down'); setTimeout(() => { if (wk.on) wkHud(); }, 7100); }
+    else { wk.on = false; camera.fov = FOV; cam.dist = clamp(wk.dist0, 40, 300); if (cam.tilt < 0.5) cam.tilt = 0.95; wkh.classList.remove('on'); if (window.backDone) window.backDone('walk'); }
+    wkui.hidden = !v; body.classList.toggle('wlk', v); $('g3w').classList.toggle('on', v); lim(); drawHl(); inval(); }
+  $('g3w').addEventListener('click', () => { $('g3w').blur(); walk(!wk.on); });
+  const typing = e => { const t = e.target; return t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)); }, WK = new Set(['KeyW', 'KeyA', 'KeyS', 'KeyD', 'KeyQ', 'KeyE', 'KeyC', 'Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'ShiftLeft', 'ShiftRight']);
+  addEventListener('keydown', e => { if (!wk.on || !on || typing(e) || e.ctrlKey || e.metaKey || e.altKey || body.classList.contains('dvon')) return;
+    if (e.key === 'Escape') { if (!$('pop').classList.contains('on')) walk(false); return; } if (!WK.has(e.code)) return; if (!e.code.startsWith('Shift')) e.preventDefault(); wk.keys.add(e.code); wkGo();  }, true);   // capture: it sees the pop-up still open before the page's own Esc handler closes it
+  addEventListener('keyup', e => { wk.keys.delete(e.code); });
+  addEventListener('blur', () => wk.keys.clear());
+  { let jp = null; const knob = wkj.firstChild, set = e => { const b = wkj.getBoundingClientRect(), R = b.width / 2; let x = (e.clientX - b.left - R) / (R * 0.62), y = (e.clientY - b.top - R) / (R * 0.62); const m = Math.hypot(x, y); if (m > 1) { x /= m; y /= m; } wk.jx = x; wk.jy = y; knob.style.transform = `translate(${(x * R * 0.62).toFixed(1)}px,${(y * R * 0.62).toFixed(1)}px)`; wkGo(); },
+      end = e => { if (e.pointerId !== jp) return; jp = null; wk.jx = wk.jy = 0; knob.style.transform = ''; };
+    wkj.addEventListener('pointerdown', e => { e.preventDefault(); if (jp != null) return; jp = e.pointerId; wkj.setPointerCapture(jp); set(e); });
+    wkj.addEventListener('pointermove', e => { if (e.pointerId === jp) set(e); }); wkj.addEventListener('pointerup', end); wkj.addEventListener('pointercancel', end);
+    for (const b of $('wkv').children) { const off = () => { wk.jv = 0; }; b.addEventListener('pointerdown', e => { e.preventDefault(); b.setPointerCapture(e.pointerId); wk.jv = +b.dataset.v; wkGo(); }); b.addEventListener('pointerup', off); b.addEventListener('pointercancel', off); }
+    wkui.addEventListener('contextmenu', e => e.preventDefault()); }
   function compass() { $('g3na').setAttribute('transform', `rotate(${(-cam.az * 180 / Math.PI).toFixed(1)} 12 12)`); $('g3tt').textContent = cam.tilt > 0.2 ? '2D' : '3D'; }
 
   /* ----- start ----- */
@@ -540,8 +580,9 @@ export function create(A) {
   canvas.addEventListener('webglcontextlost', e => e.preventDefault()); canvas.addEventListener('webglcontextrestored', inval);
   const api = {
     get on() { return on; }, cam, E0, N0, redraw: inval, lvText, vol, fit, centre, me, zoom: f => { place(); zoomAt(f); },
-    show() { on = true; const r = root.getBoundingClientRect(); if (r.width) { vw = r.width; vh = r.height; renderer.setSize(vw, vh, false); camera.aspect = vw / vh; ov.setAttribute('viewBox', `0 0 ${vw} ${vh}`); } fromMap(); tab(); me(); inval(); },
+    show() { on = true; wk.keys.clear(); const r = root.getBoundingClientRect(); if (r.width) { vw = r.width; vh = r.height; renderer.setSize(vw, vh, false); camera.aspect = vw / vh; ov.setAttribute('viewBox', `0 0 ${vw} ${vh}`); } if (!wk.on) fromMap(); /* a walker stays where it stood */ tab(); me(); inval(); },
     hide() { if (!on) return; on = false; toMap(); },
+    walk, get walking() { return wk.on; }, wk,
     paint(it) { for (const x of it.m || [it]) { const r = REC.get(x); if (r) paintRec(r); } inval(); },
     lock() { for (const r of REC.values()) if (r.it.ty === 'FND') paintRec(r); inval(); },
     sel() { drawHl(); }, ls() { root.classList.toggle('lasso', !!A.lassoOn); drawHl(); }, labs() { inval(); },

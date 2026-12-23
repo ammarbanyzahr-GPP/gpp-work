@@ -105,7 +105,7 @@ export function create(A) {
         for (const [n, v] of [[s.n === '' ? '' : s.n || (i ? '' : 'top'), c], [s.nb || '', a]]) if (n && !seen.has(n + v)) { seen.add(n + v); rows.push([n, v]); } });
       if (!P.length) return null; rows.sort((x, y) => y[1] - x[1]); return { P, z0: lo, z1: hi, as: it.zn ? String(it.zn) : '', rows, rm: '' }; }
     // external blockwork of the steel buildings stops at the top of wall level of the section (cladding above): lv3 wte
-    const H = it.ty === 'AWL' && H0.etop != null && H0.etop < H0.top && (/^External/.test(it.info || '') || (it.top && /^External/.test(it.top.nm || ''))) ? { ...H0, top: H0.etop } : H0; const F = it.fz != null ? +it.fz : H.ffl /* it.fz: the item's own base level, for items outside the buildings (step-up transformer fence, mesh and gate) */; let z0 = F, z1 = H.top;
+    const H = it.ty === 'AWL' && H0.etop != null && H0.etop < H0.top && (/^External/.test(it.info || '') || (it.top && /^External/.test(it.top.nm || ''))) ? { ...H0, top: H0.etop } : it.ty === 'AWL' && it.wt != null ? { ...H0, top: +it.wt } /* this wall's own top level, read from a section (Maintenance Workshop partitions) */ : H0; const F = it.fz != null ? +it.fz : H.ffl /* it.fz: the item's own base level, for items outside the buildings (step-up transformer fence, mesh and gate) */; let z0 = F, z1 = H.top;
     // a box along the opening: a = along the wall, c = across it
     const bx = (o, hz, a0, a1, c0, c1, za, zb, x) => { if (a1 - a0 < 0.005 || zb - za < 0.005) return; const r = hz ? [[a0, c0], [a1, c0], [a1, c1], [a0, c1]] : [[c0, a0], [c1, a0], [c1, a1], [c0, a1]]; P.push({ k: 'x', rings: [r], z0: za, z1: zb, ...x }); };
     if (it.ty === 'ARM') { z0 = F - 0.1; z1 = F + 0.02;

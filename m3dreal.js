@@ -20,7 +20,7 @@ const GREY = '#a3a8aa';                                          // epoxy "GREY"
 const CONCRETE = '#b3afa6', EARTH = '#a98a63', GALV = '#b4babd', SSTEEL = '#c3c6c8', CUT = '#a8a49b';
 
 /* ---------- surface kinds of the shader ---------- */
-const K = { PAINT: 1, TILE: 2, WTILE: 3, EPOXY: 4, VINYL: 5, RAISED: 6, CARPET: 7, MINERAL: 8, PERF: 9, STONE: 10, RIB: 11, PANEL: 12, CONC: 13, SCREED: 14, PAVER: 15, GRAVEL: 16, GALV: 17, STEEL: 18, GRES: 20, SAND: 22, ASPH: 23, CORR: 24, WOOD: 26, FABRIC: 27, GLASS: 30, ROOM: 31, SOFFIT: 33, HOLD: 34, EARTH: 35, HIDE: 40 };
+const K = { PAINT: 1, TILE: 2, WTILE: 3, EPOXY: 4, VINYL: 5, RAISED: 6, CARPET: 7, MINERAL: 8, PERF: 9, STONE: 10, RIB: 11, PANEL: 12, CONC: 13, SCREED: 14, PAVER: 15, GRAVEL: 16, GALV: 17, STEEL: 18, GRES: 20, SAND: 22, ASPH: 23, CORR: 24, WOOD: 26, FABRIC: 27, GLASS: 30, ROOM: 31, SOFFIT: 33, HOLD: 34, EARTH: 35, GRASS: 36, LEAF: 37, BLOCK: 38, BANDS: 39, HIDE: 40 };
 
 /* ---------- finishes: [kind, colour]; fl floor, w wall, d lower wall [kind, colour, top level], sk skirting colour, ce ceiling or painted soffit ---------- */
 const P = (c, k = K.PAINT) => [k, RAL[c] || c];
@@ -156,6 +156,14 @@ void main(){
   else if(k==${K.WOOD}){ vec2 w=vec2(u.x*.9,u.y*9.); s+=(texture2D(uNo,w).r-.5)*.30+(n0.g-.5)*.06; gl=.25; }
   else if(k==${K.FABRIC}) s+=(n0.g-.5)*.30*(1.-smoothstep(.004,.03,f.x))+(n1.r-.5)*.06;
   else if(k==${K.EARTH}) s+=(n1.r-.5)*.3+(n0.b-.5)*.3;
+  else if(k==${K.GRASS}){ float q=1.-smoothstep(.01,.09,f.x); vec4 nb=texture2D(uNo,u*vec2(5.3,3.1)); s+=(n2.r-.5)*.30+(n1.r-.5)*.26+((nb.g-.5)*.75+(n0.b-.5)*.35)*q; c=mix(c,vec3(.56,.55,.30),clamp((texture2D(uNo,u*.071).r-.55)*1.1,0.,.35)); }
+  #ifdef LEAVES
+  else if(k==${K.LEAF}){ vec4 a=texture2D(uNo,u*.33), b=texture2D(uNo,u*.95+.3); float q=1.-smoothstep(.04,.22,max(f.x,f.y)), e=1.-abs(dot(N,V)); if(a.r*.5+b.b*.6<(.30+.34*e*e)*q) discard;
+    if(c.r>c.g) c=mix(vec3(.31,.47,.24),c,smoothstep(.30,.50,b.b*.6+a.g*.15+a.r*.25));   // bougainvillea: flowers between green leaves
+    N=normalize(N*.6+(vec3(b.r,a.g,b.g)-.5)*1.5*q+vec3(0.,.25,0.)); s+=(b.b-.5)*.95*q+(a.r-.5)*.55+(h2(floor(vP.xz*.21))-.5)*.10; }
+  #endif
+  else if(k==${K.BLOCK}){ /* interlock tiles 200 x 100 mm in pairs, turned every 200 mm as the hatch of the drawing shows */ vec2 p=vec2(.2), z=floor(u/p); float o=mod(z.x+z.y,2.); vec2 t=o<.5?vec2(.2,.1):vec2(.1,.2); float g=grid(u,t,.0035,f); s+=(h2(floor(u/t)+o*31.)-.5)*.20*(1.-smoothstep(.03,.16,f.x))+(n2.r-.5)*.12+(n1.r-.5)*.08+(n0.g-.5)*.10; float gg=ln(u.x,4.,.05,f.x); c=mix(c,c*.55,g*.85); }
+  else if(k==${K.BANDS}){ float w=fwidth(y)*.7+1e-4, b=smoothstep(.25-w/.26,.25+w/.26,abs(fract((y-.92)/.26)-.5)); c=mix(vec3(.08),c,b); gl=.45; }
   // light: sun with shadows, sky from above, sand glow from below; rooms get an even lamp light
   float nl=dot(N,uS), su=nl>0.?nl*shd(vP+N*(.05+.35*uSt*uR)):0.; vec3 L;
   if(k==${K.HOLD}) L=vec3(.62+.3*max(nl,0.));
@@ -230,8 +238,8 @@ export function createReal(H) {
   /* ----- materials ----- */
   const SUN = new THREE.Vector3(0.5, 0.8, 0.33).normalize(), full = A.full;
   const U = { uNo: { value: noise() }, uMap: { value: tex(AT, AW, AH, THREE.RGFormat, 1) }, uPal: { value: tex(PT, 256, 6, THREE.RGBAFormat) }, uMR: { value: uMR }, uMS: { value: uMS }, uSh: { value: null }, uSM: { value: new THREE.Matrix4() }, uSO: { value: 0 }, uSt: { value: 1 / 2048 }, uS: { value: SUN }, uBare: { value: 0 }, uHz: { value: 0 }, uR: { value: 180 }, uAH: { value: AH } };
-  function mat(o = {}) { const m = new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, uniforms: { ...U, uA: { value: o.a || 1 }, uGl: { value: o.glass ? 1 : 0 } }, transparent: !!(o.a || o.glass), depthWrite: !(o.a || o.glass), side: o.a || o.glass ? THREE.DoubleSide : THREE.FrontSide }); if (o.po) { m.polygonOffset = true; m.polygonOffsetFactor = Math.max(0, o.po); m.polygonOffsetUnits = o.po * 8; } /* in front: a fixed step only; a slope factor would pull the sides of beams seen from above through the slab over them */ return m; }
-  const base = mat(), glassM = mat({ glass: 1 }), RM = {}; for (const k in M) RM[k] = k === 'fx' || k === 'fb' ? mat({ a: 0.35 }) : k === 'sc' ? mat({ po: -3 }) : k === 'sw' ? mat({ po: -1 }) : k === 'sr' || k === 'at' ? mat({ po: -5 }) /* roofs in front of the beams and steel that end flush with them */ : base;
+  function mat(o = {}) { const m = new THREE.ShaderMaterial({ ...(o.leaf ? { defines: { LEAVES: 1 } } : {}) /* the see-through gaps of leaves are cut in a shader of their own, so the other surfaces keep their early depth test */, vertexShader: VERT, fragmentShader: FRAG, uniforms: { ...U, uA: { value: o.a || 1 }, uGl: { value: o.glass ? 1 : 0 } }, transparent: !!(o.a || o.glass), depthWrite: !(o.a || o.glass), side: o.a || o.glass ? THREE.DoubleSide : THREE.FrontSide }); if (o.po) { m.polygonOffset = true; m.polygonOffsetFactor = Math.max(0, o.po); m.polygonOffsetUnits = o.po * 8; } /* in front: a fixed step only; a slope factor would pull the sides of beams seen from above through the slab over them */ return m; }
+  const base = mat(), glassM = mat({ glass: 1 }), RM = {}; for (const k in M) RM[k] = k === 'fx' || k === 'fb' ? mat({ a: 0.35 }) : k === 'sc' ? mat({ po: -3 }) : k === 'sw' ? mat({ po: -1 }) : k === 'lt' ? mat({ leaf: 1 }) : k === 'ls' ? Object.assign(mat(), { depthTest: false }) /* landscaping ground: painted straight over the sand after the road, for the reason given at roads() */ : k === 'sr' || k === 'at' ? mat({ po: -5 }) /* roofs in front of the beams and steel that end flush with them */ : base;
 
   /* ----- what each item is made of ----- */
   const spc = new Map(); function sp(k, c, m = 15, inn = 0) { const q = k + c + m + '/' + inn; let s = spc.get(q); if (!s) { const [r, g, b] = hex(c); s = { k, r, g, b, w: m | (inn ? 16 : 0) }; spc.set(q, s); } return s; }
@@ -265,6 +273,12 @@ export function createReal(H) {
         case 'door': return metalDoor(9002); case 'window': return sp(K.STEEL, RAL[9002]);
         case 'stair': return s.tn === 1 ? sp(K.EPOXY, GREY, 15, 1) : fc(sp(K.CONC, CONCRETE, 15, 1), sp(K.TILE, RAL[1001], 15, 1)); case 'hatch': return s.tn === 1 ? sp(K.GALV, GALV) : sp(K.CONC, CONCRETE);
         default: return sp(K.STEEL, RAL[7040]); }
+      // landscaping (234699): colours of tiles, kerbs, leaves and the walkway cover are not on the drawing, so assumed; barrier posts RAL 1003 / 9005 (220024)
+      case 'LSC': switch (it.xk) {
+        case 'grass': case 'interlock': { const no = sp(K.HIDE, '#ffffff'); return fc(no, it.xk === 'grass' ? sp(K.GRASS, '#7a8f58') : s.f === 1.12 ? sp(K.CONC, '#c9c5bb') : sp(K.BLOCK, '#b3aa9c'), no); }   // only the top: it is drawn without a depth test
+        case 'tree': case 'shrub': return s.lf ? sp(K.LEAF, s.fw ? '#b8437f' : it.xk === 'shrub' ? '#58773f' : '#86966c') : s.pit ? fc(sp(K.HIDE, '#ffffff'), sp(K.EARTH, '#86705a'), sp(K.HIDE, '#ffffff')) : sp(K.WOOD, it.xk === 'shrub' ? '#8a6d50' : '#b5a68f');
+        case 'walkway': return s.f === 1.1 ? sp(K.RIB, '#e6e2d6') : sp(K.STEEL, RAL[7047]); case 'barrier': return s.k === 't' ? sp(K.BANDS, '#f2a900') : fc(sp(K.HIDE, '#ffffff'), sp(K.CONC, CONCRETE), sp(K.HIDE, '#ffffff')); }
+        return sp(K.CONC, CONCRETE);
       case 'SLB': if (!o) return sp(K.CONC, CONCRETE); return o.rf ? fc(sp(K.CONC, CONCRETE, 15, 1)) : fc(pair(o.w), sp(K.PAVER, '#bdb8ad'), sp(K.SOFFIT, CONCRETE, m, 1));
       case 'PAR': return o ? fc(pair(o.w), sp(K.STEEL, '#c4c7c9')) : sp(K.CONC, CONCRETE);
       case 'COL': case 'BM': return o ? sp(K.ROOM, CONCRETE, m) : sp(K.CONC, CONCRETE);
@@ -324,14 +338,16 @@ gl_Position=projectionMatrix*viewMatrix*p; if(k==${K.GLASS}||k==${K.HIDE}) gl_Po
     get on() { return on; }, get solid() { return on && solid; },                    // solid: the ground hides what is under it, so taps do not go through it
     set(v) { on = !!v; for (const k in M) M[k].material = on ? RM[k] : M[k].userData.pm; if (!on) { for (const k in glass) glass[k].visible = false; for (const o of [sky, sand, road, ...surf, extra]) if (o) o.visible = false; for (const k in cx) ctx[k].material = cx[k].pm; } shKey = ''; },
     // called at the end of m3d.js tab(), after it has set what the shown tab draws in the progress look
-    tab(t) { if (!on) return; const plan = t.ar && !t.arv && !t.auv, below = t.nofl;                      // nofl: Underground and Foundation tabs, drawn without the site floor on the plain background of the progress look
+    tab(t) { if (!on) return; const plan = t.ar && !t.arv && !t.auv && !t.alv, below = t.nofl, sit = t.arv || t.alv;   // sit: the buildings seen from outside (Roof & external, Landscaping)
+                           // nofl: Underground and Foundation tabs, drawn without the site floor on the plain background of the progress look
       solid = !below; U.uBare.value = t.str && !t.all ? 1 : 0;
       if (plan) M.sw.visible = true;                                                  // the concrete walls of the Admin and Lab buildings close the plan (they are items of the Structural tab, so not tappable here)
-      if (t.arv && !t.all) { M.ap.visible = M.sw.visible = true; }                      // Roof & external: the walls under the external finish, with their doors and windows
+      if (t.alv && !t.all) M.fg.visible = M.at.visible = M.au.visible = M.sr.visible = true;  // Landscaping: the finished buildings stand around it, with their roofs, aprons, ramps and steps (not tappable here)
+      if (sit && !t.all) { M.ap.visible = M.sw.visible = true; }                      // Roof & external: the walls under the external finish, with their doors and windows
       if (solid) M.fx.visible = M.fb.visible = false;
-      extras(); if (extra) extra.visible = t.all || (t.ar && t.arv); if (extra && t.ar && t.arv && !t.all) M.ar.visible = true;
+      extras(); if (extra) extra.visible = t.all || (t.ar && sit); if (extra && t.ar && sit && !t.all) M.ar.visible = true;
       roads(); ctxMesh('colm', colS, mat({ po: -2 })); ctxMesh('lp', sp(K.CONC, CONCRETE), base);
-      for (const k in cx) ctx[k].material = cx[k].rm; ctx.colm.visible = plan || (t.arv && t.ar && !t.all); if (t.all) ctx.sf.visible = false;
+      for (const k in cx) ctx[k].material = cx[k].rm; ctx.colm.visible = plan || (sit && t.ar && !t.all); if (t.all) ctx.sf.visible = false;
       for (const k of OFF) if (ctx[k]) ctx[k].visible = false; if (ctx.units) ctx.units.visible = below; if (ctx.roads) ctx.roads.material.color.set(below ? roadC : '#8d877c');
       for (const k in M) if (M[k].visible) ensure(k); for (const k in glass) glass[k].visible = M[k].visible;
       sky.visible = sand.visible = solid; for (const o of [road, ...surf]) if (o) o.visible = solid;

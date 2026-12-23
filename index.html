@@ -256,6 +256,22 @@ body.archv #items .it:not(.t-FEX):not(.t-FND):not(.t-COL):not(.t-BM):not(.t-SLB)
   .camb,#cam.flip .camb{flex-direction:column;min-height:0;min-width:112px;padding:10px calc(10px + env(safe-area-inset-right)) 10px 10px}
   #camz,#cam.flip #camz{left:auto;top:0;bottom:0;right:calc(140px + env(safe-area-inset-right));flex-direction:column-reverse}}
 #phe{display:block;margin-top:4px;font-weight:600;color:light-dark(#166534,#86efac)}#phe:empty{display:none}#phe.bad{color:light-dark(#b91c1c,#fca5a5)}
+/* To do tab (admin only) and the follow-up panel of the item pop-up */
+body.todov main{display:none}#todo{flex:1;overflow:auto;padding:18px}#todo[hidden]{display:none}#todo .tdw{max-width:760px;margin:0 auto}
+#tdf,.tdef,#ptdf{display:flex;flex-wrap:wrap;gap:8px;align-items:center}#tdf{margin:12px 0 0}#todo input,#ptdl input{height:40px;border:1px solid var(--line);border-radius:10px;background:var(--panel);color:var(--ink);font:inherit;padding:0 10px;min-width:0}#tdt,.tdef input[type=text]{flex:1 1 240px}
+#todo button,#ptdl button{font:inherit;cursor:pointer}#tdf button,.tdef button,#ptdf button{height:40px;border:0;border-radius:10px;background:#2f6fed;color:#fff;font-weight:700;padding:0 16px}.tdef button.tdcn{background:transparent;color:var(--ink);border:1px solid var(--line);font-weight:400}
+#tdmsg{display:block;min-height:1.2em;margin:8px 2px 0;font-size:14px;color:var(--mute)}#tdmsg.bad{color:#e5484d}
+.tdl{list-style:none;margin:8px 0 0;padding:0}.tdl li{display:flex;gap:10px;align-items:flex-start;padding:10px 4px;border-bottom:1px solid var(--line)}
+.tdc{flex:0 0 26px;width:26px;height:26px;margin-top:1px;border-radius:50%;border:2px solid var(--mute);background:transparent;color:#fff;display:grid;place-items:center;padding:0}.tdc svg{width:14px;height:14px;visibility:hidden}.tdl li.dn .tdc{background:#1faa59;border-color:#1faa59}.tdl li.dn .tdc svg{visibility:visible}
+.tdb{flex:1;min-width:0}.tdx{display:block;font-size:15px;line-height:1.35;overflow-wrap:anywhere;white-space:pre-wrap}.tdl li.dn .tdx{text-decoration:line-through;color:var(--mute)}
+.tdm{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center;margin-top:4px;font-size:12.5px;color:var(--mute)}.tdm .late{color:#e5484d;font-weight:700}
+.tdi{border:1px solid var(--line);border-radius:999px;background:var(--panel);color:var(--ink);padding:2px 9px;font-size:12.5px}
+.tda{flex:0 0 auto;display:flex;gap:4px}.tda button{width:34px;height:34px;border:0;border-radius:8px;background:transparent;color:var(--mute);display:grid;place-items:center;padding:0}.tda button svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}.tda button.warn{width:auto;padding:0 10px;background:#d33;color:#fff;font-size:13px}
+#tdsd{margin:16px 0 0;border:0;background:transparent;color:var(--mute);font-weight:600;padding:6px 2px}.tdnone{color:var(--mute);margin:18px 2px}.tdef{flex:1}
+.tabs button #tdn{font-style:normal;font-size:11px;font-weight:700;min-width:17px;height:17px;line-height:17px;border-radius:9px;background:#e5484d;color:#fff;text-align:center;padding:0 4px;box-sizing:border-box}.tabs button #tdn[hidden]{display:none}
+#ptd[data-n]::after{content:attr(data-n);position:absolute;top:-6px;right:-6px;min-width:16px;height:16px;line-height:16px;border-radius:8px;background:#e5484d;color:#fff;font-size:10.5px;font-weight:700;text-align:center;padding:0 3px;box-sizing:border-box}
+#ptdl{margin:0 0 8px}#ptdl .tdl{margin:0 0 6px}#ptdl .tdl li{padding:6px 0;gap:8px}#ptdl .tdx{font-size:13.5px}#ptdl .tdc{flex-basis:22px;width:22px;height:22px}#ptdl input{height:34px;flex:1 1 120px;font-size:13.5px}#ptdf button{height:34px;padding:0 12px;font-size:13.5px}#ptdl small{display:block;color:#e5484d;font-size:12.5px}
+@media(max-width:700px){#todo{padding:12px 12px 90px}.tabs button{position:relative}.tabs button #tdn{position:absolute;top:2px;left:calc(50% + 6px)}#tdf input[type=date]{flex:1}}
 body.histv main{display:none}#hist{flex:1;overflow:auto;padding:18px}#hist[hidden]{display:none}#hist h3{margin:18px 0 6px;font-size:15px}
 #hist .ht{width:100%;max-width:900px;border-collapse:collapse;font-size:14px}#hist .ht th,#hist .ht td{text-align:left;padding:7px 10px;border-bottom:1px solid var(--line)}#hist .ht th{color:var(--mute);font-weight:600;font-size:12px}
 #hist pre{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px;overflow:auto;font-size:12px;max-width:900px;user-select:all}#hist button{height:36px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink);font:inherit;padding:0 12px;cursor:pointer}#hist p{max-width:700px}
@@ -267,7 +283,7 @@ body.histv main{display:none}#hist{flex:1;overflow:auto;padding:18px}#hist[hidde
 #ubody .ht,#ubody .ht tbody{display:block}#ubody .ht thead{display:none}#ubody .ht tr{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;padding:10px 0;border-bottom:1px solid var(--line)}#ubody .ht tr.upr{padding:0 0 10px}#ubody .ht tr[hidden]{display:none}#ubody .ht td{border:0;padding:0}
 #ubody .ht td:first-child{flex:1 1 100%;font-weight:600;overflow-wrap:anywhere}#ubody .ht td:nth-child(3){flex:1;color:var(--mute);font-size:13px}#ubody .ht td:nth-child(3)::before{content:"Last signed in: "}#ubody .ht td.ua{flex:1 1 100%;text-align:left}#ubody .ht td.ua button{margin:0 6px 0 0}#ubody .ht tr.upr td{flex:1 1 100%}}
 #pib{display:flex;gap:6px;margin:0 0 8px}#pib:not(:has(button:not([hidden]))){display:none}
-#pdw,#pinf,#pop #phb,#pop #phg{flex:0 0 auto;width:32px;height:32px;display:grid;place-items:center;padding:0;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink);cursor:pointer}#pdw[hidden],#pinf[hidden],#psl[hidden],#pop #phb[hidden],#pop #phg[hidden]{display:none}#pop #phb:disabled,#pop #phg:disabled{opacity:.5}#pdw[aria-expanded="true"],#pinf[aria-expanded="true"]{background:var(--acc);border-color:var(--acc);color:#fff}
+#pdw,#pinf,#ptd,#pop #phb,#pop #phg{flex:0 0 auto;width:32px;height:32px;display:grid;place-items:center;padding:0;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink);cursor:pointer}#pdw[hidden],#pinf[hidden],#psl[hidden],#ptd[hidden],#ptdl[hidden],#pop #phb[hidden],#pop #phg[hidden]{display:none}#pop #phb:disabled,#pop #phg:disabled{opacity:.5}#pdw[aria-expanded="true"],#pinf[aria-expanded="true"],#ptd[aria-expanded="true"]{background:var(--acc);border-color:var(--acc);color:#fff}
 #psl{display:flex;flex-direction:column;gap:4px;margin:0 0 8px}#psl button{display:flex;gap:8px;align-items:baseline;text-align:left;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink);font:inherit;font-size:13px;padding:7px 10px;cursor:pointer}#psl button b{flex:1;min-width:0;font-weight:600}#psl button span{color:var(--mute);font-size:11.5px;white-space:nowrap}#psl .grp{display:flex;flex-direction:column;gap:4px}#psl .grp[hidden]{display:none}#psl button.hdg{border-style:dashed;background:none}#psl button.hdg span{font-weight:600;color:var(--ink)}#psl button.hdg[aria-expanded=true]{border-color:var(--ink)}#psl button.own{border-color:var(--acc)}#psl button.own b{color:var(--acc)}
 #bpop{position:absolute;z-index:6;width:290px;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:12px;box-shadow:0 8px 28px rgba(0,0,0,.35);padding:12px;display:none}
 #bpop.on{display:block}
@@ -381,7 +397,7 @@ body.allv svg.near .lab.t-FND:not(.pb){display:inline!important;fill:light-dark(
   #pop .q button{height:32px;font-size:13px;border-radius:8px}
   #pph:not([hidden]),#pph .phd{display:contents}
   #pph .phd>b{display:none}
-  #pop #pib{display:contents}#pop #psl{order:7;gap:4px}#pop #pdw,#pop #pinf,#pop #phb,#pop #phg{order:6;flex:0 0 36px;width:36px;height:32px}#pop #psl button{padding:5px 8px;font-size:12.5px}
+  #pop #pib{display:contents}#pop #psl{order:7;gap:4px}#pop #ptdl{order:7;flex:1 1 100%}#pop #pdw,#pop #pinf,#pop #ptd,#pop #phb,#pop #phg{order:6;flex:0 0 36px;width:36px;height:32px}#pop #psl button{padding:5px 8px;font-size:12.5px}
   #pop #phl{order:7;display:flex;gap:6px;overflow-x:auto;margin:0}#pop #phl:empty{display:none}
   #phl .ph{flex:0 0 52px}
   #pop #phs{order:8;font-size:12px;margin:0}#phs:empty,#phe:empty{display:none}
@@ -393,15 +409,15 @@ body.allv svg.near .lab.t-FND:not(.pb){display:inline!important;fill:light-dark(
   #bpop .bb{flex-direction:row;gap:6px;margin-top:8px}#bpop .bb button{flex:1;padding:7px 8px;font-size:13px;text-align:center}
 }
 /* ---- pop-up: compact spacing and the colour-coded icon set (Ammar 22 Dec) ---- */
-#pdw{--c:#3b82f6}#pop #phb{--c:#8b5cf6}#pop #phg{--c:#06b6d4}#pinf{--c:#64748b}
-#pdw,#pinf,#pop #phb,#pop #phg{border-radius:10px;border:1px solid color-mix(in srgb,var(--c) 50%,transparent);background:color-mix(in srgb,var(--c) 26%,var(--panel));color:light-dark(color-mix(in srgb,var(--c) 78%,#000),color-mix(in srgb,var(--c) 50%,#fff));transition:background .12s,transform .08s}
+#pdw{--c:#3b82f6}#pop #phb{--c:#8b5cf6}#pop #phg{--c:#06b6d4}#pinf{--c:#64748b}#ptd{--c:#f59e0b;position:relative}
+#pdw,#pinf,#ptd,#pop #phb,#pop #phg{border-radius:10px;border:1px solid color-mix(in srgb,var(--c) 50%,transparent);background:color-mix(in srgb,var(--c) 26%,var(--panel));color:light-dark(color-mix(in srgb,var(--c) 78%,#000),color-mix(in srgb,var(--c) 50%,#fff));transition:background .12s,transform .08s}
 #pdw:active,#pinf:active,#pop #phb:active,#pop #phg:active{transform:scale(.94)}
-#pdw[aria-expanded="true"],#pinf[aria-expanded="true"]{background:var(--c);border-color:var(--c);color:#fff}
+#pdw[aria-expanded="true"],#pinf[aria-expanded="true"],#ptd[aria-expanded="true"]{background:var(--c);border-color:var(--c);color:#fff}
 #psl button.own{border-color:#3b82f6}#psl button.own b{color:light-dark(#1d4ed8,#8ab4ff)}
 #pop{padding:10px 12px}
 #pop .hd{margin-bottom:4px}#pop .x{width:32px;height:32px;font-size:24px;line-height:1;padding:0;margin:-4px -6px -4px 0}
 #pop #peq{margin:-1px 0 5px}
-#pib{margin:0 0 6px}#pdw,#pinf,#pop #phb,#pop #phg{width:36px;height:30px}
+#pib{margin:0 0 6px}#pdw,#pinf,#ptd,#pop #phb,#pop #phg{width:36px;height:30px}
 #psl{margin:0 0 6px;gap:3px}#psl button{padding:5px 9px}
 #pnote{margin:4px 0}#pdb{margin:4px 0}
 #pop .sr{padding:2px 0;font-size:14px;line-height:1.2;grid-template-columns:1fr 120px}#pop .sr .tri{width:120px}#pop .sr .tri button{height:34px}
@@ -411,7 +427,7 @@ body.allv svg.near .lab.t-FND:not(.pb){display:inline!important;fill:light-dark(
   #pop{padding:7px 10px;gap:5px}
   #pop #peq{margin:-3px 0 0}
   #pf{gap:3px 10px}
-  #pop #pdw,#pop #pinf,#pop #phb,#pop #phg{flex:0 0 38px;width:38px;height:32px}
+  #pop #pdw,#pop #pinf,#pop #ptd,#pop #phb,#pop #phg{flex:0 0 38px;width:38px;height:32px}
   #pop .q.leg{order:6;flex:1 1 0;min-width:0;margin:0;justify-content:flex-end;align-content:center;gap:1px 8px;font-size:11px}
   #pop #psl{margin:0;gap:3px}#pph{margin:0;padding:0}#phd,#phc{height:32px}
 }
@@ -430,7 +446,7 @@ body.allv svg.near .lab.t-FND:not(.pb){display:inline!important;fill:light-dark(
     <svg id="map" xmlns="http://www.w3.org/2000/svg"><g id="units"></g><path id="bg"/><path id="bg2" class="bgp"/><g id="bld"></g><g id="gtgf"></g><g id="arch"></g><g id="fdn"></g><g id="str"></g><g id="parts"></g><g id="items"></g><g id="labs"></g><g id="warns"></g><g id="me"></g><g id="eqn"></g></svg><div id="m3"><div id="m3msg"></div></div>
     <div class="zb"><div class="grp"><button id="zin" aria-label="Zoom in" title="Zoom in"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button><button id="zout" aria-label="Zoom out" title="Zoom out"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg></button></div><div class="grp"><button id="gps" aria-label="Show my location" title="Show my location"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2v3M12 19v3M2 12h3M19 12h3M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z"/></svg></button><button id="edt" hidden title="Edit tags (only you see this)" aria-label="Edit tags"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16zM14 6l4 4"/></svg></button></div></div><div id="lyr" class="lyr" role="tablist" aria-label="Map layer"><button type="button" data-l="ug" class="on">Underground</button><button type="button" data-l="fdn">Foundation</button><button type="button" data-l="str">Structural</button><button type="button" data-l="arch">Architecture</button><button type="button" data-l="all">All</button></div><div class="maplegend"><span>0%</span><div class="ramp"></div><span>100%</span></div>
     <div id="tip"></div><div id="gpsmsg"></div><div id="n3d" hidden role="status">The 3D view could not start on this device, so the flat map is shown. Tap 3D to try again.</div>
-    <div id="pop" role="dialog" aria-label="Item status"><div class="hd"><b id="pid"></b><span class="pc" id="ppc"></span><button class="x" id="px" aria-label="Close">×</button></div><small id="peq" hidden></small><div id="pib"><button id="pdw" type="button" hidden aria-expanded="false" aria-label="Drawings" title="Drawings"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path fill="currentColor" fill-opacity=".24" d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M8.5 17.5l3-4 2 2.5 2-2.5"/><path d="M8.5 11h3"/></svg></button><button id="phb" type="button" hidden aria-label="Take photo" title="Take photo"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path fill="currentColor" fill-opacity=".24" d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13.2" r="3.4"/><circle cx="12" cy="13.2" r="1" fill="currentColor" stroke="none"/></svg></button><button id="phg" type="button" hidden aria-label="Choose photos from the gallery" title="Choose photos from the gallery"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4h12a2 2 0 0 1 2 2v10"/><rect fill="currentColor" fill-opacity=".24" x="3" y="7.5" width="15" height="12.5" rx="2"/><circle cx="7.6" cy="11.6" r="1.3" fill="currentColor" stroke="none"/><path d="M3.5 18l4.2-3.8 2.8 2.3 3-3.2 4 4.2"/></svg></button><button id="pinf" type="button" hidden aria-expanded="false" aria-label="Information" title="Information"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle fill="currentColor" fill-opacity=".24" cx="12" cy="12" r="9"/><path d="M12 11v6"/><circle cx="12" cy="7.6" r="1.1" fill="currentColor" stroke="none"/></svg></button></div><div id="psl" hidden></div><small id="ppart"></small><small id="plv"></small><div id="pnote"></div><div id="pdb"></div><div id="pedit"><label for="ptag">Tag</label><input id="ptag" autocomplete="off"><button id="preset" title="Back to the drawing's tag text and place">Reset</button></div><div id="pf"></div><div id="pph" hidden><div class="phd"><b>Photos</b><input type="date" id="phd" aria-label="Photo date"><input type="file" id="phf" accept="image/*" capture="environment" hidden><input type="file" id="phf2" accept="image/*" multiple hidden></div><input id="phc" placeholder="Caption for the next photo (optional)" autocomplete="off"><div id="phl"></div><small id="phs"></small><small id="phe"></small></div><div class="q leg" id="pleg"></div></div>
+    <div id="pop" role="dialog" aria-label="Item status"><div class="hd"><b id="pid"></b><span class="pc" id="ppc"></span><button class="x" id="px" aria-label="Close">×</button></div><small id="peq" hidden></small><div id="pib"><button id="pdw" type="button" hidden aria-expanded="false" aria-label="Drawings" title="Drawings"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path fill="currentColor" fill-opacity=".24" d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M8.5 17.5l3-4 2 2.5 2-2.5"/><path d="M8.5 11h3"/></svg></button><button id="phb" type="button" hidden aria-label="Take photo" title="Take photo"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path fill="currentColor" fill-opacity=".24" d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13.2" r="3.4"/><circle cx="12" cy="13.2" r="1" fill="currentColor" stroke="none"/></svg></button><button id="phg" type="button" hidden aria-label="Choose photos from the gallery" title="Choose photos from the gallery"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4h12a2 2 0 0 1 2 2v10"/><rect fill="currentColor" fill-opacity=".24" x="3" y="7.5" width="15" height="12.5" rx="2"/><circle cx="7.6" cy="11.6" r="1.3" fill="currentColor" stroke="none"/><path d="M3.5 18l4.2-3.8 2.8 2.3 3-3.2 4 4.2"/></svg></button><button id="pinf" type="button" hidden aria-expanded="false" aria-label="Information" title="Information"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle fill="currentColor" fill-opacity=".24" cx="12" cy="12" r="9"/><path d="M12 11v6"/><circle cx="12" cy="7.6" r="1.1" fill="currentColor" stroke="none"/></svg></button><button id="ptd" type="button" hidden aria-expanded="false" aria-label="Follow-up" title="Follow-up (only you see this)"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 21V4"/><path fill="currentColor" fill-opacity=".24" d="M5 4h12l-2.500 4 2.500 4H5z"/></svg></button></div><div id="psl" hidden></div><div id="ptdl" hidden></div><small id="ppart"></small><small id="plv"></small><div id="pnote"></div><div id="pdb"></div><div id="pedit"><label for="ptag">Tag</label><input id="ptag" autocomplete="off"><button id="preset" title="Back to the drawing's tag text and place">Reset</button></div><div id="pf"></div><div id="pph" hidden><div class="phd"><b>Photos</b><input type="date" id="phd" aria-label="Photo date"><input type="file" id="phf" accept="image/*" capture="environment" hidden><input type="file" id="phf2" accept="image/*" multiple hidden></div><input id="phc" placeholder="Caption for the next photo (optional)" autocomplete="off"><div id="phl"></div><small id="phs"></small><small id="phe"></small></div><div class="q leg" id="pleg"></div></div>
   </div>
   <aside>
     <div class="tools">
@@ -780,7 +796,7 @@ function showPop(it,cx,cy){
   $('pid').textContent=it.id+(it.nm&&it.ty==='ARM'?' · '+it.nm:'');{const q=it.ty==='FND'||it.ty==='FEX'||it.m?(it.eq||it.bn||''):'';$('peq').textContent=q;$('peq').hidden=!q;}$('plv').textContent=g3&&!it.arc?g3.lvText(it):'';$('ppart').textContent=it.g.length?(it.info||''):'Not drawn on the plan';{const q=qOf(it),e=eOf(it),l=lOf(it),t=q>0?'Concrete '+m3(q):e>0?(it.bf?'Backfill ':'Excavation ')+m3(e):l>0?'Length '+num3(l)+' m':'';if(t)$('ppart').textContent+=($('ppart').textContent?' · ':'')+t;$('ppart').hidden=!!it.g.length&&!it.info&&!t;}$('pnote').textContent=(it.ifr?'⚠ IFR DRAWING (not IFC). ':'')+(it.note||'');stdShow(it);if(locked(it))$('pnote').textContent='Locked until Structural Fill is complete for this building.';$('pdb').innerHTML=dbHtml(it);$('pedit').classList.toggle('on',editOn);$('ptag').value=txtOf(it);
   {const L=stg(it),row=(n,i)=>`<div class="sr"><span>${sn(it,n)}${isPour(n)&&cuOn(it)?`<small class="sd" data-pd="${i}"></small>`:''}</span>${tri(`data-pi="${i}"`,it.s[i],sn(it,n))}</div>`,grp=(t,f)=>`<div class="sg">${t}</div>`+L.map((n,i)=>f(n)?row(n,i):'').join('');
     $('pf').innerHTML=isVP(it)?grp('Precast concrete',n=>vpc(it,n))+grp('Earthwork on site',n=>!vpc(it,n)):L.map(row).join('');}
-  photoPop(it);popPaint();popMore(false);$('pinf').hidden=!['ppart','plv','pdb'].some(k=>!$(k).hidden&&$(k).textContent)&&(innerWidth>600||$('pph').hidden);pop.scrollTop=0;pop.classList.add('on');
+  photoPop(it);popPaint();popMore(false);tdPopOpen(false);tdPop();$('pinf').hidden=!['ppart','plv','pdb'].some(k=>!$(k).hidden&&$(k).textContent)&&(innerWidth>600||$('pph').hidden);pop.scrollTop=0;pop.classList.add('on');
   if(innerWidth>600){const r=$('mapwrap').getBoundingClientRect();let x=cx-r.left+16,y=cy-r.top-20;x=Math.min(x,r.width-pop.offsetWidth-8);if(x<8)x=8;y=Math.min(y,r.height-pop.offsetHeight-8);if(y<8)y=8;pop.style.left=x+'px';pop.style.top=y+'px';}
   else{pop.style.left='';pop.style.top='';}
 }
@@ -847,7 +863,7 @@ function stdShow(it){const D=drwOf(it),[M,S]=refOf(it);popDr=[...D,...M,...S];$(
   const row=(d,i)=>'<button type="button" data-i="'+i+'"'+(d.own?' class="own"':'')+'><b>'+esc(d.t)+'</b><span>'+esc(d.r)+'</span></button>';
   const grp=(L,o,h)=>L.length?'<button type="button" class="hdg" aria-expanded="false"><b>'+h+'</b><span>'+L.length+'</span></button><div class="grp" hidden>'+L.map((d,i)=>row(d,o+i)).join('')+'</div>':'';
   $('psl').innerHTML=D.map(row).join('')+grp(M,D.length,'Material approvals')+grp(S,D.length+M.length,'Method statements');}
-$('pdw').addEventListener('click',()=>{const on=$('psl').hidden;if(on)popMore(false);stdOpen(on);});
+$('pdw').addEventListener('click',()=>{const on=$('psl').hidden;if(on){popMore(false);tdPopOpen(false);}stdOpen(on);});
 $('psl').addEventListener('click',e=>{const h=e.target.closest('button.hdg');if(h){const g=h.nextElementSibling,on=g.hidden;g.hidden=!on;h.setAttribute('aria-expanded',on);if(on)g.scrollIntoView({block:'nearest'});return;}const b=e.target.closest('button[data-i]');if(!b)return;const d=popDr[+b.dataset.i];if(!d)return;openDrawing(d.b);});
 function hidePop(){if(!popIt)return;popIt=null;$('pop').classList.remove('on');backDone('pop');}
 function popPaint(){if(!popIt)return;$('pf').querySelectorAll('.sd').forEach(e=>{e.textContent=pourTxt(popIt,+e.dataset.pd);});const p=prog(popIt.s),pc=$('ppc');pc.textContent=Math.round(p*100)+'%';pc.style.background=col(p);}
@@ -869,7 +885,7 @@ $('pf').addEventListener('click',e=>{const b=e.target.closest('.tri button');if(
 $('px').addEventListener('click',hidePop);
 /* phone: sizes, levels, the photo date and caption sit behind "More" so the card stays small */
 function popMore(on){$('pop').classList.toggle('more',on);$('pinf').setAttribute('aria-expanded',on);}
-$('pinf').addEventListener('click',()=>{const on=!$('pop').classList.contains('more');if(on)stdOpen(false);popMore(on);});
+$('pinf').addEventListener('click',()=>{const on=!$('pop').classList.contains('more');if(on){stdOpen(false);tdPopOpen(false);}popMore(on);});
 $('ptag').addEventListener('change',()=>{if(!popIt||!isOwn)return;const it=popIt,v=$('ptag').value.trim();it.tagT=null;it.tagT=(v&&v!==txtOf(it))?v:null;$('ptag').value=txtOf(it);saveTag(it);drawLabs();});
 $('preset').addEventListener('click',()=>{if(!popIt)return;const it=popIt;it.tagT=null;it.fix=null;$('ptag').value=txtOf(it);saveTag(it);drawLabs();});
 addEventListener('keydown',e=>{if(e.key==='Escape'&&dv.hidden&&!$('wap'))hidePop();});
@@ -1010,7 +1026,7 @@ async function boot(){
   const{data:k,error:ke}=await sb.from('docs').select('data').eq('coll','app').eq('id','key').maybeSingle();
   if(ke||!k){document.querySelector('main').innerHTML='<p style="padding:20px">Your account has no access to the map yet. Ask Ammar to add you.</p>';return;}
   cryptoKey=await crypto.subtle.importKey('raw',unhex(k.data.k),'AES-GCM',false,['decrypt']);
-  open3();start(hot.data||{});startPresence(session.user);logVisit(fresh);/* daily backup, second line of defence: the database takes it itself when its newest copy is older than a day (backups.sql) */if(isOwn)setTimeout(()=>{try{sb.rpc('backup_due').then(()=>{},()=>{});}catch(_){}},15000);if(isOwn)initLasso();if(myRole==='admin')initSettings();
+  open3();start(hot.data||{});startPresence(session.user);logVisit(fresh);/* daily backup, second line of defence: the database takes it itself when its newest copy is older than a day (backups.sql) */if(isOwn)setTimeout(()=>{try{sb.rpc('backup_due').then(()=>{},()=>{});}catch(_){}},15000);if(isOwn)initLasso();if(myRole==='admin'){initTodo();initSettings();}
 }
 
 /* ---- login history: every sign-in / app open is logged (table logins); only the admin can read it ---- */
@@ -1019,6 +1035,62 @@ function devName(){const u=navigator.userAgent,os=/Android/.test(u)?'Android':/i
   return os+((/Android/.test(u)&&!/Mobile/.test(u))?' tablet':'')+' · '+br;}
 async function logVisit(fresh){try{const k='gpp-visit',last=+(localStorage.getItem(k)||0);if(!fresh&&Date.now()-last<30*60000)return;
   const{error}=await sb.from('logins').insert({kind:fresh?'sign-in':'open',ua:devName()});if(!error)localStorage.setItem(k,String(Date.now()));}catch(_){}}
+/* ---- To do tab (admin only): the admin's own list of issues to follow up (Ammar 23 Dec). One record per issue in the collection todo:
+   {t text, at added, due 'yyyy-mm-dd' or '', it item id or '', done, dat when done, u last change}. It sits with the other records, so the backups hold it too.
+   An issue can be added from the tab or from an item's pop-up (flag icon), which ties it to that item. Nobody else is shown the tab or the icon. ---- */
+let todos=new Map(),tdOn=false,tdReady=false,tdShowDone=false,tdEdit=null;const tdMine=new Map();/* tdMine = changes made here that the database has not echoed back yet (null = deleted) */
+const tdDay=d=>{const x=new Date(d);return x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0');};
+const tdFmt=d=>{const x=typeof d==='string'?new Date(d+'T12:00:00'):new Date(d);return isNaN(x)?'':x.toLocaleDateString('en-GB',{day:'numeric',month:'short',...(x.getFullYear()!==new Date().getFullYear()?{year:'numeric'}:{})});};
+const tdOpen=()=>[...todos].filter(([,v])=>v&&!v.done).sort((a,b)=>(a[1].due||'9999').localeCompare(b[1].due||'9999')||(b[1].at||0)-(a[1].at||0));
+const tdItem=id=>id?look(key(canon(id))):null;
+const TDCK='<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.6l3.200 3.200L13 4.600" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+function tdMsg(t,bad){const m=$('tdmsg');if(m){m.textContent=t||'';m.classList.toggle('bad',!!bad);}const q=$('ptdm');if(q)q.textContent=bad?t:'';}
+function tdApply(s){const m=new Map(s.docs.map(d=>[d.id,d.data()]));for(const[id,v]of tdMine){const r=m.get(id);if(v===null){if(!r)tdMine.delete(id);else m.delete(id);}else if(r&&(r.u||0)>=(v.u||0))tdMine.delete(id);else m.set(id,v);}todos=m;tdReady=true;tdAll();}
+function tdAll(){const n=tdOpen().length,c=$('tdn');if(c){c.textContent=n;c.hidden=!n;}if(tdOn)drawTodo();tdPop();}
+async function tdSave(id,v){if(!db){tdMsg('Not connected yet. Try again in a moment.',true);return false;}const old=todos.get(id);
+  if(v){v.u=Date.now();todos.set(id,v);}else todos.delete(id);tdMine.set(id,v);tdAll();
+  try{if(v)await db.doc('todo/'+id).set(v);else await db.doc('todo/'+id).delete();tdMsg('');return true;}
+  catch(err){tdMine.delete(id);if(old)todos.set(id,old);else todos.delete(id);tdAll();tdMsg('Not saved ('+(err&&err.message||'no connection')+'). Check the connection and try again.',true);return false;}}
+function tdAdd(t,due,it){t=String(t||'').trim();if(!t)return Promise.resolve(false);return tdSave(Date.now().toString(36)+Math.random().toString(36).slice(2,6),{t:t.slice(0,500),at:Date.now(),due:due||'',it:it||'',done:false});}
+function tdRow(id,v,small){const it=tdItem(v.it),td=tdDay(Date.now()),late=!v.done&&v.due&&v.due<td;
+  if(!small&&tdEdit===id)return `<li data-id="${esc(id)}"><form class="tdef"><input type="text" maxlength="500" value="${esc(v.t)}" aria-label="Issue"><input type="date" value="${esc(v.due||'')}" aria-label="Follow up by"><button type="submit">Save</button><button type="button" class="tdcn">Cancel</button></form></li>`;
+  const meta=small?'':`<div class="tdm">${v.it?`<button type="button" class="tdi" title="Show on the plan"${it?'':' disabled'}>${esc(it?it.id:v.it)}</button>`:''}${v.done?`<span>Done ${esc(tdFmt(v.dat||v.u||v.at))}</span>`:`${v.due?`<span class="${late?'late':''}">${late?'Overdue: ':'Due '}${esc(tdFmt(v.due))}</span>`:''}<span>Added ${esc(tdFmt(v.at))}</span>`}</div>`;
+  return `<li data-id="${esc(id)}"${v.done?' class="dn"':''}><button type="button" class="tdc" aria-label="${v.done?'Open again':'Mark as done'}" title="${v.done?'Open again':'Mark as done'}">${TDCK}</button><div class="tdb"><span class="tdx">${esc(v.t)}</span>${meta}</div>${small?'':`<div class="tda">${v.done?'':'<button type="button" class="tde" aria-label="Edit" title="Edit"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16zM13.500 6.500l4 4"/></svg></button>'}<button type="button" class="tdd" aria-label="Delete" title="Delete"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13"/></svg></button></div>`}</li>`;}
+function drawTodo(){const box=$('tdbody');if(!box)return;if(box.querySelector('.tdef')&&tdEdit&&todos.has(tdEdit)&&document.activeElement&&box.contains(document.activeElement))return;/* never redraw under an edit in progress */
+  const op=tdOpen(),dn=[...todos].filter(([,v])=>v&&v.done).sort((a,b)=>(b[1].dat||0)-(a[1].dat||0));
+  let h=op.length?'<ul class="tdl">'+op.map(([id,v])=>tdRow(id,v)).join('')+'</ul>':`<p class="tdnone">${tdReady?'Nothing to follow up.':'Loading the list…'}</p>`;
+  if(dn.length){h+=`<button type="button" id="tdsd" aria-expanded="${tdShowDone}">${tdShowDone?'Hide':'Show'} done (${dn.length})</button>`;if(tdShowDone)h+='<ul class="tdl">'+dn.map(([id,v])=>tdRow(id,v)).join('')+'</ul>';}
+  box.innerHTML=h;}
+/* in the item pop-up: the flag icon carries the number of open issues of that item; its panel lists them and adds one */
+function tdPopOpen(on){const l=$('ptdl');if(!l)return;l.hidden=!on;$('ptd').setAttribute('aria-expanded',on);if(on){tdPop();l.scrollIntoView({block:'nearest'});}}
+function tdPop(){const b=$('ptd');if(!b||myRole!=='admin')return;b.hidden=!popIt;if(!popIt)return;const id=popIt.id,op=tdOpen().filter(([,v])=>tdItem(v.it)===popIt||v.it===id);
+  if(op.length)b.dataset.n=op.length;else delete b.dataset.n;const l=$('ptdl');if(l.hidden)return;const f=$('ptdt'),keep=f?f.value:'',foc=f&&document.activeElement===f;
+  l.innerHTML=(op.length?'<ul class="tdl">'+op.map(([i,v])=>tdRow(i,v,true)).join('')+'</ul>':'')+'<form id="ptdf"><input id="ptdt" maxlength="500" placeholder="Issue to follow up on this item" autocomplete="off" aria-label="Issue to follow up on this item"><button type="submit">Add</button></form><small id="ptdm"></small>';
+  $('ptdt').value=keep;if(foc)$('ptdt').focus();}
+function initTodo(){
+  const b=document.createElement('button');b.setAttribute('role','tab');b.dataset.tab='todo';b.title='Issues to follow up (only you see this)';
+  b.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6.500l1.500 1.500L8 5M4 12.500l1.500 1.500L8 11M4 18.500l1.500 1.500L8 17M11.500 6.500H20M11.500 12.500H20M11.500 18.500H20"/></svg><span>To do</span><i id="tdn" hidden></i>';
+  document.querySelector('.tabs').append(b);
+  const s=document.createElement('section');s.id='todo';s.hidden=true;
+  s.innerHTML='<div class="tdw"><div class="rpt"><b>To do</b><small>Issues to follow up. Only you see this list.</small></div><form id="tdf"><input id="tdt" type="text" maxlength="500" placeholder="Issue to follow up" autocomplete="off" aria-label="Issue to follow up"><input id="tdd" type="date" title="Follow up by (optional)" aria-label="Follow up by (optional)"><button type="submit">Add</button></form><small id="tdmsg"></small><div id="tdbody"></div></div>';
+  $('rep').after(s);
+  document.querySelector('.tabs').addEventListener('click',e=>{const x=e.target.closest('button');if(!x)return;tdOn=x.dataset.tab==='todo';document.body.classList.toggle('todov',tdOn);s.hidden=!tdOn;if(tdOn){tdEdit=null;drawTodo();}});
+  $('tdf').addEventListener('submit',async e=>{e.preventDefault();const t=$('tdt').value,d=$('tdd').value;if(!t.trim()){$('tdt').focus();return;}$('tdt').value='';$('tdd').value='';if(!await tdAdd(t,d,'')){if(!$('tdt').value){$('tdt').value=t;$('tdd').value=d;}}});
+  const act=(e,small)=>{const x=e.target.closest('button');if(!x)return;if(x.id==='tdsd'){tdShowDone=!tdShowDone;drawTodo();return;}const li=x.closest('li[data-id]');if(!li)return;const id=li.dataset.id,v=todos.get(id);if(!v)return;
+    if(x.classList.contains('tdc')){tdSave(id,{...v,done:!v.done,dat:v.done?0:Date.now()});}
+    else if(x.classList.contains('tde')){tdEdit=id;drawTodo();const i=li.parentNode&&$('tdbody').querySelector('.tdef input');if(i){i.focus();i.setSelectionRange(i.value.length,i.value.length);}}
+    else if(x.classList.contains('tdcn')){tdEdit=null;drawTodo();}
+    else if(x.classList.contains('tdd')){if(!x.dataset.sure){x.dataset.sure=1;x.textContent='Delete?';x.classList.add('warn');setTimeout(()=>{if(x.isConnected&&tdOn)drawTodo();},4000);return;}tdSave(id,null);}
+    else if(x.classList.contains('tdi')){const it=tdItem(v.it);if(it){showOnPlan(it);try{showPop(it);}catch(_){}}}};
+  $('tdbody').addEventListener('click',e=>act(e));
+  $('tdbody').addEventListener('submit',e=>{e.preventDefault();const f=e.target,li=f.closest('li[data-id]');if(!li)return;const id=li.dataset.id,v=todos.get(id),i=f.querySelectorAll('input'),t=i[0].value.trim();if(!v||!t){i[0].focus();return;}tdEdit=null;tdSave(id,{...v,t:t.slice(0,500),due:i[1].value||''});});
+  $('ptd').addEventListener('click',()=>{const on=$('ptdl').hidden;if(on){stdOpen(false);popMore(false);}tdPopOpen(on);if(on&&innerWidth>600)$('ptdt').focus();});
+  $('ptdl').addEventListener('click',e=>act(e,true));
+  $('ptdl').addEventListener('submit',async e=>{e.preventDefault();if(!popIt)return;const f=$('ptdt'),t=f.value;if(!t.trim()){f.focus();return;}f.value='';if(!await tdAdd(t,'',popIt.id)){const g=$('ptdt');if(g&&!g.value)g.value=t;}});
+  tdPop();
+  /* the list loads once the app is connected, and follows changes made on the other device */
+  (function sub(){if(!db){setTimeout(sub,300);return;}db.collection('todo').onSnapshot(tdApply,()=>{if(!tdReady&&tdOn)tdMsg('The list is not loaded yet. Trying again…',true);});})();
+}
 /* ---- Settings tab (admin only): the app's users with their roles, and the login history. Every action is a database function that checks the caller is the admin (roles.sql) ---- */
 const SQL_URL=CFG.url?'https://supabase.com/dashboard/project/'+new URL(CFG.url).hostname.split('.')[0]+'/sql/new':'https://supabase.com/dashboard';
 function initSettings(){

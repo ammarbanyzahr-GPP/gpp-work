@@ -559,7 +559,7 @@ function fromStoreB(it,a,dflt){a=(a||[]).map(x=>String(x??''));
   if(hasX(it))return noX(it,(base,full)=>{const d=fromStore(it,a.slice(0,base.length),dflt),X=it.xn;let k=0;const v=full.map(n=>X.includes(n)?null:d[k++]);
     X.forEach((n,j)=>{const i=full.indexOf(n);v[i]=a.length>base.length+j?a[base.length+j]:v.some((x,k)=>k>i&&x!=null&&!!x.trim()&&sv(x)>0&&implies(it,k,i))?'100%':'';});return v;});
   const L=stg(it),p=it.sq!=null?-1:L.indexOf(RP);
-  if(p<0)return isP(it)?to3(a):L.map((_,i)=>a[i]??'');
+  if(p<0)return isP(it)&&!it.ab?to3(a):L.map((_,i)=>a[i]??'');
   const has=repIn(it,a);let o,r;
   if(isTr(it)){if(has){o=a.slice(0,9);r=a[9];}else o=to6(a);}
   else if(isPB(it)){if(has){o=a.slice(0,5);r=a[5];}else o=toPB(a);}

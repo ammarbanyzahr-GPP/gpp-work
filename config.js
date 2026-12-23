@@ -8,5 +8,5 @@ window.GPP_CONFIG = {
   drawBase: 'https://pub-e9d28a2e3057495bae9e5921b650466e.r2.dev',
   // Address of the private photo storage (Cloudflare). It checks the sign-in itself. Empty = photos stay in Supabase storage.
   photoBase: 'https://gpp-photos.gpp-work.workers.dev',
-  dataVersion:169
+  dataVersion:170
 };

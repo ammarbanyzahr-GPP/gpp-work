@@ -167,7 +167,7 @@ export function create(A) {
         const nv = Math.max(2, Math.round(L / 0.2)), nh = Math.max(2, Math.round(fh / 0.2)); for (let i = 1; i < nv; i++) { const v = a0 + L * i / nv; bx(o, hz, v - 0.006, v + 0.006, cm - 0.006, cm + 0.006, F + 0.07, z1 - 0.04, { f: 0.85, tn: 1, part: 1 }); }
         for (let i = 1; i < nh; i++) { const z = F + fh * i / nh; bx(o, hz, a0, a1, cm - 0.006, cm + 0.006, z - 0.006, z + 0.006, { f: 0.85, tn: 1, part: 1 }); } } }
     else if (it.ty === 'AWL' && it.hz) { z0 = F + (+it.hz[0] || 0); z1 = it.hz[1] != null ? Math.min(F + +it.hz[1], H.top) : H.top; if (z1 - z0 < 0.03) return null; }
-    else if (it.ty === 'ADR' && it.op) { const dh = Math.min(+it.dh || 2.2, H.top - F), top = F + dh, fw = 0.06, pr = 0.025; z1 = top;
+    else if (it.ty === 'ADR' && it.op) { const dh = it.dk === 'sh' ? +it.dh || 2.2 : Math.min(+it.dh || 2.2, H.top - F), top = F + dh, fw = 0.06, pr = 0.025; z1 = top;
       for (const o of it.op) { const hz = o[2] - o[0] >= o[3] - o[1], a0 = hz ? o[0] : o[1], a1 = hz ? o[2] : o[3], c0 = hz ? o[1] : o[0], c1 = hz ? o[3] : o[2], cm = (c0 + c1) / 2, nl = o[4] || 1;
         bx(o, hz, a0, a1, c0 - 0.03, c1 + 0.03, F - 0.1, F + 0.02, { f: 0.62, part: 1 }); // the floor runs through the door opening (Ammar 23 Dec: no openings in the floor at the doors)
         if (it.dk === 'mg') { // steel mesh gate (door schedule): posts, framed panels of the widths in gw (fixed side panels and leaves), mesh as thin bars both ways
@@ -179,7 +179,7 @@ export function create(A) {
         if (it.dk === 'sh') { // rolling shutter: side guides, slatted curtain, hood box over the opening
           bx(o, hz, a0, a0 + 0.08, c0 - pr, c1 + pr, F, top, { f: 0.7, part: 1 }); bx(o, hz, a1 - 0.08, a1, c0 - pr, c1 + pr, F, top, { f: 0.7, part: 1 });
           const n = Math.max(4, Math.round(dh / 0.3)), st = dh / n; for (let k = 0; k < n; k++) bx(o, hz, a0 + 0.08, a1 - 0.08, cm - (k % 2 ? 0.03 : 0.045), cm + (k % 2 ? 0.03 : 0.045), F + k * st, F + (k + 1) * st, { f: k % 2 ? 1.08 : 0.9, tn: 1, part: k ? 1 : 0 });
-          bx(o, hz, a0, a1, c0 - 0.12, c1 + 0.12, top - 0.02, Math.min(top + 0.4, H.top), { f: 0.7, part: 1 }); continue; }
+          bx(o, hz, a0, a1, c0 - 0.12, c1 + 0.12, top - 0.02, top < H.top ? Math.min(top + 0.4, H.top) : top + 0.4, { f: 0.7, part: 1 }); continue; }
         bx(o, hz, a0, a0 + fw, c0 - pr, c1 + pr, F, top, { f: 0.68, part: 1 }); bx(o, hz, a1 - fw, a1, c0 - pr, c1 + pr, F, top, { f: 0.68, part: 1 }); bx(o, hz, a0 + fw, a1 - fw, c0 - pr, c1 + pr, top - fw, top, { f: 0.68, part: 1 });
         const w = (a1 - a0 - 2 * fw) / nl, alu = /Aluminium/i.test(it.info || ''), tn = /Timber/i.test(it.info || '') ? 2 : 1;
         for (let k = 0; k < nl; k++) { const l0 = a0 + fw + k * w + 0.008, l1 = a0 + fw + (k + 1) * w - 0.008, lt = top - fw - 0.008; bx(o, hz, l0, l1, cm - 0.025, cm + 0.025, F + 0.01, lt, { f: 1.05, tn });

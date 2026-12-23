@@ -240,24 +240,6 @@ body.archv #items .it:not(.t-FEX):not(.t-FND):not(.t-COL):not(.t-BM):not(.t-SLB)
 #lsbar .lsmode{display:flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}#lsbar .lsmode button{border:0;border-radius:0;display:flex;align-items:center;gap:6px;height:36px}#lsbar .lsmode button.on{background:#d97a2b;color:#fff}#lsbar .lsmode svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 #gpsmsg.warn{background:#b45309;font-size:13px;line-height:1.35;padding:8px 10px;max-width:min(420px,calc(100% - 80px))}
 .phd{flex-wrap:wrap}@media(max-width:600px){.phd b{flex:1 0 100%}}
-#cam{position:fixed;inset:0;z-index:60;background:#000;display:flex;flex-direction:column}#cam[hidden]{display:none}
-#camv{flex:1;min-height:0;width:100%;object-fit:contain;background:#000}#camm{position:absolute;top:14px;left:0;right:0;text-align:center;color:#fff;font-size:14px}
-.camb{display:flex;align-items:center;justify-content:space-around;padding:14px 10px calc(14px + env(safe-area-inset-bottom));background:#000}
-.camb{min-height:112px}.camb button{transform:rotate(var(--cr,0deg));transition:transform .25s;height:44px;min-width:92px;border-radius:10px;border:1px solid rgba(255,255,255,.4);background:transparent;color:#fff;font:inherit;font-size:14px;cursor:pointer}
-#cams{width:72px;height:72px;min-width:72px;border-radius:50%;border:4px solid #fff;background:#e0115f}
-/* landscape: the shot button sits on the right. Screen rotated: bar becomes a column on the right. Screen locked upright and phone turned top-to-the-right: bar moves to the screen top, which is then the user's right */
-#cam.flip{flex-direction:column-reverse}
-#cam.flip .camb{padding:calc(14px + env(safe-area-inset-top)) 10px 14px}
-#cam.flip #camm{top:auto;bottom:14px}
-/* zoom: round buttons on the picture next to the button bar; pinch on the picture also zooms */
-#camv{touch-action:none}
-#camz{position:absolute;left:0;right:0;bottom:calc(126px + env(safe-area-inset-bottom));display:flex;justify-content:center;align-items:center;gap:10px;pointer-events:none}
-#camz button{pointer-events:auto;width:42px;height:42px;padding:0;border-radius:50%;border:1px solid rgba(255,255,255,.55);background:rgba(0,0,0,.5);color:#fff;font:inherit;font-size:13px;cursor:pointer;transform:rotate(var(--cr,0deg));transition:transform .25s}
-#camz button.on{background:#fff;color:#000;font-weight:700}
-#cam.flip #camz{bottom:auto;top:calc(126px + env(safe-area-inset-top))}
-@media (orientation:landscape){#cam,#cam.flip{flex-direction:row}#camv{width:auto;height:100%;min-width:0}
-  .camb,#cam.flip .camb{flex-direction:column;min-height:0;min-width:112px;padding:10px calc(10px + env(safe-area-inset-right)) 10px 10px}
-  #camz,#cam.flip #camz{left:auto;top:0;bottom:0;right:calc(140px + env(safe-area-inset-right));flex-direction:column-reverse}}
 #phe{display:block;margin-top:4px;font-weight:600;color:light-dark(#166534,#86efac)}#phe:empty{display:none}#phe.bad{color:light-dark(#b91c1c,#fca5a5)}
 /* To do tab (admin only) and the follow-up panel of the item pop-up */
 body.matv main{display:none}#mat{flex:1;overflow:auto;padding:18px}#mat[hidden]{display:none}#mat .mtw{max-width:860px;margin:0 auto}#mat .rpt small{flex:1 1 100%;color:var(--mut,inherit);opacity:.8;line-height:1.4}
@@ -909,7 +891,7 @@ $('pinf').addEventListener('click',()=>{const on=!$('pop').classList.contains('m
 $('ptag').addEventListener('change',()=>{if(!popIt||!isOwn)return;const it=popIt,v=$('ptag').value.trim();it.tagT=null;it.tagT=(v&&v!==txtOf(it))?v:null;$('ptag').value=txtOf(it);saveTag(it);drawLabs();});
 $('preset').addEventListener('click',()=>{if(!popIt)return;const it=popIt;it.tagT=null;it.fix=null;$('ptag').value=txtOf(it);saveTag(it);drawLabs();});
 addEventListener('keydown',e=>{if(e.key==='Escape'&&dv.hidden&&!$('wap'))hidePop();});
-document.addEventListener('pointerdown',e=>{if(!e.target.closest('#pop,#map,#m3,.zb,#cam,#dview,#wap'))hidePop();});/* shared saving */
+document.addEventListener('pointerdown',e=>{if(!e.target.closest('#pop,#map,#m3,.zb,#dview,#wap'))hidePop();});/* shared saving */
 const pend=new Map();let busy=false;
 function save(it){if(db&&!stReady)return;it.sat=Date.now();const k=key(it.id),v={id:it.id,s:toStore(it,it.s),at:Date.now()};pend.set('status/'+k,v);pend.set('day/'+today()+'_'+k,{...v,d:today(),p:toStore(it,dayBase(it))});flush();}
 async function flush(){
@@ -1300,7 +1282,7 @@ function initTodo(){
     else if(x.classList.contains('tde')){tdEdit=id;drawTodo();const i=li.parentNode&&$('tdbody').querySelector('.tdef input');if(i){i.focus();i.setSelectionRange(i.value.length,i.value.length);}}
     else if(x.classList.contains('tdcn')){tdEdit=null;drawTodo();}
     else if(x.classList.contains('tdd')){if(!x.dataset.sure){x.dataset.sure=1;x.textContent='Delete?';x.classList.add('warn');setTimeout(()=>{if(x.isConnected&&tdOn)drawTodo();},4000);return;}tdSave(id,null).then(ok=>{if(ok&&assets)for(const a of v.ph||[])assets.delete(a).catch(()=>{});});}
-    else if(x.classList.contains('tpc')){tdPhT=id;camOpen();}
+    else if(x.classList.contains('tpc')){tdPhT=id;$('phf').click();}
     else if(x.classList.contains('tpg')){tdPhT=id;$('phf2').click();}
     else if(x.classList.contains('tpx')){const a=x.dataset.a;if(!confirm('Delete this photo for good?'))return;tdSave(id,{...v,ph:(v.ph||[]).filter(q=>q!==a)}).then(ok=>{if(ok&&assets)assets.delete(a).catch(()=>{});});}
     else if(x.classList.contains('tdi')){const it=tdItem(v.it);if(it){showOnPlan(it);try{showPop(it);}catch(_){}}}};
@@ -1401,55 +1383,7 @@ async function drawHist(){const m=$('hmsg'),box=$('hbody');m.textContent='Loadin
     h+=`<tr><td>${esc(tf.format(t))}</td><td>${esc(r.email)}</td><td>${r.kind==='sign-in'?'Signed in':'Opened the app'}</td><td>${esc(r.ua||'')}</td></tr>`;}
   box.innerHTML=h+'</tbody></table>';}
 
-/* ---- camera inside the app: the page never goes to the background, so Android cannot reload it and lose the photo ---- */
-let camS=null;
-/* The page often cannot turn with the phone (auto-rotate off), so the camera reads how the phone is held from the motion sensor and turns the labels and the saved photo itself */
-let camRot=0;
-function camTilt(e){const g=e.accelerationIncludingGravity;if(!g||g.x==null)return;let x=g.x,y=g.y;if(/iP(hone|ad|od)/.test(navigator.userAgent)){x=-x;y=-y;}
-  let r=camRot;if(((screen.orientation&&screen.orientation.angle)||0)!==0)r=0;else if(Math.hypot(x,y)>=4.5){if(Math.abs(x)>Math.abs(y)*1.4)r=x>0?-90:90;else if(Math.abs(y)>Math.abs(x)*1.4)r=y>0?0:180;}
-  if(r!==camRot){camRot=r;const c=$('cam');if(c){c.style.setProperty('--cr',(-r)+'deg');c.classList.toggle('flip',r===90);}}}
-/* Zoom: camZ is what the user sees (1 = the camera's normal picture). Where the browser gives the phone's own camera zoom (camZN = its range, read from the track; Chrome on Android fills it in only once the camera is running, so camCaps is asked again for a few seconds), all zooming is done by the camera and the photo is the full frame. Only where there is none is it a centre crop: the preview is scaled and clipped to the crop and the saved photo takes the same crop. The label under the top edge says which of the two is in use */
-let camZ=1,camNZ=1,camZN=null,camZB=1,camZmin=1,camZmax=4,camNB=false,camNF=0,camNX=false;
-const camD=()=>camZN?1:Math.max(1,camZ);
-function camLay(){const v=$('camv');if(!v)return;const d=camD();if(!v.videoWidth||d<=1.001){v.style.transform=v.style.clipPath='';return;}
-  const W=v.clientWidth,H=v.clientHeight,f=Math.min(W/v.videoWidth,H/v.videoHeight);v.style.transform='scale('+d+')';v.style.clipPath='inset('+Math.max(0,(H-v.videoHeight*f/d)/2)+'px '+Math.max(0,(W-v.videoWidth*f/d)/2)+'px)';}
-async function camNat(){if(camNB||!camZN||!camS)return;const r=camZN;let w=Math.max(r.min,Math.min(r.max,camZ*camZB));if(r.step>0)w=Math.max(r.min,Math.min(r.max,r.min+Math.round((w-r.min)/r.step)*r.step));if(Math.abs(w-camNZ)<.005)return;camNB=true;const s=camS;let ok=false;
-  try{await s.getVideoTracks()[0].applyConstraints({advanced:[{zoom:w}]});ok=true;}catch(_){}
-  camNB=false;if(camS!==s)return;if(ok){camNZ=w;camNF=0;camNat();}else if(++camNF>=3){camNX=true;camZN=null;camZB=1;camZmin=1;camZmax=4;camBtn();camZoom(camZ);}else setTimeout(camNat,250);}
-function camBtn(){const g=$('camz');if(!g)return;const l=[1,2,4,8].filter(z=>z<=camZmax+.01);if(camZmin<.95)l.unshift(Math.round(camZmin*10)/10);g.innerHTML=l.map(z=>'<button type="button" data-z="'+z+'">'+z+'×</button>').join('');}
-function camZoom(z){camZ=Math.max(camZmin,Math.min(camZmax,z));for(const b of document.querySelectorAll('#camz button'))b.classList.toggle('on',Math.abs(+b.dataset.z-camZ)<.05);
-  const m=$('camm');if(m&&$('camv').videoWidth)m.textContent=Math.abs(camZ-1)<.05?'':(Math.round(camZ*10)/10)+'× · '+(camZN?'camera zoom':'digital zoom');camLay();camNat();}
-function camCaps(){if(!camS||camZN||camNX)return;try{const t=camS.getVideoTracks()[0],z=t.getCapabilities&&t.getCapabilities().zoom;if(!z||!(z.max>z.min)||z.max<1.2*Math.max(1,z.min))return;
-  camZN=z;camZB=z.min>1?z.min:1;camZmin=Math.min(1,z.min/camZB);camZmax=z.max/camZB;camNZ=(t.getSettings&&t.getSettings().zoom)||z.min;camNF=0;camBtn();camZoom(camZ);}catch(_){}}
-function camStop(){removeEventListener('devicemotion',camTilt);if(camS){for(const t of camS.getTracks())t.stop();camS=null;}const c=$('cam');if(c)c.hidden=true;backDone('cam');}
-async function camOpen(){
-  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){$('phf').click();return;}
-  let c=$('cam');if(!c){c=document.createElement('div');c.id='cam';c.hidden=true;
-    c.innerHTML='<video id="camv" autoplay playsinline muted></video><small id="camm"></small><div id="camz" role="group" aria-label="Zoom"></div><div class="camb"><button type="button" id="camx">Cancel</button><button type="button" id="cams" aria-label="Take the photo"></button><button type="button" id="camo">Phone camera</button></div>';
-    document.body.append(c);
-    $('camx').addEventListener('click',camStop);
-    $('camz').addEventListener('click',e=>{const b=e.target.closest('button');if(b)camZoom(+b.dataset.z);});
-    {const v=$('camv'),pd=e=>Math.hypot(e.touches[0].clientX-e.touches[1].clientX,e.touches[0].clientY-e.touches[1].clientY);let p0=0,z0=1;
-      v.addEventListener('touchstart',e=>{if(e.touches.length===2){p0=pd(e);z0=camZ;}},{passive:true});
-      v.addEventListener('touchmove',e=>{if(e.touches.length===2&&p0>0){e.preventDefault();camZoom(z0*pd(e)/p0);}},{passive:false});
-      v.addEventListener('touchend',e=>{if(e.touches.length<2)p0=0;},{passive:true});
-      v.addEventListener('wheel',e=>{e.preventDefault();camZoom(camZ*(e.deltaY<0?1.1:1/1.1));},{passive:false});
-      v.addEventListener('loadedmetadata',camLay);v.addEventListener('playing',camCaps);v.addEventListener('resize',camLay);addEventListener('resize',()=>{if(camS)camLay();});}
-    $('camo').addEventListener('click',()=>{camStop();$('phf').click();});
-    $('cams').addEventListener('click',async()=>{const v=$('camv');if(!v.videoWidth){$('camm').textContent='The camera is not ready yet.';return;}
-      const k=document.createElement('canvas'),d=camD(),vw=v.videoWidth,vh=v.videoHeight,cw=Math.round(vw/d),ch=Math.round(vh/d),sw=camRot===90||camRot===-90;k.width=sw?ch:cw;k.height=sw?cw:ch;const x=k.getContext('2d');x.translate(k.width/2,k.height/2);x.rotate(camRot*Math.PI/180);try{x.drawImage(v,(vw-cw)/2,(vh-ch)/2,cw,ch,-cw/2,-ch/2,cw,ch);}finally{camStop();}
-      const b=await new Promise(r=>k.toBlob(r,'image/jpeg',.9));if(!b){phSay('Photo not saved: the camera gave no picture.');return;}
-      phAdd({files:[new File([b],'camera.jpg',{type:'image/jpeg'})],value:''});});}
-  $('camm').textContent='Starting the camera…';c.hidden=false;backOpen('cam',camStop);camRot=0;c.style.setProperty('--cr','0deg');c.classList.remove('flip');camZN=null;camNZ=camZB=camZmin=1;camZmax=4;camNB=camNX=false;camNF=0;camBtn();camZoom(1);
-  addEventListener('devicemotion',camTilt);try{const M=window.DeviceMotionEvent;if(M&&typeof M.requestPermission==='function')M.requestPermission().catch(()=>{});}catch(_){}
-  try{const vc={facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1080}};
-    /* zoom:true asks the browser for control of the camera's own zoom together with the camera itself; a browser that will not take the word gets the plain request */
-    try{camS=await navigator.mediaDevices.getUserMedia({audio:false,video:{...vc,zoom:true}});}catch(e){if(e&&(e.name==='NotAllowedError'||e.name==='SecurityError'))throw e;camS=await navigator.mediaDevices.getUserMedia({audio:false,video:vc});}
-    if(c.hidden){camStop();return;}$('camv').srcObject=camS;$('camm').textContent='';
-    const s0=camS;camCaps();for(const ms of[300,800,1500,3000])setTimeout(()=>{if(camS===s0)camCaps();},ms);}
-  catch(err){camStop();phSay(err&&err.name==='NotAllowedError'?'Camera permission was refused for this site, so the phone camera app is used instead.':'The in-app camera could not start, so the phone camera app is used instead.');$('phf').click();}
-}
-document.addEventListener('visibilitychange',()=>{if(document.hidden&&camS)camStop();});
+/* ---- photos are taken with the phone's own camera app (Ammar 23 Dec: no camera inside the app); shrink() reduces every picture before it is saved ---- */
 
 /* ---- lasso select: draw a loop on the map, then set one stage for every item inside ---- */
 let lassoOn=false,lsRect=localStorage.getItem('gpp-lsmode')!=='lasso',lassoPts=null,lsSel=new Set(),lsUndo=null;
@@ -1839,7 +1773,7 @@ function drawPh(){const it=popIt;if(!it)return;const d=$('phd').value||today(),m
   $('phl').innerHTML=on.map(p=>`<div class="ph"><img src="${esc(blobUrl(p))}" alt="${esc(p.c||it.id)}" data-u="${esc(blobUrl(p))}" loading="lazy">${assets?`<button type="button" data-del="${esc(p.k)}" aria-label="Delete photo">×</button>`:''}</div>`).join('');
   const other=mine.length-on.length;$('phs').classList.toggle('z',!on.length);$('phs').textContent=(on.length?on.length+' photo'+(on.length>1?'s':'')+' on '+d:'No photos on '+d)+(other?` · ${other} on other days`:'')+(assets?'':' · only editors can add photos');}
 $('phd').addEventListener('change',drawPh);
-let phT=null;$('phb').addEventListener('click',()=>{tdPhT=null;phT=popIt;camOpen();});$('phg').addEventListener('click',()=>{tdPhT=null;phT=popIt;$('phf2').click();});
+let phT=null;$('phb').addEventListener('click',()=>{tdPhT=null;phT=popIt;$('phf').click();});$('phg').addEventListener('click',()=>{tdPhT=null;phT=popIt;$('phf2').click();});
 $('phl').addEventListener('click',async e=>{const del=e.target.closest('[data-del]');if(del){const p=photos.find(x=>x.k===del.dataset.del);if(!p||!confirm('Delete this photo for good?'))return;try{await db.doc('photos/'+p.k).delete();try{await assets.delete(p.a);}catch(_){}}catch(err){$('phs').textContent='Not deleted: '+(err&&err.message||'error');}return;}
   const im=e.target.closest('img');if(im)window.open(im.dataset.u,'_blank');});
 /* photos are always re-encoded small before upload: longest side 1280 px, JPEG ~70% (about 150-300 KB) */

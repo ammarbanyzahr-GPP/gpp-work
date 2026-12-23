@@ -231,7 +231,7 @@ export function create(X) {
       G.push({ b, L, box: [e0, n0, e1, n1] }); }
     shown = ''; if (real) look(real); inval(); }
   /* what is on show: Floor plan tab (ground floor), Upper floors tab (floors above); on the All tab both, only around the walker */
-  function tick(cam, walking) { const c = body.classList, all = c.contains('allv'), ar = c.contains('archv') && !c.contains('fdnv') && !c.contains('strv'), up = ar && c.contains('auv'), flo = ar && !up && !c.contains('arv'), any = walking ? (all || ar) : (flo || up) && cam.dist < NEAR, e = cam.x + E0, n = N0 - cam.z; let s = '';
+  function tick(cam, walking) { const c = body.classList, all = c.contains('allv'), ar = c.contains('archv') && !c.contains('fdnv') && !c.contains('strv'), up = ar && c.contains('auv'), flo = ar && !up && !c.contains('arv') && !c.contains('alv'), any = walking ? (all || ar) : (flo || up) && cam.dist < NEAR, e = cam.x + E0, n = N0 - cam.z; let s = '';
     for (const g of G) { let on = any; if (on && walking) { const b = g.box; on = Math.hypot(Math.max(b[0] - e, 0, e - b[2]), Math.max(b[1] - n, 0, n - b[3])) < WALK; } for (const q of g.L) { const v = on && (q.fl ? up || all : flo || all); q.mesh.visible = v; s += v ? 1 : 0; } }
     if (s !== shown) { shown = s; if (!s.includes('1')) hide(); } }
   const theme = () => { for (const g of G) for (const q of g.L) paint(q); };

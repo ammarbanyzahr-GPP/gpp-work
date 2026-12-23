@@ -393,7 +393,18 @@ export function create(A) {
       if (wall) { if (hz) { const c = (h[1] + h[3]) / 2; r[1] = c - 0.02; r[3] = c + 0.02; } else { const c = (h[0] + h[2]) / 2; r[0] = c - 0.02; r[2] = c + 0.02; } }
       out.push({ ...b0, k: 'x', rings: [[[r[0], r[1]], [r[2], r[1]], [r[2], r[3]], [r[0], r[3]]]], eo: undefined, z0: wall ? h[4] : zt, z1: wall ? h[5] : zt + 0.03, f: 0.55, tn: 1, part: 1 }); }
     return out; }
-  function record(it, L) { const k = grpOf(it), buf = B[k], v0 = buf.n; emit(buf, holdP(it, it.rw ? cutRW(it, L.P) : L.P)); const vn = buf.n - v0; if (!vn) return; LVL.set(it, L);
+  // the same door, shutter and window openings cut through the wall cladding of the steel buildings (sloping solids of the external finish item)
+  function cutSH(it, P) { cutRW({ bn: it.bn }, []); const ops = OPN && OPN.get(it.bn); if (!ops || !ops.length) return P; const out = [];
+    for (const p of P) { const h = p.k === 'h' && p.p.length === 4 ? p.p : null; if (!h) { out.push(p); continue; } const w = box(h.map(v => [v[0], v[1]])), hz = w[2] - w[0] >= w[3] - w[1], t = hz ? w[3] - w[1] : w[2] - w[0]; if (t > 0.3) { out.push(p); continue; }
+      const ax = hz ? 0 : 1, a0 = w[ax], a1 = w[ax + 2], c0 = hz ? w[1] : w[0], c1 = hz ? w[3] : w[2], zb = h[0][2], e0 = h.filter(v => Math.abs(v[ax] - a0) < 0.01)[0], e1 = h.filter(v => Math.abs(v[ax] - a1) < 0.01)[0]; if (!e0 || !e1 || a1 - a0 < 0.05) { out.push(p); continue; }
+      const top = a => e0[3] + (e1[3] - e0[3]) * (a - a0) / (a1 - a0), hit = [];
+      for (const o of ops) { const q = o.b, oa0 = Math.max(a0, hz ? q[0] : q[1]), oa1 = Math.min(a1, hz ? q[2] : q[3]), oc0 = hz ? q[1] : q[0], oc1 = hz ? q[3] : q[2]; if ((q[2] - q[0] >= q[3] - q[1]) !== hz || oa1 - oa0 < 0.3 || Math.min(c1, oc1 + 0.6) - Math.max(c0, oc0 - 0.6) < 0 || o.zb <= zb + 0.05) continue; hit.push({ a0: oa0, a1: oa1, za: Math.max(o.za, zb), zb: o.zb }); }
+      if (!hit.length) { out.push(p); continue; } hit.sort((m, n) => m.a0 - n.a0); let cur = a0;
+      const pc = (x0, x1, b0, b1, t0, t1) => { if (x1 - x0 < 0.01 || (t0 - b0 < 0.01 && t1 - b1 < 0.01)) return; const P4 = hz ? [[x0, c0, b0, t0], [x1, c0, b1, t1], [x1, c1, b1, t1], [x0, c1, b0, t0]] : [[c0, x0, b0, t0], [c0, x1, b1, t1], [c1, x1, b1, t1], [c1, x0, b0, t0]]; out.push({ ...p, p: P4, rings: [P4.map(v => [v[0], v[1]])], z0: Math.min(b0, b1), z1: Math.max(t0, t1) }); };
+      for (const o of hit) { if (o.a1 <= cur + 0.01) continue; const s = Math.max(o.a0, cur); pc(cur, s, zb, zb, top(cur), top(s)); pc(s, o.a1, zb, zb, o.za, o.za); const u = Math.min(o.zb, top(s), top(o.a1)); pc(s, o.a1, u, u, top(s), top(o.a1)); cur = o.a1; }
+      pc(cur, a1, zb, zb, top(cur), top(a1)); }
+    return out; }
+  function record(it, L) { const k = grpOf(it), buf = B[k], v0 = buf.n; emit(buf, holdP(it, it.rw ? cutRW(it, L.P) : it.sh && it.ty === 'AEX' ? cutSH(it, L.P) : L.P)); const vn = buf.n - v0; if (!vn) return; LVL.set(it, L);
     const bb = [1e9, 1e9, 1e9, -1e9, -1e9, -1e9], p = buf.p; for (let i = v0 * 3; i < (v0 + vn) * 3; i += 3) { if (p[i] < bb[0]) bb[0] = p[i]; if (p[i] > bb[3]) bb[3] = p[i]; if (p[i + 1] < bb[1]) bb[1] = p[i + 1]; if (p[i + 1] > bb[4]) bb[4] = p[i + 1]; if (p[i + 2] < bb[2]) bb[2] = p[i + 2]; if (p[i + 2] > bb[5]) bb[5] = p[i + 2]; }
     // skeleton for near-miss taps and the label anchor
     const sk = []; let c;

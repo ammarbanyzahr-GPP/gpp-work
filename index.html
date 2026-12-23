@@ -1888,10 +1888,11 @@ function repEntries(rows,d,touched,ph){const m=new Map();for(const it of rows){c
 /* the same in a few words, for the WhatsApp message */
 function repShort(it,x,s,p0){const names=stg(it),st=names.map((n,i)=>s3(String(s[i]??'').trim())),w=n=>sn(it,n).toLowerCase().replace(/\bhdpe\b/,'HDPE');
   /* only the latest activity (Ammar, 22 Dec): the furthest stage in the construction order that has any progress, as ongoing or completed; earlier stages are not mentioned */
-  let k=-1;st.forEach((v,i)=>{if(v>0)k=i;});const one=i=>w(names[i])+(st[i]===2?' completed':' ongoing');
+  /* a stage that is ongoing is the latest activity even when a later stage in the list is already complete (parapets list Formwork before Rebar Fixing, on site the rebar came first): the furthest ongoing stage wins, else the furthest complete one */
+  const last=()=>{let o=-1,c=-1;st.forEach((v,i)=>{if(v===1)o=i;else if(v===2)c=i;});return o>=0?o:c;};let k=-1;st.forEach((v,i)=>{if(v>0)k=i;});const one=i=>w(names[i])+(st[i]===2?' completed':' ongoing');
   /* a precast valve pit has two independent groups: the latest activity of each, unless backfilling has begun */
   if(isVP(it)&&k>=0&&names[k]!=='Backfilled'){let c=-1,e=-1;st.forEach((v,i)=>{if(v>0){if(vpc(it,names[i]))c=i;else e=i;}});return[c,e].filter(i=>i>=0).map(one).join(', ');}
-  return k<0?'ongoing':one(k);}
+  k=last();return k<0?'ongoing':one(k);}
 /* very short plain-text report for a WhatsApp group (Ammar, 22 Dec): date, then one line per entry under its unit */
 /* WhatsApp report (Ammar, 22 Dec): only elements with a photo on the day; entries that read the same within a unit become one line with their photos together */
 function waGroups(d){const{rows,touched,ph}=repData(d),shown=rows.filter(it=>ph.some(q=>q.id===it.id));

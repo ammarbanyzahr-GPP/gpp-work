@@ -295,7 +295,7 @@ export function create(A) {
 
   function place() { if (wk.on) { // walkthrough: the camera stands at cam.x / cam.z, wk.h above the ground, and looks along cam.az with its own pitch
       const hf = Math.tan(35 * Math.PI / 180), fv = clamp(2 * Math.atan(hf / Math.min(camera.aspect, 1.15)) * 180 / Math.PI, 55, 92); camera.fov = fv;
-      camera.quaternion.setFromEuler(new THREE.Euler(wk.pitch, -cam.az, 0, 'YXZ')); camera.position.set(cam.x, wk.h, cam.z); camera.near = 0.15; camera.far = 9000; camera.updateProjectionMatrix(); camera.updateMatrixWorld(true); return; }
+      camera.quaternion.setFromEuler(new THREE.Euler(wk.pitch, -cam.az, 0, 'YXZ')); camera.position.set(cam.x, wk.h, cam.z); camera.near = 0.25; camera.far = 6000; camera.updateProjectionMatrix(); camera.updateMatrixWorld(true); return; }
     camera.quaternion.setFromEuler(new THREE.Euler(-Math.PI / 2 + cam.tilt, -cam.az, 0, 'YXZ')); const f = new THREE.Vector3(0, 0, 1).applyQuaternion(camera.quaternion);
     camera.position.set(cam.x + f.x * cam.dist, f.y * cam.dist, cam.z + f.z * cam.dist); camera.near = Math.max(0.2, cam.dist / 60); camera.far = Math.max(9000, cam.dist * 14); camera.updateProjectionMatrix(); camera.updateMatrixWorld(true); }
   function inval() { dirty = true; if (on && !raf) raf = requestAnimationFrame(frame); }
@@ -341,7 +341,10 @@ export function create(A) {
     for (const it of A.items) if (it.arc) { let L = null; try { L = levels(it); } catch (e) { console.warn('3D arch', it.id, e); } if (L) record(it, L); }
     for (const k of GK) { const b = B[k], g = new THREE.BufferGeometry(); b.pos = new Float32Array(b.p); b.sh = new Float32Array(b.s); b.col = new Float32Array(b.pos.length); b.p = b.s = null;
       g.setAttribute('position', new THREE.BufferAttribute(b.pos, 3)); g.setAttribute('color', new THREE.BufferAttribute(b.col, 3)); g.computeBoundingSphere();
-      const t = TRANS[k], m = new THREE.Mesh(g, new THREE.MeshBasicMaterial(t ? { vertexColors: true, transparent: true, opacity: t, depthWrite: false, side: THREE.DoubleSide } : { vertexColors: true })); m.renderOrder = t ? 5 : 1; m.frustumCulled = false; M[k] = m; scene.add(m); }
+      const t = TRANS[k], m = new THREE.Mesh(g, new THREE.MeshBasicMaterial(t ? { vertexColors: true, transparent: true, opacity: t, depthWrite: false, side: THREE.DoubleSide } : { vertexColors: true })); m.renderOrder = t ? 5 : 1; m.frustumCulled = false; M[k] = m; scene.add(m);
+      // faces that lie in one plane (a column flush with a wall, a concrete wall against blockwork) used to flicker into each other in a comb pattern up close:
+      // the structure is drawn a hair in front: columns and beams first, then the grey plan columns (set at the start), then concrete walls, then the rest
+      const po = { sc: 3, sw: 1 }[k]; if (po) { m.material.polygonOffset = true; m.material.polygonOffsetFactor = -po; m.material.polygonOffsetUnits = -po * 2; } }
     for (const r of REC.values()) paintRec(r);
     /* Unit 01 walls and columns, lowest 1.2 m only, as a see-through ghost on the Underground tab, so pipes can be compared with the building above them.
        (Ammar 23 Dec asked first for ghost foundations, then: "I didnt really like it, lets try adding a 1.2meter portion of the walls and the columns instead".)
@@ -588,7 +591,7 @@ export function create(A) {
   function compass() { $('g3na').setAttribute('transform', `rotate(${(-cam.az * 180 / Math.PI).toFixed(1)} 12 12)`); $('g3tt').textContent = cam.tilt > 0.2 ? '2D' : '3D'; }
 
   /* ----- start ----- */
-  build(); buildCtx(); theme(); tab(); me(); msg.hidden = true;
+  build(); buildCtx(); if (ctx.colm) { const cm = ctx.colm.material; cm.polygonOffset = true; cm.polygonOffsetFactor = -2; cm.polygonOffsetUnits = -4; } /* the grey plan columns stay in front of a wall that is flush with them, and behind the column items */ theme(); tab(); me(); msg.hidden = true;
   new ResizeObserver(() => { const r = root.getBoundingClientRect(); if (!r.width || !r.height) return; vw = r.width; vh = r.height; renderer.setSize(vw, vh, false); camera.aspect = vw / vh; ov.setAttribute('viewBox', `0 0 ${vw} ${vh}`); inval(); }).observe(root);
   new MutationObserver(() => { if (on) tab(); }).observe(body, { attributes: true, attributeFilter: ['class'] });
   new MutationObserver(theme).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });

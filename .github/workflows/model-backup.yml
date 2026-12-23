@@ -1,0 +1,34 @@
+# Saves a restore point of the app's model every night and keeps the newest four.
+# The work is done by .github/scripts/model-backup.sh; the restore points are on the repository's Releases page.
+name: Nightly model backup
+
+on:
+  schedule:
+    - cron: '17 22 * * *' # 01:17 in Baghdad (UTC+3, no summer time), after the day's work
+  workflow_dispatch:
+    inputs:
+      commit:
+        description: Commit on main to save. Leave empty for the model that is live now.
+        required: false
+        default: ''
+
+permissions:
+  contents: write # to add and remove the restore points
+
+concurrency:
+  group: model-backup
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          fetch-depth: 0
+          filter: blob:none # the history holds about 2 GB of old drawings, only fetch what is used
+      - run: .github/scripts/model-backup.sh "$POINT"
+        env:
+          GH_TOKEN: ${{ github.token }}
+          POINT: ${{ inputs.commit }}

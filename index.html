@@ -867,6 +867,8 @@ function applyRemote(snap){
     if(v)newest.set(it,{s:[...v.s],at:v.at,dsp:v.dsp});}
   for(const[it,v]of newest){
     it.sat=+v.at||0;it.s=dayEnd(ck(v.dsp?stg(it).map((_,i)=>String(v.s[i]??'')):fromStore(it,v.s)),it.sat);
+    /* a status written into the data from a site report (it.ma, it.s0) adds to a saved status older than it: each stage keeps the further of the two, so nothing entered in the app is lost; a newer saved status wins as it is */
+    if(it.s0&&it.sat<it.ma)it.s=it.s.map((x,i)=>sv(x)>=sv(it.s0[i]||'')?x:it.s0[i]);
     if(it.row)it.row.querySelectorAll('.tri').forEach(g=>triSet(g,it.s[+g.dataset.i]));if(popIt===it)$('pf').querySelectorAll('.tri').forEach(g=>triSet(g,it.s[+g.dataset.pi]));popPaint();
     paint(it);}
   totals();
@@ -1671,7 +1673,7 @@ async function start(state){
    for(const g of items)if(g.gm){g.g=g.m.flatMap(m=>m.g);const w=g.m.flatMap(m=>m.w||[]);if(w.length)g.w=w;
      for(const m of g.m){for(const a of[m.id].concat(m.aka||[]))memK[key(a)]=m;Object.defineProperty(m,'s',{get(){return g.s;},set(){},configurable:true});Object.defineProperty(m,'hold',{get(){return g.hold;},set(){},configurable:true});}}
    items3=items.filter(i=>!i.gm).concat(mems);}
-  for(const it of items){byKey[key(it.id)]=it;for(const a of [].concat(it.aka||[]))alias[key(a)]=it;if(it.sq!=null){it.st=(d.asq||[])[it.sq]||['Done'];it.s=it.st.map((_,i)=>String((it.s||[])[i]??''));}else{tankRep(it);tankX(it);it.s=fromStore(it,it.s);}it.s=dayEnd(ck(it.s),0);}
+  for(const it of items){byKey[key(it.id)]=it;for(const a of [].concat(it.aka||[]))alias[key(a)]=it;if(it.sq!=null){it.st=(d.asq||[])[it.sq]||['Done'];it.s=it.st.map((_,i)=>String((it.s||[])[i]??''));}else{tankRep(it);tankX(it);it.s=fromStore(it,it.s);}it.s=dayEnd(ck(it.s),0);/* ma = time a status from a site report was written into the data: it is merged with the saved status (see applyRemote) */if(it.ma)it.s0=[...it.s];}
   full={e0:Math.min(...parts.map(p=>p.e0))-6,e1:Math.max(...parts.map(p=>p.e1))+6,n0:Math.min(...parts.map(p=>p.n0))-6,n1:Math.max(...parts.map(p=>p.n1))+6};bldExtent(full);
   parts=GRP.map(([id,name])=>{const a=items.filter(i=>i.ty===id);let e0=1e9,n0=1e9,e1=-1e9,n1=-1e9;for(const i of a)for(const g of i.g)for(const[e,n]of g.p){e0=Math.min(e0,e);e1=Math.max(e1,e);n0=Math.min(n0,n);n1=Math.max(n1,n);}return a.length?(e0<1e9?{id,name,e0:e0-4,n0:n0-4,e1:e1+4,n1:n1+4}:{...full,id,name}):null;}).filter(Boolean);
   drawParts();

@@ -177,7 +177,7 @@ const SKYF = `precision highp float; varying vec3 vD; void main(){ vec3 d=normal
 /* ================================================================================================================================== */
 // H: what m3d.js hands over: {THREE, A, D, B, M, REC, ctx, scene, renderer, cam, camera, wk, bldLevels, Buf, emit, box, E0, N0}
 export function createReal(H) {
-  const { THREE, A, D, B, M, REC, ctx, scene, renderer, cam, camera, wk, bldLevels, Buf, emit, box, E0, N0 } = H;
+  const { THREE, A, D, B, M, REC, ctx, scene, renderer, cam, camera, wk, bldLevels, Buf, emit, box, E0, N0, inval } = H;
   const t0 = performance.now();
   const hex = h => { const n = parseInt(h.slice(1), 16); return [n >> 16 & 255, n >> 8 & 255, n & 255]; };
 
@@ -289,7 +289,12 @@ export function createReal(H) {
   const sky = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.ShaderMaterial({ vertexShader: SKYV, fragmentShader: SKYF, uniforms: { uIP: { value: camera.projectionMatrixInverse }, uCW: { value: camera.matrixWorld } }, depthTest: false, depthWrite: false })); sky.geometry.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1, -1, 0, 3, -1, 0, -1, 3, 0]), 3)); sky.frustumCulled = false; sky.renderOrder = -10; sky.visible = false; scene.add(sky);
   const sheet = (x0, z0, x1, z1, y) => { const b = new Buf(); b.tri([x0, y, z0], [x0, y, z1], [x1, y, z1], 0, 1, 0); b.tri([x0, y, z0], [x1, y, z1], [x1, y, z0], 0, 1, 0); return b; }, gx = (full.e1 - full.e0) / 2 + 2600, gz = (full.n1 - full.n0) / 2 + 2600;
   const sand = fromBuf(sheet(-gx, -gz, gx, gz, -0.01), sp(K.SAND, '#cbb894'), mat({ po: 2 }), -2);
-  let road = null; function roads() { if (road || !ctx.rfill) return; const g0 = ctx.rfill.geometry.toNonIndexed(), s = g0.attributes.position.array, b = new Buf(); for (let i = 0; i < s.length; i += 9) b.tri([s[i], 0.012, s[i + 2]], [s[i + 3], 0.012, s[i + 5]], [s[i + 6], 0.012, s[i + 8]], 0, 1, 0); road = fromBuf(b, sp(K.ASPH, '#6d6c69'), mat({ po: 1 }), -1); road.material.depthTest = false; }   // painted straight over the sand, before everything else: the sand is two triangles kilometres long, and close to a walker its rounded depth came out in front of the road and hid it
+  // roads are painted straight over the sand, before everything else: the sand is two triangles kilometres long, and close to a walker its rounded depth came out in front of the road and hid it
+  const ground = (g, S, ro) => { const s = g.toNonIndexed().attributes.position.array, b = new Buf(); for (let i = 0; i < s.length; i += 9) b.tri([s[i], 0.012, s[i + 2]], [s[i + 3], 0.012, s[i + 5]], [s[i + 6], 0.012, s[i + 8]], 0, 1, 0); const o = fromBuf(b, S, mat({ po: 1 }), ro); o.material.depthTest = false; o.visible = on && solid; return o; };
+  // every road is laid as asphalt; bg3.enc has the areas that the drawings give another surface ([E, N] rings, outline first): gravel service road (230006) and concrete yards, car parks and forecourts (230006, 234699)
+  const SURF = { gravel: sp(K.GRAVEL, '#a29b90'), concrete: sp(K.CONC, '#bab6ad') };
+  let road = null; const surf = []; function roads() { if (road || !ctx.rfill) return; road = ground(ctx.rfill.geometry, sp(K.ASPH, '#6d6c69'), -1);
+    A.loadEnc('bg3').then(t => { const d = JSON.parse(t); for (const k in SURF) { const V2 = r => r.map(([e, n]) => new THREE.Vector2(e - E0, N0 - n)), g = new THREE.ShapeGeometry((d[k] || []).map(([o, ...h]) => { const s = new THREE.Shape(V2(o)); s.holes = h.map(r => new THREE.Path(V2(r))); return s; })), p = g.attributes.position; for (let i = 0; i < p.count; i++) p.setXYZ(i, p.getX(i), 0, p.getY(i)); surf.push(ground(g, SURF[k], -0.5)); } inval(); }).catch(e => console.warn('road surfaces', e)); }
   let extra = null; function extras() { if (extra) return; const b = new Buf(), P0 = [], S0 = []; for (const r of byK.ar || []) { const code = codeOf(r.it.bn), o = OUT[code]; if (!o || !o.rf || r.it.sh) continue; if (r.it.ty === 'ARF') { P0.push(...r.P.map(s => ({ ...s, f: 0, tn: 0 }))); S0.push([code, 'r', r.P.length]); }
         else if (code === 'FPS') { P0.push(...r.P.map(s => ({ ...s, f: 0, tn: 0, z0: 103.325 }))); S0.push([code, 'c', r.P.length]); } }
       const at = []; for (const s of P0) { emit(b, [s]); at.push(b.n); } if (!b.n) return; const p = new Float32Array(b.p), g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(p, 3)); attrs(g, p.length / 3, (a, c) => { let v = 0, i = 0; for (const [code, t, n] of S0) for (let q = 0; q < n; q++) { const o = OUT[code], M0 = MAPS[IX.get(code)]; paint(p, v, at[i], t === 'r' ? fc(sp(K.PAINT, RAL[o.rf]), sp(K.RIB, RAL[o.rf]), sp(K.PANEL, RAL[o.ri], 15, 1)) : (nx, ny, nz, x, y, z) => Math.abs(ny) > 0.7 ? sp(K.PAINT, RAL[o.cl]) : M0 && idAt(M0, x + E0 + nx * 1, -z + N0 - nz * 1) !== M0.out ? sp(K.PANEL, RAL[o.ci], 15, 1) : sp(K.RIB, RAL[o.cl]), a, c); v = at[i++]; } }); extra = mesh(g, base, 1); }
@@ -317,7 +322,7 @@ gl_Position=projectionMatrix*viewMatrix*p; if(k==${K.GLASS}||k==${K.HIDE}) gl_Po
   let on = false, ver = 0, casters = [], solid = false, roadC = '#8d877c'; const guests = []; const OFF = ['foot', 'edge', 'ol', 'dl', 'gnd', 'units', 'wall', 'glass', 'leaf', 'rfill'];
   const api = {
     get on() { return on; }, get solid() { return on && solid; },                    // solid: the ground hides what is under it, so taps do not go through it
-    set(v) { on = !!v; for (const k in M) M[k].material = on ? RM[k] : M[k].userData.pm; if (!on) { for (const k in glass) glass[k].visible = false; for (const o of [sky, sand, road, extra]) if (o) o.visible = false; for (const k in cx) ctx[k].material = cx[k].pm; } shKey = ''; },
+    set(v) { on = !!v; for (const k in M) M[k].material = on ? RM[k] : M[k].userData.pm; if (!on) { for (const k in glass) glass[k].visible = false; for (const o of [sky, sand, road, ...surf, extra]) if (o) o.visible = false; for (const k in cx) ctx[k].material = cx[k].pm; } shKey = ''; },
     // called at the end of m3d.js tab(), after it has set what the shown tab draws in the progress look
     tab(t) { if (!on) return; const plan = t.ar && !t.arv && !t.auv, below = t.nofl;                      // nofl: Underground and Foundation tabs, drawn without the site floor on the plain background of the progress look
       solid = !below; U.uBare.value = t.str && !t.all ? 1 : 0;
@@ -329,12 +334,12 @@ gl_Position=projectionMatrix*viewMatrix*p; if(k==${K.GLASS}||k==${K.HIDE}) gl_Po
       for (const k in cx) ctx[k].material = cx[k].rm; ctx.colm.visible = plan || (t.arv && t.ar && !t.all); if (t.all) ctx.sf.visible = false;
       for (const k of OFF) if (ctx[k]) ctx[k].visible = false; if (ctx.units) ctx.units.visible = below; if (ctx.roads) ctx.roads.material.color.set(below ? roadC : '#8d877c');
       for (const k in M) if (M[k].visible) ensure(k); for (const k in glass) glass[k].visible = M[k].visible;
-      sky.visible = sand.visible = solid; if (road) road.visible = solid;
+      sky.visible = sand.visible = solid; for (const o of [road, ...surf]) if (o) o.visible = solid;
       casters = Object.keys(M).filter(k => M[k].visible && !['fx', 'fb', 'ug'].includes(k)).map(k => M[k]); if (extra && extra.visible) casters.push(extra); if (ctx.colm.visible) casters.push(ctx.colm); if (below) casters = []; ver++; },
     // colours that m3d.js theme() has just set for the progress look
     look() { if (ctx.roads) { roadC = '#' + ctx.roads.material.color.getHexString(); if (on && solid) ctx.roads.material.color.set('#8d877c'); } },
     // before every picture
-    frame() { if (!on) return; if (!road && ctx.rfill) { roads(); if (road) road.visible = solid; } U.uHz.value = wk.on && solid ? 2.2e-6 : 0; if (casters.length || steel) shadow(guests.length ? casters.concat(guests.filter(m => m.visible)) : casters, ver); else U.uSO.value = 0; },
+    frame() { if (!on) return; if (!road) roads(); U.uHz.value = wk.on && solid ? 2.2e-6 : 0; if (casters.length || steel) shadow(guests.length ? casters.concat(guests.filter(m => m.visible)) : casters, ver); else U.uSO.value = 0; },
     // for other modules of the 3D view (furniture): dress() gives a geometry (also of an InstancedMesh) the two vertex attributes, mat is the shared material, cast() lets a mesh throw a shadow.
     // kind: a name of K; hex: colour; inside: lamp light of a room instead of daylight
     K, mat: base, glassMat: glassM, dress(g, kind, hex, inside = 1) { const p = g.attributes.position, q = g.attributes.normal, n = p.count, s = sp(K[kind] || K.PAINT, hex, 15, inside), rn = new Int8Array(n * 4), rc = new Uint8Array(n * 4); if (!q) { if (g.index) throw new Error('dress: an indexed geometry needs normals'); paint(p.array, 0, n, s, rn, rc); } else for (let i = 0; i < n; i++) { rn.set([Math.round(q.getX(i) * 127), Math.round(q.getY(i) * 127), Math.round(q.getZ(i) * 127), s.k], i * 4); rc.set([s.r, s.g, s.b, s.w], i * 4); }

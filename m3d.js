@@ -122,6 +122,12 @@ export function create(A) {
     return { P, z0, z1, as: 'wall top is typical', rows: [['top', z1], ['bottom', z0]], rm: '' }; }
   function levels(it) {
     if (it.arc) return archLv(it);
+    // An item can carry its own solids, read from its drawing: it.sol = [{r: [ring, ...] (first the outline, then holes; eo: 1 = even-odd ring set), z: [bottom, top], n: name of the level}].
+    // Used by the foundations shown for information only (it.inf); the first solid is the body, the others are parts standing on it.
+    if (Array.isArray(it.sol) && it.sol.length) { const P = [], rows = []; let lo = 1e9, hi = -1e9; const seen = new Set();
+      it.sol.forEach((s, i) => { const a = +s.z[0], c = +s.z[1]; if (!(c > a) || !s.r || !s.r.length) return; P.push({ k: 'x', rings: s.r, z0: a, z1: c, ...(s.eo ? { eo: 1 } : {}), ...(i ? { part: 1 } : {}) }); lo = Math.min(lo, a); hi = Math.max(hi, c);
+        for (const [n, v] of [[s.n || (i ? 'top' : 'top of base'), c], [s.nb || '', a]]) if (n && !seen.has(n + v)) { seen.add(n + v); rows.push([n, v]); } });
+      if (!P.length) return null; rows.sort((x, y) => y[1] - x[1]); return { P, z0: lo, z1: hi, as: it.zn ? String(it.zn) : '', rows, rm: it.zr ? String(it.zr) : '' }; }
     const ty = it.ty, info = it.info || '', polys = (it.g || []).filter(g => g.k === 'p').map(g => g.p), P = [], rows = []; let z0 = null, z1 = null, as = '';
     const Z = Array.isArray(it.z) ? it.z.map(Number) : null, b = bld(it);
     const all = (a, c, o) => { if (it.ev) P.push({ k: 'x', rings: polys, eo: 1, z0: a, z1: c, ...o }); else for (const r of polys) P.push({ k: 'x', rings: [r], z0: a, z1: c, ...o }); };
@@ -328,7 +334,7 @@ export function create(A) {
   }
   let ghost = null;
   const tc = new THREE.Color();
-  function colour(it) { if (it.hold) return tc.set('#8a9099'); if (A.locked(it)) return tc.set(dark() ? '#3b4a63' : '#c3cedc'); const p = A.prog(it.s); return tc.setHSL(Math.round(p * 230) / 360, (p > .35 && p < .65 ? 70 : 80) / 100, (p > .3 && p < .6 ? 40 : 48) / 100, THREE.SRGBColorSpace); }
+  function colour(it) { if (it.inf) return tc.set(dark() ? '#7d848e' : '#a3a9b2'); /* shown for information only: always grey */ if (it.hold) return tc.set('#8a9099'); if (A.locked(it)) return tc.set(dark() ? '#3b4a63' : '#c3cedc'); const p = A.prog(it.s); return tc.setHSL(Math.round(p * 230) / 360, (p > .35 && p < .65 ? 70 : 80) / 100, (p > .3 && p < .6 ? 40 : 48) / 100, THREE.SRGBColorSpace); }
   function paintRec(r) { const b = B[r.k], c = colour(r.it), op = !!r.it.op, fk = r.it.ty === 'ARM' ? 0.55 : !op && (r.it.ty === 'ADR' || r.it.ty === 'AWN') ? 1.25 : 1, cr = Math.min(1, c.r * fk + (fk > 1 ? 0.12 : 0)), cg = Math.min(1, c.g * fk + (fk > 1 ? 0.12 : 0)), cb = Math.min(1, c.b * fk + (fk > 1 ? 0.12 : 0)), col = b.col, sh = b.sh; for (let v = r.v0, e = r.v0 + r.vn; v < e; v++) { const s = sh[v]; if (s < 0) { /* glass: light blue with a little of the item colour */ col[v * 3] = Math.min(1, -s * (0.55 + cr * 0.1)); col[v * 3 + 1] = Math.min(1, -s * (0.76 + cg * 0.1)); col[v * 3 + 2] = Math.min(1, -s * (0.95 + cb * 0.1)); } else if (s >= 10) { /* door leaf or shutter: half the item colour, half the material (1 steel grey, 2 timber) */ const tm = s >= 20, q = s - (tm ? 20 : 10), tr = tm ? 0.74 : 0.8, tg = tm ? 0.54 : 0.82, tb = tm ? 0.34 : 0.85; col[v * 3] = Math.min(1, q * (cr + tr) / 2); col[v * 3 + 1] = Math.min(1, q * (cg + tg) / 2); col[v * 3 + 2] = Math.min(1, q * (cb + tb) / 2); } else { col[v * 3] = Math.min(1, cr * s); col[v * 3 + 1] = Math.min(1, cg * s); col[v * 3 + 2] = Math.min(1, cb * s); } } M[r.k].geometry.attributes.color.needsUpdate = true; }
 
   /* ----- context: roads, unit areas, buildings, GTG foundations, architecture plans ----- */

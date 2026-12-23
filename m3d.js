@@ -213,11 +213,11 @@ export function create(A) {
     const sz = /(\d{3,4})\s*[x×]\s*(\d{3,4})\s*mm/.exec(info);
     if (!polys.length && ty !== 'PIPE') return null;
     switch (ty) {
-      case 'MH': { const m = it.mh || {}, top = num(m.top), inv = num(m.inv), t = /^TYPE-[45]$/.test(m.type || '') ? 0.25 : 0.2;
+      case 'MH': { const m = it.mh || {}, top = num(m.top), inv = num(m.inv), t = chamber(it, ccw(clean(polys[0]), true)).tb;
         if (Z) { z0 = Z[0]; z1 = Z[1]; } else if (top != null && inv != null && top > inv) { z1 = top; z0 = inv - t; rows.push(['cover', top], ['invert', inv], ['underside of base', z0]); }
         else { z1 = FGL + 0.15; z0 = z1 - 2.5 - t; as = 'cover level and depth are typical values'; }
         all(z0, z1); break; }
-      case 'CB': { const c = it.cb || {}, top = num(c.top), inv = num(c.inv); if (Z) { z0 = Z[0]; z1 = Z[1]; } else if (top != null && inv != null && top > inv) { z1 = top; z0 = inv - 0.2; rows.push(['top', top], ['invert', inv], ['underside of base (200 mm slab taken)', z0]); } else { z1 = FGL; z0 = FGL - 1.5; as = 'top at ground level and 1.5 m depth are typical values'; } all(z0, z1); break; }
+      case 'CB': { const c = it.cb || {}, top = num(c.top), inv = num(c.inv); if (Z) { z0 = Z[0]; z1 = Z[1]; } else if (top != null && inv != null && top > inv) { const t = chamber(it, ccw(clean(polys[0]), true)).tb; z1 = top; z0 = inv - t; rows.push(['top', top], ['invert', inv], ['underside of base', z0]); } else { z1 = FGL; z0 = FGL - 1.5; as = 'top at ground level and 1.5 m depth are typical values'; } all(z0, z1); break; }
       case 'VAP': if (Z) { z0 = Z[0]; z1 = Z[1]; } else { z1 = FGL + 0.15; z0 = FGL - 1.65; as = 'top level and 1.8 m depth are typical values'; } all(z0, z1); break;
       case 'PPS': if (Z) { z0 = Z[0]; z1 = Z[1]; } else { z1 = FGL - 0.5; z0 = z1 - 0.2; as = 'a 200 mm slab 0.5 m below ground is assumed'; } all(z0, z1); break;
       case 'EDB': case 'IDB': { const d = it.db || {}, toc = num(d.toc); let h = num(d.h);
@@ -282,12 +282,15 @@ export function create(A) {
   // plan area of the walls of a chamber or trench with outline r and wall thickness t
   function shell(r, t) { const A0 = Math.abs(area(r)), o = offset(r, t); if (o && o.length === r.length) return A0 - Math.abs(area(o)); let per = 0; for (let i = 0; i < r.length; i++) { const b = r[(i + 1) % r.length]; per += Math.hypot(b[0] - r[i][0], b[1] - r[i][1]); } return Math.max(0, Math.min(A0, per * t - 4 * t * t)); }
   // Standard chamber thicknesses (m): manholes 230043 rev 04 Table-1, catch basins 230044 rev 03 Table-1, valve pits 230042 rev 03 Table-1 (steel tear-drop cover, no concrete cover slab).
-  const MHT = { 'TYPE-1': [0.2, 0.2, 0.2], 'TYPE-2': [0.25, 0.25, 0.2], 'TYPE-3': [0.25, 0.25, 0.2], 'TYPE-4': [0.25, 0.25, 0.25], 'TYPE-5': [0.25, 0.25, 0.25], 'TYPE-6': [0.3, 0.3, 0.25] };
-  function chamber(it, r) { const b = box(r), s = Math.max(b[2] - b[0], b[3] - b[1]), near = v => Math.abs(s - v) < 0.06;
+  const MHT = { 'TYPE-1': [0.2, 0.2, 0.2], 'TYPE-2': [0.25, 0.25, 0.2], 'TYPE-3': [0.25, 0.25, 0.2], 'TYPE-4': [0.25, 0.25, 0.25], 'TYPE-5': [0.25, 0.25, 0.25], 'TYPE-6': [0.3, 0.3, 0.25],
+    'Type 1a': [0.25, 0.25, 0.25], 'Type 1b': [0.25, 0.25, 0.25], 'Type 2': [0.3, 0.3, 0.25] };   // the last three are the names of the 230008 schedule (1.2, 1.5 and 2.0 m inside)
+  // plan area of the cross walls of a chamber built as a row of square cells (outline r, wall t)
+  function cells(r, t) { const b = box(r), x = b[2] - b[0], y = b[3] - b[1], l = Math.max(x, y) - 2 * t, w = Math.min(x, y) - 2 * t, n = Math.round((l + t) / (w + t)); return n > 1 ? Math.max(0, l - n * w) * w : 0; }
+  function chamber(it, r) { const b = box(r), s = Math[it.mh && it.mh.dc ? 'min' : 'max'](b[2] - b[0], b[3] - b[1]), near = v => Math.abs(s - v) < 0.06;
     if (it.ty === 'VAP') return { t: 0.25, tb: 0.35, tc: 0, src: '250 mm walls and 350 mm base from the valve pit standard 230042' };
     if (it.ty === 'CB') { const c = it.cb || {}, ty = String(c.type || ''), a = num(c.a); let t = /TYPE-1$/.test(ty) || a === 600 ? 0.15 : /TYPE-3/.test(ty) || a === 1000 ? 0.25 : /TYPE-2/.test(ty) || a === 700 ? 0.2 : null, std = t != null;
       if (t == null) { if (near(0.9) || near(1.0)) { t = 0.15; std = true; } else if (near(1.1) || near(1.2)) { t = 0.2; std = true; } else t = 0.25; }
-      return { t, tb: t, tc: 0, side: a && !/2A/.test(ty) ? a / 1000 + 2 * t : null, src: (t * 1000) + ' mm walls and base ' + (std ? 'from the catch basin standard 230044' : 'taken (not a standard catch basin size)') }; }
+      return { t, tb: t, tc: 0, side: a && !c.tr && !/2A/.test(ty) ? a / 1000 + 2 * t : null, src: (t * 1000) + ' mm walls and base ' + (std ? 'from the catch basin standard 230044' : 'taken (not a standard catch basin size)') }; }
     const m = it.mh || {}; let T = MHT[m.type], std = !!T;
     if (!T) { if (near(1.6)) T = MHT['TYPE-1']; else if (near(1.7)) T = MHT['TYPE-4']; else if (near(2.0)) T = MHT['TYPE-5']; else if (near(2.5)) T = MHT['TYPE-3']; else if (near(2.6)) T = MHT['TYPE-6']; std = !!T; if (!T) T = [0.25, 0.25, 0.25]; }
     return { t: T[0], tb: T[1], tc: T[2], hole: Math.PI * 0.35 * 0.35, src: 'walls ' + T[0] * 1000 + ', base ' + T[1] * 1000 + ', cover slab ' + T[2] * 1000 + ' mm ' + (std ? 'from the manhole standard 230043' : 'taken (not a standard manhole size)') }; }
@@ -318,7 +321,7 @@ export function create(A) {
     const add = t => { as += (as ? '; ' : '') + t; };
     if (ty === 'FEX' || it.bf) { for (const p of L.P) if (p.k === 'x') q += ringsArea(p.rings) * Math.max(0, p.z1 - p.z0); return q > 0 ? { q, as, k: 'e' } : null; }
     if (ty === 'MH' || ty === 'CB' || ty === 'VAP') { let src = '';
-      for (const p of L.P) for (const r0 of p.rings) { const r = ccw(clean(r0), true), c = chamber(it, r); let A0 = Math.abs(area(r)), w = shell(r, c.t); if (c.side) { A0 = c.side * c.side; w = A0 - (c.side - 2 * c.t) ** 2; }
+      for (const p of L.P) for (const r0 of p.rings) { const r = ccw(clean(r0), true), c = chamber(it, r); let A0 = Math.abs(area(r)), w = shell(r, c.t); if (c.side) { A0 = c.side * c.side; w = A0 - (c.side - 2 * c.t) ** 2; } else if ((it.mh || {}).dc || (it.cb || {}).tr) w += cells(r, c.t);   // cross walls of double manholes and sand traps
         q += A0 * c.tb + Math.max(0, A0 - (c.hole || 0)) * c.tc + w * Math.max(0, H - c.tb - c.tc); src = c.src; }
       add(src); }
     else if ((ty === 'CT' || ty === 'ICT') && H > 0.45) { for (const g of it.g || []) if (g.k === 'p') { const r = ccw(clean(g.p), true); q += Math.abs(area(r)) * 0.2 + shell(r, 0.2) * (H - 0.2); const op = trOpen(it, r); if (op) for (const e of op) for (const o of e) q -= Math.max(0, o.s1 - o.s0) * 0.2 * Math.max(0, L.z1 - Math.max(o.zb, L.z0 + 0.2)); }
@@ -345,9 +348,15 @@ export function create(A) {
     if (!Z) { if (a && c) { if (a.k < 2 || c.k < 2) as += (as ? '; ' : '') + 'invert taken 300 mm above the manhole invert where the schedule gives no pipe level'; }
       else if (a || c) { a = a || c; c = c || a; as += (as ? '; ' : '') + 'invert known at one end only, shown level'; }
       else { a = c = { il: FGL - 1.7 }; as += (as ? '; ' : '') + 'invert level assumed 1.7 m below ground'; } }
-    let L = 0; const cum = [0]; for (let i = 1; i < pts.length; i++) { L += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]); cum.push(L); }
-    const p3 = pts.map((p, i) => [p[0], p[1], a.il + (c.il - a.il) * (L ? cum[i] / L : 0) + r]);
-    return { P: [{ k: 't', p: p3, r }], z0: Math.min(a.il, c.il), z1: Math.max(a.il, c.il) + 2 * r, as, rows: a.il === c.il ? [['invert', a.il], ['diameter (mm)', null, Math.round(dia * 25.4)]] : [['invert, first end', a.il], ['invert, other end', c.il]] };
+    /* Levels along one run between two chambers. A drain falls about 1:250 and drops the rest at the lower chamber, through a 22.5 degree bend just outside its wall (sealed manhole, section A of the manhole standard 230043). */
+    const run = (q, za, zc) => { const cum = [0]; for (let i = 1; i < q.length; i++) cum.push(cum[i - 1] + Math.hypot(q[i][0] - q[i - 1][0], q[i][1] - q[i - 1][1])); const L = cum[cum.length - 1], dz = Math.abs(za - zc), e = dz - L / 250;
+      if (!(L > 1.5) || e < 0.25) return q.map((p, i) => [p[0], p[1], za + (zc - za) * (L ? cum[i] / L : 0) + r]);
+      const up = za > zc, Q = up ? q.slice().reverse() : q, C = up ? cum.map(v => L - v).reverse() : cum, lo = Math.min(za, zc), o = Q[0], n = Q[1], sl = Math.hypot(n[0] - o[0], n[1] - o[1]) || 1, ux = (n[0] - o[0]) / sl, uy = (n[1] - o[1]) / sl; let w = 0;
+      for (const s of structs) if (o[0] > s.b[0] - 0.05 && o[0] < s.b[2] + 0.05 && o[1] > s.b[1] - 0.05 && o[1] < s.b[3] + 0.05) w = Math.max(w, Math.min(ux > 0.01 ? (s.b[2] - o[0]) / ux : ux < -0.01 ? (s.b[0] - o[0]) / ux : 1e9, uy > 0.01 ? (s.b[3] - o[1]) / uy : uy < -0.01 ? (s.b[1] - o[1]) / uy : 1e9) - 0.3);
+      w = Math.max(0, Math.min(w, L * 0.4)); const h = Math.min(e / Math.tan(Math.PI / 8), (L - w) * 0.6), zat = t => t <= w ? lo : t <= w + h ? lo + e * (t - w) / h : lo + e + (dz - e) * (t - w - h) / (L - w - h || 1);
+      const S = [...new Set([...C, w, w + h])].sort((x, y) => x - y), out = S.map(t => { let i = 1; while (i < Q.length - 1 && C[i] < t) i++; const f = (t - C[i - 1]) / (C[i] - C[i - 1] || 1); return [Q[i - 1][0] + (Q[i][0] - Q[i - 1][0]) * f, Q[i - 1][1] + (Q[i][1] - Q[i - 1][1]) * f, zat(t) + r]; });
+      return up ? out.reverse() : out; };
+    return { P: [{ k: 't', p: run(pts, a.il, c.il), r }], z0: Math.min(a.il, c.il), z1: Math.max(a.il, c.il) + 2 * r, as, rows: a.il === c.il ? [['invert', a.il], ['diameter (mm)', null, Math.round(dia * 25.4)]] : [['invert, first end', a.il], ['invert, other end', c.il]] };
   }
   const LVL = new Map();
   function lvText(it) { const L = LVL.get(it); if (!L) return ''; const t = L.rows.map(r => r[0] + ' ' + (r[1] == null ? r[2] : fmt(r[1]))).join(' · ');

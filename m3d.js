@@ -170,10 +170,14 @@ export function create(A) {
     if (it.arc && !(Array.isArray(it.sol) && it.sol.length)) return archLv(it);   // an architectural item with its own solids (step-up transformer walls and side sheeting) is built from them, below
     // An item can carry its own solids, read from its drawing: it.sol = [{r: [ring, ...] (first the outline, then holes; eo: 1 = even-odd ring set), z: [bottom, top], n: name of the level}].
     // Used by the foundations shown for information only (it.inf); the first solid is the body, the others are parts standing on it.
+    // Two more kinds of solid: h = [[e, n, bottom, top], ...] a sloping solid over a convex plan polygon (ramps, rafters, roof panels), t = [[e, n, level], ...] a pipe of radius d along that line (handrails, ladder rungs).
     if (Array.isArray(it.sol) && it.sol.length) { const P = [], rows = []; let lo = 1e9, hi = -1e9; const seen = new Set();
-      it.sol.forEach((s, i) => { if (s.h) { /* a sloping solid (steel rafter): convex plan polygon with [e, n, bottom, top] per corner */ let a = 1e9, c = -1e9; for (const v of s.h) { a = Math.min(a, v[2]); c = Math.max(c, v[3]); } P.push({ k: 'h', p: s.h, rings: [s.h.map(v => [v[0], v[1]])], z0: a, z1: c, ...(i ? { part: 1 } : {}) }); lo = Math.min(lo, a); hi = Math.max(hi, c); return; }
-        const a = +s.z[0], c = +s.z[1]; if (!(c > a) || !s.r || !s.r.length) return; P.push({ k: 'x', rings: s.r, z0: a, z1: c, ...(s.eo ? { eo: 1 } : {}), ...(s.f ? { f: s.f } : {}), ...(s.tn ? { tn: s.tn } : {}), ...(s.gl ? { gl: 1 } : {}), ...(i ? { part: 1 } : {}) }); lo = Math.min(lo, a); hi = Math.max(hi, c);
-        for (const [n, v] of [[s.n === '' ? '' : s.n || (i ? 'top' : 'top of base'), c], [s.nb || '', a]]) if (n && !seen.has(n + v)) { seen.add(n + v); rows.push([n, v]); } });
+      it.sol.forEach((s, i) => { let a, c; const o = { ...(s.f ? { f: s.f } : {}), ...(s.tn ? { tn: s.tn } : {}), ...(s.gl ? { gl: 1 } : {}), ...(i ? { part: 1 } : {}) };
+        if (s.h) { a = 1e9; c = -1e9; for (const v of s.h) { a = Math.min(a, v[2]); c = Math.max(c, v[3]); } P.push({ k: 'h', p: s.h, rings: [s.h.map(v => [v[0], v[1]])], z0: a, z1: c, ...o }); }
+        else if (s.t) { if (s.t.length < 2) return; const r = +s.d || 0.025; a = 1e9; c = -1e9; for (const v of s.t) { a = Math.min(a, v[2] - r); c = Math.max(c, v[2] + r); } P.push({ k: 't', p: s.t, r, S: 6, z0: a, z1: c, ...o }); }
+        else { a = +s.z[0]; c = +s.z[1]; if (!(c > a) || !s.r || !s.r.length) return; P.push({ k: 'x', rings: s.r, z0: a, z1: c, ...(s.eo ? { eo: 1 } : {}), ...o }); }
+        lo = Math.min(lo, a); hi = Math.max(hi, c);
+        for (const [n, v] of [[s.n === '' ? '' : s.n || (s.h || s.t ? '' : i ? 'top' : 'top of base'), c], [s.nb || '', a]]) if (n && !seen.has(n + v)) { seen.add(n + v); rows.push([n, v]); } });
       if (!P.length) return null; rows.sort((x, y) => y[1] - x[1]); return { P, z0: lo, z1: hi, as: it.zn ? String(it.zn) : '', rows, rm: it.zr ? String(it.zr) : '' }; }
     const ty = it.ty, info = it.info || '', polys = (it.g || []).filter(g => g.k === 'p').map(g => g.p), P = [], rows = []; let z0 = null, z1 = null, as = '';
     const Z = Array.isArray(it.z) ? it.z.map(Number) : null, b = bld(it);
@@ -371,21 +375,24 @@ export function create(A) {
     for (let i = 1; i + 1 < n; i++) { tri(T[0], T[i], T[i + 1], true); tri(Bt[0], Bt[i], Bt[i + 1], false); }
     for (let i = 0; i < n; i++) { const j = (i + 1) % n, a = Bt[i], b = Bt[j], c = T[j], d = T[i]; let m = nrm(a, b, c); if (Math.abs(m[0]) + Math.abs(m[1]) + Math.abs(m[2]) < 0.5) m = nrm(a, b, d); const out = m[0] * ((a[0] + b[0]) / 2 - cx) + m[2] * ((a[2] + b[2]) / 2 - cz) >= 0; if (!out) m = [-m[0], -m[1], -m[2]];
       if (out) { buf.tri(a, b, c, m[0], m[1], m[2]); buf.tri(a, c, d, m[0], m[1], m[2]); } else { buf.tri(a, c, b, m[0], m[1], m[2]); buf.tri(a, d, c, m[0], m[1], m[2]); } } }
-  function emit(buf, P, grow = 0) { for (const s of P) { if (grow && s.under) continue; if (s.k === 't') { tube(buf, s.p, s.r + grow); continue; } if (s.k === 'h') { hull(buf, s.p); continue; }
-      const polys = s.eo ? nest(s.rings) : [s.rings]; for (let rr of polys) { if (grow) { const o = ccw(clean(rr[0]), true), g = offset(o, -grow); rr = [g || o]; } const n0 = buf.s.length; prism(buf, rr, s.z0 - grow, s.z1 + grow, grow ? null : s); if (!grow && (s.f || s.gl || s.tn)) for (let i = n0; i < buf.s.length; i++) buf.s[i] = s.gl ? -buf.s[i] : Math.min(9, buf.s[i] * (s.f || 1)) + 10 * (s.tn || 0); } } }
+  const shade = (buf, n0, s) => { if (s.f || s.gl || s.tn) for (let i = n0; i < buf.s.length; i++) buf.s[i] = s.gl ? -buf.s[i] : Math.min(9, buf.s[i] * (s.f || 1)) + 10 * (s.tn || 0); };   // f = lighter or darker, tn = material tint, gl = glass
+  function emit(buf, P, grow = 0) { for (const s of P) { if (grow && s.under) continue; if (s.k === 't' || s.k === 'h') { const n0 = buf.s.length; if (s.k === 't') tube(buf, s.p, s.r + grow, s.S); else hull(buf, s.p); if (!grow) shade(buf, n0, s); continue; }
+      const polys = s.eo ? nest(s.rings) : [s.rings]; for (let rr of polys) { if (grow) { const o = ccw(clean(rr[0]), true), g = offset(o, -grow); rr = [g || o]; } const n0 = buf.s.length; prism(buf, rr, s.z0 - grow, s.z1 + grow, grow ? null : s); if (!grow) shade(buf, n0, s); } } }
   // Door and window openings in concrete walls (Ammar 23 Dec, accuracy of all walls): the wall solid is drawn with the openings of the architectural doors and windows
   // that sit in it cut out. Drawing only: the item's levels and concrete quantity are untouched (openings are not deducted from the quantity, as its note says).
+  // a wall between a0 and a1 cut at the sides of its openings: [from, to, openings over that strip from low to high], so openings above each other (a door under a louvre) are all cut
+  const strips = (a0, a1, ops) => { const X = [...new Set([a0, a1, ...ops.flatMap(o => [o.a0, o.a1])])].sort((m, n) => m - n), S = []; for (let i = 0; i + 1 < X.length; i++) if (X[i + 1] - X[i] >= 0.01) S.push([X[i], X[i + 1], ops.filter(o => o.a0 <= X[i] + 0.001 && o.a1 >= X[i + 1] - 0.001).sort((m, n) => m.za - n.za)]); return S; };
   let OPN = null;
   function cutRW(it, P) { if (!OPN) { OPN = new Map(); for (const o of A.items) if (o.arc && o.op && (o.ty === 'ADR' || o.ty === 'AWN')) { const b = (D.arch || []).find(x => x.name === o.bn), H = b ? bldLevels(b) : { ffl: 100.3, top: 104.3 }, F = H.ffl, za = o.ty === 'ADR' ? F : F + (+o.ws || 0), zb = o.ty === 'ADR' ? F + (+o.dh || 2.2) : za + (+o.wh || 1.3); if (!OPN.has(o.bn)) OPN.set(o.bn, []); for (const q of o.op) if (Math.max(q[2] - q[0], q[3] - q[1]) >= 0.7) OPN.get(o.bn).push({ b: q, za, zb }); }
+      for (const o of A.items) if (o.ty === 'AXT' && o.xk === 'window' && o.sol && o.sol[0].z) { if (!OPN.has(o.bn)) OPN.set(o.bn, []); OPN.get(o.bn).push({ b: box(o.g[0].p), za: o.sol[0].z[0], zb: o.sol[0].z[1] }); }   // upper floor windows
       for (const o of A.items) if (o.ho) for (const h of o.ho) if (h[4] != null) { if (!OPN.has(o.bn)) OPN.set(o.bn, []); OPN.get(o.bn).push({ b: h, za: h[4], zb: h[5] }); } }
     const ops = OPN.get(it.bn); if (!ops || !ops.length) return P; const out = [];
     for (const p of P) { const r = p.k === 'x' && p.rings.length === 1 && !p.eo ? p.rings[0] : null, w = r ? box(r) : null; if (!r || Math.abs(area(r)) < 0.97 * (w[2] - w[0]) * (w[3] - w[1])) { out.push(p); continue; }
       const hz = w[2] - w[0] >= w[3] - w[1], a0 = hz ? w[0] : w[1], a1 = hz ? w[2] : w[3], c0 = hz ? w[1] : w[0], c1 = hz ? w[3] : w[2], hit = [];
       for (const o of ops) { const q = o.b, oa0 = Math.max(a0, hz ? q[0] : q[1]), oa1 = Math.min(a1, hz ? q[2] : q[3]), oc0 = hz ? q[1] : q[0], oc1 = hz ? q[3] : q[2]; if ((q[2] - q[0] >= q[3] - q[1]) !== hz || oa1 - oa0 < 0.3 || Math.min(c1, oc1 + 0.15) - Math.max(c0, oc0 - 0.15) < 0.05 || o.zb <= p.z0 + 0.05 || o.za >= p.z1 - 0.05) continue; hit.push({ a0: oa0, a1: oa1, za: Math.max(o.za, p.z0), zb: Math.min(o.zb, p.z1) }); }
-      if (!hit.length) { out.push(p); continue; } hit.sort((m, n) => m.a0 - n.a0); let cur = a0, first = true;
+      if (!hit.length) { out.push(p); continue; } let first = true;
       const pc = (x0, x1, za, zb, part) => { if (x1 - x0 < 0.01 || zb - za < 0.01) return; out.push({ ...p, rings: [hz ? [[x0, c0], [x1, c0], [x1, c1], [x0, c1]] : [[c0, x0], [c1, x0], [c1, x1], [c0, x1]]], z0: za, z1: zb, ...(part || !first ? { part: 1 } : {}) }); if (!part) first = false; };
-      for (const h of hit) { if (h.a1 <= cur + 0.01) continue; const s = Math.max(h.a0, cur); pc(cur, s, p.z0, p.z1); pc(s, h.a1, p.z0, h.za, 1); pc(s, h.a1, h.zb, p.z1, 1); cur = h.a1; }
-      pc(cur, a1, p.z0, p.z1); }
+      for (const [x0, x1, op] of strips(a0, a1, hit)) { if (!op.length) { pc(x0, x1, p.z0, p.z1); continue; } let z = p.z0; for (const o of op) { pc(x0, x1, z, o.za, 1); z = Math.max(z, o.zb); } pc(x0, x1, z, p.z1, 1); } }
     return out; }
   // openings a drawing puts under hold: a grey panel in the wall opening, or on top of the slab
   function holdP(it, P) { if (!it.ho || !P.length) return P; const b0 = P[0], out = P.slice(); let zt = -1e9; for (const p of P) if (p.z1 > zt) zt = p.z1;
@@ -399,16 +406,15 @@ export function create(A) {
       const ax = hz ? 0 : 1, a0 = w[ax], a1 = w[ax + 2], c0 = hz ? w[1] : w[0], c1 = hz ? w[3] : w[2], zb = h[0][2], e0 = h.filter(v => Math.abs(v[ax] - a0) < 0.01)[0], e1 = h.filter(v => Math.abs(v[ax] - a1) < 0.01)[0]; if (!e0 || !e1 || a1 - a0 < 0.05) { out.push(p); continue; }
       const top = a => e0[3] + (e1[3] - e0[3]) * (a - a0) / (a1 - a0), hit = [];
       for (const o of ops) { const q = o.b, oa0 = Math.max(a0, hz ? q[0] : q[1]), oa1 = Math.min(a1, hz ? q[2] : q[3]), oc0 = hz ? q[1] : q[0], oc1 = hz ? q[3] : q[2]; if ((q[2] - q[0] >= q[3] - q[1]) !== hz || oa1 - oa0 < 0.3 || Math.min(c1, oc1 + 0.6) - Math.max(c0, oc0 - 0.6) < 0 || o.zb <= zb + 0.05) continue; hit.push({ a0: oa0, a1: oa1, za: Math.max(o.za, zb), zb: o.zb }); }
-      if (!hit.length) { out.push(p); continue; } hit.sort((m, n) => m.a0 - n.a0); let cur = a0;
+      if (!hit.length) { out.push(p); continue; }
       const pc = (x0, x1, b0, b1, t0, t1) => { if (x1 - x0 < 0.01 || (t0 - b0 < 0.01 && t1 - b1 < 0.01)) return; const P4 = hz ? [[x0, c0, b0, t0], [x1, c0, b1, t1], [x1, c1, b1, t1], [x0, c1, b0, t0]] : [[c0, x0, b0, t0], [c0, x1, b1, t1], [c1, x1, b1, t1], [c1, x0, b0, t0]]; out.push({ ...p, p: P4, rings: [P4.map(v => [v[0], v[1]])], z0: Math.min(b0, b1), z1: Math.max(t0, t1) }); };
-      for (const o of hit) { if (o.a1 <= cur + 0.01) continue; const s = Math.max(o.a0, cur); pc(cur, s, zb, zb, top(cur), top(s)); pc(s, o.a1, zb, zb, o.za, o.za); const u = Math.min(o.zb, top(s), top(o.a1)); pc(s, o.a1, u, u, top(s), top(o.a1)); cur = o.a1; }
-      pc(cur, a1, zb, zb, top(cur), top(a1)); }
+      for (const [x0, x1, op] of strips(a0, a1, hit)) { const lim = Math.min(top(x0), top(x1)); let z = zb; for (const o of op) { if (o.za > z) pc(x0, x1, z, z, Math.min(o.za, lim), Math.min(o.za, lim)); z = Math.max(z, Math.min(o.zb, lim)); } pc(x0, x1, z, z, top(x0), top(x1)); } }
     return out; }
   function record(it, L) { const k = grpOf(it), buf = B[k], v0 = buf.n, FP = holdP(it, it.rw ? cutRW(it, L.P) : it.sh && it.ty === 'AEX' ? cutSH(it, L.P) : L.P), pv = []; for (const s of FP) { emit(buf, [s]); pv.push(buf.n); } /* P, pv: the drawn solids and the vertex where each one ends, for the realistic look (m3dreal.js) */ const vn = buf.n - v0; if (!vn) return; LVL.set(it, L);
     const bb = [1e9, 1e9, 1e9, -1e9, -1e9, -1e9], p = buf.p; for (let i = v0 * 3; i < (v0 + vn) * 3; i += 3) { if (p[i] < bb[0]) bb[0] = p[i]; if (p[i] > bb[3]) bb[3] = p[i]; if (p[i + 1] < bb[1]) bb[1] = p[i + 1]; if (p[i + 1] > bb[4]) bb[4] = p[i + 1]; if (p[i + 2] < bb[2]) bb[2] = p[i + 2]; if (p[i + 2] > bb[5]) bb[5] = p[i + 2]; }
     // skeleton for near-miss taps and the label anchor
     const sk = []; let c;
-    for (const s of L.P) { if (s.k === 't') { for (let i = 1; i < s.p.length; i++) sk.push(...W(...s.p[i - 1]), ...W(...s.p[i])); const m = s.p[Math.floor((s.p.length - 1) / 2)], n = s.p[Math.ceil((s.p.length - 1) / 2)]; c = W((m[0] + n[0]) / 2, (m[1] + n[1]) / 2, (m[2] + n[2]) / 2 + s.r); }
+    for (const s of L.P) { if (s.k === 't') { for (let i = 1; i < s.p.length; i++) sk.push(...W(...s.p[i - 1]), ...W(...s.p[i])); const m = s.p[Math.floor((s.p.length - 1) / 2)], n = s.p[Math.ceil((s.p.length - 1) / 2)]; if (!s.part) c = W((m[0] + n[0]) / 2, (m[1] + n[1]) / 2, (m[2] + n[2]) / 2 + s.r); }
       else if (!s.part) { const r = clean(s.rings[0]); for (let i = 0; i < r.length; i++) { const q = r[(i + 1) % r.length]; sk.push(...W(r[i][0], r[i][1], s.z1), ...W(q[0], q[1], s.z1)); } } }
     if (!c) { const q = box(it.g.flatMap(g => g.p)); let e = (q[0] + q[2]) / 2, n = (q[1] + q[3]) / 2; const r0 = it.g.find(g => g.k === 'p'); if (r0 && !it.ev && it.g.length === 1 && !inPoly(e, n, r0.p)) { const i = inner(ccw(clean(r0.p), true)); e = i[0]; n = i[1]; } c = W(e, n, L.z1); }
     REC.set(it, { it, k, v0, vn, P: FP, pv, bb, sk: new Float32Array(sk), c, flat: it.ty === 'FEX' || it.ty === 'SLB' || it.ty === 'ARM' || !!it.bf || !!it.gs }); }

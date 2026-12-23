@@ -249,14 +249,17 @@ export function createReal(H) {
         if (s.under) return s.f === 0.7 ? sp(K.PAINT, '#c9c8c3', m, 1) : pair(f.ce, m, 1); if (s.f === 0.55) return sp(K.PAINT, mul(f.fl[1], 0.55), m, 1); if (s.f === 0.6) return sp(K.GALV, GALV, m, 1); return pair(f.fl, m, 1); }
       case 'AWL': if (it.fn) return /PVC/i.test(it.info || '') ? sp(K.STEEL, RAL[6005]) : sp(K.GALV, GALV);                       // PVC coating colour is not on the drawing: green assumed
         if (!o) return fc(sp(K.PAINT, RAL[9010]), sp(K.SCREED, CUT)); return sp(K.ROOM, o.w[1], m);
-      case 'ADR': if (it.dk === 'mg') return code === 'ADM' ? sp(K.STEEL, RAL[7040]) : code ? sp(K.GALV, GALV) : sp(K.STEEL, RAL[6005]); return metalDoor(doorRal(it, code));
+      case 'ADR': if (it.dk === 'mg') return code === 'LAB' ? sp(K.STEEL, RAL[6005]) /* gates of the PVC coated fence */ : code === 'ADM' ? sp(K.STEEL, RAL[7040]) : code ? sp(K.GALV, GALV) : sp(K.STEEL, RAL[6005]); return metalDoor(doorRal(it, code));
       case 'AWN': return sp(K.STEEL, RAL[(o && o.wd) || 9002]);
       case 'ARF': if (!o || (it.rz && !o.rf)) return sp(o ? K.RIB : K.CORR, GALV); if (o.rf) return fc(sp(K.PAINT, RAL[o.rf]), sp(K.RIB, RAL[o.rf]), sp(K.PANEL, RAL[o.ri], 15, 1)); return fc(pair(o.w), sp(K.PAVER, '#bdb8ad'));
       case 'AEX': if (!o) return sp(K.CORR, GALV); if (!it.sh) return sp(K.HIDE, '#ffffff');                                     // the external finish of the concrete buildings is drawn on the walls themselves
         { const a = sp(K.RIB, RAL[o.cl]), t = sp(K.PAINT, RAL[o.cl]), b = sp(K.PANEL, RAL[o.ci], 15, 1), M0 = MAPS[m]; return (nx, ny, nz, x, y, z) => Math.abs(ny) > 0.7 ? t : M0 && idAt(M0, x + E0 + nx * 0.45, -z + N0 - nz * 0.45) !== M0.out ? b : a; }
       case 'AXT': switch (it.xk) {
         case 'canopy': return /einforced/.test(it.info || '') ? fc(o ? pair(o.w) : sp(K.CONC, CONCRETE), sp(K.SCREED, '#b9b5ab')) : sp(K.STEEL, RAL[(o && o.cl) || 9010]);
-        case 'ladder': return sp(K.GALV, GALV); case 'handrail': return sp(K.STEEL, RAL[7040]); case 'railing': return sp(K.STEEL, SSTEEL);
+        case 'ladder': return sp(K.GALV, GALV); case 'handrail': return sp(K.STEEL, /tainless/.test(it.info || '') ? SSTEEL : RAL[7040]);
+        case 'upstand': return fc(o ? pair(o.w) : sp(K.CONC, CONCRETE), sp(K.PAVER, '#bdb8ad'), sp(K.SOFFIT, CONCRETE, m, 1));             // roof shafts: finished as the walls of the building
+        case 'inroof': return sp(K.PANEL, RAL[(o && o.ri) || 9010], 15, 1); case 'inwall': return sp(K.PANEL, RAL[(o && o.ci) || 9010], 15, 1);
+        case 'hood': return sp(K.STEEL, RAL[(o && o.cl) || 9010]); case 'kerb': return sp(K.CONC, CONCRETE); case 'railing': return sp(K.STEEL, SSTEEL);
         case 'partition': return sp(K.ROOM, RAL[9010], IX.has('MW2') ? IX.get('MW2') : m);
         case 'room': return /LOG/.test(it.id) ? sp(K.EPOXY, RAL[7035], 15, 1) : fc(pair((finishOf('MW', it.nm) || ROOMS.MW[4][1]).fl, 15, 1), null, sp(K.CONC, CONCRETE, 15, 1));
         case 'door': return metalDoor(9002); case 'window': return sp(K.STEEL, RAL[9002]);
@@ -266,7 +269,7 @@ export function createReal(H) {
       case 'PAR': return o ? fc(pair(o.w), sp(K.STEEL, '#c4c7c9')) : sp(K.CONC, CONCRETE);
       case 'COL': case 'BM': return o ? sp(K.ROOM, CONCRETE, m) : sp(K.CONC, CONCRETE);
       case 'FEX': return sp(K.EARTH, EARTH);
-      case 'FND': return it.bf ? sp(K.EARTH, '#bfa67c') : sp(it.gs && !it.pav ? K.SCREED : K.CONC, it.pav ? '#bab6ad' : CONCRETE);
+      case 'FND': if (it.ext === 'drain' && s.tn === 1) return sp(K.GALV, '#8e9496'); if (it.ext === 'step' && /ranite/.test(it.info || '')) return fc(sp(K.CONC, CONCRETE), sp(K.TILE, '#a19d97')); return it.bf ? sp(K.EARTH, '#bfa67c') : sp(it.gs && !it.pav ? K.SCREED : K.CONC, it.pav ? '#bab6ad' : CONCRETE);
       case 'PIPE': { const t = (it.pp && it.pp.mat) || ''; return sp(K.PAINT, /PVC/.test(t) ? '#a9adb0' : /^PP-R/.test(t) ? '#8fb49a' : /GRE|GRP/.test(t) ? '#c9b98c' : '#6f7780'); }   // pipe colours are not on the drawings: assumed
       default: return sp(K.CONC, CONCRETE); } }
 

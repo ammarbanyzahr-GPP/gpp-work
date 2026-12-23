@@ -289,7 +289,7 @@ export function create(A) {
   renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
   const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(36, 1, 1, 20000);
   const cam = { x: 0, z: 0, az: 0, tilt: 0.95, dist: 900 }, FOV = 36;
-  const wk = { on: false, pitch: 0, h: 1.7, dist0: 0, keys: new Set(), jx: 0, jy: 0, jv: 0, raf: 0, t: 0 };   // walkthrough state, see "walkthrough" below
+  const wk = { on: false, pitch: 0, h: 1.7, sp: 6, dist0: 0, keys: new Set(), jx: 0, jy: 0, jv: 0, raf: 0, t: 0 };   // walkthrough state, see "walkthrough" below
   let on = false, dirty = false, raf = 0, vw = 1, vh = 1;
   const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
   const dark = () => document.documentElement.dataset.theme !== 'light';
@@ -508,14 +508,18 @@ export function create(A) {
   function toMap() { A.setView({ e: cam.x + E0, n: -cam.z + N0, w: 2 * cam.dist * Math.tan(camera.fov * Math.PI / 360) * camera.aspect }); }
 
   /* ----- pointer input: one finger or left button moves, two fingers pinch / twist / tilt, right button or Shift turns ----- */
-  const P = new Map(); let moved = 0, anchor = null, turn = false, multi = false, g2 = null, lasso = null, hovT = 0;
+  const P = new Map(); let wkLk = false, moved = 0, anchor = null, turn = false, multi = false, g2 = null, lasso = null, hovT = 0;
   const two = () => { const [a, b] = [...P.values()]; return { d: Math.hypot(a.x - b.x, a.y - b.y) || 1, a: Math.atan2(b.y - a.y, b.x - a.x), x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }; };
   root.addEventListener('contextmenu', e => e.preventDefault());
   root.addEventListener('pointerdown', e => { if (e.target.closest('#m3msg,#wkui')) return; if (e.pointerType === 'touch') root.classList.add('tch'); root.setPointerCapture(e.pointerId); P.set(e.pointerId, { x: e.clientX, y: e.clientY }); root.classList.add('drag');
     if (P.size === 1) { moved = 0; multi = false; turn = e.pointerType === 'mouse' && (e.button === 2 || e.shiftKey || e.altKey); place(); anchor = turn ? null : ground(e.clientX, e.clientY); lasso = null; }
     else if (P.size === 2) { multi = true; lasso = null; lassoDraw(); const t = two(); g2 = { ...t, sd: 0, sa: 0, sy: 0, sx: 0, mode: null }; } });
-  root.addEventListener('pointermove', e => { const p = P.get(e.pointerId); if (!p) { if (e.pointerType === 'mouse') { if (e.target.closest('#wkui')) A.tip(null); else hover(e); } return; } const dx = e.clientX - p.x, dy = e.clientY - p.y; p.x = e.clientX; p.y = e.clientY; moved += Math.abs(dx) + Math.abs(dy);
-    if (wk.on && !A.lassoOn) { if (moved < 4) return; const k = camera.fov * Math.PI / 180 / vh * 1.15; cam.az += dx * k; wk.pitch = clamp(wk.pitch - dy * k, -1.45, 1.45); A.unfollow(); inval(); return; }   // walkthrough: a drag looks around
+  root.addEventListener('pointermove', e => { const p = P.get(e.pointerId); if (!p) { if (e.pointerType === 'mouse') { if (e.target.closest('#wkui')) A.tip(null); else hover(e); } return; } const lk = document.pointerLockElement === root, dx = lk ? e.movementX : e.clientX - p.x, dy = lk ? e.movementY : e.clientY - p.y; p.x = e.clientX; p.y = e.clientY; if (lk && (Math.abs(dx) > 250 || Math.abs(dy) > 250)) return; /* a held pointer can report one wild jump when the browser re-centres it */ moved += Math.abs(dx) + Math.abs(dy);
+    if (wk.on && !A.lassoOn) { if (moved < 4) return;
+      // looking with the mouse never stops at the screen edge (Ammar 23 Dec: "if the mouse pointer reaches the edge of the screen, it should continue moving"): a page cannot move the
+      // real pointer to the other side, so the pointer is held (hidden) while a button is down and comes back where it was on release
+      if (e.pointerType === 'mouse' && !lk && !wkLk && root.requestPointerLock) { wkLk = true; try { const q = root.requestPointerLock(); if (q && q.catch) q.catch(() => { }); } catch (_) { } }
+      const k = camera.fov * Math.PI / 180 / vh * 1.15; cam.az += dx * k; wk.pitch = clamp(wk.pitch - dy * k, -1.45, 1.45); A.unfollow(); inval(); return; }   // walkthrough: a drag looks around
     if (P.size >= 2) { if (!g2) return; const t = two(); let da = t.a - g2.a; if (da > Math.PI) da -= 2 * Math.PI; if (da < -Math.PI) da += 2 * Math.PI; const dd = t.d - g2.d, my = t.y - g2.y, mx = t.x - g2.x; g2.sd += dd; g2.sa += da; g2.sy += my; g2.sx += mx;
       if (!g2.mode) { const tw = Math.abs(g2.sa) * t.d / 2; if (Math.abs(g2.sy) > 14 && Math.abs(g2.sy) > 2 * Math.abs(g2.sd) && Math.abs(g2.sy) > 2 * tw && Math.abs(g2.sy) > 1.5 * Math.abs(g2.sx)) g2.mode = 'tilt'; else if (Math.abs(g2.sd) > 8 || tw > 8 || Math.abs(g2.sx) > 14) g2.mode = 'pz'; }
       if (g2.mode === 'tilt') { cam.tilt -= my * 0.006; lim(); inval(); }
@@ -526,7 +530,7 @@ export function create(A) {
     if (moved < 4) return; if (anchor) { hold(anchor, e.clientX, e.clientY); } else { const s = 1 / ppm(), c = Math.cos(cam.az), sn = Math.sin(cam.az); cam.x -= (dx * c + dy * sn) * s; cam.z -= (-dx * sn + dy * c) * s; } lim(); inval(); });
   // when a finger lifts and others stay down they carry on from where they are now: the pinch restarts on the two that are left, and a single
   // finger left after a pinch, twist or tilt pans from its own spot (it used to drag the first touch's ground point under it: the view jumped on release)
-  const up = e => { if (!P.has(e.pointerId)) return false; P.delete(e.pointerId); if (!P.size) root.classList.remove('drag');
+  const up = e => { if (!P.has(e.pointerId)) return false; P.delete(e.pointerId); if (!P.size) { wkLk = false; if (document.pointerLockElement === root) document.exitPointerLock(); } if (!P.size) root.classList.remove('drag');
     if (P.size >= 2) { const t = two(); g2 = { ...t, sd: 0, sa: 0, sy: 0, sx: 0, mode: g2 ? g2.mode : null }; } else g2 = null;
     if (P.size === 1 && !turn) { const [q] = [...P.values()]; place(); anchor = ground(q.x, q.y); }
     return true; };
@@ -536,7 +540,7 @@ export function create(A) {
     if ((e.ctrlKey || e.metaKey) && was < 6 && A.isOwn) { A.hidePop(); A.hideBPop(); lassoEnd(cx, cy, was); return; }
     if (was >= 6) { A.unfollow(); return; }
     place(); tap(cx, cy); });
-  root.addEventListener('wheel', e => { e.preventDefault(); if (wk.on) { wkMove(-e.deltaY * (e.deltaMode ? 0.6 : 0.02), 0); return; } place(); zoomAt(Math.exp(e.deltaY * (e.deltaMode ? 0.05 : 0.0015)), e.clientX, e.clientY); }, { passive: false });
+  root.addEventListener('wheel', e => { e.preventDefault(); if (wk.on) { wkSpeed(e.deltaY < 0 ? 1 : -1); return; } place(); zoomAt(Math.exp(e.deltaY * (e.deltaMode ? 0.05 : 0.0015)), e.clientX, e.clientY); }, { passive: false });
   root.addEventListener('dblclick', e => { if (wk.on) return; place(); zoomAt(0.5, e.clientX, e.clientY); });
   root.addEventListener('pointerleave', () => A.tip(null));
   function hover(e) { const t = performance.now(); if (t - hovT < 70) return; hovT = t; if (!on) return; place(); const it = T(pick(e.clientX, e.clientY, A.inTab)); A.tip(it, e.clientX, e.clientY); }
@@ -556,7 +560,7 @@ export function create(A) {
   $('g3t').addEventListener('click', () => spin(cam.tilt > 0.2 ? 0 : 0.95, 'tilt'));
 
   /* ----- walkthrough (Ammar 23 Dec: "add a walkthrough option where i can move around the site like a video game"): stand on the ground and move.
-     Computer: W A S D or the arrow keys move (left / right arrows turn), drag looks around, Shift runs, E / Q go up / down, wheel steps, Esc leaves.
+     Computer: W A S D or the arrow keys move (left / right arrows turn), drag looks around, Shift runs, E / Q go up / down, the wheel changes the walking speed, Esc leaves.
      Phone: the left stick moves, a drag anywhere else looks around, the two arrows go up / down. A tap still opens an item. No collision: walls are walked through.
      The walker uses cam.x / cam.z / cam.az, so the GPS button, the compass and the tab switches work as they are. ----- */
   root.insertAdjacentHTML('beforeend', '<div id="wkui" hidden><div id="wkj"><i></i></div><div id="wkv"><button type="button" data-v="1" aria-label="Go up"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 14l6-6 6 6"/></svg></button><button type="button" data-v="-1" aria-label="Go down"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 10l6 6 6-6"/></svg></button></div><div id="wkh"></div><div id="wkm" role="button" aria-label="Mini-map: tap to switch between the area around you and the whole building" title="Tap to switch between the area around you and the whole building"><canvas></canvas><span></span></div></div>');
@@ -586,10 +590,15 @@ export function create(A) {
   $('wkm').addEventListener('click', () => { mm.full = !mm.full; inval(); });
   function wkMove(f, r) { const s = Math.sin(cam.az), c = Math.cos(cam.az); cam.x += s * f + c * r; cam.z += -c * f + s * r; lim(); A.unfollow(); inval(); }
   function wkHud(force) { const t = 'Eye level ' + (wk.h >= 0 ? '+' : '') + wk.h.toFixed(1) + ' m'; if (Math.abs(wk.h - 1.7) < 0.05 && !force) { if (performance.now() > wkHt) wkh.classList.remove('on'); return; } wkh.textContent = force || t; wkh.classList.add('on'); }
+  // the mouse wheel sets the walking speed, as in a game editor (Ammar 23 Dec: "if I scroll up or down using the mouse, walking speed should increase or decrease"): up = faster, x1.25 a notch, 0.5 to 60 m/s, remembered
+  let wkWh = 0; try { const v = +localStorage.getItem('gpp-wkspeed'); if (v >= 0.5 && v <= 60) wk.sp = v; } catch (_) { }
+  function wkSpeed(dir) { const t = performance.now(); if (t - wkWh < 45) return; wkWh = t; /* a touchpad sends a burst of small wheel events: one step per 45 ms */
+    wk.sp = clamp(wk.sp * (dir > 0 ? 1.25 : 0.8), 0.5, 60); if (Math.abs(wk.sp - 6) < 0.4) wk.sp = 6; try { localStorage.setItem('gpp-wkspeed', wk.sp.toFixed(2)); } catch (_) { }
+    wkHt = t + 1600; wkh.textContent = 'Speed ' + (wk.sp < 10 ? wk.sp.toFixed(1) : wk.sp.toFixed(0)) + ' m/s'; wkh.classList.add('on'); setTimeout(() => { if (wk.on && performance.now() >= wkHt) wkHud(); }, 1700); }
   function wkStep(t) { wk.raf = 0; if (!wk.on || !on) return; const dt = Math.min(0.2, (t - wk.t) / 1000 || 0); wk.t = t; const K = wk.keys, run = K.has('ShiftLeft') || K.has('ShiftRight') ? 4 : 1;
     let f = (K.has('KeyW') || K.has('ArrowUp') ? 1 : 0) - (K.has('KeyS') || K.has('ArrowDown') ? 1 : 0), r = (K.has('KeyD') ? 1 : 0) - (K.has('KeyA') ? 1 : 0); const tr = (K.has('ArrowRight') ? 1 : 0) - (K.has('ArrowLeft') ? 1 : 0), v = (K.has('KeyE') || K.has('Space') ? 1 : 0) - (K.has('KeyQ') || K.has('KeyC') ? 1 : 0) + wk.jv;
-    const n = Math.hypot(f, r); if (n > 1) { f /= n; r /= n; } f *= 6 * run; r *= 6 * run;
-    const jm = Math.hypot(wk.jx, wk.jy); if (jm > 0.08) { const sp = 2 + 14 * jm * jm; f += -wk.jy / jm * sp; r += wk.jx / jm * sp; }   // stick: slow near the middle, fast at the rim
+    const n = Math.hypot(f, r); if (n > 1) { f /= n; r /= n; } f *= wk.sp * run; r *= wk.sp * run;
+    const jm = Math.hypot(wk.jx, wk.jy); if (jm > 0.08) { const sp = (2 + 14 * jm * jm) * wk.sp / 6; f += -wk.jy / jm * sp; r += wk.jx / jm * sp; }   // stick: slow near the middle, fast at the rim
     if (!f && !r && !tr && !v) return;
     if (tr) cam.az += tr * 1.5 * dt; if (v) { wk.h = clamp(wk.h + v * 3 * run * dt, -12, 80); wkHt = performance.now() + 1500; wkHud(); }
     if (f || r) wkMove(f * dt, r * dt); else inval();
@@ -597,8 +606,8 @@ export function create(A) {
   const wkGo = () => { if (wk.on && on && !wk.raf) { wk.t = performance.now(); wk.raf = requestAnimationFrame(wkStep); } };
   function walk(v) { v = !!v; if (v === wk.on) return; wk.keys.clear(); wk.jx = wk.jy = wk.jv = 0; wkj.firstChild.style.transform = '';
     if (v) { wk.dist0 = cam.dist; wk.pitch = 0; wk.h = 1.7; cam.dist = 25; wk.on = true; if (window.backOpen) window.backOpen('walk', () => walk(false));
-      wkHt = performance.now() + 7000; wkHud(matchMedia('(hover:hover) and (pointer:fine)').matches && !root.classList.contains('tch') ? 'W A S D or arrows: move  ·  Drag: look around  ·  Shift: run  ·  E / Q: up / down  ·  Esc: leave' : 'Left stick: move  ·  Drag: look around  ·  Arrows: up / down'); setTimeout(() => { if (wk.on) wkHud(); }, 7100); }
-    else { wk.on = false; camera.fov = FOV; cam.dist = clamp(wk.dist0, 40, 300); if (cam.tilt < 0.5) cam.tilt = 0.95; wkh.classList.remove('on'); if (window.backDone) window.backDone('walk'); }
+      wkHt = performance.now() + 7000; wkHud(matchMedia('(hover:hover) and (pointer:fine)').matches && !root.classList.contains('tch') ? 'W A S D or arrows: move  ·  Drag: look around  ·  Shift: run  ·  Wheel: speed  ·  E / Q: up / down  ·  Esc: leave' : 'Left stick: move  ·  Drag: look around  ·  Arrows: up / down'); setTimeout(() => { if (wk.on) wkHud(); }, 7100); }
+    else { wk.on = false; if (document.pointerLockElement === root) document.exitPointerLock(); camera.fov = FOV; cam.dist = clamp(wk.dist0, 40, 300); if (cam.tilt < 0.5) cam.tilt = 0.95; wkh.classList.remove('on'); if (window.backDone) window.backDone('walk'); }
     wkui.hidden = !v; body.classList.toggle('wlk', v); $('g3w').classList.toggle('on', v); lim(); drawHl(); inval(); }
   $('g3w').addEventListener('click', () => { $('g3w').blur(); walk(!wk.on); });
   const typing = e => { const t = e.target; return t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)); }, WK = new Set(['KeyW', 'KeyA', 'KeyS', 'KeyD', 'KeyQ', 'KeyE', 'KeyC', 'Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'ShiftLeft', 'ShiftRight']);

@@ -126,7 +126,7 @@ export function create(A) {
     // Used by the foundations shown for information only (it.inf); the first solid is the body, the others are parts standing on it.
     if (Array.isArray(it.sol) && it.sol.length) { const P = [], rows = []; let lo = 1e9, hi = -1e9; const seen = new Set();
       it.sol.forEach((s, i) => { const a = +s.z[0], c = +s.z[1]; if (!(c > a) || !s.r || !s.r.length) return; P.push({ k: 'x', rings: s.r, z0: a, z1: c, ...(s.eo ? { eo: 1 } : {}), ...(i ? { part: 1 } : {}) }); lo = Math.min(lo, a); hi = Math.max(hi, c);
-        for (const [n, v] of [[s.n || (i ? 'top' : 'top of base'), c], [s.nb || '', a]]) if (n && !seen.has(n + v)) { seen.add(n + v); rows.push([n, v]); } });
+        for (const [n, v] of [[s.n === '' ? '' : s.n || (i ? 'top' : 'top of base'), c], [s.nb || '', a]]) if (n && !seen.has(n + v)) { seen.add(n + v); rows.push([n, v]); } });
       if (!P.length) return null; rows.sort((x, y) => y[1] - x[1]); return { P, z0: lo, z1: hi, as: it.zn ? String(it.zn) : '', rows, rm: it.zr ? String(it.zr) : '' }; }
     const ty = it.ty, info = it.info || '', polys = (it.g || []).filter(g => g.k === 'p').map(g => g.p), P = [], rows = []; let z0 = null, z1 = null, as = '';
     const Z = Array.isArray(it.z) ? it.z.map(Number) : null, b = bld(it);

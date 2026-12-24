@@ -506,7 +506,7 @@ export function create(A) {
   function inval() { dirty = true; if (on && !raf) raf = requestAnimationFrame(frame); }
   let hlD = 0;
   function eqSide() { const v = wk.on ? THREE.DoubleSide : THREE.FrontSide; for (const k of INF) { const m = M[k] && M[k].material; if (m && m.side !== v) { m.side = v; m.needsUpdate = true; } } }   // walking: equipment keeps its walls, floor and roof when one steps inside it
-  function frame(t) { raf = 0; if (!on || !dirty) return; dirty = false; place(); eqSide(); if (FUR) FUR.tick(cam, wk.on); if (hl.n && Math.abs(Math.log(cam.dist / hlD)) > 0.22) drawHl(); frLod(); if (GRA) GRA.tick(); if (RL) RL.frame(); cull(camera, pxAt()); renderer.render(scene, camera); drawOv(); compass(); if (wk.on) drawMini(); }
+  function frame(t) { raf = 0; if (!on || !dirty) return; dirty = false; place(); eqSide(); if (FUR) FUR.tick(cam, wk.on); if (hl.n && Math.abs(Math.log(cam.dist / hlD)) > 0.22) drawHl(); frLod(); if (GRA) GRA.tick(); if (RL) RL.frame(); cull(camera, pxAt()); renderer.render(scene, camera); drawOv(); if (wk.on) drawMini(); }
   const rc = new THREE.Raycaster(), v2 = new THREE.Vector2(), v3 = new THREE.Vector3();
   function ray(cx, cy) { const r = canvas.getBoundingClientRect(); v2.set((cx - r.left) / r.width * 2 - 1, -((cy - r.top) / r.height * 2 - 1)); rc.setFromCamera(v2, camera); return rc.ray; }
   function ground(cx, cy, y = 0) { const q = ray(cx, cy); if (q.direction.y > -1e-4) return null; const t = (y - q.origin.y) / q.direction.y; if (t <= 0 || t > 60000) return null; return [q.origin.x + q.direction.x * t, q.origin.z + q.direction.z * t]; }
@@ -1019,7 +1019,7 @@ export function create(A) {
   const lim = () => { cam.tilt = clamp(cam.tilt, 0, 1.5); cam.dist = clamp(cam.dist, 4, 9000); cam.x = clamp(cam.x, full.e0 - E0 - 400, full.e1 - E0 + 400); cam.z = clamp(cam.z, -(full.n1 - N0) - 400, -(full.n0 - N0) + 400); };
   // keep the ground point g under the screen point after a change of the camera
   function hold(g, cx, cy) { if (!g) return; place(); const h = ground(cx, cy); if (h) { cam.x += g[0] - h[0]; cam.z += g[1] - h[1]; } }
-  function zoomAt(f, cx, cy) { if (wk.on) { wkMove(f < 1 ? 5 : -5, 0); return; } const R = canvas.getBoundingClientRect(); if (cx == null) { cx = R.left + R.width / 2; cy = R.top + R.height / 2; } const g = ground(cx, cy), d0 = cam.dist; cam.dist = clamp(cam.dist * f, 4, 9000); if (g && Math.hypot(g[0] - cam.x, g[1] - cam.z) < d0 * 6) hold(g, cx, cy); lim(); inval(); }
+  function zoomAt(f, cx, cy) { const g = ground(cx, cy), d0 = cam.dist; cam.dist = clamp(cam.dist * f, 4, 9000); if (g && Math.hypot(g[0] - cam.x, g[1] - cam.z) < d0 * 6) hold(g, cx, cy); lim(); inval(); }
   function fit(b, pad = 1.08) { if (!b) return; if (wk.on) walk(false); const w = (b.e1 - b.e0) * pad, h = (b.n1 - b.n0) * pad, vf = Math.tan(camera.fov * Math.PI / 360), hf = vf * camera.aspect; cam.x = (b.e0 + b.e1) / 2 - E0; cam.z = -((b.n0 + b.n1) / 2 - N0); cam.dist = Math.max(w / (2 * hf), h * Math.max(Math.cos(cam.tilt), 0.45) / (2 * vf), 8) * 1.05; lim(); inval(); }
   function centre(e, n) { cam.x = e - E0; cam.z = -(n - N0); if (wk.on) { lim(); inval(); return; } const w = 80 / (2 * Math.tan(camera.fov * Math.PI / 360) * camera.aspect); if (cam.dist > w) cam.dist = Math.max(w, 30); lim(); inval(); }
   function fromMap() { const v = A.view(); if (!v) return; cam.x = v.e - E0; cam.z = -(v.n - N0); cam.dist = v.w / (2 * Math.tan(camera.fov * Math.PI / 360) * camera.aspect); lim(); }
@@ -1069,20 +1069,17 @@ export function create(A) {
     for (const r of REC.values()) { if (!M[r.k].visible) continue; const q = proj(r.c[0], (r.bb[1] + r.bb[4]) / 2, r.c[2]); if (!q || !inPoly(q[0], q[1], pts)) continue; if (A.lsEligible(T(r.it))) mark(T(r.it), true); else if (A.locked(r.it) && (body.classList.contains('fdnv') || body.classList.contains('allv'))) lk++; }
     A.lsBar(); A.lsMsg(lk ? lk + ' locked footings skipped (Structural Fill not 100% yet).' : ''); }
 
-  /* ----- view buttons: compass (tap = north up) and 3D / top view ----- */
+  /* ----- view buttons: walk and hide text. No zoom, north or 2D buttons (Ammar 24 Dec: "remove the highlighted buttons from the interface"): wheel, right drag and two fingers do it ----- */
   const grp = document.createElement('div'); grp.className = 'grp'; grp.id = 'g3grp';
-  grp.innerHTML = '<button id="g3n" type="button" aria-label="North up" title="Turn the view north up"><svg viewBox="0 0 24 24" aria-hidden="true"><g id="g3na"><path d="M12 3l4 9H8z" fill="#e0115f" stroke="#e0115f"/><path d="M12 21l-4-9h8z"/></g></svg></button><button id="g3t" type="button" aria-label="Top view or tilted view" title="Switch between top view and tilted view"><b id="g3tt">2D</b></button><button id="g3w" type="button" aria-label="Walk through the site" title="Walk through the site"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="13" cy="4.3" r="1.7"/><path d="M13 8.2l-3.2 2.3v3.3M13 8.2v5l3 3.2.8 4.6M13 13.2l-1.6 4L8 21M13 8.2l2.6 2.8 2.9.6"/></svg></button><button id="g3x" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 8V5h12v3M12 5v14M9.5 19h5"/><path class="sb" d="M3.5 3.5l17 17"/><path class="sl" d="M3.5 3.5l17 17"/></svg></button>';
+  grp.innerHTML = '<button id="g3w" type="button" aria-label="Walk through the site" title="Walk through the site"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="13" cy="4.3" r="1.7"/><path d="M13 8.2l-3.2 2.3v3.3M13 8.2v5l3 3.2.8 4.6M13 13.2l-1.6 4L8 21M13 8.2l2.6 2.8 2.9.6"/></svg></button><button id="g3x" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 8V5h12v3M12 5v14M9.5 19h5"/><path class="sb" d="M3.5 3.5l17 17"/><path class="sl" d="M3.5 3.5l17 17"/></svg></button>';
   document.querySelector('.zb').append(grp);
-  const spin = (to, k) => { const from = cam[k], t0 = performance.now(); let d = to - from; if (k === 'az') { d = ((d + Math.PI) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI) - Math.PI; } const step = t => { const u = clamp((t - t0) / 260, 0, 1), s = u * u * (3 - 2 * u); cam[k] = from + d * s; inval(); if (u < 1 && on) requestAnimationFrame(step); else if (k === 'az') cam.az = ((cam.az + Math.PI) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI) - Math.PI; }; requestAnimationFrame(step); };
-  $('g3n').addEventListener('click', () => spin(0, 'az'));
-  $('g3t').addEventListener('click', () => spin(cam.tilt > 0.2 ? 0 : 0.95, 'tilt'));
   const txBtn = () => { const b = $('g3x'), t = noTx ? 'Show the text' : 'Hide all text'; b.classList.toggle('on', noTx); b.title = t; b.setAttribute('aria-label', t); }; txBtn();
   $('g3x').addEventListener('click', () => { $('g3x').blur(); noTx = !noTx; try { localStorage.setItem('gpp-notext', noTx ? '1' : '0'); } catch (_) { } txBtn(); inval(); });
 
   /* ----- walkthrough (Ammar 23 Dec: "add a walkthrough option where i can move around the site like a video game"): stand on the ground and move.
      Computer: W A S D or the arrow keys move (left / right arrows turn), drag looks around, Shift runs, E / Q go up / down, the wheel changes the walking speed, Esc leaves.
      Phone: the left stick moves, a drag anywhere else looks around, the two arrows go up / down. A tap still opens an item. No collision: walls are walked through.
-     The walker uses cam.x / cam.z / cam.az, so the GPS button, the compass and the tab switches work as they are. ----- */
+     The walker uses cam.x / cam.z / cam.az, so the GPS button and the tab switches work as they are. ----- */
   root.insertAdjacentHTML('beforeend', '<div id="wkui" hidden><div id="wkj"><i></i></div><div id="wkv"><button type="button" data-v="1" aria-label="Go up"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 14l6-6 6 6"/></svg></button><button type="button" data-v="-1" aria-label="Go down"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 10l6 6 6-6"/></svg></button></div><div id="wkh"></div><div id="wkm" role="button" aria-label="Mini-map: tap to switch between the area around you and the whole building" title="Tap to switch between the area around you and the whole building"><canvas></canvas><span></span></div></div>');
   const wkui = $('wkui'), wkj = $('wkj'), wkh = $('wkh'); let wkHt = 0;
   /* mini-map (Ammar 23 Dec: "in the walk mode, add a game like mini-map showing the architectural plan of the building and our location in it"):
@@ -1178,7 +1175,6 @@ export function create(A) {
     wkj.addEventListener('pointermove', e => { if (e.pointerId === jp) set(e); }); wkj.addEventListener('pointerup', end); wkj.addEventListener('pointercancel', end);
     for (const b of $('wkv').children) { const off = () => { wk.jv = 0; }; b.addEventListener('pointerdown', e => { e.preventDefault(); b.setPointerCapture(e.pointerId); wk.jv = +b.dataset.v; wkGo(); }); b.addEventListener('pointerup', off); b.addEventListener('pointercancel', off); }
     wkui.addEventListener('contextmenu', e => e.preventDefault()); }
-  function compass() { $('g3na').setAttribute('transform', `rotate(${(-cam.az * 180 / Math.PI).toFixed(1)} 12 12)`); $('g3tt').textContent = cam.tilt > 0.2 ? '2D' : '3D'; $('g3n').classList.toggle('trn', Math.abs(Math.sin(cam.az / 2)) > 0.01); /* the folded phone strip shows the compass only while the view is turned */ }
 
   /* ----- start ----- */
   build(); buildCtx(); if (ctx.colm) { const cm = ctx.colm.material; cm.polygonOffset = true; cm.polygonOffsetFactor = -2; cm.polygonOffsetUnits = -4; } /* the grey plan columns stay in front of a wall that is flush with them, and behind the column items */ theme(); tab(); me(); msg.hidden = true;
@@ -1187,7 +1183,7 @@ export function create(A) {
   new MutationObserver(theme).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
   canvas.addEventListener('webglcontextlost', e => e.preventDefault()); canvas.addEventListener('webglcontextrestored', inval);
   const api = {
-    get on() { return on; }, cam, E0, N0, redraw: inval, lvText, vol, fit, centre, me, zoom: f => { place(); zoomAt(f); },
+    get on() { return on; }, cam, E0, N0, redraw: inval, lvText, vol, fit, centre, me,
     show() { on = true; wk.keys.clear(); const r = root.getBoundingClientRect(); if (r.width) { vw = r.width; vh = r.height; renderer.setSize(vw, vh, false); camera.aspect = vw / vh; ov.setAttribute('viewBox', `0 0 ${vw} ${vh}`); } if (!wk.on) fromMap(); /* a walker stays where it stood */ tab(); me(); inval(); },
     hide() { if (!on) return; on = false; toMap(); },
     walk, get walking() { return wk.on; }, wk, look, get real() { return real(); },

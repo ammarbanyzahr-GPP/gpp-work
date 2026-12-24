@@ -3,9 +3,13 @@
 window.GPP_CONFIG = {
   url: 'https://wczskfuqxkwmkinbcaex.supabase.co',
   anonKey: 'sb_publishable_iL6jUsFugh3gr1ZS_b6RwQ_jEOhTBVX',
-  // Address of the storage bucket that holds the encrypted drawings (Cloudflare R2).
-  // Empty = read them from this site's drawings/ folder.
-  drawBase: 'https://pub-e9d28a2e3057495bae9e5921b650466e.r2.dev',
+  // Where the encrypted drawings are read from, tried in this order until one works (one address alone can be
+  // blocked by somebody's network or security app). All of them hold the same files.
+  // 1. Cloudflare Worker in front of the storage bucket (cloudflare/drawings-worker.js). 2. The bucket's own address.
+  drawBase: 'https://gpp-drawings.gpp-work.workers.dev',
+  drawMore: ['https://pub-e9d28a2e3057495bae9e5921b650466e.r2.dev'],
+  // 3. The identical copies in this repository's public history, listed in drawings/copies.json.
+  drawCopies: 'https://raw.githubusercontent.com/ammarbanyzahr-gpp/gpp-work',
   // Address of the private photo storage (Cloudflare). It checks the sign-in itself. Empty = photos stay in Supabase storage.
   photoBase: 'https://gpp-photos.gpp-work.workers.dev',
   dataVersion:258

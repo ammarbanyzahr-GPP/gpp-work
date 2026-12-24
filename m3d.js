@@ -358,8 +358,8 @@ export function create(A) {
     else if ((ty === 'CT' || ty === 'ICT') && H > 0.45) { for (const g of it.g || []) if (g.k === 'p') { const r = ccw(clean(g.p), true); q += Math.abs(area(r)) * 0.2 + shell(r, 0.2) * (H - 0.2); const op = trOpen(it, r); if (op) for (const e of op) for (const o of e) q -= Math.max(0, o.s1 - o.s0) * 0.2 * Math.max(0, L.z1 - Math.max(o.zb, L.z0 + 0.2)); }
       for (const w of it.iw || []) { const t = w.t || 0.2, h = Math.min(H - 0.2, w.h || H - 0.2); for (let i = 0; i + 1 < w.p.length; i++) q += Math.hypot(w.p[i + 1][0] - w.p[i][0], w.p[i + 1][1] - w.p[i][1]) * t * h; for (const o of w.op || []) q -= o[1] * o[2] * t; } }   // base + walls, less the wall left open where another trench joins; the covers are precast
     else { for (const p of L.P) if (p.k === 'x' && !p.open) q += ringsArea(p.rings) * Math.max(0, p.z1 - p.z0);
-      if (ty === 'EDB' || ty === 'IDB') { const d = it.db || {}, n = (num(d.r) || 0) * (num(d.c) || 0), dia = (num(d.dia) || 0) / 1000; let len = num(d.l);
-        if (len == null) { len = 0; for (const p of L.P) for (const r of p.rings) { const b = box(r); len += Math.max(b[2] - b[0], b[3] - b[1]); } }
+      if (ty === 'EDB' || ty === 'IDB') { const d = it.db || {}, n = (num(d.r) || 0) * (num(d.c) || 0), dia = (num(d.dia) || 0) / 1000; let len = num(d.w) ? L.P.reduce((a, p) => a + ringsArea(p.rings), 0) / num(d.w) * 1000 : 0;   // the length drawn, not the length in the tag box: several banks run on over the next sheet
+        if (!(len > 0)) { len = 0; for (const p of L.P) for (const r of p.rings) { const b = box(r); len += Math.max(b[2] - b[0], b[3] - b[1]); } }
         if (!(q > 0)) { q = (num(d.w) || 800) / 1000 * 0.8 * len; add('duct bank depth of 0.8 m taken for the quantity'); }
         else if (n && dia) q = Math.max(q * 0.3, q - n * Math.PI * dia * dia / 4 * len); }
       const d = deductions().get(it); if (d > 0) q = Math.max(q * 0.1, q - d); }

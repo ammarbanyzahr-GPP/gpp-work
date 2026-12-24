@@ -264,7 +264,7 @@ export function createReal(H) {
       case 'ADR': if (it.dk === 'mg') return code === 'LAB' ? sp(K.STEEL, RAL[6005]) /* gates of the PVC coated fence */ : code === 'ADM' ? sp(K.STEEL, RAL[7040]) : code ? sp(K.GALV, GALV) : sp(K.STEEL, RAL[6005]); return metalDoor(doorRal(it, code));
       case 'AWN': return sp(K.STEEL, RAL[(o && o.wd) || 9002]);
       case 'ARF': if (it.sh && o && !o.rf) return sp(K.CORR, GALV); /* Fire Station garage roof */ if (!o || (it.rz && !o.rf)) return sp(o ? K.RIB : K.CORR, GALV); if (o.rf) return fc(sp(K.PAINT, RAL[o.rf]), sp(K.RIB, RAL[o.rf]), sp(K.PANEL, RAL[o.ri], 15, 1)); return fc(pair(o.w), sp(K.PAVER, '#bdb8ad'));
-      case 'AEX': if (!o || (it.sh && !o.cl)) return sp(K.CORR, GALV); if (!it.sh) return sp(K.HIDE, '#ffffff');                                     // the external finish of the concrete buildings is drawn on the walls themselves
+      case 'AEX': if (!o || (it.sh && !o.cl)) return sp(K.CORR, GALV); if (!it.sh) return it.sol ? pair(o.w) /* finish of an upper block, drawn as its own thin layer (ADM-EXT-HS) */ : sp(K.HIDE, '#ffffff');                                     // the external finish of the concrete buildings is drawn on the walls themselves
         { const a = sp(K.RIB, RAL[o.cl]), t = sp(K.PAINT, RAL[o.cl]), b = sp(K.PANEL, RAL[o.ci], 15, 1), M0 = MAPS[m]; return (nx, ny, nz, x, y, z) => Math.abs(ny) > 0.7 ? t : M0 && idAt(M0, x + E0 + nx * 0.45, -z + N0 - nz * 0.45) !== M0.out ? b : a; }
       case 'AXT': switch (it.xk) {
         case 'canopy': return /einforced/.test(it.info || '') ? fc(o ? pair(o.w) : sp(K.CONC, CONCRETE), sp(K.SCREED, '#b9b5ab')) : sp(K.STEEL, RAL[(o && o.cl) || 9010]);
@@ -272,9 +272,9 @@ export function createReal(H) {
         case 'upstand': return fc(o ? pair(o.w) : sp(K.CONC, CONCRETE), sp(K.PAVER, '#bdb8ad'), sp(K.SOFFIT, CONCRETE, m, 1));             // roof shafts: finished as the walls of the building
         case 'inroof': return sp(K.PANEL, RAL[(o && o.ri) || 9010], 15, 1); case 'inwall': return sp(K.PANEL, RAL[(o && o.ci) || 9010], 15, 1);
         case 'hood': return sp(K.STEEL, RAL[(o && o.cl) || 9010]); case 'kerb': return sp(K.CONC, CONCRETE); case 'railing': return sp(K.STEEL, SSTEEL);
-        case 'partition': return sp(K.ROOM, RAL[9010], IX.has('MW2') ? IX.get('MW2') : m);
-        case 'room': return /LOG/.test(it.id) ? sp(K.EPOXY, RAL[7035], 15, 1) : fc(pair((finishOf('MW', it.nm) || ROOMS.MW[4][1]).fl, 15, 1), null, sp(K.CONC, CONCRETE, 15, 1));
-        case 'door': return metalDoor(9002); case 'window': return sp(K.STEEL, RAL[9002]);
+        case 'partition': if (code === 'ADM') return sp(K.PAINT, RAL[9010], 15, 1); return sp(K.ROOM, RAL[9010], IX.has('MW2') ? IX.get('MW2') : m);
+        case 'room': if (code === 'ADM') return s.f ? sp(K.PAINT, RAL[9010], 15, 1) : fc(sp(K.SCREED, '#b3aa9b', 15, 1), null, sp(K.CONC, CONCRETE, 15, 1)); return /LOG/.test(it.id) ? sp(K.EPOXY, RAL[7035], 15, 1) : fc(pair((finishOf('MW', it.nm) || ROOMS.MW[4][1]).fl, 15, 1), null, sp(K.CONC, CONCRETE, 15, 1));
+        case 'door': return metalDoor(it.dk === 'sh' ? 7040 : 9002); case 'window': return sp(K.STEEL, RAL[9002]);
         case 'stair': return s.tn === 1 ? (/^LOG/.test(it.id) ? sp(K.EPOXY, GREY, 15, 1) : sp(K.STEEL, RAL[7040], 15, 1)) : sp(K.CONC, CONCRETE, 15, 1); /* steel stairs: epoxy floor finish on the Logistics one, painted steel assumed on the Maintenance one; their pads are concrete */ case 'hatch': return s.tn === 1 ? sp(K.GALV, GALV) : sp(K.CONC, CONCRETE);
         default: return sp(K.STEEL, RAL[7040]); }
       // landscaping (234699): colours of tiles, kerbs, leaves and the walkway cover are not on the drawing, so assumed; barrier posts RAL 1003 / 9005 (220024)
@@ -349,7 +349,7 @@ gl_Position=projectionMatrix*viewMatrix*p; if(k==${K.GLASS}||k==${K.HIDE}) gl_Po
       solid = !below; U.uBare.value = t.str && !t.all ? 1 : 0;
       if (plan) M.sw.visible = true;                                                  // the concrete walls of the Admin and Lab buildings close the plan (they are items of the Structural tab, so not tappable here)
       if (t.alv && !t.all) M.fg.visible = M.at.visible = M.au.visible = M.sr.visible = true;  // Landscaping: the finished buildings stand around it, with their roofs, aprons, ramps and steps (not tappable here)
-      if (sit && !t.all) { M.ap.visible = M.sw.visible = true; }                      // Roof & external: the walls under the external finish, with their doors and windows
+      if (sit && !t.all) { M.ap.visible = M.sw.visible = M.au.visible = true; }       // Roof & external: the walls under the external finish, with their doors and windows, also those of the upper floors
       if (solid) M.fx.visible = M.fb.visible = false;
       extras(); if (extra) extra.visible = t.all || (t.ar && sit); if (extra && t.ar && sit && !t.all) M.ar.visible = true;
       roads(); ctxMesh('colm', colS, mat({ po: -2 })); ctxMesh('lp', sp(K.CONC, CONCRETE), base); ctxMesh('par', parS, mat({ po: 2 }));

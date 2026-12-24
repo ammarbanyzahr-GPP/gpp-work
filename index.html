@@ -269,7 +269,16 @@ body.archv #items .it:not(.t-FEX):not(.t-FND):not(.t-COL):not(.t-BM):not(.t-SLB)
 .phd{flex-wrap:wrap}@media(max-width:600px){.phd b{flex:1 0 100%}}
 #phe{display:block;margin-top:4px;font-weight:600;color:light-dark(#166534,#86efac)}#phe:empty{display:none}#phe.bad{color:light-dark(#b91c1c,#fca5a5)}
 /* To do tab (admin only) and the follow-up panel of the item pop-up */
-/* Table tab: a workbook (Ammar 24 Dec: "arrange the table tab as an excel sheet style tab", "per area first, then per building/location, then per item type"), in the look of the Materials sheet. One sheet per unit at the bottom, the first one with everything.
+/* Data tab: the switch between its two parts, Progress and Materials. It looks like the page tabs, so that it is not taken for one of the filters beside it. In the toolbar of each part; where the page tabs are at the bottom, in the title bar */
+.dsw{flex:none;display:flex;gap:2px;padding:2px;border-radius:8px}.dsw button{height:24px;padding:0 11px;border:0;border-radius:6px;background:none;white-space:nowrap;cursor:pointer}
+:is(#tbar,#mtbar) .dsw{border:1px solid var(--gl);background:var(--shh)}:is(#tbar,#mtbar) .dsw button{font-weight:600}:is(#tbar,#mtbar) .dsw .on{background:light-dark(#0b1f4b,#fff);color:light-dark(#fff,#0b1f4b)}:is(#tbar,#mtbar) .dsw button:hover:not(.on){background:color-mix(in srgb,var(--acc) 14%,transparent)}
+header .dsw{display:none;background:rgba(255,255,255,.08)}header .dsw button{height:28px;color:rgba(255,255,255,.85);font:inherit;font-size:13.5px;font-weight:600}header .dsw .on{background:#fff;color:var(--band)}
+@media(max-width:900px),(max-width:1000px) and (max-height:480px) and (pointer:coarse){:is(#tbar,#mtbar) .dsw{display:none}body:is(.listv,.matv) header .dsw{display:flex}}
+/* a narrow computer window: the text at the right gives way before the search */
+@media(min-width:901px) and (max-width:1300px){#partinfo{flex-shrink:50}}@media(min-width:601px) and (max-width:1100px){#tbn{display:none!important}}
+/* a phone held upright: the switch takes the place of the app name, and the circles of the people online are left out here, as on the 3D tab */
+@media(max-width:600px){body:is(.listv,.matv) :is(.brand,#ppl){display:none}}@media(max-width:400px){body:is(.listv,.matv) header .ring{display:none}header .dsw button{padding:0 9px}}@media(max-width:350px){body:is(.listv,.matv) header .kpi{visibility:hidden;width:0}}
+/* Progress (named Table before 24 Dec): a workbook (Ammar 24 Dec: "arrange the table tab as an excel sheet style tab", "per area first, then per building/location, then per item type"), in the look of the Materials sheet. One sheet per unit at the bottom, the first one with everything.
    On a sheet the lines fold: .tl = unit (.v0), building or location (.v1), item type (.v2); an open item type is a table whose heading holds the stage names. The column names (.th0), the location and the heading stay in sight, and so do the row numbers and the item column.
    Every row has the same height (--rh), because rows are only built when they come near the screen (tabBuild). */
 aside{--gl:light-dark(#d3d9e4,#26345c);--sh:light-dark(#ffffff,#0b1531);--shh:light-dark(#e9edf5,#152248);--na:light-dark(#d5dbe6,#233056);--lk:light-dark(#1d4ed8,#8ab4ff);
@@ -317,7 +326,7 @@ aside button{font:inherit;color:inherit;cursor:pointer}
 #tbm p{margin:0;padding:4px 8px 5px;font-size:12px;line-height:1.3;color:var(--mute)}#tbm hr{margin:4px 0;border:0;border-top:1px solid var(--line)}
 #tbm button{display:flex;align-items:center;gap:8px;width:100%;min-height:32px;padding:4px 8px;border:0;border-radius:6px;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}#tbm button:is(:hover,:focus-visible){background:color-mix(in srgb,var(--acc) 14%,transparent);outline:0}#tbm button.in{padding-left:22px}
 #tbm button[aria-checked=true]{background:color-mix(in srgb,var(--acc) 22%,transparent);font-weight:700}#tbm svg{flex:none;width:17px;height:17px}#tbm .k1 svg{color:#d97706}#tbm .k2 svg{color:#16a34a}#tbm button small{display:block;font-weight:400;font-size:11.5px;color:var(--mute)}#tbm button>i{margin-left:auto;padding-left:10px;font-style:normal;font-weight:400;font-size:12px;color:var(--mute)}
-/* Materials tab: a compact sheet (Ammar 24 Dec: "make it more compact and excel sheet like"). Header row, row numbers and the material column stay in sight; one line per material, a tap opens the row in full.
+/* Materials: a compact sheet (Ammar 24 Dec: "make it more compact and excel sheet like"). Header row, row numbers and the material column stay in sight; one line per material, a tap opens the row in full.
    On a phone (last block of this style) the opened row is a panel as wide as the screen, .msd. */
 body.matv main{display:none}#mat{--gl:light-dark(#d3d9e4,#26345c);--sh:light-dark(#ffffff,#0b1531);--shh:light-dark(#e9edf5,#152248);--lk:light-dark(#1d4ed8,#8ab4ff);flex:1;min-height:0;display:flex;flex-direction:column;gap:8px;padding:8px 10px 10px}#mat[hidden]{display:none}
 #mat button{font:inherit;color:inherit;cursor:pointer}
@@ -589,7 +598,7 @@ body.allv svg.near .lab.t-FND:not(.pb){display:inline!important;fill:light-dark(
   body.wlk .zb{max-height:calc(100% - 142px)}
   #m3 #wkj{left:12px;bottom:12px;width:116px;height:116px}#m3 #wkv{right:12px;bottom:12px}
   /* the other pages: less padding, controls share a row */
-  /* Table: one line of controls, the item cell has the details under the tag; on a line the % stands at the right edge of the screen */
+  /* Progress sheet: one line of controls, the item cell has the details under the tag; on a line the % stands at the right edge of the screen */
   aside{padding:4px;gap:4px;--rh:34px;--gh:28px;--lh:34px;--hh:36px;--in:9px;--c0:27px;--ci:128px;--cp:46px;--cg:70px;--fx:calc(var(--c0) + var(--ci) + var(--cp))}#tbf,#partinfo,.tx,.th0 .cf{display:none!important}#q{flex:1 1 100px;height:36px;font-size:16px}#tbx{height:36px}#tbg button{width:28px;height:34px}#tbn{display:none}
   #tb table{font-size:12px}#tb .cl{display:none}#tb .c0{font-size:10px}#tb td{padding:0 5px}#tb :is(td,th).cp{padding:0 4px}#tb .gf{font-size:10.5px;padding:3px 2px 4px 4px}.th0 .so{padding-left:5px}.th0 .fi{height:24px}.th0 .cp .fi{flex-basis:18px;margin-right:2px}.th0 .cp .so{padding-left:4px}.th0 .cp i{margin-left:1px!important}
   .tl button{width:100cqw}.tn{flex:1;width:auto;padding-left:calc(8px + var(--d)*var(--in))}.tp{padding:0 4px;border-left:0}.ct button{gap:5px;padding:2px 4px 2px calc(8px + var(--d)*var(--in))!important;line-height:13px}
@@ -621,7 +630,7 @@ body.allv svg.near .lab.t-FND:not(.pb){display:inline!important;fill:light-dark(
   body{--btn:38px;padding-bottom:0;padding-left:50px}
   .tabs{left:0;right:auto;top:0;bottom:0;width:50px;height:auto;flex-direction:column;padding:0;border-top:0;border-right:1px solid var(--line)}.tabs button{width:100%;font-size:9px;padding:0;min-height:0}.tabs button svg{width:18px;height:18px}
   header{min-height:38px;padding:2px 8px}
-  /* Table: little height, so only the column names and the heading of the item type stay in sight */.tl.v1{position:static}#tb thead{top:var(--gh)}#tw{scroll-padding-top:calc(var(--gh) + 46px)}
+  /* Progress sheet: little height, so only the column names and the heading of the item type stay in sight */.tl.v1{position:static}#tb thead{top:var(--gh)}#tw{scroll-padding-top:calc(var(--gh) + 46px)}
   body.v3d header{left:56px}#lpan{max-width:calc(100vw - 58px)}
   body.wlk .zb{max-height:calc(100% - 76px)}
   #pop{position:absolute;left:4px!important;right:auto;top:auto!important;bottom:4px!important;width:min(380px,calc(100% - 52px));max-height:calc(100% - 42px)}
@@ -636,7 +645,7 @@ body.allv svg.near .lab.t-FND:not(.pb){display:inline!important;fill:light-dark(
 <div id="login" hidden><form id="lf"><h2>GPP Work</h2><span>Sign in to see the Unit 2 map.</span><input id="le" type="text" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="User name or email" required><input id="lp" type="password" autocomplete="current-password" placeholder="Password" required><button type="submit">Sign in</button><small id="lm"></small><button type="button" class="inst" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v7M9 8.5l3 3 3-3M7 4H4.5A1.5 1.5 0 0 0 3 5.5v9A1.5 1.5 0 0 0 4.5 16h15a1.5 1.5 0 0 0 1.5-1.5v-9A1.5 1.5 0 0 0 19.5 4H17M8 20h8M12 16v4"/></svg>Install app on this computer</button></form></div>
 <header>
   <div class="brand"><span class="logo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-6.2-7-12a7 7 0 0 1 14 0c0 5.8-7 12-7 12zM12 11.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z"/></svg></span><div><h1>GPP Work</h1></div></div>
-  <nav class="tabs" role="tablist"><button role="tab" data-tab="map"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2zM9 4v14M15 6v14"/></svg><span>Map</span></button><button role="tab" data-tab="3d" class="on"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 3.5 7.5v9L12 21l8.500-4.500v-9zM3.500 7.500 12 12l8.500-4.500M12 12v9"/></svg><span>3D</span></button><button role="tab" data-tab="list" class="mob"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01"/></svg><span>Table</span></button><button role="tab" data-tab="sum"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><span>Summary</span></button><button role="tab" data-tab="rep"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9zM14 3v6h6M8 13h8M8 17h5"/></svg><span>Report</span></button></nav>
+  <nav class="tabs" role="tablist"><button role="tab" data-tab="map"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2zM9 4v14M15 6v14"/></svg><span>Map</span></button><button role="tab" data-tab="3d" class="on"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 3.5 7.5v9L12 21l8.500-4.500v-9zM3.500 7.500 12 12l8.500-4.500M12 12v9"/></svg><span>3D</span></button><button role="tab" data-tab="data" class="mob" title="Progress of every item, and the materials with their approvals"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5.500 4h13A1.500 1.500 0 0 1 20 5.500v13a1.500 1.500 0 0 1-1.500 1.500h-13A1.500 1.500 0 0 1 4 18.500v-13A1.500 1.500 0 0 1 5.500 4zM4 9.500h16M4 14.800h16M10 9.500V20"/></svg><span>Data</span></button><button role="tab" data-tab="sum"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><span>Summary</span></button><button role="tab" data-tab="rep"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9zM14 3v6h6M8 13h8M8 17h5"/></svg><span>Report</span></button></nav>
   <div class="kpi" title="Overall progress"><div class="ring" id="ring"></div><div class="kt"><b id="tot">–</b></div></div>
   <div class="acts"><span id="sync"></span><button type="button" class="inst" title="Install GPP Work on this computer" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v7M9 8.5l3 3 3-3M7 4H4.5A1.5 1.5 0 0 0 3 5.5v9A1.5 1.5 0 0 0 4.5 16h15a1.5 1.5 0 0 0 1.5-1.5v-9A1.5 1.5 0 0 0 19.5 4H17M8 20h8M12 16v4"/></svg><span>Install app</span></button><button type="button" class="ib rfb"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.500 4v5.500H15M3.500 20v-5.500H9M4.900 9.500a7.600 7.600 0 0 1 12.700-2.700l2.900 2.700M3.500 14.500l2.900 2.700a7.600 7.600 0 0 0 12.700-2.700"/></svg></button><button id="thm" type="button" class="ib" title="Switch light / dark mode" aria-label="Switch light or dark mode"></button><button id="who" type="button" class="ib" title="Sign out" aria-label="Sign out" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 16l-4-4 4-4M6 12h10"/></svg></button></div>
 </header>
@@ -749,7 +758,7 @@ const STG5V=[...STG5X.slice(0,4),VBC,...STG5X.slice(4)];
 const isPC=it=>isVP(it)||(!!it&&!!it.pc&&it.ty==='MH'&&!it.st);
 function implies(it,i,j){if(!isPC(it))return true;const L=stg(it),a=L[i],b=L[j];return a==='Backfilled'||vpc(it,a)===vpc(it,b);}
 const stgB=it=>it.st?it.st:isX(it)?(it.ty==='COL'?(it.stl?STGS:STGCR):it.ty==='BM'&&it.rw?STGCR:['BM','SLB','PAR','RPD'].includes(it.ty)?STGRR:it.ty==='FEX'?(x4(it)?STGX4:STGX):it.bf?STGB:it.pb?STGPBR:it.bk?STGPR:it.sf?STGWR:STGFPR):isTr(it)?STG6R:isP(it)?(it.ab?STGAB:STG3):it.xn&&!it._b&&isUX(it)?(isVP(it)?STG5V:STG5X):STG5R;
-/* Activity names (Ammar, 22 Dec): the stage names above are the stored keys and stay as they are; sn() gives the short professional name shown in the pop-up, the Table, the selection bar,
+/* Activity names (Ammar, 22 Dec): the stage names above are the stored keys and stay as they are; sn() gives the short professional name shown in the pop-up, the Progress sheet, the selection bar,
    the on-screen report and the WhatsApp message. The full description, worded from the drawings, is repWork() and is printed in the daily report. */
 const SNG={'Blinding':'Blinding Concrete','Protected':'Protective Coating','Protection':'Protective Coating','Concrete Protection':'Protective Coating','Backfilled':'Backfilling','Well Compacted Subgrade':'Subgrade Compaction','Base formwork & rebar':'Base Rebar & Formwork','Wall formwork & rebar':'Wall Rebar & Formwork','Base concrete':'Base Slab Concrete','Wall concrete':'Wall Concrete','Placement':'Pipe Laying','Concrete':'Concrete Casting','Base Concrete':'Footing Concrete'};
 function sn(it,n){const t=it&&it.ty;
@@ -899,7 +908,19 @@ function drawParts(){
   if(0)$('parts').innerHTML=parts.map(p=>`<g class="part"><rect x="${p.e0}" y="${-p.n1}" width="${(p.e1-p.e0).toFixed(2)}" height="${(p.n1-p.n0).toFixed(2)}"/><text x="${p.e0+1.5}" y="${-p.n1+11}">${esc(p.id)}</text></g>`).join('');
   tabSheets();
 }
-/* ---- Table tab: a workbook (Ammar 24 Dec: "arrange the table tab as an excel sheet style tab", then "arrange the table tab per area first, then per building/location, then per item type", area = unit).
+/* ---- Data tab (Ammar 24 Dec: "Rename the Table tab to Progress, then combine it with Material under one tab called Data"): one page tab with two parts, Progress (the sheet of the items, `aside`) and Materials (#mat).
+   It opens on the part used last on this device (gpp-data), the first time on Progress. ---- */
+let dataP=null;
+const DSW='<div class="dsw" role="tablist" aria-label="Data">'+[['prog','Progress','Every item with its stages'],['mat','Materials','Materials on the drawings and their material approvals']].map(([p,l,t])=>`<button type="button" role="tab" data-dp="${p}" title="${t}">${l}</button>`).join('')+'</div>';
+$('tbar').insertAdjacentHTML('afterbegin',DSW);document.querySelector('.brand').insertAdjacentHTML('afterend',DSW);
+/* on = the Data tab is open; p = the part to show, without it the last one */
+function dataOpen(on,p){if(p){dataP=p;try{localStorage.setItem('gpp-data',p);}catch(_){}}else if(on&&!dataP)try{dataP=localStorage.getItem('gpp-data');}catch(_){}
+  const s=$('mat'),m=!!s&&dataP==='mat',c=document.body.classList;c.toggle('listv',on&&!m);c.toggle('matv',on&&m);if(s)s.hidden=!(on&&m);
+  for(const b of document.querySelectorAll('.dsw button')){const o=(b.dataset.dp==='mat')===m;b.classList.toggle('on',o);b.setAttribute('aria-selected',o);}
+  if(on)m?drawMat():tabOpen();}
+document.addEventListener('click',e=>{const b=e.target.closest('.dsw button');if(!b)return;dataOpen(true,b.dataset.dp);
+  /* the pressed button goes with its toolbar: the same one of the other part takes the focus */const n=[...document.querySelectorAll('.dsw .on')].find(x=>x.offsetWidth);if(n)n.focus({preventScroll:true});});
+/* ---- Progress (named Table before 24 Dec): a workbook (Ammar 24 Dec: "arrange the table tab as an excel sheet style tab", then "arrange the table tab per area first, then per building/location, then per item type", area = unit).
    One sheet per unit (#part holds the open one, '' = all units). On a sheet the rows stand in levels that fold: unit (only on the sheet with all units) > building or location > item type > items. The heading of an open item type holds its own stage columns.
    A tap on a stage cell opens a list with the three states, a tap on the tag opens the item in 3D, a tap on a column name sorts, and the arrow (or a stage's name) filters.
    A row is built when it comes near the screen: it.row = the row of an item, null while it is not built. All rows have the same height, so the empty places of the others are exact. ---- */
@@ -1061,7 +1082,7 @@ function totals(){if(!$('sum').hidden)drawSum();
 const svg=$('map');
 function setVB(v){vb=v;svg.setAttribute('viewBox',`${v.x} ${v.y} ${v.w} ${v.h}`);const ppm=svg.clientWidth/v.w*(Math.min(1,svg.clientWidth/v.w*v.h/svg.clientHeight)>0?1:1);svg.classList.toggle('near',pxPerM()>4);drawMe();}
 function pxPerM(){const r=svg.getBoundingClientRect();return Math.min(r.width/vb.w,r.height/vb.h);}
-function fit(b,pad=1.08){if(!b)return;const r=svg.getBoundingClientRect();if(!r.width||!r.height)return;/* the plan is not on screen (Table, Summary, Report): nothing to fit, and a zero size would give a NaN view */if(g3&&v3())g3.fit(b,pad);const w=(b.e1-b.e0)*pad,h=(b.n1-b.n0)*pad;const s=Math.max(w/r.width,h/r.height);const W=r.width*s,H=r.height*s;setVB({x:(b.e0+b.e1)/2-W/2,y:-(b.n0+b.n1)/2-H/2,w:W,h:H});}
+function fit(b,pad=1.08){if(!b)return;const r=svg.getBoundingClientRect();if(!r.width||!r.height)return;/* the plan is not on screen (Data, Summary, Report): nothing to fit, and a zero size would give a NaN view */if(g3&&v3())g3.fit(b,pad);const w=(b.e1-b.e0)*pad,h=(b.n1-b.n0)*pad;const s=Math.max(w/r.width,h/r.height);const W=r.width*s,H=r.height*s;setVB({x:(b.e0+b.e1)/2-W/2,y:-(b.n0+b.n1)/2-H/2,w:W,h:H});}
 function toW(cx,cy){const r=svg.getBoundingClientRect();const s=Math.max(vb.w/r.width,vb.h/r.height);const ox=vb.x+vb.w/2-(r.width*s)/2,oy=vb.y+vb.h/2-(r.height*s)/2;return[ox+(cx-r.left)*s,oy+(cy-r.top)*s];}
 function zoomAt(f,cx,cy){const[wx,wy]=toW(cx,cy);setVB({x:wx-(wx-vb.x)*f,y:wy-(wy-vb.y)*f,w:vb.w*f,h:vb.h*f});}
 svg.addEventListener('wheel',e=>{e.preventDefault();zoomAt(Math.exp(e.deltaY*(e.deltaMode?0.05:0.0015)),e.clientX,e.clientY);},{passive:false});
@@ -1116,8 +1137,8 @@ function select(it,zoom,scroll){
   if(it.row){it.row.classList.add('sel');if(scroll){const tw=$('tw');tw.scrollTop+=it.row.getBoundingClientRect().top-tw.getBoundingClientRect().top-tw.clientHeight/2;}}
   if(zoom&&(it.g.length||it.lab))fit(bboxOf(it),1);
 }
-/* Table: a tap on an item's name ("Show on plan") opens the plan on that item: the layer tab that shows it, the item selected and in the middle of the view.
-   The plan is not on screen while the Table is, so the place is kept in planTo and the view goes there once the plan tab is open. */
+/* Progress sheet: a tap on an item's name ("Show on plan") opens the plan on that item: the layer tab that shows it, the item selected and in the middle of the view.
+   The plan is not on screen while the sheet is, so the place is kept in planTo and the view goes there once the plan tab is open. */
 let planTo=null;
 function layerOf(it){const t=it.ty;if(t==='FEX'||t==='FND')return['fdn','fsub',it.gs?'g':it.pb?'p':'f'];if(['SLB','PAR','RPD'].includes(t))return['str','ssub','r'];if(t==='COL'||t==='BM')return['str','ssub',it.rw?'w':'f'];if(AT.includes(t))return['arch','asub',t==='LSC'?'l':ARO.includes(t)?'r':'p'];return['ug'];}
 function showOnPlan(it){if(!it)return;select(it,false,false);if(!(it.g.length||it.lab))return;
@@ -1489,7 +1510,7 @@ function tdPop(){const b=$('ptd');if(!b||myRole!=='admin')return;b.hidden=!popIt
   if(op.length)b.dataset.n=op.length;else delete b.dataset.n;const l=$('ptdl');if(l.hidden)return;const f=$('ptdt'),keep=f?f.value:'',foc=f&&document.activeElement===f;
   l.innerHTML=(op.length?'<ul class="tdl">'+op.map(([i,v])=>tdRow(i,v,true)).join('')+'</ul>':'')+'<form id="ptdf"><input id="ptdt" maxlength="500" placeholder="Issue to follow up on this item" autocomplete="off" aria-label="Issue to follow up on this item"><button type="submit">Add</button></form><small id="ptdm"></small>';
   $('ptdt').value=keep;if(foc)$('ptdt').focus();}
-/* ---- Materials tab (Ammar 23 Dec): every material the drawings call for and the material approval request (MAR) that covers it.
+/* ---- Materials, a part of the Data tab (Ammar 23 Dec): every material the drawings call for and the material approval request (MAR) that covers it.
    Read from the Civil General Notes and the civil and architectural standard drawings (read in full) and the foundation, structure,
    architectural and water supply drawings of Units 00 to 02 (keyword scan of their text), matched against each MAR's own
    "Material to be used for" line and scope. Row = [material, drawings, state, MARs, note]; state 2 = covered, 1 = an MAR exists but for
@@ -1699,16 +1720,12 @@ function matFilter(){if(matOn()){matC.clear();matC.add(MATU);}drawMat();$('mtbod
 function matToggle(tr){const k=tr.dataset.r,op=!matO.has(k);op?matO.add(k):matO.delete(k);tr.classList.toggle('op',op);tr.setAttribute('aria-expanded',op);
   if(op)tr.insertAdjacentHTML('afterend',matMore(matRows()[k-1]||matUnused().find(r=>'u'+r.a[0]===k)));else if(tr.nextElementSibling&&tr.nextElementSibling.classList.contains('msd'))tr.nextElementSibling.remove();}
 function initMat(){if($('mat'))return;
-  const b=document.createElement('button');b.setAttribute('role','tab');b.dataset.tab='mat';b.title='Materials on the drawings and their material approvals';
-  b.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 4 7v10l8 4 8-4V7zM4 7l8 4 8-4M12 11v10M8 5l8 4"/></svg><span>Materials</span>';
-  const tabs=document.querySelector('.tabs'),after=tabs.querySelector('button[data-tab="rep"]');after.after(b);
   const R=matRows(),nums=f=>[...new Set(R.flatMap(r=>r[f]))].sort((x,y)=>x-y),opt=(v,l)=>'<option value="'+esc(v)+'">'+esc(l)+'</option>';
   const lists={g:opt('','All groups')+MATL.map(([c])=>opt(c,c)).join(''),s:opt('','All')+MATS.map((l,i)=>opt(i,l)).join(''),a:opt('','All MARs')+nums('a').map(a=>opt(a,a+' '+matMar(a)[0])).join(''),d:opt('','All drawings')+nums('d').map(d=>opt(d,d+' '+(MATD[d]||''))).join('')};
   const th=([k,l,f])=>'<th scope="col"'+(k==='m'?' class="cm"':'')+'><div class="msh"><button type="button" data-k="'+k+'" title="Sort by '+l.toLowerCase()+'">'+l+'<i></i></button>'+(f?'<label title="Filter"><select data-v="'+f+'" aria-label="Filter by '+(f==='g'?'group':l)+'">'+lists[f]+'</select></label>':'')+'</div></th>';
   const s=document.createElement('section');s.id='mat';s.hidden=true;
-  s.innerHTML='<div id="mtbar"><div id="mtf"></div><input id="mtq" type="search" placeholder="Search" autocomplete="off" aria-label="Search material, drawing or MAR"><span id="mtn" role="status"></span><button type="button" id="mtx" hidden></button></div><div id="mtbody" tabindex="0" aria-label="Materials"><table><colgroup><col class="c0"><col class="cm"><col class="cs"><col class="ca"><col class="cd"><col></colgroup><thead><tr><th class="c0"><button type="button" id="mtall"></button></th>'+MATH.map(th).join('')+'</tr></thead><tbody id="mtrows"></tbody></table><p class="mtn">Every material called for in the Civil General Notes, the civil and architectural standard drawings and the foundation, structure, architectural and water supply drawings of Units 00 to 02, with the material approval (MAR) that covers it, matched on each MAR\'s stated use. No MAR = none in our folder. Check use = the MAR is for another use, size or product. Numbers in blue open the file.</p></div>';
+  s.innerHTML='<div id="mtbar">'+DSW+'<div id="mtf"></div><input id="mtq" type="search" placeholder="Search" autocomplete="off" aria-label="Search material, drawing or MAR"><span id="mtn" role="status"></span><button type="button" id="mtx" hidden></button></div><div id="mtbody" tabindex="0" aria-label="Materials"><table><colgroup><col class="c0"><col class="cm"><col class="cs"><col class="ca"><col class="cd"><col></colgroup><thead><tr><th class="c0"><button type="button" id="mtall"></button></th>'+MATH.map(th).join('')+'</tr></thead><tbody id="mtrows"></tbody></table><p class="mtn">Every material called for in the Civil General Notes, the civil and architectural standard drawings and the foundation, structure, architectural and water supply drawings of Units 00 to 02, with the material approval (MAR) that covers it, matched on each MAR\'s stated use. No MAR = none in our folder. Check use = the MAR is for another use, size or product. Numbers in blue open the file.</p></div>';
   $('rep').after(s);
-  tabs.addEventListener('click',e=>{const x=e.target.closest('button');if(!x)return;const on=x.dataset.tab==='mat';document.body.classList.toggle('matv',on);s.hidden=!on;if(on)drawMat();});
   $('mtf').addEventListener('click',e=>{const x=e.target.closest('button[data-f]');if(!x)return;matF=x.dataset.f;matFilter();});
   $('mtq').addEventListener('input',e=>{matQ=e.target.value;matFilter();});
   $('mtx').addEventListener('click',()=>{if(matOn()){matF='all';matQ=$('mtq').value='';matV.g=matV.a=matV.d='';}else matS.k='';matFilter();});
@@ -2467,7 +2484,7 @@ function hotSave(){hot?.snapshot?.(()=>({part:$('part').value,q:$('q').value}));
 async function start(state){
   loadMsg('Loading the plan…');let d;try{d=JSON.parse(await loadEnc('data',(n,t)=>{const mb=(n/1048576).toFixed(1)+' MB';loadMsg('Loading the plan… '+(t>0?Math.min(99,Math.round(n/t*100))+'%':mb));}));}catch(err){loadMsg('The plan could not be loaded ('+(err&&err.message||'error')+'). Check the connection and reload the page.');throw err;}loadMsg(null);D3=d;geoDatum=d.geo||null;fitGeo();drawBld(d.buildings);drawGtg(d.gtg);gtgList=d.gtg||[];drawUnits(d.units);unitList=d.units||[];drawWarns(d.warn);drawArch(d.arch);drawFdn(d.fdn);drawStr(d.str);parts=d.parts;items=d.items;
   /* Foundations outside the scope (Ammar 23 Dec: "keep them grayed out and do not include them in the report or the progress, i want to see them only for information"):
-     items flagged inf are taken out of the tracked items here, so they are in no percentage, Summary, Table, report, selection or saved record. They are only drawn in 3D (grey), with a pop-up of their data. */
+     items flagged inf are taken out of the tracked items here, so they are in no percentage, Summary, Progress sheet, report, selection or saved record. They are only drawn in 3D (grey), with a pop-up of their data. */
   {const l=document.querySelector('#asub [data-s="l"]');if(l)l.hidden=!items.some(i=>i.ty==='LSC');}/* no Landscaping button while the data has none */infs=items.filter(i=>i.inf);items=items.filter(i=>!i.inf);for(const i of infs){i.s=[];i.g=i.g||[];}
   {const bx=new Set(items.filter(i=>i.bf&&i.fx).map(i=>i.fx));for(const i of items)if(i.ty==='FEX'&&bx.has(i.id))i.zb=1;}
   {const G={};for(const it of items)if(it.gm){G[it.id]=it;it.m=[];}for(const it of items)if(it.gp&&G[it.gp]){G[it.gp].m.push(it);it.top=G[it.gp];}
@@ -2525,8 +2542,8 @@ document.querySelector('.tabs').addEventListener('click',async e=>{const b=e.tar
   if(v3())return;document.body.classList.add('v3d');hidePop();hideBPop();$('tip').style.display='none';if(!g3)$('m3msg').textContent='Loading the 3D view…';
   try{await load3();const first=auto3;auto3=false;document.body.classList.remove('no3d');$('n3d').hidden=true;if(v3()){g3.show();if(lookKept()&&!g3.real)setLook(true);if(planTo){g3.fit(planTo,1);planTo=null;}else if(!window.GPPRefresh?.view(g3)&&first&&full)g3.fit(full,1.25);}}catch(err){g3p=null;auto3=false;no3d(err);}});
 boot();
-document.querySelector('.tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;document.body.classList.toggle('listv',b.dataset.tab==='list');if(b.dataset.tab==='list')tabOpen();if(b.dataset.tab==='map'){drawMap();if(vb)setTimeout(()=>setVB(vb),0);}
-  /* Show on plan from the Table: go to the item once every tab handler has run and the plan is on screen */
+document.querySelector('.tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;dataOpen(b.dataset.tab==='data');if(b.dataset.tab==='map'){drawMap();if(vb)setTimeout(()=>setVB(vb),0);}
+  /* Show on plan from the Progress sheet: go to the item once every tab handler has run and the plan is on screen */
   if(planTo&&(b.dataset.tab==='3d'||b.dataset.tab==='map'))setTimeout(()=>{const p=planTo;if(!p)return;if(g3||!v3())planTo=null;fit(p,1);},0);});
 let fitted=0;new MutationObserver(()=>{if(!fitted&&full){fitted=1;if(!window.GPPRefresh?.cam)setTimeout(()=>fit(full),250);}const v=parseInt($('tot').textContent)||0;$('ring').style.setProperty('--p',v);$('ring').style.setProperty('--c',col(v/100));}).observe($('tot'),{childList:true,characterData:true,subtree:true});
 }

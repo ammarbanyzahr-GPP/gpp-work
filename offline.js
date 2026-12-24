@@ -3,6 +3,8 @@
    2. The sign-in, the saved records and everything entered are kept in the browser's database gpp-keep, so the app opens and can be used without internet and sends what was entered later.
       Only for the person who is signed in on this device: signing out, or an account that was removed, deletes it. The project key is stored in a form that cannot be read out, and records, waiting entries and photos are encrypted
       with a key of this device that is deleted with them.
+   3. Drawings, MARs and the other documents: every one that was opened stays on the device, and "Download all documents" (panel behind the person icon) fetches all of them. They stay encrypted as they are in the storage;
+      without a sign-in with access nobody can open them.
    Rule for new code that saves something: go through db (mkDb in index.html). The collections in QUEUED there wait on the device when there is no internet. */
 (function(){
   const SW=navigator.serviceWorker,ls=k=>{try{return localStorage.getItem(k);}catch(_){return null;}};
@@ -120,7 +122,91 @@
     /* what a person calls an entry: a mark on an item, a photo, a tag, an issue */
     get waiting(){let n=0,bad=0;for(const[p,e]of Q)if(/^(status|photos|tags|todo)\//.test(p)){n++;if(isBad(e))bad++;}return{n,bad,busy:!!running,mem:[...Q.values()].some(e=>e.mem),storing:[...Q.values()].some(e=>!e.stored&&!e.mem)};}
   };
-  function bus(){if(bc||!window.BroadcastChannel)return;bc=new BroadcastChannel('gpp-keep');bc.onmessage=()=>{if(me)inLine(()=>readQ().catch(()=>{})).then(tellAll);};}
+
+  /* ---- 3. documents. Kept in the browser's cache gpp-docs in pieces of 4 MB, so a lost line costs one piece and not the file. The address of a piece says everything about it:
+     __d/<name>?e=<etag: which version of the file>&p=<piece>&n=<number of pieces>&t=<size of the file>. A file counts when all its pieces are there ---- */
+  const DC='gpp-docs',PIECE=4<<20,DK='gpp-docs-want',PH=/Android|iPhone|iPad|iPod/.test(navigator.userAgent)||/Mac/.test(navigator.platform)&&navigator.maxTouchPoints>1;
+  const net=navigator.connection,cell=()=>!!net&&net.type==='cellular',nap=ms=>new Promise(r=>setTimeout(r,ms));
+  let base='',D=null,dL=null,dLT=0,dAc=null,dRun='',dWhy='',dLock=null,dNow=0,dBig=false,dCbs=[],dT=0,marks=[];/* D: name -> Map etag -> {n, t, got: Set of pieces}; dL: name -> [size, etag] as the storage has it now */
+  const want=v=>{try{if(v===undefined)return JSON.parse(localStorage.getItem(DK)||'null')||{};if(v)localStorage.setItem(DK,JSON.stringify(v));else localStorage.removeItem(DK);}catch(_){}return{};};/* {on: asked for everything, stop: paused by hand, cell: mobile data is fine, at: last time everything was there} */
+  const dTell=now=>{if(now){clearTimeout(dT);dT=0;for(const f of dCbs)try{f();}catch(err){console.warn(err);}}else if(!dT)dT=setTimeout(()=>dTell(true),400);};
+  const dUrl=(name,e,p,n,t)=>new URL('__d/'+encodeURIComponent(name)+`?e=${encodeURIComponent(e)}&p=${p}&n=${n}&t=${t}`,location.href.replace(/[?#].*$/,'')).href;
+  const note=(name,e,p,n,t)=>{let m=D.get(name);if(!m)D.set(name,m=new Map());let x=m.get(e);if(!x||x.n!==n)m.set(e,x={n,t,got:new Set()});x.got.add(p);};
+  let dRd=null;const dRead=()=>D?Promise.resolve():dRd||(dRd=(async()=>{const c=await caches.open(DC),K=await c.keys();D=new Map();for(const q of K){const u=new URL(q.url),g=k=>u.searchParams.get(k);note(decodeURIComponent(u.pathname.split('/').pop()),g('e'),+g('p'),+g('n'),+g('t'));}})().finally(()=>{dRd=null;}));
+  const whole=x=>!!x&&x.got.size===x.n,full=(name,e)=>{const m=D&&D.get(name);return!!m&&whole(m.get(e));};
+  const wipe=async(name,f)=>{const m=D.get(name);if(!m)return;const c=await caches.open(DC);for(const[e,x]of[...m])if(f(e)){m.delete(e);for(const p of x.got)await c.delete(dUrl(name,e,p,x.n,x.t));}if(!m.size)D.delete(name);};
+  const tagOf=r=>(r.headers.get('etag')||'').replace(/^W\//,'').replace(/"/g,'');
+  const isDwg=n=>/-dwg$/.test(n),rank=n=>isDwg(n)?4:/^mar-/.test(n)?2:/^ms-/.test(n)?3:/^std-/.test(n)?1:0;
+  const mineD=()=>[...dL].filter(([n])=>!PH||!isDwg(n));/* a phone has no program for AutoCAD files */
+  const failD=(m,x)=>Object.assign(new Error(m),x);
+  /* the list of the storage, at most ten minutes old */
+  async function dList(fresh){if(dL&&!fresh&&Date.now()-dLT<600000)return dL;const ac=new AbortController(),t=setTimeout(()=>ac.abort(),20000);
+    try{const r=await fetch(base+'/list',{cache:'no-cache',signal:ac.signal});if(!r.ok)throw failD('list '+r.status,{net:true});const L=await r.json();if(!Array.isArray(L)||!L.length)throw failD('empty list',{net:true});dL=new Map(L.map(([n,s,e])=>[n,[s,e]]));dLT=Date.now();return dL;}catch(err){throw failD(err.message,{net:true});}finally{clearTimeout(t);}}
+  async function dPiece(q,sig){const{name,e,p,n,t}=q,a=p*PIECE,len=Math.min(PIECE,t-a),ac=new AbortController(),stop=()=>ac.abort();sig.addEventListener('abort',stop);let last=Date.now(),got=0;const w=setInterval(()=>{if(Date.now()-last>30000)ac.abort();},5000);/* a line that carries nothing for 30 s is given up */
+    try{let r;try{r=await fetch(base+'/'+encodeURIComponent(name)+'.enc',{cache:'no-store',signal:ac.signal,headers:n>1?{Range:`bytes=${a}-${a+len-1}`}:{}});}catch(_){throw failD('no connection',{net:true});}
+      if(r.status===404)throw failD('gone',{gone:true});if(!r.ok||r.status!==(n>1?206:200))throw failD('storage '+r.status,{net:true});const h=tagOf(r);if(h&&h!==e)throw failD('replaced',{old:true});
+      const count=new TransformStream({transform(c,k){last=Date.now();got+=c.length;dNow+=c.length;dTell();k.enqueue(c);}});
+      const u=dUrl(name,e,p,n,t),c=await caches.open(DC);
+      try{await c.put(u,new Response(r.body.pipeThrough(count),{headers:{'content-type':'application/octet-stream'}}));}
+      catch(err){if(/quota/i.test(err&&err.name||'')||/quota|disk|space/i.test(err&&err.message||'')&&!ac.signal.aborted)throw failD('full',{full:true});throw failD('no connection',{net:true});}
+      if(got!==len){await c.delete(u);throw failD('incomplete',{net:true});}
+      note(name,e,p,n,t);dNow-=got;got=0;}
+    finally{dNow-=got;clearInterval(w);sig.removeEventListener('abort',stop);}}
+  /* the screen of a phone that goes dark stops the app, so it stays on while a large download runs */
+  async function awake(on){try{if(window.GPPNative&&GPPNative.keepOn)GPPNative.keepOn(!!on);}catch(_){}
+    try{if(on&&!dLock&&navigator.wakeLock&&!document.hidden){dLock=await navigator.wakeLock.request('screen');dLock.addEventListener('release',()=>{dLock=null;});}else if(!on&&dLock){const l=dLock;dLock=null;await l.release();}}catch(_){}}
+  const dState=(s,why)=>{dRun=s;dWhy=why||'';if(bc&&/done|stop|full|err/.test(s))bc.postMessage('docs');awake(s==='load'&&dBig);dTell(true);};
+  const back=ms=>new Promise(r=>{const f=()=>{clearTimeout(t);removeEventListener('online',f);r();},t=setTimeout(f,ms);addEventListener('online',f);});
+  async function dAll(sig){dState('list');let f=0;
+    for(;;){if(sig.aborted)return;
+      try{if(cell()&&!want().cell){dState('cell');while(!sig.aborted&&cell()&&!want().cell)await nap(1000);continue;}
+        const L=await dList(true);f=0;await dRead();const todo=[];
+        for(const[name,[t,e]]of mineD().sort((a,b)=>rank(a[0])-rank(b[0])||a[1][0]-b[1][0])){if(full(name,e))continue;const n=Math.max(1,Math.ceil(t/PIECE)),x=(D.get(name)||new Map()).get(e);for(let p=0;p<n;p++)if(!(x&&x.n===n&&x.got.has(p)))todo.push({name,e,p,n,t});}
+        if(todo.length){const need=todo.reduce((a,q)=>a+Math.min(PIECE,q.t-q.p*PIECE),0);dBig=need>3e7;try{const q=await navigator.storage.estimate();if(q.quota-q.usage<need){dState('full');return;}}catch(_){}marks=[];dState('load');let bad=null,again=false;const hold=new Map();
+          const work=async()=>{while(!bad&&!sig.aborted){const q=todo.shift();if(!q)return;
+              if(cell()&&!want().cell){bad={cell:true};return;}
+              try{await dPiece(q,sig);f=0;hold.delete(q.name);if(dRun==='net')dState('load');if(full(q.name,q.e))await wipe(q.name,e=>e!==q.e);dTell();}
+              catch(err){if(sig.aborted)return;if(err.gone)continue;if(err.old){again=true;continue;}if(err.full){bad=err;return;}
+                todo.unshift(q);f++;if(f>2||navigator.onLine===false)dState('net');await back(Math.min(60000,2000*2**Math.min(f,5)));}}};
+          await Promise.all([work(),work(),work()]);if(sig.aborted)return;if(bad&&bad.full){dState('full');return;}if(bad||again)continue;}
+        /* everything is there: files that the storage no longer has, or has in a newer version, go. (A list that lost half of its files is not believed) */
+        if(L.size*2>D.size)for(const name of[...D.keys()])if(!L.has(name))await wipe(name,()=>true);
+        const w=want();want({...w,on:1,at:Date.now()});dState('done');return;}
+      catch(err){if(sig.aborted)return;if(!err.net){console.warn('documents',err);dState('err',err&&err.message);return;}f++;dState('net');await back(Math.min(60000,3000*2**Math.min(f,5)));}}}
+  function dStart(){if(dAc)return;const ac=dAc=new AbortController(),run=()=>dAll(ac.signal);
+    (async()=>{try{if(navigator.locks&&navigator.locks.request)await navigator.locks.request('gpp-docs',{ifAvailable:true},async l=>{if(l)return run();dState('other');});else await run();}
+      catch(err){console.warn('documents',err);dState('err',err&&err.message);}finally{if(dAc===ac)dAc=null;awake(false);dTell(true);}})();}
+  const docs=keep.docs={
+    get can(){return!!base&&!!window.caches&&!!window.TransformStream;},
+    init(o){base=String(o.base||'').replace(/\/+$/,'');},
+    onChange(f){dCbs.push(f);},
+    /* called when the app is open and signed in with internet, and again now and then: goes on with a download that was started, or looks for new and replaced files */
+    auto(){const w=want();if(!docs.can||!w.on||w.stop||dAc)return;if(w.at&&Date.now()-w.at<1800000&&dRun!=='net'){dRun=dRun||'done';return;}dStart();},
+    start(o){want({...want(),on:1,stop:0,cell:o&&o.cell||cell()?1:0});try{navigator.storage.persist().catch(()=>{});}catch(_){}if(dAc&&dRun!=='cell')return;dStart();},
+    pause(){want({...want(),stop:1});if(dAc){dAc.abort();dAc=null;}dState('stop');},
+    async clear(){if(dAc){dAc.abort();dAc=null;}want(null);await caches.delete(DC);D=new Map();dState('');if(bc)bc.postMessage('docs');},
+    /* for the panel. n, size: what is there; all, total: what the storage has (0 = not known yet); left = seconds */
+    async load(){if(!dAc)D=null;await dRead();dTell(true);try{await dList();}catch(_){}dTell(true);},
+    get view(){const w=want();let n=0,size=0,all=0,total=0;const L=dL?new Map(mineD()):null;if(D)for(const[name,m]of D){if(L){const l=L.get(name);if(!l)continue;const x=m.get(l[1]);if(whole(x))n++;if(x)for(const p of x.got)size+=Math.min(x.n>1?PIECE:x.t,x.t-p*PIECE);}else for(const x of m.values())if(whole(x)){n++;size+=x.t;break;}}
+      if(L){all=L.size;for(const[s]of L.values())total+=s;}size+=dNow;const t=Date.now();let left=0;
+      if(dRun==='load'){marks.push([t,size]);while(marks.length>2&&t-marks[0][0]>45000)marks.shift();const[a,b]=marks[0];if(t-a>8000&&size>b)left=(total-size)/((size-b)/(t-a))/1000;}
+      const run=dAc?dRun:w.on&&w.stop?'stop':dRun==='other'&&!(all&&n>=all)?'other':w.on&&w.at&&(!all||n>=all)?'done':dRun==='full'||dRun==='err'?dRun:w.on?'wait':'';
+      return{can:docs.can,run,why:dWhy,n,size,all,total,left,cell:cell(),phone:PH};},
+    /* ---- one document (encBytes in index.html) ---- */
+    /* the kept copy, if there is one: {e: its version, bytes(): its content} */
+    async find(name){if(!window.caches)return null;await dRead();if(!D.has(name)&&!dAc){D=null;await dRead();}/* another window may have fetched it */const m=D.get(name);if(!m)return null;const l=dL&&dL.get(name),L=[...m].filter(([,x])=>whole(x)),h=L.find(([e])=>l&&e===l[1])||L[L.length-1];if(!h)return null;const[e,x]=h;
+      return{e,async bytes(){const c=await caches.open(DC),A=[];for(let p=0;p<x.n;p++){const r=await c.match(dUrl(name,e,p,x.n,x.t));if(!r){x.got.delete(p);throw new Error('not kept');}A.push(new Uint8Array(await r.arrayBuffer()));}if(A.length===1)return A[0];const b=new Uint8Array(x.t);let o=0;for(const a of A){b.set(a,o);o+=a.length;}return b;}};},
+    /* the version the storage has now, or null when nobody can tell within three seconds */
+    async tag(name){if(!base||navigator.onLine===false)return null;if(dL&&Date.now()-dLT<600000&&dL.has(name))return dL.get(name)[1];const ac=new AbortController(),t=setTimeout(()=>ac.abort(),3000);
+      try{const r=await fetch(base+'/'+encodeURIComponent(name)+'.enc',{method:'HEAD',cache:'no-store',signal:ac.signal});return r.ok&&tagOf(r)||null;}catch(_){return null;}finally{clearTimeout(t);}},
+    /* an opened document stays. r = the answer it came with */
+    async keep(name,r,b){try{if(!window.caches)return;await dRead();const l=dL&&dL.get(name),h=tagOf(r),e=/^[0-9a-f]{32}(-\d+)?$/.test(h)?h:l&&l[0]===b.length?l[1]:'?'+b.length;/* only the storage's own mark says which version it is, not that of a copy on another address */if(full(name,e))return;await wipe(name,x=>x===e);await(await caches.open(DC)).put(dUrl(name,e,0,1,b.length),new Response(b));note(name,e,0,1,b.length);await wipe(name,x=>x!==e);dTell();}catch(err){console.warn('document not kept',err);}},
+    async drop(name){try{await dRead();await wipe(name,()=>true);}catch(_){}}
+  };
+  if(net&&net.addEventListener)net.addEventListener('change',()=>dTell());
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden){if(dRun==='load'&&dBig)awake(true);if(live)docs.auto();}});setInterval(()=>{if(live)docs.auto();},1800000);
+
+  function bus(){if(bc||!window.BroadcastChannel)return;bc=new BroadcastChannel('gpp-keep');bc.onmessage=e=>{if(e.data==='docs'){if(!dAc){D=null;dRun='';dRead().then(()=>dTell(true),()=>{});}return;}/* another window has ended its download */if(me)inLine(()=>readQ().catch(()=>{})).then(tellAll);};}
   /* the phone may stop the app at any time once it is out of sight */
   document.addEventListener('visibilitychange',()=>{if(document.hidden)for(const c in snapT)keep.snapNow(c);});
 })();

@@ -281,7 +281,7 @@ export function createReal(H) {
         { const a = sp(K.RIB, RAL[o.cl]), t = sp(K.PAINT, RAL[o.cl]), b = sp(K.PANEL, RAL[o.ci], 15, 1), M0 = MAPS[m]; return (nx, ny, nz, x, y, z) => Math.abs(ny) > 0.7 ? t : M0 && idAt(M0, x + E0 + nx * 0.45, -z + N0 - nz * 0.45) !== M0.out ? b : a; }
       case 'AXT': switch (it.xk) {
         case 'canopy': return /einforced/.test(it.info || '') ? fc(o ? pair(o.w) : sp(K.CONC, CONCRETE), sp(K.SCREED, '#b9b5ab')) : sp(K.STEEL, RAL[(o && o.cl) || 9010]);
-        case 'ladder': return sp(K.GALV, GALV); case 'handrail': return sp(K.STEEL, /tainless/.test(it.info || '') ? SSTEEL : RAL[7040]);
+        case 'ladder': return s.tn === 1 ? sp(K.GALV, GALV) : sp(K.CONC, CONCRETE); /* the kerb round a floor opening is concrete */ case 'handrail': return sp(K.STEEL, /tainless/.test(it.info || '') ? SSTEEL : RAL[7040]);
         case 'upstand': return fc(o ? pair(o.w) : sp(K.CONC, CONCRETE), sp(K.PAVER, '#bdb8ad'), sp(K.SOFFIT, CONCRETE, m, 1));             // roof shafts: finished as the walls of the building
         case 'inroof': return sp(K.PANEL, RAL[(o && o.ri) || 9010], 15, 1); case 'inwall': return sp(K.PANEL, RAL[(o && o.ci) || 9010], 15, 1);
         case 'hood': return sp(K.STEEL, RAL[(o && o.cl) || 9010]); case 'kerb': return sp(K.CONC, CONCRETE); case 'railing': return sp(K.STEEL, SSTEEL);

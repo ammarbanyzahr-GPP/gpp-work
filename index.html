@@ -1201,7 +1201,7 @@ function showPop(it,cx,cy){
 new ResizeObserver(()=>{const p=$('pop');if(innerWidth<=600||!p.style.top)return;const y=Math.max(8,$('mapwrap').clientHeight-p.offsetHeight-8);if(parseFloat(p.style.top)>y)p.style.top=y+'px';}).observe($('pop'));
 /* Standard drawings that apply to an item kind. Files: drawings/std-<no>-pdf.enc, one copy each.
    Matched by what each IFC standard drawing covers (1. Drawings/01. General Notes and 02. Standard Drawings). */
-const STD={230012:['Paving','02'],220024:['Bollard and Crash Barrier','01'],230041:['Civil General Notes','02'],230056:['Concrete Protection','04'],230051:['Reinforcement Details','02'],230053:['Anchor Bolts','01'],230043:['Manholes','04'],230044:['Catch Basin','03'],230042:['Valve Pits','03'],230007:['Concrete Trench and Cover','02'],234649:['Duct Bank Structure Details','01'],240004:['Architecture Notes, Symbols and Legends','01'],240005:['Block Wall Details','01'],240006:['Water Proofing Details','01'],240007:['Floor','01'],240008:['Isolation Joint Details','01'],240009:['Skirting Details','01'],240010:['Raise Floor Details','02'],230011:['Roads','02'],230014:['Storm Water Drain Ditch','04'],230015:['Fire Proofing on Equipment Supports','01'],230054:['Insert Plates','01']};
+const STD={230012:['Paving','02'],220024:['Bollard and Crash Barrier','01'],230041:['Civil General Notes','02'],230056:['Concrete Protection','04'],230051:['Reinforcement Details','02'],230053:['Anchor Bolts','01'],230043:['Manholes','04'],230044:['Catch Basin','03'],230042:['Valve Pits','03'],230007:['Concrete Trench and Cover','02'],234649:['Duct Bank Structure Details','01'],240004:['Architecture Notes, Symbols and Legends','01'],240005:['Block Wall Details','01'],240006:['Water Proofing Details','01'],240007:['Floor','01'],240008:['Isolation Joint Details','01'],240009:['Skirting Details','01'],240010:['Raise Floor Details','02'],230011:['Roads','02'],230014:['Storm Water Drain Ditch','04'],230015:['Fire Proofing on Equipment Supports','01'],230054:['Insert Plates','01'],220016:['Ladder, Safety Cages and Handrail Self Closing Gate','02']};
 function stdOf(it){const t=it.ty,st=(it.st||[])[0]||'',C=[230056,230051,230041];
   switch(t){
     case'MH':return[230043,...C];case'CB':return[230044,...C];case'VAP':return[230042,...C];
@@ -1214,6 +1214,7 @@ function stdOf(it){const t=it.ty,st=(it.st||[])[0]||'',C=[230056,230051,230041];
     case'ARM':return[240007,240009,.../rais/i.test(it.info||'')?[240010]:[],240005,240004];
     case'ARF':return st==='Roof Panels'?[240006,240004]:[240006,240008,240004];
     case'AEX':return/^Wall Cladding/.test(st)?[240004]:[240005,240008,240004];
+    case'AXT':return it.xk==='ladder'?[220016]:[];
     case'LSC':return it.xk==='interlock'?[230012,230041]:it.xk==='barrier'?[220024,...C.slice(1)]:[];}
   return[];}
 /* Reference documents of an item: material approval requests (MAR) and method statements. Files: <mar|ms>-<no>-pdf.enc in the storage bucket only

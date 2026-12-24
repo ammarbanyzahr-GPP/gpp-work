@@ -4,7 +4,7 @@
 (function(){
   const N=window.GPPNative;if(!N)return;
   /* Newest Android app version and where it is. Raise LATEST when a new gpp-work.apk is published. */
-  const LATEST=2,APK='gpp-work.apk';
+  const LATEST=3,APK='gpp-work.apk';
   const PIECE=384*1024;
   const TYPES={pdf:'application/pdf',html:'text/html',jpg:'image/jpeg',jpeg:'image/jpeg',png:'image/png',dwg:'application/acad',dxf:'application/dxf'};
   let chain=Promise.resolve();

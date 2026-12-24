@@ -13,8 +13,8 @@ android {
         applicationId 'com.gppwork.app'
         minSdk 24
         targetSdk 36
-        versionCode 2
-        versionName '1.1'
+        versionCode 3
+        versionName '1.2'
     }
     // link = the file installed from the site's link (can install its own updates);
     // play = the Google Play version (Play does the updates, so no installer and no install permission).
@@ -34,7 +34,11 @@ android {
         }
     }
     buildTypes {
+        // for tests only: installs beside the real app, and brings a made-up camera for the site camera view (src/debug)
+        debug { applicationIdSuffix '.test' }
         release {
+            // real phones only; the made-up phones of the emulator (x86) are for the debug build
+            ndk { abiFilters 'arm64-v8a', 'armeabi-v7a' }
             minifyEnabled true
             shrinkResources true
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt')
@@ -48,3 +52,8 @@ android {
     buildFeatures { buildConfig true }
 }
 
+dependencies {
+    // Site camera view. A small library; the tracking itself is in Google Play Services for AR on the phone.
+    // 1.50.0 on purpose: it is content with an older service on the phone than the newest library asks for.
+    implementation 'com.google.ar:core:1.50.0'
+}

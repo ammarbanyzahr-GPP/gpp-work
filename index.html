@@ -240,7 +240,7 @@ body.archv #items .it:not(.t-FEX):not(.t-FND):not(.t-COL):not(.t-BM):not(.t-SLB)
 #lsbar[hidden],#lsbar [hidden]{display:none}#lsbar select,#lsbar button{height:38px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink);font:inherit;padding:0 10px;cursor:pointer}
 #lsbar .lsv{display:flex;gap:6px}#lsbar .lsv button{font-weight:700;white-space:nowrap}#lsu{border-color:#d97a2b!important;color:#d97a2b!important}#lsbar small{flex-basis:100%;opacity:.8}#lsbar small:empty{display:none}
 #lsbar .lsmode{display:flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}#lsbar .lsmode button{border:0;border-radius:0;display:flex;align-items:center;gap:6px;height:36px}#lsbar .lsmode button.on{background:#d97a2b;color:#fff}#lsbar .lsmode svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-#gpsmsg.warn{background:#b45309;font-size:13px;line-height:1.35;padding:8px 10px;max-width:min(420px,calc(100% - 80px))}
+#gpsmsg.warn{border-radius:var(--r)!important;background:#b45309;font-size:13px;line-height:1.35;padding:8px 10px;max-width:min(420px,calc(100% - 80px))}
 .phd{flex-wrap:wrap}@media(max-width:600px){.phd b{flex:1 0 100%}}
 #phe{display:block;margin-top:4px;font-weight:600;color:light-dark(#166534,#86efac)}#phe:empty{display:none}#phe.bad{color:light-dark(#b91c1c,#fca5a5)}
 /* To do tab (admin only) and the follow-up panel of the item pop-up */
@@ -388,6 +388,13 @@ body.v3d .maplegend{left:196px;bottom:16px}body.realv.v3d .maplegend{display:non
 @media(max-height:480px) and (max-width:700px){#mapwrap .lyr{left:auto;right:118px;max-width:calc(100% - 126px);transform:none}}
 @media(max-height:340px){.zb button{height:32px}}
 @media(max-height:480px){#g3look button{font-size:11.5px;padding:7px 9px}body.wlk #g3look{left:244px;bottom:14px}}
+/* the GPS line in the 3D view: right above the Progress | Realistic switch; while walking it stands under the mini-map, or above the switch where the phone is held sideways */
+body.v3d #gpsmsg{left:12px;top:auto;bottom:60px}body.v3d.wlk #gpsmsg{top:230px;bottom:auto}
+@media(max-width:600px){body.v3d.wlk #gpsmsg{left:8px;top:194px}body.v3d.wlk.fdnv #gpsmsg,body.v3d.wlk.strv #gpsmsg,body.v3d.wlk.archv:not(.fdnv):not(.strv) #gpsmsg{top:240px}body.v3d #gpsmsg.warn{font-size:12px;line-height:1.3}}
+@media(max-height:480px){body.v3d #gpsmsg{bottom:54px;font-size:11.5px}body.v3d #gpsmsg.warn{max-width:calc(100% - 140px);font-size:11.5px;line-height:1.3;padding:5px 10px}body.v3d.wlk #gpsmsg{left:244px;top:auto;bottom:53px;max-width:calc(100% - 370px)}body.v3d.wlk #gpsmsg.warn{bottom:68px}}
+@media(max-height:480px) and (max-width:700px){body.v3d.wlk #gpsmsg{bottom:68px}}
+@media(min-width:601px){#mapwrap .lyr{width:max-content}#mapwrap .lyr button{white-space:nowrap}}   /* the sub-tabs stay on one line with the phone held sideways */
+@media(min-width:601px) and (min-height:481px){#wkh{top:100px}}   /* the walking hint stood behind the layer tabs */
 #plv{display:block;font-size:12.5px;line-height:1.35;margin:2px 0 4px;padding:5px 8px;border-radius:8px;background:color-mix(in srgb,var(--acc) 10%,transparent)}#plv:empty{display:none}
 /* Underground tab (Ammar 21 Dec: "hide the buildings blocks"): no building block, only its name as a faint watermark */
 body:not(.archv):not(.allv) #arch .bl{display:none}body:not(.archv):not(.allv) #arch .bn{fill:light-dark(#1e3a8a,#bfdbfe);opacity:.22}

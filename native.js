@@ -47,6 +47,8 @@
   window.GPPBack=function(){const e=document.getElementById('gppview');if(e){e.remove();return true;}return false;};
 
   /* A newer Android app: offer it once per start */
+  /* for a part of the site that needs a newer app than the installed one: gives the function that starts the update, or null when there is none */
+  window.GPPNewApp=function(){let v=0,store='link';try{v=N.version();if(N.store)store=N.store();}catch(_){}return store==='link'&&v<LATEST?()=>N.update(new URL(APK,location.href).href):null;};
   function offer(){let v=0;try{v=N.version();}catch(_){}
     let store='link';try{if(N.store)store=N.store();}catch(_){}
     if(store!=='link'||v>=LATEST||document.getElementById('gppupd'))return; /* Google Play updates its own version */

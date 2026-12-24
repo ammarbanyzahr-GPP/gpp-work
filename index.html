@@ -53,23 +53,14 @@ svg#map.drag{cursor:grabbing}
 .lab{font-family:Arial,"Liberation Sans",sans-serif;font-weight:700;fill:var(--ink);pointer-events:none;display:none}.lab.pt{font-weight:400}
 svg.near .lab{display:inline}
 .zb{position:absolute;right:12px;top:12px;display:flex;flex-direction:column;gap:6px}
-.ch th{hyphens:manual}#pop #pedit label{display:block;padding:0;font-size:15px}svg.edit .lab{display:inline;pointer-events:auto;cursor:move}svg.edit .lab.fx{text-decoration:underline}.zb button.on{background:#d97a2b;color:#fff;border-color:#d97a2b}#pedit{display:none;gap:6px;align-items:center;margin:6px 0}#pedit.on{display:flex}#pedit input{flex:1;min-width:0;height:36px;font:inherit;font-size:16px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink);padding:0 8px}#pedit button{height:36px;border:1px solid var(--line);border-radius:6px;background:var(--panel);color:var(--ink);font:inherit;cursor:pointer}
-.zb button,.tools select,.tools input{font:inherit;font-size:16px}
+#pop #pedit label{display:block;padding:0;font-size:15px}svg.edit .lab{display:inline;pointer-events:auto;cursor:move}svg.edit .lab.fx{text-decoration:underline}.zb button.on{background:#d97a2b;color:#fff;border-color:#d97a2b}#pedit{display:none;gap:6px;align-items:center;margin:6px 0}#pedit.on{display:flex}#pedit input{flex:1;min-width:0;height:36px;font:inherit;font-size:16px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink);padding:0 8px}#pedit button{height:36px;border:1px solid var(--line);border-radius:6px;background:var(--panel);color:var(--ink);font:inherit;cursor:pointer}
+.zb button{font:inherit;font-size:16px}
 .zb button{width:44px;height:44px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font-weight:700;cursor:pointer}
 #tip{position:absolute;pointer-events:none;background:var(--band);color:#fff;font-size:13px;padding:4px 8px;border-radius:6px;display:none;white-space:nowrap}
 aside{display:flex;flex-direction:column;min-height:0;background:var(--panel)}
-.tools{display:flex;gap:8px;padding:10px;border-bottom:1px solid var(--line);flex-wrap:wrap}
-.tools select,.tools input{height:44px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:0 10px}
-.tools input{flex:1;min-width:120px}
-#partinfo{padding:8px 12px;font-size:13px;color:var(--mute);border-bottom:1px solid var(--line)}
-#tw{flex:1;overflow:auto}
-table{border-collapse:collapse;width:100%;font-size:13px;table-layout:fixed}#tb .none{padding:12px}.tsec{content-visibility:auto}
+table{border-collapse:collapse;width:100%;font-size:13px;table-layout:fixed}
 thead{position:sticky;top:0;z-index:2}th{background:var(--panel);text-align:start;font-weight:700;padding:6px 4px;border-bottom:1px solid var(--line);font-size:12px;line-height:1.2;z-index:1}
 td{padding:3px 4px;border-bottom:1px solid var(--line)}
-tr.ph td{background:var(--band);color:#fff;font-weight:700;padding:6px 8px;cursor:pointer}
-tr.sel td{background:light-dark(#ffe3ee,#3a0f23)}
-td.nm{font-weight:700;cursor:pointer;overflow-wrap:anywhere;line-height:1.2}
-td.nm:hover{color:var(--acc)}
 td input{width:100%;min-width:44px;height:30px;font:inherit;font-size:13px;text-align:center;border:1px solid var(--line);border-radius:5px;background:var(--bg);color:var(--ink);padding:0 2px}
 td input:focus{outline:2px solid var(--acc);outline-offset:-1px}
 .pc{display:inline-block;min-width:42px;text-align:center;border-radius:5px;color:#fff;font-weight:700;padding:3px 0}
@@ -90,7 +81,6 @@ td input:focus{outline:2px solid var(--acc);outline-offset:-1px}
 .tri svg{width:15px;height:15px;display:block;opacity:.55}.tri button[aria-pressed="true"] svg{opacity:1}
 .tri button[aria-pressed="true"]{color:#fff}.tri button[data-s="0"][aria-pressed="true"]{background:color-mix(in srgb,#64748b 32%,transparent);color:var(--ink)}.tri button[data-s="1"][aria-pressed="true"]{background:#d97706}.tri button[data-s="2"][aria-pressed="true"]{background:#16a34a}
 .tri button:disabled{cursor:default}.tri button:focus-visible{outline:2px solid var(--acc);outline-offset:-2px}
-td .tri{width:100%;max-width:84px}
 .leg{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12px;color:var(--mute)}.leg span{display:inline-flex;align-items:center;gap:4px;white-space:nowrap}.leg svg{width:13px;height:13px}.leg .lg1{color:#d97706}.leg .lg2{color:#16a34a}.hint .leg{margin-bottom:4px}
 #pop .sd{display:block;font-size:11px;line-height:1.15;opacity:.7;font-weight:400}.sd:empty{display:none}
 .sg{font-size:11px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;opacity:.65;padding:5px 0 1px}#pop .sg:first-child{padding-top:0}#pop #pf .sg{grid-column:1/-1}
@@ -133,7 +123,6 @@ body.archv:not(.fdnv):not(.strv):not(.arv) svg.near .lab.t-ARM,body.archv:not(.f
 body.archv:not(.fdnv):not(.strv):not(.arv) #arch .apl .aw,body.archv:not(.fdnv):not(.strv).arv #arch .apl{display:none}body.archv:not(.fdnv):not(.strv) #arch .bn{opacity:.1}
 #items .it.t-LSC{display:none}.lab.t-LSC{display:none!important}body.archv:not(.fdnv):not(.strv).alv #items .it:not(.t-LSC),body.archv:not(.fdnv):not(.strv).alv .lab:not(.t-LSC){display:none!important}body.archv:not(.fdnv):not(.strv).alv #items .it.t-LSC,body.allv #items .it.t-LSC{display:inline}#items g.it.t-LSC path.pl{fill-opacity:.55;stroke:none;fill-rule:evenodd}body.allv #items g.it.t-LSC path.pl{fill-opacity:.12}#items g.it.t-LSC.sel path.pl{stroke:var(--acc);stroke-width:3px;vector-effect:non-scaling-stroke}
 #asub{top:58px;display:none}body.archv:not(.fdnv):not(.strv) #asub{display:flex}#asub button{font-size:12px;padding:5px 12px}@media(max-width:480px){#asub button{font-size:11.5px;padding:5px 7px;white-space:nowrap}}
-#tb small.sn{display:block;font-size:9px;line-height:1.1;color:var(--mute);white-space:normal;margin-bottom:1px}#tb small.rn{display:block;font-size:10px;font-weight:400;color:var(--mute);white-space:normal}
 #fsub{top:58px;display:none}body.fdnv #fsub{display:flex}body.v3d #fsub button[data-s="p"],body.v3d #fsub .m2,body:not(.v3d) #fsub .m3{display:none}#fsub button{font-size:12px;padding:5px 12px}
 #items .it.t-COL{display:none}body.strv #items .it.t-COL{display:inline}body.strv #items g.it.t-COL path.pl{fill-opacity:.9;stroke:light-dark(#0f172a,#e2e8f0);stroke-width:.8px}
 #items .it.t-BM,#items .it.t-SLB{display:none}body.strv #items .it.t-BM,body.strv #items .it.t-SLB{display:inline}body.strv #items g.it.t-SLB path.pl{fill-opacity:.3;stroke:light-dark(#64748b,#94a3b8);stroke-width:.5px}body.strv #items g.it.t-BM path.pl{fill-opacity:.8;stroke:light-dark(#334155,#cbd5e1);stroke-width:.4px}
@@ -175,7 +164,6 @@ header{background:linear-gradient(180deg,#0d2457,#0a1c45);padding:5px 14px;gap:1
 .tabs button[data-tab="map"]{display:none}body.no3d .tabs button[data-tab="map"]{display:flex}
 #n3d{position:absolute;left:50%;bottom:56px;transform:translateX(-50%);z-index:6;width:max-content;max-width:min(92%,440px);background:var(--panel);color:var(--ink);border:1px solid var(--line);box-shadow:var(--sh);border-radius:12px;padding:8px 14px;font-size:12.5px;line-height:1.35;text-align:center;cursor:pointer}#n3d[hidden]{display:none}
 main{grid-template-columns:minmax(0,1fr)!important}aside{display:none!important}body.listv #mapwrap{display:none!important}body.listv aside{display:flex!important;height:auto}
-body.listv #tw{max-width:1200px;width:100%;margin:0 auto}
 .kpi{gap:8px;align-items:center;margin-inline-start:auto}
 .ring{--p:0;--c:#888;width:32px;height:32px;border-radius:50%;background:conic-gradient(var(--c) calc(var(--p)*1%),rgba(255,255,255,.15) 0);display:grid;place-items:center;flex:none}
 .ring::after{content:"";width:23px;height:23px;border-radius:50%;background:#0b1f4b}
@@ -248,6 +236,46 @@ body.archv #items .it:not(.t-FEX):not(.t-FND):not(.t-COL):not(.t-BM):not(.t-SLB)
 .phd{flex-wrap:wrap}@media(max-width:600px){.phd b{flex:1 0 100%}}
 #phe{display:block;margin-top:4px;font-weight:600;color:light-dark(#166534,#86efac)}#phe:empty{display:none}#phe.bad{color:light-dark(#b91c1c,#fca5a5)}
 /* To do tab (admin only) and the follow-up panel of the item pop-up */
+/* Table tab: a workbook (Ammar 24 Dec: "arrange the table tab as an excel sheet style tab"), in the look of the Materials sheet. One sheet per element type at the bottom, the first one with everything.
+   Row numbers, the item column, the group line and the column names stay in sight. Every row has the same height (--rh), because rows are only built when they come near the screen (tabBuild). */
+aside{--gl:light-dark(#d3d9e4,#26345c);--sh:light-dark(#ffffff,#0b1531);--shh:light-dark(#e9edf5,#152248);--na:light-dark(#d5dbe6,#233056);--lk:light-dark(#1d4ed8,#8ab4ff);
+  --rh:23px;--gh:24px;--hh:46px;--c0:38px;--ci:136px;--cu:62px;--cl:clamp(240px,20vw,360px);--cp:64px;--cg:78px;--fx:calc(var(--c0) + var(--ci) + var(--cu) + var(--cl) + var(--cp));gap:8px;padding:8px 10px 10px}
+aside button{font:inherit;color:inherit;cursor:pointer}
+#tbar{display:flex;align-items:center;gap:8px;font-size:13px}#tbf{display:flex;flex:none;border:1px solid var(--gl);border-radius:7px;overflow:hidden;background:var(--sh)}
+#tbf button{display:flex;align-items:center;gap:5px;height:28px;padding:0 10px;border:0;border-right:1px solid var(--gl);background:none;white-space:nowrap}#tbf button:last-child{border-right:0}#tbf button.on{background:var(--acc);color:#fff}
+#tbf b{font-weight:700}#tbf .s1 b{color:light-dark(#92600a,#fcd34d)}#tbf .s2 b{color:light-dark(#166534,#86efac)}#tbf .on b{color:#fff}
+#q{flex:0 1 300px;min-width:0;height:30px;border:1px solid var(--gl);border-radius:7px;background:var(--sh);color:var(--ink);font:inherit;padding:0 8px}
+#tbg{flex:0 0 30px;height:30px;padding:0;border:1px solid var(--gl);border-radius:7px;background:var(--sh);font-size:16px;line-height:1}
+#tbn{flex:none;color:var(--mute);white-space:nowrap}#tbx{flex:none;white-space:nowrap;height:28px;padding:0 10px;border:1px solid var(--gl);border-radius:7px;background:var(--sh)}#tbx[hidden],#tbg[hidden],#tbn:empty{display:none}
+#partinfo{margin-left:auto;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#tbk{flex:1;min-height:0;display:flex;flex-direction:column;border:1px solid var(--gl);background:var(--sh)}
+#tw{flex:1;min-height:0;overflow:auto;outline:0;scroll-padding:calc(var(--gh) + var(--hh)) 0 0 calc(var(--c0) + var(--ci))}#tb .none{padding:14px 12px;font-size:13px}#tb .none button{margin-left:6px;border:0;padding:0;background:none;color:var(--lk);text-decoration:underline}
+.tsec{width:max(100%,calc(var(--fx) + var(--n)*var(--cg)))}#tb table{border-collapse:separate;border-spacing:0;font-size:12.5px;line-height:16px}
+#tb col.c0{width:var(--c0)}#tb col.ci{width:var(--ci)}#tb col.cu{width:var(--cu)}#tb col.cl{width:var(--cl)}#tb col.cp{width:var(--cp)}#tb col.cg{width:var(--cg)}
+#tb .tgr{position:sticky;top:0;z-index:3;height:var(--gh);background:var(--shh);border-bottom:1px solid var(--gl)}#tb .tgr button{position:sticky;left:0;display:flex;align-items:center;gap:7px;height:100%;max-width:calc(100vw - 24px);padding:0 6px 0 12px;border:0;background:none;font-size:12.5px;font-weight:700;white-space:nowrap}
+.tgr button::before{content:"\2212";flex:none;width:12px;height:12px;border:1px solid var(--mute);line-height:10px;font-size:12px;font-weight:400;text-align:center;border-radius:2px}.tgr button[aria-expanded=false]::before{content:"+"}.tgr span{overflow:hidden;text-overflow:ellipsis}.tgr i{font-style:normal;font-weight:400;color:var(--mute)}
+#tb thead{top:var(--gh)}#tb th{height:var(--hh);padding:0;border:0;border-right:1px solid var(--gl);border-bottom:1px solid var(--gl);background:var(--shh);color:var(--ink);font-weight:700;font-size:inherit;vertical-align:top}
+#tb th.cf,#tb td.cf{border-right:0}#tb th>div{display:flex;height:100%}#tb th button{border:0;background:none;padding:0;text-align:left}#tb .so{flex:1;min-width:0;padding:0 0 0 6px;white-space:nowrap;overflow:hidden}
+#tb th i{font-style:normal;font-size:9px;margin-left:4px;color:var(--lk)}#tb th i:empty{display:none}#tb .fi{align-self:center;flex:0 0 22px;height:20px;margin-right:3px;display:grid;place-items:center;border:1px solid var(--gl);border-radius:4px;background:var(--sh)}#tb .fi::before,#tb .gf::before{content:"";border:4px solid transparent;border-top-color:var(--mute);border-bottom:0}
+#tb .fi.on{background:var(--acc);border-color:var(--acc)}#tb .fi.on::before,#tb .gf.on::before{border-top-color:#fff}#tb .hp{display:none}
+#tb .gf{position:relative;width:100%;height:100%;padding:3px 4px 0 5px;font-size:11px;line-height:13px;font-weight:600;overflow:hidden}#tb .gf::before{position:absolute;right:3px;bottom:3px}#tb .gf.on{background:var(--acc);color:#fff}#tb .gf.on i{color:#fff}#tb .gf:hover:not(.on),#tb .so:hover{background:color-mix(in srgb,var(--acc) 10%,transparent)}
+#tb td{height:var(--rh);padding:0 6px;border:0;border-right:1px solid var(--gl);border-bottom:1px solid var(--gl);background:var(--sh);color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:default;outline:0}
+#tb .c0{position:sticky;left:0;z-index:1;padding:0;background:var(--shh);color:var(--mute);font-size:11px;font-weight:400;text-align:center}#tb th.c0{z-index:2}
+#tb .ci{position:sticky;left:var(--c0);z-index:1}#tb th.ci{z-index:2}#tb td.nm{font-weight:600;line-height:inherit;color:var(--ink)}#tb td.nm.ln{color:var(--lk);cursor:pointer}#tb td.nm.ln:hover b{text-decoration:underline}.nm b{font-weight:inherit}.nm small{display:none}#tb .cu{text-align:center}
+#tb td.cp{text-align:right;font-variant-numeric:tabular-nums;background:linear-gradient(90deg,color-mix(in srgb,var(--c) 42%,var(--sh)) var(--p),var(--sh) 0)}
+#tb td.g{padding:0 5px;cursor:pointer}#tb td.g[data-s="1"]{background:light-dark(#fdf0cd,#42330d);color:light-dark(#8a5a00,#fcd34d)}#tb td.g[data-s="2"]{background:light-dark(#d9f3e0,#0f3a26);color:light-dark(#166534,#86efac)}#tb td.na{background:repeating-linear-gradient(135deg,var(--sh) 0 5px,var(--na) 5px 6px)}
+#tb tr.hd td:is(.nm,.cl,.cu,.cp){color:var(--mute)}
+#tb tr[data-k]:hover td:is(.ci,.cu,.cl,.cf,.g[data-s="0"]),#tb tr.sel td:is(.ci,.cu,.cl,.cf,.g[data-s="0"]){background:color-mix(in srgb,var(--acc) 8%,var(--sh))}#tb tr:is(.sel,[data-k]:hover) .c0{background:color-mix(in srgb,var(--acc) 30%,var(--shh));color:var(--ink)}
+#tb td.ac{box-shadow:inset 0 0 0 2px var(--acc)}
+.tnote{position:sticky;left:0;max-width:min(900px,100vw - 24px);margin:0;padding:8px 12px;font-size:12px;line-height:1.4;color:var(--mute)}
+/* the sheet tabs */
+#tbs{flex:none;display:flex;height:30px;border-top:1px solid var(--gl);background:var(--shh)}#tbl{position:relative;flex:0 0 34px;display:grid;place-items:center;border-right:1px solid var(--gl)}#tbl svg{width:16px;height:16px;stroke:var(--mute);stroke-width:2;stroke-linecap:round}#tbl select{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;font-size:16px}#tbl:focus-within{outline:2px solid var(--acc);outline-offset:-2px}
+#tbt{flex:1;display:flex;overflow:auto hidden;scrollbar-width:none}#tbt::-webkit-scrollbar{display:none}#tbt button{flex:none;border:0;border-right:1px solid var(--gl);background:none;padding:0 13px;font-size:12.5px;white-space:nowrap}#tbt button.on{background:var(--sh);color:var(--lk);font-weight:700;box-shadow:inset 0 -3px var(--acc)}#tbt button:hover:not(.on){background:color-mix(in srgb,var(--acc) 10%,transparent)}
+/* the list that opens on a cell or a column name */
+#tbm{position:fixed;z-index:60;min-width:168px;max-width:min(330px,calc(100vw - 8px));max-height:min(420px,calc(100dvh - 8px));overflow:auto;padding:4px;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:9px;box-shadow:0 8px 28px rgba(0,0,0,.4);font-size:13.5px}#tbm[hidden]{display:none}
+#tbm p{margin:0;padding:4px 8px 5px;font-size:12px;line-height:1.3;color:var(--mute)}#tbm hr{margin:4px 0;border:0;border-top:1px solid var(--line)}
+#tbm button{display:flex;align-items:center;gap:8px;width:100%;min-height:32px;padding:4px 8px;border:0;border-radius:6px;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}#tbm button:is(:hover,:focus-visible){background:color-mix(in srgb,var(--acc) 14%,transparent);outline:0}#tbm button.in{padding-left:22px}
+#tbm button[aria-checked=true]{background:color-mix(in srgb,var(--acc) 22%,transparent);font-weight:700}#tbm svg{flex:none;width:17px;height:17px}#tbm .k1 svg{color:#d97706}#tbm .k2 svg{color:#16a34a}#tbm button small{display:block;font-weight:400;font-size:11.5px;color:var(--mute)}#tbm button>i{margin-left:auto;padding-left:10px;font-style:normal;font-weight:400;font-size:12px;color:var(--mute)}
 /* Materials tab: a compact sheet (Ammar 24 Dec: "make it more compact and excel sheet like"). Header row, row numbers and the material column stay in sight; one line per material, a tap opens the row in full.
    On a phone (last block of this style) the opened row is a panel as wide as the screen, .msd. */
 body.matv main{display:none}#mat{--gl:light-dark(#d3d9e4,#26345c);--sh:light-dark(#ffffff,#0b1531);--shh:light-dark(#e9edf5,#152248);--lk:light-dark(#1d4ed8,#8ab4ff);flex:1;min-height:0;display:flex;flex-direction:column;gap:8px;padding:8px 10px 10px}#mat[hidden]{display:none}
@@ -337,10 +365,6 @@ body.dvon{overflow:hidden}
 /* phones: the four map tabs fit the screen width, zoom buttons sit below them, GPS note moves to the bottom above the legend */
 @media(max-width:600px){.lyr{left:8px;right:8px;transform:none}.lyr button{flex:1;padding:6px 4px;font-size:12px;white-space:nowrap}#gpsmsg{top:auto;bottom:50px}body.archv #gpsmsg{bottom:12px}}
 aside{background:var(--panel)}
-.tools{gap:8px;padding:10px 12px}
-.tools select,.tools input{border-radius:10px;background:var(--bg)}
-#partinfo{font-size:12.5px;padding:8px 14px}
-tr.ph td{background:transparent;color:var(--ink);border-bottom:2px solid var(--acc);font-size:14px;padding:12px 10px 6px}
 th{color:var(--mute);font-weight:600;text-transform:none}
 td input{height:34px;border-radius:8px;background:var(--bg)}
 tbody tr:nth-child(even) td{background:color-mix(in srgb,var(--ink) 3%,transparent)}
@@ -369,9 +393,6 @@ tbody tr:nth-child(even) td{background:color-mix(in srgb,var(--ink) 3%,transpare
   #pop{bottom:calc(62px + env(safe-area-inset-bottom))!important;max-height:70vh}
   #impbar{bottom:calc(74px + env(safe-area-inset-bottom))!important}
   td input{height:40px;font-size:14px}
-  #tw table{min-width:620px}
-  #tw td.nm{position:sticky;left:0;z-index:1;background:var(--panel)}
-  #tw th:first-child{position:sticky;left:0;z-index:3}
   .legend{display:none}
 }
 /* ---- 3D tab (m3d.js): same tabs, pop-ups and tools as the map, drawn over the hidden plan ---- */
@@ -525,9 +546,11 @@ body.allv svg.near .lab.t-FND:not(.pb){display:inline!important;fill:light-dark(
   body.wlk .zb{max-height:calc(100% - var(--lt) - 142px)}
   #m3 #wkj{left:12px;bottom:12px;width:116px;height:116px}#m3 #wkv{right:12px;bottom:12px}
   /* the other pages: less padding, controls share a row */
-  .tools{padding:6px 8px;gap:6px}.tools select,.tools input{height:38px;flex:1 1 40%;min-width:0;padding:0 8px;font-size:16px}.tools select{font-size:14px}
-  #partinfo{padding:5px 8px;font-size:12px}#partinfo.dflt,.hint .hx{display:none}aside .hint{padding:4px 8px}aside .hint .leg{margin:0;font-size:11.5px;justify-content:center}
-  tr.ph td{padding:7px 8px 4px}
+  /* Table: one line of controls, the item cell has the place under the tag, the unit and place columns are left out (their filter is on the Item column) */
+  aside{padding:4px;gap:4px;--rh:34px;--gh:28px;--hh:44px;--c0:27px;--ci:128px;--cp:46px;--cg:70px;--fx:calc(var(--c0) + var(--ci) + var(--cp))}#tbf,#partinfo{display:none}#q{flex:1 1 120px;height:36px;font-size:16px}#tbx{height:36px}#tbg{flex-basis:36px;height:36px}#tbn{font-size:12px}
+  #tb table{font-size:12px}#tb :is(.cu,.cl){display:none}#tb .c0{font-size:10px}#tb td{padding:0 5px}#tb td.cp{padding:0 4px}#tb .gf{font-size:10.5px;padding:3px 2px 0 4px}#tb .so{padding-left:5px}#tb .fi{height:28px}#tb .hp{display:grid}#tb .cp .fi{flex-basis:18px;margin-right:2px}#tb .cp .so{padding-left:4px}#tb .cp i{margin-left:1px}
+  #tb td.nm{padding:2px 5px 0;line-height:14px;vertical-align:top}.nm :is(b,small){display:block;overflow:hidden;text-overflow:ellipsis}.nm small{font-size:10px;font-weight:400;line-height:13px;color:var(--mute)}
+  #tbs{height:34px}#tbl{flex-basis:38px}#tbm{font-size:15px}#tbm button{min-height:42px}
   #sum,#rep,#mat,#todo,#hist{padding:8px}#sum{gap:8px}.sc{padding:10px 12px}.sc.how{padding:0 12px}
   .rpt{margin-top:0;padding:8px;gap:6px}#rep .rpt>#rd{flex:1 1 calc(100% - 100px)}#rep .rpt>b,#hist .rpt>b,#todo .rpt>b{display:none}#rep .rpt small:empty,#hist .rpt small:empty,#hist .rpt small[hidden]{display:none}
   /* Materials sheet: number, material, status and MAR fit the width, drawings and note are a swipe away; an opened row shows everything in a panel */
@@ -583,13 +606,10 @@ body.allv svg.near .lab.t-FND:not(.pb){display:inline!important;fill:light-dark(
     <div id="pop" role="dialog" aria-label="Item status"><div class="hd"><b id="pid"></b><span class="pc" id="ppc"></span><button class="x" id="px" aria-label="Close">×</button></div><small id="peq" hidden></small><div id="pib"><button id="pdw" type="button" hidden aria-expanded="false" aria-label="Drawings" title="Drawings"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path fill="currentColor" fill-opacity=".24" d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M8.5 17.5l3-4 2 2.5 2-2.5"/><path d="M8.5 11h3"/></svg></button><button id="phb" type="button" hidden aria-label="Take photo" title="Take photo"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path fill="currentColor" fill-opacity=".24" d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13.2" r="3.4"/><circle cx="12" cy="13.2" r="1" fill="currentColor" stroke="none"/></svg></button><button id="phg" type="button" hidden aria-label="Choose photos from the gallery" title="Choose photos from the gallery"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4h12a2 2 0 0 1 2 2v10"/><rect fill="currentColor" fill-opacity=".24" x="3" y="7.5" width="15" height="12.5" rx="2"/><circle cx="7.6" cy="11.6" r="1.3" fill="currentColor" stroke="none"/><path d="M3.5 18l4.2-3.8 2.8 2.3 3-3.2 4 4.2"/></svg></button><button id="pinf" type="button" hidden aria-expanded="false" aria-label="Information" title="Information"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle fill="currentColor" fill-opacity=".24" cx="12" cy="12" r="9"/><path d="M12 11v6"/><circle cx="12" cy="7.6" r="1.1" fill="currentColor" stroke="none"/></svg></button><button id="ptd" type="button" hidden aria-expanded="false" aria-label="Follow-up" title="Follow-up (only you see this)"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 21V4"/><path fill="currentColor" fill-opacity=".24" d="M5 4h12l-2.500 4 2.500 4H5z"/></svg></button></div><div id="psl" hidden></div><div id="ptdl" hidden></div><small id="ppart"></small><small id="plv"></small><div id="pnote"></div><div id="pdb"></div><div id="pedit"><label for="ptag">Tag</label><input id="ptag" autocomplete="off"><button id="preset" title="Back to the drawing's tag text and place">Reset</button></div><div id="pf"></div><div id="pph" hidden><div class="phd"><b>Photos</b><input type="date" id="phd" aria-label="Photo date"><input type="file" id="phf" accept="image/*" capture="environment" hidden><input type="file" id="phf2" accept="image/*" multiple hidden></div><input id="phc" placeholder="Caption for the next photo (optional)" autocomplete="off"><div id="phl"></div><small id="phs"></small><small id="phe"></small></div><div class="q leg" id="pleg"></div></div>
   </div>
   <aside>
-    <div class="tools">
-      <select id="part" aria-label="Element type"><option value="">All elements</option></select>
-      <input id="q" type="search" placeholder="Find item (MH41, EDB-031A…)" aria-label="Find item">
-    </div>
-    <div id="partinfo"></div>
-    <div id="tw"><div id="tb"></div></div>
-    <div class="hint"><div class="leg" id="tleg"></div><span class="hx">Each stage is No work, Ongoing or Complete. Marking a stage Complete also completes the stages before it. Ongoing counts as half in the progress figures. Any backfill also counts Protected as done.</span></div>
+    <div id="tbar"><button id="tbg" type="button" hidden></button><div id="tbf"></div><input id="q" type="search" placeholder="Find item, name or place" autocomplete="off" aria-label="Find item, name or place"><span id="tbn" role="status"></span><button id="tbx" type="button" hidden></button><span id="partinfo"></span></div>
+    <div id="tbk"><div id="tw" tabindex="0" aria-label="Items and their stages"><div id="tb"></div></div>
+    <div id="tbs"><label id="tbl" title="All sheets"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg><select id="part" aria-label="Sheet"><option value="">All</option></select></label><div id="tbt" role="tablist" aria-label="Sheets"></div></div></div>
+    <div id="tbm" role="menu" hidden></div>
   </aside>
 </main>
 <section id="sum" hidden><div id="sumc"></div></section>
@@ -835,37 +855,98 @@ function paint(it){if(it.ty==='FEX')lockSoon();if(g3)g3.paint(it);
 }
 function drawParts(){
   if(0)$('parts').innerHTML=parts.map(p=>`<g class="part"><rect x="${p.e0}" y="${-p.n1}" width="${(p.e1-p.e0).toFixed(2)}" height="${(p.n1-p.n0).toFixed(2)}"/><text x="${p.e0+1.5}" y="${-p.n1+11}">${esc(p.id)}</text></g>`).join('');
-  $('part').insertAdjacentHTML('beforeend',parts.map(p=>`<option value="${esc(p.id)}">${esc(p.name)}</option>`).join(''));
+  const n=parts.map(p=>[p.id,TABN[p.id]||p.name]);$('part').insertAdjacentHTML('beforeend',n.map(([i,l])=>`<option value="${esc(i)}">${esc(l)}</option>`).join(''));$('tbt').innerHTML=[['','All'],...n].map(([i,l])=>`<button type="button" role="tab" data-p="${esc(i)}">${esc(l)}</button>`).join('');
 }
-/* The Table holds some 320,000 elements, so it is built when its tab is opened and not at the start: the first rows at once, the rest in short steps that leave the page free in between (they stop while another tab is open).
-   it.row = the row of an item, null while it is not built. tabHas = the filter and the search leave the item in the Table */
-let tabJob=null,tabOld=true;
+/* ---- Table tab: a workbook (Ammar 24 Dec: "arrange the table tab as an excel sheet style tab"). One sheet per element type (#part holds the open one, '' = all), on a sheet one group per kind of element, each with its own stage columns.
+   A tap on a stage cell opens a list with the three states, a tap on the tag opens the item in 3D, a tap on a column name sorts, and the arrow (or a stage's name) filters.
+   A row is built when it comes near the screen: it.row = the row of an item, null while it is not built. All rows have the same height, so the empty places of the others are exact. ---- */
+const TABN={EDB:'Electrical duct banks',CT:'Cable trenches',ICT:'Instrument trenches',PPS:'Pipe protection slabs',FEX:'Earthwork',BM:'Beams and walls',SLB:'Slabs',PAR:'Parapets',ARM:'Rooms',AEX:'External finishes',AXT:'Canopies, stairs, rails'};
+/* order of the groups inside a type; a group that is not named here comes after them, in the order of its first item */
+const TABO=['Foundations','Strip footings + walls','Foundation backfill','Plinth beams','Unit 02 equipment footings','Unit 02 equipment foundation blocks','Equipment foundation blocks in buildings','Pipes','Building drainage pipes','Building water supply pipes · buried','Beams','Roof slab','Canopies','Ladders','Handrails and railings','Roof shafts and hatches','Panel walls, kerbs and shutter boxes','Upper floors · rooms','Upper floors · walls and partitions','Upper floors · doors','Upper floors · windows','Upper floors · stairs and railings'];
+const tabN=n=>n.toLocaleString('en-US'),TABK=20/* rows built in one go */,TABST=['No work','In progress','Complete'];
+let tabOld=true,tabAll=null,tabSec=[],tabCh=[],tabIO=null,tabAc=null,tabM=null;
+const tabF={st:'',u:'',l:'',g:new Map()}/* filters: status, unit, place, stage name -> state */,tabS={k:'',d:1}/* sort: i tag, u unit, l place, p progress, g:<stage name> */,tabC=new Set()/* folded groups */;
 const listOn=()=>document.body.classList.contains('listv');
-const tabHas=it=>{const pf=$('part').value,q=$('q').value.trim().toLowerCase();return(!pf||pf===it.ty)&&(!q||it.id.toLowerCase().includes(q)||(it.tg||'').toLowerCase().includes(q));};
-function drawTable(){tabOld=true;tabJob=null;for(const i of items)i.row=null;$('tb').textContent='';if(listOn())tabOpen();totals();}
-function tabOpen(){if(!items.length)return;if(!tabOld){if(tabJob)tabStep(tabJob);return;}tabOld=false;const J=tabJob={secs:tabSecs(),i:0,k:0,b:null};if(!J.secs.length){tabJob=null;$('tb').innerHTML='<div class="none">No items match.</div>';return;}tabStep(J);}
-function tabStep(J){clearTimeout(J.t);if(tabJob!==J||!listOn())return;const t0=performance.now();
-  do{const S=J.secs[J.i],{its,mix,nc}=S;
-    if(!J.b){$('tb').insertAdjacentHTML('beforeend',`<div class="tsec" style="min-width:${S.w}px;contain-intrinsic-height:auto ${64+its.length*37}px">${S.head}</div>`);J.b=$('tb').lastElementChild.querySelector('tbody');ppPaint(J.b.parentNode);}
-    let h='';const n0=J.b.rows.length;for(const it of its.slice(J.k,J.k+=12))h+=`<tr data-k="${key(it.id)}"><td class="nm" title="${it.g.length?'Show on plan':'Not drawn on the plan'}">${esc(idT(it))}${it.g.length?'':' *'}${it.arc&&(it.ty==='ARM'||it.ty==='LSC')?`<small class="rn">${esc(it.nm||'')}</small>`:it.m?`<small class="rn">${esc(it.info||'')}</small>`:''}</td>`+it.s.map((_,i)=>`<td>${mix?`<small class="sn">${esc(sn(it,stg(it)[i]))}</small>`:''}${tri(`data-i="${i}"`,it.s[i],idT(it)+' '+sn(it,stg(it)[i]))}</td>`).join('')+(mix?'<td></td>'.repeat(nc-2-it.s.length):'')+`<td><span class="pc"></span></td></tr>`;
-    J.b.insertAdjacentHTML('beforeend',h);
-    for(let i=n0,R=J.b.rows;i<R.length;i++){const it=byKey[R[i].dataset.k];it.row=R[i];rowPaint(it);if(it===sel)R[i].classList.add('sel');}
-    if(J.k>=its.length){J.i++;J.k=0;J.b=null;}
-  }while(J.i<J.secs.length&&performance.now()-t0<40);
-  if(J.i<J.secs.length)J.t=setTimeout(tabStep,0,J);else tabJob=null;}
-function rowPaint(it){const p=prog(it.s),pc=it.row.querySelector('.pc');pc.textContent=Math.round(p*100)+'%';pc.style.background=it.hold?'#8a9099':col(p);}
-function ppPaint(box){for(const el of box.querySelectorAll('[data-pp]'))el.textContent='· '+Math.round(wavg(items.filter(i=>i.ty===el.dataset.pp))*100)+'%';}
-/* the sections of the Table: heading, items in order, number of columns (mix = every row has its own list of stages) */
-function tabSecs(){
-  const pf=$('part').value,out=[];
-  for(const p of parts.flatMap(p=>p.id==='FND'?[p,{...p,name:'Strip footings + walls',sf:1},{...p,name:'Foundation backfill',bf:1},{...p,name:'Plinth beams',pb:1},{...p,name:'Unit 02 equipment footings',u2:1},{...p,name:'Unit 02 equipment foundation blocks',u2:1,bk:1},{...p,name:'Equipment foundation blocks in buildings',bk:1},...[...new Set(items.filter(i=>i.st&&!i.arc&&!i.dck).map(i=>i.st.join('|')))].map(k=>({...p,name:items.some(i=>i.gs&&i.st&&i.st.join('|')===k)?(x=>x?extName(x):'Grade slabs')(items.find(i=>(i.ext||i.pav)&&i.st&&i.st.join('|')===k)):'Tank foundations · '+(k.includes('Ring Wall')?'ring wall':k.includes('Wall Concrete')?'dyke wall':k.includes('Pedestal Concrete')?'crossover footings':k.includes('|Concrete|')?'pads and steps':'block'),tk:k}))]:p.id==='FEX'?[{...p,name:'Foundation earthwork (backfilling by zone)'},{...p,name:'Foundation earthwork with backfilling',u2x:1}]:p.id==='SLB'?[p,...[...new Set(items.filter(i=>i.dck).map(i=>i.st.join('|')))].map(k=>({...p,name:'Concrete slabs on steel deck',tk:k}))]:p.id==='BM'?[p,{...p,name:'Concrete walls',rw:1}]:p.id==='AXT'?[p,{...p,name:'Upper floors (rooms, partitions, doors, windows, stairs and railings)',fl:1}]:p.id==='LSC'?Object.keys(LSN).map(k=>({...p,name:'Landscaping · '+LSN[k].toLowerCase(),lk:k})):p.id==='PIPE'?[p,{...p,name:'Building drainage pipes',wsk:1},{...p,name:'Building water supply pipes · buried',wsk:2},{...p,name:'Building water supply pipes · above the floor',wsk:3}]:[p])){
-    if(pf&&p.id!==pf) continue;
-    const its=items.filter(i=>i.ty===p.id&&(!p.lk||lsK(i)===p.lk)&&!!i.fl===!!p.fl&&!!i.sf===!!p.sf&&!!i.bf===!!p.bf&&!!i.pb===!!p.pb&&!!i.stl===!!p.stl&&!!i.rw===!!p.rw&&(p.id!=='FND'||!!i.st||(!!i.u2f===!!p.u2&&!!i.bk===!!p.bk))&&(i.arc||(i.st?i.st.join('|'):'')===(p.tk||''))&&(p.id!=='FEX'||x4(i)===!!p.u2x)&&(p.id!=='PIPE'||wsK(i)===(p.wsk||0))&&tabHas(i)).sort((a,b)=>idT(a).localeCompare(idT(b),undefined,{numeric:true}));
-    if(!its.length) continue;
-    const mix=!its[0].gs&&!its[0].dck&&its.some(i=>i.st!==its[0].st),nc=(mix?Math.max(...its.map(i=>i.s.length)):stg(its[0]).length)+2;const w=154+(nc-2)*(nc>9?80:74);out.push({its,mix,nc,w,head:`<table style="min-width:${w}px"><colgroup><col style="width:122px">${'<col>'.repeat(nc-2)}<col style="width:52px"></colgroup><thead><tr class="ph" data-p="${esc(p.id)}"><td colspan="${nc}">${esc(p.name)} <span data-pp="${esc(p.id)}"></span></td></tr><tr class="ch"><th>Item</th>${mix?`<th colspan="${nc-2}">Stages in order (each room follows its own row of the finishing schedule)</th>`:stg(its[0]).map(n=>`<th>${sn(its[0],n).replace(/^(Exca|Back|Pro|Sub)/,'$1&shy;')}</th>`).join('')}<th>%</th></tr></thead><tbody></tbody></table>`});
-  }
-  return out;
-}
+const tabStat=it=>{const p=prog(it.s);return p<=0?0:p>=.999?2:1;};
+/* names of an item's stages, and its unit, place, text of the place column and search text: read once */
+const tabLM=new WeakMap(),tabLab=it=>{let l=tabLM.get(it);if(!l)tabLM.set(it,l=stg(it).map(n=>sn(it,n)));return l;};
+const tabPM=new WeakMap(),tabPl=it=>{let p=tabPM.get(it);if(!p){const u=unitOf(it),l=locOf(it,u.n),t=u.t.replace(/^Unit \d\d( · )?/,''),nm=it.nm&&!l.includes(it.nm)?it.nm:'';p={n:u.n==='zz'?'':u.n,t:u.t,l,x:[nm,l||t].filter(Boolean).join(' · ')};p.q=(it.id+' '+(it.tg||'')+' '+nm+' '+l).toLowerCase();tabPM.set(it,p);}return p;};
+function tabName(it){const t=it.ty,nm=it.nm||'';
+  if(t==='FND'){if(it.gs)return it.ext||it.pav?extName(it):'Grade slabs';if(it.st){const k=it.st.join('|');return'Tank foundations · '+(k.includes('Ring Wall')?'ring wall':k.includes('Wall Concrete')?'dyke wall':k.includes('Pedestal Concrete')?'crossover footings':k.includes('|Concrete|')?'pads and steps':'block');}
+    return it.sf?'Strip footings + walls':it.bf?'Foundation backfill':it.pb?'Plinth beams':it.u2f?'Unit 02 equipment f'+(it.bk?'oundation blocks':'ootings'):it.bk?'Equipment foundation blocks in buildings':'Foundations';}
+  if(t==='FEX')return'Foundation earthwork '+(x4(it)?'with backfilling':'(backfilling by zone)');if(t==='SLB'&&it.dck)return'Concrete slabs on steel deck';if(t==='BM'&&it.rw)return'Concrete walls';if(t==='LSC')return'Landscaping · '+(LSN[lsK(it)]||'other').toLowerCase();
+  if(t==='PIPE')return['Pipes','Building drainage pipes','Building water supply pipes · buried','Building water supply pipes · above the floor'][wsK(it)];
+  if(t==='AXT')return it.fl?'Upper floors · '+(/^(steel )?stair|railing/i.test(nm)?'stairs and railings':/^window/i.test(nm)?'windows':/^(door|rolling)/i.test(nm)?'doors':/wall|^partition/i.test(nm)?'walls and partitions':'rooms'):/canopy/i.test(nm)||!nm?'Canopies':/ladder/i.test(nm)?'Ladders':/handrail|railing/i.test(nm)?'Handrails and railings':/shaft|hatch/i.test(nm)?'Roof shafts and hatches':'Panel walls, kerbs and shutter boxes';
+  return t==='PPS'?'Pipe protection slabs':tn(t);}
+/* all groups with their items in the order of the tags, made once */
+function tabBase(){if(tabAll&&tabAll.src===items&&tabAll.n===items.length)return tabAll;const C=new Intl.Collator(undefined,{numeric:true}),M=new Map(),o=n=>{const i=TABO.indexOf(n);return i<0?99:i;};
+  for(const it of [...items].sort((a,b)=>C.compare(idT(a),idT(b)))){const n=tabName(it),k=it.ty+'|'+n;if(!M.has(k))M.set(k,{k,ty:it.ty,name:n,all:[]});M.get(k).all.push(it);}
+  tabAll=parts.flatMap(p=>[...M.values()].filter(S=>S.ty===p.id).sort((a,b)=>o(a.name)-o(b.name)));tabAll.src=items;tabAll.n=items.length;return tabAll;}
+/* the stage columns of a group: the stages of all its items in one order that keeps the order of each item (rooms, walls and others have their own lists); an item without the stage has a hatched cell */
+function tabCols(its){const L=new Map();for(const it of its){const l=tabLab(it),k=l.join('|');if(!L.has(k))L.set(k,[...l]);}const R=[...L.values()].sort((a,b)=>b.length-a.length);if(R.length<2)return R[0]||[];
+  const out=[];for(let A;(A=R.filter(l=>l.length)).length;){const h=A.map(l=>l[0]),n=h.find(x=>!A.some(l=>l.indexOf(x)>0))||h[0];out.push(n);for(const l of A){const i=l.indexOf(n);if(i>=0)l.splice(i,1);}}return out;}
+/* does the item pass the sheet, the search and the filters? any = on whichever sheet */
+function tabTest(any){const pf=any?'':$('part').value,q=$('q').value.trim().toLowerCase(),{st,u,l,g}=tabF;
+  return it=>(!pf||it.ty===pf)&&(!q||tabPl(it).q.includes(q))&&(!u||tabPl(it).n===u)&&(!l||tabPl(it).l===l)&&(!st||(st==='o'?it.s.some(x=>s3(x)===1):tabStat(it)===+st))&&[...g].every(([n,v])=>{const i=tabLab(it).indexOf(n);return i>=0&&s3(it.s[i])===v;});}
+const tabOn=()=>!!($('q').value.trim()||tabF.st||tabF.u||tabF.l||tabF.g.size);
+const tabCell=k=>`data-s="${k}">${k?SL[k]:''}`,tabPct=it=>{const p=prog(it.s);return`style="--p:${(p*100).toFixed(1)}%;--c:${it.hold?'#8a9099':col(p)}">${Math.round(p*100)}%`;};
+function tabRow(it,C){const L=tabLab(it),P=tabPl(it),d=!!it.g.length;
+  return`<tr data-k="${key(it.id)}" class="${it===sel?'sel':''}${it.hold?' hd':''}"><td class="c0">${it.tn}</td><td class="ci nm${d?' ln':''}" title="${esc(idT(it))}${it.hold?' · on hold':''} · ${d?'show in 3D':'not drawn on the plan'}"><b>${esc(idT(it))}${d?'':' *'}</b><small>${esc(P.l||it.nm?P.x:P.t)}</small></td><td class="cu">${P.n}</td><td class="cl" title="${esc(P.x)}">${esc(P.x)}</td><td class="cp" ${tabPct(it)}</td>`+
+    C.map(n=>{const i=L.indexOf(n);return i<0?'<td class="na"></td>':`<td class="g" data-i="${i}" ${tabCell(s3(it.s[i]))}</td>`;}).join('')+'<td class="cf"></td></tr>';}
+function tabHead(S,i){const so=(k,l)=>`<button type="button" class="so" data-so="${k}" title="Sort">${l}<i></i></button>`,fi=(f,l,c)=>`<button type="button" class="fi${c||''}" data-fi="${f}" title="${l}" aria-label="${l}"></button>`;
+  return`<div class="tgr"><button type="button" data-g="${i}" aria-expanded="${!tabC.has(S.k)}"><span>${esc(S.name)}</span><i>${S.its.length}</i><i data-p="${i}"></i></button></div>`+(tabC.has(S.k)?'':`<table><colgroup><col class="c0"><col class="ci"><col class="cu"><col class="cl"><col class="cp">${'<col class="cg">'.repeat(S.cols.length)}<col></colgroup><thead><tr><th class="c0"></th><th class="ci"><div>${so('i','Item')}${fi('ul','Filter by unit or place',' hp')}</div></th><th class="cu"><div>${so('u','Unit')}${fi('u','Filter by unit')}</div></th><th class="cl"><div>${so('l','Place')}${fi('l','Filter by place')}</div></th><th class="cp"><div>${so('p','%')}${fi('st','Filter by status')}</div></th>`+
+    S.cols.map(n=>`<th><button type="button" class="gf" data-fg="${esc(n)}" title="${esc(n)}: sort and filter">${esc(n).replace(/Compaction/,'Compac&shy;tion').replace(/Installation/,'Instal&shy;lation').replace(/Waterproofing/,'Water&shy;proofing').replace(/Ironmongery/,'Ironmon&shy;gery')}<i></i></button></th>`).join('')+'<th class="cf"></th></tr></thead>'+S.ch.map(c=>`<tbody data-c="${c}"><tr style="height:calc(var(--rh)*${tabCh[c].b-tabCh[c].a})"></tr></tbody>`).join('')+'</table>');}
+function drawTable(){tabOld=true;if(listOn())tabOpen();totals();}
+function tabOpen(){if(!items.length)return;if(!tabOld){tabSums();return;}tabOld=false;tabMenuX();tabAc=null;for(const i of items)i.row=null;
+  const pf=$('part').value,ok=tabTest(),k=tabS.k,v=it=>k==='u'?tabPl(it).n:k==='l'?tabPl(it).l||tabPl(it).x:k==='p'?prog(it.s):(i=>i<0?-1:s3(it.s[i]))(tabLab(it).indexOf(k.slice(2)));
+  let no=0,n=0;tabCh=[];tabSec=[];for(const S of tabBase()){if(pf&&S.ty!==pf)continue;for(const it of S.all)it.tn=++no;const its=S.all.filter(ok);if(!its.length)continue;n+=its.length;
+    if(k==='i'){if(tabS.d<0)its.reverse();}else if(k){const V=new Map(its.map(i=>[i,v(i)]));its.sort((a,b)=>{const x=V.get(a),y=V.get(b);return x===y?0:x===''||x===-1?1:y===''||y===-1?-1:(typeof x==='string'?x.localeCompare(y,undefined,{numeric:true}):x-y)*tabS.d;});}
+    const T={...S,its,cols:tabCols(its),ch:[]};if(!tabC.has(S.k))for(let a=0;a<its.length;a+=TABK){T.ch.push(tabCh.length);tabCh.push({S:T,a,b:Math.min(its.length,a+TABK)});}tabSec.push(T);}
+  const tb=$('tb'),other=!tabSec.length&&pf?items.filter(tabTest(true)).length:0;tb.style.setProperty('--n',Math.max(0,...tabSec.map(S=>tabC.has(S.k)?0:S.cols.length)));
+  tb.innerHTML=tabSec.map((S,i)=>'<div class="tsec">'+tabHead(S,i)+'</div>').join('')+(tabSec.length?`<p class="tnote">${isOwn?'Tap a stage to set it to No work, Ongoing or Complete. Complete also completes the stages before it. ':''}Tap a tag to see the item in 3D. Hatched cells: the item does not have that stage. Ongoing counts as half in the progress figures, and any backfill counts the protective coating as done.</p>`:`<div class="none">Nothing on this sheet matches.${other?`<button type="button" id="tba">Show ${other} on the other sheets</button>`:''}</div>`);
+  const on=tabOn();$('tbn').textContent=on?tabN(n)+' of '+tabN(no):'';$('tbx').hidden=!on&&!k;$('tbx').textContent=on?'Clear filters':'Clear sort';
+  for(const b of tb.querySelectorAll('[data-so],[data-fg]')){const o=k&&k===(b.dataset.so||'g:'+b.dataset.fg);b.lastElementChild.textContent=o?(tabS.d>0?'▲':'▼'):'';if(o)b.closest('th').setAttribute('aria-sort',tabS.d>0?'ascending':'descending');if(b.dataset.fg)b.classList.toggle('on',tabF.g.has(b.dataset.fg));}
+  for(const b of tb.querySelectorAll('.fi')){const f=b.dataset.fi;b.classList.toggle('on',!!(f==='ul'?tabF.u||tabF.l:tabF[f]));}
+  {const b=$('tbg'),open=tabSec.some(S=>!tabC.has(S.k));b.hidden=tabSec.length<2;b.textContent=open?'−':'+';b.title=open?'Fold all groups':'Open all groups';b.setAttribute('aria-label',b.title);}
+  for(const b of $('tbt').children){const o=b.dataset.p===pf;b.classList.toggle('on',o);b.setAttribute('aria-selected',o);if(o){const s=$('tbt'),x=b.offsetLeft-s.offsetLeft;if(x<s.scrollLeft)s.scrollLeft=x-60;else if(x+b.offsetWidth>s.scrollLeft+s.clientWidth)s.scrollLeft=x+b.offsetWidth-s.clientWidth+30;}}
+  tabSums();tabNear();}
+/* the rows in sight at once, the others when they come within 1,200 px */
+function tabNear(){const tw=$('tw'),T=[...$('tb').querySelectorAll('tbody')],b=tw.getBoundingClientRect().bottom+300,t=tw.getBoundingClientRect().top-300;if(tabIO)tabIO.disconnect();
+  const N=[];for(const x of T){const r=x.getBoundingClientRect();if(r.top>b)break;if(r.bottom>t)N.push(x);}N.forEach(tabBuild);
+  tabIO=new IntersectionObserver(E=>{for(const e of E)if(e.isIntersecting){tabIO.unobserve(e.target);tabBuild(e.target);}},{root:tw,rootMargin:'1200px 0px'});for(const x of T)if(!N.includes(x))tabIO.observe(x);}
+function tabBuild(x){const c=tabCh[+x.dataset.c];if(!c||c.on)return;c.on=true;const I=c.S.its.slice(c.a,c.b);x.innerHTML=I.map(it=>tabRow(it,c.S.cols)).join('');I.forEach((it,i)=>{it.row=x.rows[i];});}
+function rowPaint(it){const p=prog(it.s),c=it.row.querySelector('.cp');c.textContent=Math.round(p*100)+'%';c.style.setProperty('--p',(p*100).toFixed(1)+'%');c.style.setProperty('--c',it.hold?'#8a9099':col(p));
+  for(const g of it.row.querySelectorAll('.g')){const k=s3(it.s[+g.dataset.i]);if(+g.dataset.s!==k){g.dataset.s=k;g.textContent=k?SL[k]:'';}}}
+/* figures of the open sheet that change with a mark: items per status, progress of each group, line at the top right */
+function tabSums(){if(tabOld||!listOn())return;const pf=$('part').value,a=pf?items.filter(i=>i.ty===pf):items,n=[0,0,0];for(const i of a)n[tabStat(i)]++;
+  const b=(v,l,c)=>`<button type="button" data-st="${v}" aria-pressed="${tabF.st===v}" class="s${v}${tabF.st===v?' on':''}"><b>${tabN(c)}</b>${l}</button>`;$('tbf').innerHTML=b('','All',a.length)+TABST.map((l,i)=>b(String(i),l,n[i])).join('');
+  for(const e of $('tb').querySelectorAll('.tgr [data-p]'))e.textContent=Math.round(wavg(tabSec[+e.dataset.p].all)*100)+'%';
+  const Q=qSum(a),E=sumBy(a,eOf),l=sumBy(a,lOf);$('partinfo').textContent=pf?`${tn(pf)}: ${Math.round(wavg(a)*100)}%${Q>0?' · '+m3(Q)+' of concrete':E>0?' · '+m3(E)+' of earthwork':l>0?' · '+num3(l)+' m of pipe':''}`:'';}
+/* a new filter, sort or sheet: draw again from the top; a filter opens the folded groups, so that no match stays hidden */
+function tabGo(){if(tabOn())tabC.clear();drawTable();$('tw').scrollTop=0;hotSave();}
+function tabClear(){$('q').value='';tabF.st=tabF.u=tabF.l='';tabF.g.clear();}
+/* the list on a cell or a column name: L = [value, label, options], '-' = a line, a text = the heading */
+function tabMenu(a,L,pick){tabMenuX();const m=$('tbm');m.innerHTML=L.map(o=>o==='-'?'<hr>':typeof o==='string'?`<p>${esc(o)}</p>`:`<button type="button" role="menuitemradio" aria-checked="${!!o[2]?.on}" class="${o[2]?.c||''}">${o[2]?.ic||''}<span>${esc(o[1])}${o[2]?.sm?`<small>${esc(o[2].sm)}</small>`:''}</span>${o[2]?.n!=null?`<i>${tabN(o[2].n)}</i>`:''}</button>`).join('');
+  const V=L.filter(Array.isArray);[...m.querySelectorAll('button')].forEach((b,i)=>{b.onclick=()=>{tabMenuX(true);pick(V[i][0]);};});m.hidden=false;m.scrollTop=0;tabM={a};
+  const r=a.getBoundingClientRect(),w=m.offsetWidth,h=m.offsetHeight;m.style.left=Math.max(4,Math.min(r.left,innerWidth-w-4))+'px';m.style.top=(r.bottom+h+4<=innerHeight?r.bottom+1:r.top-h-1>=4?r.top-h-1:Math.max(4,innerHeight-h-4))+'px';
+  const f=m.querySelector('[aria-checked=true]')||m.querySelector('button');if(f)f.focus({preventScroll:true});if(f&&f.offsetTop+f.offsetHeight>m.clientHeight)m.scrollTop=f.offsetTop-60;backOpen('tbm',tabMenuX);}
+function tabMenuX(back){if(!tabM)return;const a=tabM.a;tabM=null;$('tbm').hidden=true;if(back===true&&a.isConnected)a.focus({preventScroll:true});backDone('tbm');}
+function tabActive(td){if(tabAc)tabAc.classList.remove('ac');tabAc=td;td.classList.add('ac');td.tabIndex=-1;td.focus({preventScroll:true});}
+function tabMark(td){const it=byKey[td.parentNode.dataset.k],i=+td.dataset.i,L=stg(it),k=s3(it.s[i]);if(!isOwn)return;const h=idT(it)+' · '+sn(it,L[i]);
+  if(locked(it))return tabMenu(td,[h,'Locked until Structural Fill is complete for this building.'],()=>{});
+  let n=0;for(let j=0;j<i;j++)if(s3(it.s[j])<2&&implies(it,i,j))n++;
+  tabMenu(td,[h,...SL.map((l,j)=>[j,l,{on:j===k,ic:ICO[j],c:'k'+j,sm:j===2&&n?'and the '+(n>1?n+' stages':'stage')+' before it':''}])],j=>markStage(it,i,SVV[j]));}
+function tabFilter(b){const f=b.dataset.fi,pf=$('part').value,a=pf?items.filter(i=>i.ty===pf):items,cnt=g=>{const m=new Map();for(const i of a){const k=g(i);if(k)m.set(k,(m.get(k)||0)+1);}return[...m].sort((x,y)=>x[0].localeCompare(y[0],undefined,{numeric:true}));},ut=new Map(a.map(i=>[tabPl(i).n,tabPl(i).t]));
+  if(f==='st')return tabMenu(b,[['','All',{on:!tabF.st}],...[['0',0],['1',1],['2',2]].map(([v,i])=>[v,TABST[i],{on:tabF.st===v,n:a.filter(x=>tabStat(x)===i).length}]),['o','Ongoing today',{on:tabF.st==='o',n:a.filter(x=>x.s.some(y=>s3(y)===1)).length}]],v=>{tabF.st=v;tabGo();});
+  const un=cnt(i=>tabPl(i).n),go=v=>{tabF.u=v[0];tabF.l=v[1];tabGo();};
+  if(f==='u')return tabMenu(b,[[['',''],'All units',{on:!tabF.u}],...un.map(([k,n])=>[[k,''],ut.get(k),{on:tabF.u===k,n}])],go);
+  if(f==='l')return tabMenu(b,[[[tabF.u,''],'All places',{on:!tabF.l}],...cnt(i=>!tabF.u||tabPl(i).n===tabF.u?tabPl(i).l:'').map(([k,n])=>[[tabF.u,k],k,{on:tabF.l===k,n}])],go);
+  tabMenu(b,[[['',''],'All units and places',{on:!tabF.u&&!tabF.l}],...un.flatMap(([k,n])=>[[[k,''],ut.get(k),{on:tabF.u===k&&!tabF.l,n}],...cnt(i=>tabPl(i).n===k?tabPl(i).l:'').map(([p,m])=>[[k,p],p,{on:tabF.l===p&&tabF.u===k,n:m,c:'in'}])])],go);}
+function tabStage(b){const n=b.dataset.fg,v=tabF.g.get(n),k='g:'+n;tabMenu(b,[n,['s1','Sort: complete last',{on:tabS.k===k&&tabS.d>0}],['s-1','Sort: complete first',{on:tabS.k===k&&tabS.d<0}],'-',['','All',{on:v===undefined}],...SL.map((l,j)=>[j,l,{on:v===j,ic:ICO[j],c:'k'+j}])],
+  x=>{if(typeof x==='string'&&x[0]==='s'){const d=+x.slice(1);if(tabS.k===k&&tabS.d===d)tabS.k='';else{tabS.k=k;tabS.d=d;}}else if(x==='')tabF.g.delete(n);else tabF.g.set(n,x);tabGo();});}
+/* the cell next to td: dx columns, dy rows (into the next group, building its rows when needed) */
+function tabStep(td,dx,dy){if(dx){let c=td;do c=dx>0?c.nextElementSibling:c.previousElementSibling;while(c&&!c.offsetWidth);return c&&!c.matches('.cf,.c0')?c:null;}
+  const tr=td.parentNode,ci=td.cellIndex;let r=dy>0?tr.nextElementSibling:tr.previousElementSibling;if(!r){const T=[...$('tb').querySelectorAll('tbody')],x=T[T.indexOf(tr.parentNode)+dy];if(!x)return null;tabBuild(x);r=dy>0?x.firstElementChild:x.lastElementChild;}return r.cells[Math.min(ci,r.cells.length-2)];}
 /* Summary (Ammar, 24 Dec: "make the summery tab more summarized and general"). First view: the overall figure, the four areas of work (the layer tabs) and the units, with every
    unit other than 01 and 02 in one line. A tap opens the level below: area > kinds of element > quantities and stages; unit > its areas; other units > each unit. How the % is
    calculated is folded at the end. The figures are the same roll-ups as before (wavg). What is open stays open when the figures are refreshed (sumOpen). */
@@ -894,11 +975,7 @@ document.querySelector('.tabs').addEventListener('click',e=>{const b=e.target.cl
 function totals(){if(!$('sum').hidden)drawSum();
   const avg=wavg;
   const all=avg(items); $('tot').textContent=Math.round(all*100)+'%';/* only the figure in the title bar (Ammar 24 Dec: "just show the percentage without information"); the concrete quantities are in the Summary */
-  if(!tabOld)ppPaint($('tb'));
-  const pf=$('part').value;
-  $('partinfo').classList.toggle('dflt',!editOn&&!pf);
-  if(editOn)$('partinfo').textContent='Tag edit mode: drag a tag to move it, or tap it to change its text. Turn off with ✎.';else if(pf){const a=items.filter(i=>i.ty===pf);$('partinfo').textContent=`${parts.find(p=>p.id===pf)?.name||pf}: ${Math.round(avg(a)*100)}% across ${a.length} items${qSum(a)>0?', '+m3(qSum(a))+' of concrete':sumBy(a,eOf)>0?', '+m3(sumBy(a,eOf))+' of earthwork':sumBy(a,lOf)>0?', '+num3(sumBy(a,lOf))+' m of pipe':''}`;}
-  else $('partinfo').textContent='Tap an item on the plan to fill in its stages, or click its name in the table. '+(isOwn?'Edits save for everyone who opens this page.':'View only.');
+  tabSums();
 }
 
 /* view: viewBox pan / zoom */
@@ -957,7 +1034,6 @@ function select(it,zoom,scroll){
   if(sel?.el)sel.el.classList.remove('sel');if(sel?.row)sel.row.classList.remove('sel');
   sel=it;if(g3)g3.sel();if(!it)return;
   if(it.el){it.el.classList.add('sel');it.el.parentNode.appendChild(it.el);}
-  if(!it.inf&&!tabHas(it)){$('part').value='';$('q').value='';drawTable();}
   if(it.row){it.row.classList.add('sel');if(scroll){const tw=$('tw');tw.scrollTop+=it.row.getBoundingClientRect().top-tw.getBoundingClientRect().top-tw.clientHeight/2;}}
   if(zoom&&(it.g.length||it.lab))fit(bboxOf(it),1);
 }
@@ -971,18 +1047,30 @@ function showOnPlan(it){if(!it)return;select(it,false,false);if(!(it.g.length||i
   /* a small item keeps some of its surroundings in view: the box is at least 24 m each way */
   const p=bboxOf(it);for(const[a,c]of[['e0','e1'],['n0','n1']]){const d=24-(p[c]-p[a]);if(d>0){p[a]-=d/2;p[c]+=d/2;}}
   planTo=p;document.querySelector('.tabs button[data-tab="'+(document.body.classList.contains('no3d')?'map':'3d')+'"]').click();}
-$('tb').addEventListener('click',e=>{
-  const sb3=e.target.closest('.tri button');if(sb3){const g=sb3.parentNode,it=byKey[sb3.closest('tr').dataset.k];markStage(it,+g.dataset.i,SVV[+sb3.dataset.s]);return;}
-  const nm=e.target.closest('td.nm');if(nm){showOnPlan(byKey[nm.parentNode.dataset.k]);return;}
-  const ph=e.target.closest('tr.ph');if(ph){$('part').value=ph.dataset.p;drawTable();fit(parts.find(p=>p.id===ph.dataset.p));}
+$('tb').addEventListener('click',e=>{const t=e.target,b=t.closest('button'),td=t.closest('tr[data-k]>td');
+  if(b){const d=b.dataset;if(d.g){const k=tabSec[+d.g].k,w=$('tw'),y=w.scrollTop;tabC.has(k)?tabC.delete(k):tabC.add(k);drawTable();w.scrollTop=Math.min(y,Math.ceil($('tb').children[+d.g].getBoundingClientRect().top-w.getBoundingClientRect().top+w.scrollTop));tabNear();$('tb').querySelector('[data-g="'+d.g+'"]').focus({preventScroll:true});}
+    else if(d.so){if(tabS.k!==d.so){tabS.k=d.so;tabS.d=1;}else if(tabS.d>0)tabS.d=-1;else tabS.k='';drawTable();$('tw').scrollTop=0;}
+    else if(d.fi)tabFilter(b);else if(d.fg)tabStage(b);else if(b.id==='tba'){$('part').value='';tabGo();}return;}
+  if(!td||String(getSelection()))return;if(td.matches('.ln')){showOnPlan(byKey[td.parentNode.dataset.k]);return;}tabActive(td);if(td.matches('.g'))tabMark(td);
 });
 $('tb').addEventListener('focusin',e=>{const tr=e.target.closest('tr[data-k]');if(tr&&byKey[tr.dataset.k]!==sel)select(byKey[tr.dataset.k],false,false);});
-$('part').addEventListener('change',()=>{drawTable();const p=parts.find(p=>p.id===$('part').value);fit(p||full);hotSave();});
-$('q').addEventListener('input',()=>{drawTable();hotSave();});
+/* arrow keys move from cell to cell, Enter opens the list of a stage, or 3D on the tag */
+$('tw').addEventListener('keydown',e=>{const t=e.target,td=t.closest('tr[data-k]>td'),m={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key];if(e.ctrlKey||e.metaKey||e.altKey||t.closest('button'))return;
+  if(m){const n=td?tabStep(td,...m):t===$('tw')?$('tb').querySelector('tr[data-k] .g'):null;if(td||n)e.preventDefault();if(n){tabActive(n);n.scrollIntoView({block:'nearest',inline:'nearest'});}}
+  else if(td&&(e.key==='Enter'||e.key===' '||e.key==='F2')){e.preventDefault();if(td.matches('.g'))tabMark(td);else if(td.matches('.ln'))showOnPlan(byKey[td.parentNode.dataset.k]);}});
+$('tbm').addEventListener('keydown',e=>{const B=[...$('tbm').querySelectorAll('button')],i=B.indexOf(document.activeElement);if(e.key==='Escape'||e.key==='Tab'){e.preventDefault();tabMenuX(true);}else if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();const n=B[(i+(e.key==='ArrowDown'?1:-1)+B.length)%B.length];if(n)n.focus();}});
+document.addEventListener('pointerdown',e=>{if(tabM&&!$('tbm').contains(e.target))tabMenuX();},true);$('tw').addEventListener('scroll',()=>tabMenuX(),{passive:true});addEventListener('resize',()=>tabMenuX());
+$('tbg').addEventListener('click',()=>{const f=tabSec.some(S=>!tabC.has(S.k));for(const S of tabSec)f?tabC.add(S.k):tabC.delete(S.k);drawTable();$('tw').scrollTop=0;});
+$('tbf').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;tabF.st=b.dataset.st;tabGo();});
+$('tbx').addEventListener('click',()=>{if(tabOn())tabClear();else tabS.k='';tabGo();});
+$('tbt').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;$('part').value=b.dataset.p;$('part').dispatchEvent(new Event('change'));});
+/* another sheet has other stages: their filters and sort do not go with it; search, unit, place and status do */
+$('part').addEventListener('change',()=>{tabF.g.clear();if(tabS.k.startsWith('g:'))tabS.k='';tabGo();$('tw').scrollLeft=0;});
+$('q').addEventListener('input',tabGo);
 
 /* pop-up card for one item */
 
-let popIt=null;$('pleg').innerHTML=LEG;$('tleg').innerHTML=LEG;
+let popIt=null;$('pleg').innerHTML=LEG;
 /* Phone back button: every layer that opens on top (item pop-up, drawing viewer, camera, WhatsApp panel) adds one step to the browser history, so back closes the top layer instead of leaving the app. Closing a layer on screen takes its step away again. */
 const backL=[];let backH=0,backBusy=0;/* backL = open layers, backH = history steps added so far; backSync brings the history to the layers, and waits while a step back of its own is still on the way */
 function backSync(){if(backBusy)return;try{while(backH<backL.length)history.pushState({gppL:++backH},'');if(backH>backL.length){const n=backH-backL.length;backH=backL.length;backBusy=setTimeout(()=>{backBusy=0;backSync();},1500);history.go(-n);}}catch(_){}}
@@ -1075,7 +1163,6 @@ function stNote(t){let m=$('stn');if(t==null){if(m)m.remove();return;}if(!m){m=d
 function stOk(){if(!db||stReady)return true;stNote('Saved progress is still loading. Marks can be made once it has arrived.');return false;}
 let totQ=0;const totSoon=()=>{if(!totQ)totQ=setTimeout(()=>{totQ=0;totals();},0);};
 function setStage(it,i,v,commit){if(!isOwn||locked(it)||!stOk())return;dayBase(it);it.s[i]=v;paint(it);totSoon();popPaint();
-  if(it.row)triSet(it.row.querySelector(`.tri[data-i="${i}"]`),v);
   if(popIt===it)triSet($('pf').querySelector(`.tri[data-pi="${i}"]`),v);
   if(commit)save(it);}
 /* a mark made by hand: marking a stage Complete also completes every earlier stage of the same item (Ammar 22 Dec; for a precast valve pit only the earlier stages of the same group, see implies()). Ongoing or No work change only that stage. Returns what changed, for Undo */
@@ -1133,7 +1220,7 @@ function applyRemote(snap){
     it.sat=+v.at||0;it.s=dayEnd(ck(v.dsp?stg(it).map((_,i)=>String(v.s[i]??'')):fromStore(it,onList(it,v.s,recL(it,v)))),it.sat);
     /* a status written into the data from a site report (it.ma, it.s0) adds to a saved status older than it: each stage keeps the further of the two, so nothing entered in the app is lost; a newer saved status wins as it is */
     if(it.s0&&it.sat<it.ma)it.s=it.s.map((x,i)=>sv(x)>=sv(it.s0[i]||'')?x:it.s0[i]);
-    if(it.row)it.row.querySelectorAll('.tri').forEach(g=>triSet(g,it.s[+g.dataset.i]));if(popIt===it)$('pf').querySelectorAll('.tri').forEach(g=>triSet(g,it.s[+g.dataset.pi]));popPaint();
+    if(popIt===it)$('pf').querySelectorAll('.tri').forEach(g=>triSet(g,it.s[+g.dataset.pi]));popPaint();
     paint(it);}
   totals();
 }
@@ -2051,7 +2138,7 @@ setLayer((m=>m==='arch'||m==='fdn'||m==='str'||m==='all'?m:'ug')((()=>{try{retur
 /* photos per element and date, daily report */
 const today=()=>bday(new Date());/* the site day, Asia/Baghdad */
 /* the page was left open over the end of the site day: take Ongoing off everything not marked in the new day */
-let curDay=today();setInterval(()=>{const t=today();if(t===curDay)return;curDay=t;let n=0;for(const it of items){if(it.top)continue;const s=dayEnd(it.s,it.sat||0);if(s===it.s)continue;it.s=s;n++;if(it.row)it.row.querySelectorAll('.tri').forEach(g=>triSet(g,it.s[+g.dataset.i]));if(popIt===it)$('pf').querySelectorAll('.tri').forEach(g=>triSet(g,it.s[+g.dataset.pi]));paint(it);}if(n){totals();popPaint();}if(repOn)drawRep();},60000);
+let curDay=today();setInterval(()=>{const t=today();if(t===curDay)return;curDay=t;let n=0;for(const it of items){if(it.top)continue;const s=dayEnd(it.s,it.sat||0);if(s===it.s)continue;it.s=s;n++;if(popIt===it)$('pf').querySelectorAll('.tri').forEach(g=>triSet(g,it.s[+g.dataset.pi]));paint(it);}if(n){totals();popPaint();}if(repOn)drawRep();},60000);
 let assets=null,downloads=null,photos=[],days=[];
 const blobUrl=p=>purls.get(p.a)||'';
 function photoPop(it){const box=$('pph');box.hidden=!db;if(!db){$('phb').hidden=$('phg').hidden=true;return;}if(!$('phd').value)$('phd').value=today();$('phb').hidden=$('phg').hidden=!assets;$('phc').hidden=!assets;drawPh();}
@@ -2267,7 +2354,7 @@ async function start(state){
   parts=GRP.map(([id,name])=>{const a=items.filter(i=>i.ty===id);let e0=1e9,n0=1e9,e1=-1e9,n1=-1e9;for(const i of a)for(const g of i.g)for(const[e,n]of g.p){e0=Math.min(e0,e);e1=Math.max(e1,e);n0=Math.min(n0,n);n1=Math.max(n1,n);}return a.length?(e0<1e9?{id,name,e0:e0-4,n0:n0-4,e1:e1+4,n1:n1+4}:{...full,id,name}):null;}).filter(Boolean);
   drawParts();
   if(state?.part)$('part').value=state.part; if(state?.q)$('q').value=state.q;
-  fit(parts.find(p=>p.id===$('part').value)||full);
+  fit(full);
   for(const it of items)it.trk=1;
   $('items').innerHTML='<g class="it"></g>';/* stands for the items until the flat map is needed (drawMap); the test tools wait for it */if(document.querySelector('.tabs button[data-tab="map"]').classList.contains('on'))drawMap();drawTable();
   new ResizeObserver(()=>vb&&setVB(vb)).observe(svg);
@@ -2307,7 +2394,7 @@ boot();
 document.querySelector('.tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;document.body.classList.toggle('listv',b.dataset.tab==='list');if(b.dataset.tab==='list')tabOpen();if(b.dataset.tab==='map'){drawMap();if(vb)setTimeout(()=>setVB(vb),0);}
   /* Show on plan from the Table: go to the item once every tab handler has run and the plan is on screen */
   if(planTo&&(b.dataset.tab==='3d'||b.dataset.tab==='map'))setTimeout(()=>{const p=planTo;if(!p)return;if(g3||!v3())planTo=null;fit(p,1);},0);});
-let fitted=0;new MutationObserver(()=>{if(!fitted&&full){fitted=1;setTimeout(()=>fit(parts.find(q=>q.id===$('part').value)||full),250);}const v=parseInt($('tot').textContent)||0;$('ring').style.setProperty('--p',v);$('ring').style.setProperty('--c',col(v/100));}).observe($('tot'),{childList:true,characterData:true,subtree:true});
+let fitted=0;new MutationObserver(()=>{if(!fitted&&full){fitted=1;setTimeout(()=>fit(full),250);}const v=parseInt($('tot').textContent)||0;$('ring').style.setProperty('--p',v);$('ring').style.setProperty('--c',col(v/100));}).observe($('tot'),{childList:true,characterData:true,subtree:true});
 }
 </script>
 </body>

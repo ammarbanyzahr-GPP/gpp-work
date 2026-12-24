@@ -285,6 +285,7 @@ export function create(A) {
         if (t == null && b && b.t) t = b.t; if (t == null) { t = 0.5; as += (as ? '; ' : '') + 'thickness of ' + t.toFixed(2) + ' m is typical'; }
         const tof = z0 + t, pd = peds.get(it) || [], wl = (it.w || []);
         if (toc == null) { toc = 100.24; if (pd.length || wl.length) as += (as ? '; ' : '') + 'top of pedestal assumed at EL +100.240'; }
+        if (pd.length && !wl.length && pd.every(r => r.top != null)) toc = Math.max(...pd.map(r => r.top));   // printed top of its own pedestals, not the building's typical level
         z1 = pd.length || wl.length ? Math.max(toc, tof) : tof;
         if (Z && Z.length === 2 && !pd.length && !wl.length) { z1 = Z[1]; all(z0, z1); rows.push(['top', z1], ['bottom', z0]); break; }
         all(z0, tof); for (const r of pd) P.push({ k: 'x', rings: [r], z0: tof, z1: r.top != null ? r.top : toc, part: 1 }); for (const r of wl) P.push({ k: 'x', rings: [r], z0: tof, z1: toc, part: 1 });

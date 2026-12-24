@@ -113,6 +113,9 @@ float shd(vec3 p){ if(uSO<.5) return 1.; vec3 q=(uSM*vec4(p,1.)).xyz; if(q.x<.00
   float s=0.; for(int i=0;i<8;i++) s+=textureLod(uSh,vec3(q.xy+uSt*PD[i],q.z),0.);
   vec2 e=min(q.xy,1.-q.xy); return mix(1.,s*.125,smoothstep(.002,.04,min(e.x,e.y))); }
 void main(){
+  #ifdef CUT0
+  if(vP.y<-.004) discard;
+  #endif
   vec3 N=normalize(vN), V=normalize(cameraPosition-vP), c=vC; int k=vK, m=vM&15; bool inn=(vM&16)!=0; float dist=length(cameraPosition-vP), y=vP.y;
 #ifdef TWO
   if(!gl_FrontFacing) N=-N;
@@ -243,8 +246,11 @@ export function createReal(H) {
   /* ----- materials ----- */
   const SUN = new THREE.Vector3(0.5, 0.8, 0.33).normalize(), full = A.full;
   const U = { uNo: { value: noise() }, uMap: { value: tex(AT, AW, AH, THREE.RGFormat, 1) }, uPal: { value: tex(PT, 256, 6, THREE.RGBAFormat) }, uMR: { value: uMR }, uMS: { value: uMS }, uSh: { value: null }, uSM: { value: new THREE.Matrix4() }, uSO: { value: 0 }, uSt: { value: 1 / 2048 }, uS: { value: SUN }, uBare: { value: 0 }, uHz: { value: 0 }, uR: { value: 180 }, uAH: { value: AH } };
-  function mat(o = {}) { const m = new THREE.ShaderMaterial({ ...(o.leaf ? { defines: { LEAVES: 1 } } : o.two ? { defines: { TWO: 1 } } : {}) /* the see-through gaps of leaves are cut in a shader of their own, so the other surfaces keep their early depth test */, vertexShader: VERT, fragmentShader: FRAG, uniforms: { ...U, uA: { value: o.a || 1 }, uGl: { value: o.glass ? 1 : 0 } }, transparent: !!(o.a || o.glass), depthWrite: !(o.a || o.glass), side: o.a || o.glass ? THREE.DoubleSide : THREE.FrontSide }); if (o.po) { m.polygonOffset = true; m.polygonOffsetFactor = Math.max(0, o.po); m.polygonOffsetUnits = o.po * 8; } /* in front: a fixed step only; a slope factor would pull the sides of beams seen from above through the slab over them */ return m; }
-  const base = mat(), glassM = mat({ glass: 1 }), RM = {}; for (const k in M) RM[k] = k === 'fx' || k === 'fb' ? mat({ a: 0.35 }) : k === 'sc' ? mat({ po: -3 }) : k === 'sw' ? mat({ po: -1 }) : k === 'lt' ? mat({ leaf: 1 }) : k === 'eq' ? mat({ two: 1 }) /* equipment is also seen from the inside while walking (eqSide in m3d.js) */ : k === 'ls' ? Object.assign(mat(), { depthTest: false }) /* landscaping ground: painted straight over the sand after the road, for the reason given at roads() */ : k === 'sr' || k === 'at' ? mat({ po: -5 }) /* roofs in front of the beams and steel that end flush with them */ : base;
+  function mat(o = {}) { const m = new THREE.ShaderMaterial({ ...(o.leaf || o.two || o.cut ? { defines: { [o.leaf ? 'LEAVES' : o.two ? 'TWO' : 'CUT0']: 1 } } : {}) /* the see-through gaps of leaves are cut in a shader of their own, so the other surfaces keep their early depth test; cut: nothing below the ground is drawn */, vertexShader: VERT, fragmentShader: FRAG, uniforms: { ...U, uA: { value: o.a || 1 }, uGl: { value: o.glass ? 1 : 0 } }, transparent: !!(o.a || o.glass), depthWrite: !(o.a || o.glass), side: o.a || o.glass ? THREE.DoubleSide : THREE.FrontSide }); if (o.po) { m.polygonOffset = true; m.polygonOffsetFactor = Math.max(0, o.po); m.polygonOffsetUnits = o.po * 8; } /* in front: a fixed step only; a slope factor would pull the sides of beams seen from above through the slab over them */ return m; }
+  // Roads, yards, tiles and grass are drawn before the sand and leave a mark (stencil 1) on their pixels; the sand is drawn only where there is no mark. So a surface that lies in the sand, or a few cm over it, is
+  // always seen whole. All of them keep their true depth for everything that stands on them.
+  const mark = m => Object.assign(m, { stencilWrite: true, stencilRef: 1, stencilFunc: THREE.AlwaysStencilFunc, stencilZPass: THREE.ReplaceStencilOp }), unmarked = m => Object.assign(m, { stencilWrite: true, stencilRef: 1, stencilFunc: THREE.NotEqualStencilFunc });
+  const base = mat(), glassM = mat({ glass: 1 }), RM = {}; for (const k in M) RM[k] = k === 'fx' || k === 'fb' ? mat({ a: 0.35 }) : k === 'sc' ? mat({ po: -3 }) : k === 'sw' ? mat({ po: -1 }) : k === 'lt' ? mat({ leaf: 1 }) : k === 'eq' ? mat({ two: 1 }) /* equipment is also seen from the inside while walking (eqSide in m3d.js) */ : k === 'ls' ? mark(mat({ cut: 1, po: 1 })) /* landscaping ground; a step behind, so manhole covers flush with the tiles stay in front */ : k === 'sr' || k === 'at' ? mat({ po: -5 }) /* roofs in front of the beams and steel that end flush with them */ : base;
 
   /* ----- what each item is made of ----- */
   const spc = new Map(); function sp(k, c, m = 15, inn = 0) { const q = k + c + m + '/' + inn; let s = spc.get(q); if (!s) { const [r, g, b] = hex(c); s = { k, r, g, b, w: m | (inn ? 16 : 0) }; spc.set(q, s); } return s; }
@@ -283,7 +289,7 @@ export function createReal(H) {
         default: return sp(K.STEEL, RAL[7040]); }
       // landscaping (234699): colours of tiles, kerbs, leaves and the walkway cover are not on the drawing, so assumed; barrier posts RAL 1003 / 9005 (220024)
       case 'LSC': switch (it.xk) {
-        case 'grass': case 'interlock': { const no = sp(K.HIDE, '#ffffff'); return fc(no, it.xk === 'grass' ? sp(K.GRASS, '#7a8f58') : s.f === 1.12 ? sp(K.CONC, '#c9c5bb') : sp(K.BLOCK, '#b3aa9c'), no); }   // only the top: it is drawn without a depth test
+        case 'grass': case 'interlock': { const no = sp(K.HIDE, '#ffffff'), kerb = sp(K.CONC, '#c9c5bb'); return it.xk === 'grass' ? fc(no, sp(K.GRASS, '#7a8f58'), no) : fc(kerb, s.f === 1.12 ? kerb : sp(K.BLOCK, '#b3aa9c'), no); }
         case 'tree': case 'shrub': return s.lf ? sp(K.LEAF, s.fw ? '#b8437f' : it.xk === 'shrub' ? '#58773f' : '#86966c') : s.pit ? fc(sp(K.HIDE, '#ffffff'), sp(K.EARTH, '#86705a'), sp(K.HIDE, '#ffffff')) : sp(K.WOOD, it.xk === 'shrub' ? '#8a6d50' : '#b5a68f');
         case 'walkway': return s.f === 1.1 ? sp(K.RIB, '#e6e2d6') : sp(K.STEEL, RAL[7047]); case 'barrier': return s.k === 't' ? sp(K.BANDS, '#f2a900') : fc(sp(K.HIDE, '#ffffff'), sp(K.CONC, CONCRETE), sp(K.HIDE, '#ffffff')); }
         return sp(K.CONC, CONCRETE);
@@ -311,14 +317,15 @@ export function createReal(H) {
 
   /* ----- surroundings: sky, sand, asphalt, and the metal roofs that only the Roof sub-tab has as items ----- */
   const sky = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.ShaderMaterial({ vertexShader: SKYV, fragmentShader: SKYF, uniforms: { uIP: { value: camera.projectionMatrixInverse }, uCW: { value: camera.matrixWorld } }, depthTest: false, depthWrite: false })); sky.geometry.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1, -1, 0, 3, -1, 0, -1, 3, 0]), 3)); sky.frustumCulled = false; sky.renderOrder = -10; sky.visible = false; scene.add(sky);
-  const sheet = (x0, z0, x1, z1, y) => { const b = new Buf(); b.tri([x0, y, z0], [x0, y, z1], [x1, y, z1], 0, 1, 0); b.tri([x0, y, z0], [x1, y, z1], [x1, y, z0], 0, 1, 0); return b; }, gx = (full.e1 - full.e0) / 2 + 2600, gz = (full.n1 - full.n0) / 2 + 2600;
-  const sand = fromBuf(sheet(-gx, -gz, gx, gz, -0.01), sp(K.SAND, '#cbb894'), mat({ po: 2 }), -2);
-  // roads are painted straight over the sand, before everything else: the sand is two triangles kilometres long, and close to a walker its rounded depth came out in front of the road and hid it
-  const ground = (g, S, ro) => { const s = g.toNonIndexed().attributes.position.array, b = new Buf(); for (let i = 0; i < s.length; i += 9) b.tri([s[i], 0.012, s[i + 2]], [s[i + 3], 0.012, s[i + 5]], [s[i + 6], 0.012, s[i + 8]], 0, 1, 0); const o = fromBuf(b, S, mat({ po: 1 }), ro); o.material.depthTest = false; o.visible = on && solid; return o; };
-  // every road is laid as asphalt; bg3.enc has the areas that the drawings give another surface ([E, N] rings, outline first): gravel service road (230006) and concrete yards, car parks and forecourts (230006, 234699)
-  const SURF = { gravel: sp(K.GRAVEL, '#a29b90'), concrete: sp(K.CONC, '#bab6ad') };
-  let road = null; const surf = []; function roads() { if (road || !ctx.rfill) return; road = ground(ctx.rfill.geometry, sp(K.ASPH, '#6d6c69'), -1);
-    A.loadEnc('bg3').then(t => { const d = JSON.parse(t); for (const k in SURF) { const V2 = r => r.map(([e, n]) => new THREE.Vector2(e - E0, N0 - n)), g = new THREE.ShapeGeometry((d[k] || []).map(([o, ...h]) => { const s = new THREE.Shape(V2(o)); s.holes = h.map(r => new THREE.Path(V2(r))); return s; })), p = g.attributes.position; for (let i = 0; i < p.count; i++) p.setXYZ(i, p.getX(i), 0, p.getY(i)); surf.push(ground(g, SURF[k], -0.5)); } inval(); }).catch(e => console.warn('road surfaces', e)); }
+  // the sand: 50 m squares over the site and wide strips around it (in one sheet of two triangles kilometres long the depth is rounded so much that it covered the foot of a ramp beside a walker)
+  const cuts = w => { const n = Math.ceil(w / 50), L = [-w - 2600]; for (let i = -n; i <= n; i++) L.push(i * 50); L.push(w + 2600); return L; };
+  const sheet = (X, Z, y) => { const b = new Buf(); for (let i = 1; i < X.length; i++) for (let j = 1; j < Z.length; j++) { const p = [X[i - 1], y, Z[j - 1]], q = [X[i], y, Z[j]]; b.tri(p, [p[0], y, q[2]], q, 0, 1, 0); b.tri(p, q, [q[0], y, p[2]], 0, 1, 0); } return b; };
+  const sand = fromBuf(sheet(cuts((full.e1 - full.e0) / 2), cuts((full.n1 - full.n0) / 2), -0.01), sp(K.SAND, '#cbb894'), unmarked(mat({ po: 2 })), -2);
+  // roads.enc (read by m3d.js) has the road surfaces at their levels, by the surface that the drawings give: asphalt, gravel service road (230006), concrete yards, car parks and forecourts (230006, 234699); side = shoulders and side slopes (230011), back-dressed and compacted fill
+  const SURF = { asphalt: sp(K.ASPH, '#6d6c69'), gravel: sp(K.GRAVEL, '#a29b90'), concrete: sp(K.CONC, '#bab6ad'), side: sp(K.SAND, '#cbb894') };
+  const road = []; function roads() { if (road.length || !ctx.rfill) return; const put = (b, S) => { const o = fromBuf(b, S, mark(mat({ po: 1 })), -3); o.visible = on && solid; road.push(o); };
+    if (ctx.rd) { const v = ctx.rd.v, at = i => [v[i * 3], v[i * 3 + 1], v[i * 3 + 2]]; for (const k in SURF) { const f = ctx.rd.t[k], b = new Buf(); for (let i = 0; i < f.length; i += 3) b.tri(at(f[i]), at(f[i + 1]), at(f[i + 2]), 0, 1, 0); if (b.n) put(b, SURF[k]); } }
+    else { const p = ctx.rfill.geometry.toNonIndexed().attributes.position.array, b = new Buf(); for (let i = 0; i < p.length; i += 9) b.tri([p[i], 0.012, p[i + 2]], [p[i + 3], 0.012, p[i + 5]], [p[i + 6], 0.012, p[i + 8]], 0, 1, 0); put(b, SURF.asphalt); } }
   let extra = null; function extras() { if (extra) return; const b = new Buf(), P0 = [], S0 = []; for (const r of byK.ar || []) { const code = codeOf(r.it.bn), o = OUT[code]; if (!o || !o.rf || r.it.sh) continue; if (r.it.ty === 'ARF') { P0.push(...r.P.map(s => ({ ...s, f: 0, tn: 0 }))); S0.push([code, 'r', r.P.length]); }
         else if (code === 'FPS') { P0.push(...r.P.map(s => ({ ...s, f: 0, tn: 0, z0: 103.325 }))); S0.push([code, 'c', r.P.length]); } }
       const at = []; for (const s of P0) { emit(b, [s]); at.push(b.n); } if (!b.n) return; const p = new Float32Array(b.p), g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(p, 3)); attrs(g, p.length / 3, (a, c) => { let v = 0, i = 0; for (const [code, t, n] of S0) for (let q = 0; q < n; q++) { const o = OUT[code], M0 = MAPS[IX.get(code)]; paint(p, v, at[i], t === 'r' ? fc(sp(K.PAINT, RAL[o.rf]), sp(K.RIB, RAL[o.rf]), sp(K.PANEL, RAL[o.ri], 15, 1)) : (nx, ny, nz, x, y, z) => Math.abs(ny) > 0.7 ? sp(K.PAINT, RAL[o.cl]) : M0 && idAt(M0, x + E0 + nx * 1, -z + N0 - nz * 1) !== M0.out ? sp(K.PANEL, RAL[o.ci], 15, 1) : sp(K.RIB, RAL[o.cl]), a, c); v = at[i++]; } }); extra = mesh(g, base, 1); }
@@ -348,7 +355,7 @@ gl_Position=projectionMatrix*viewMatrix*p; if(k==${K.GLASS}||k==${K.HIDE}) gl_Po
   let on = false, ver = 0, casters = [], solid = false, roadC = '#8d877c'; const guests = []; const OFF = ['foot', 'edge', 'ol', 'dl', 'gnd', 'units', 'wall', 'glass', 'leaf', 'rfill'];
   const api = {
     get on() { return on; }, get solid() { return on && solid; },                    // solid: the ground hides what is under it, so taps do not go through it
-    set(v) { on = !!v; for (const k in M) M[k].material = on ? RM[k] : M[k].userData.pm; if (!on) { for (const k in glass) glass[k].visible = false; for (const o of [sky, sand, road, ...surf, extra]) if (o) o.visible = false; for (const k in cx) ctx[k].material = cx[k].pm; } shKey = ''; },
+    set(v) { on = !!v; for (const k in M) M[k].material = on ? RM[k] : M[k].userData.pm; if (!on) { for (const k in glass) glass[k].visible = false; for (const o of [sky, sand, ...road, extra]) if (o) o.visible = false; for (const k in cx) ctx[k].material = cx[k].pm; } shKey = ''; },
     // called at the end of m3d.js tab(), after it has set what the shown tab draws in the progress look
     tab(t) { if (!on) return; const plan = t.ar && !t.arv && !t.auv && !t.alv, below = t.nofl, sit = t.arv || t.alv;   // sit: the buildings seen from outside (Roof & external, Landscaping)
                            // nofl: Underground and Foundation tabs, drawn without the site floor on the plain background of the progress look
@@ -362,12 +369,12 @@ gl_Position=projectionMatrix*viewMatrix*p; if(k==${K.GLASS}||k==${K.HIDE}) gl_Po
       for (const k in cx) ctx[k].material = cx[k].rm; ctx.colm.visible = plan || (sit && t.ar && !t.all); ctx.par.visible = !!(sit && t.ar && !t.all); if (t.all) ctx.sf.visible = false;
       for (const k of OFF) if (ctx[k]) ctx[k].visible = false; if (ctx.units) ctx.units.visible = below; if (ctx.roads) ctx.roads.material.color.set(below ? roadC : '#8d877c');
       for (const k in M) if (M[k].visible) ensure(k); for (const k in glass) glass[k].visible = M[k].visible;
-      sky.visible = sand.visible = solid; for (const o of [road, ...surf]) if (o) o.visible = solid;
+      sky.visible = sand.visible = solid; for (const o of road) o.visible = solid;
       casters = Object.keys(M).filter(k => M[k].visible && !['fx', 'fb', 'ug'].includes(k)).map(k => M[k]); if (extra && extra.visible) casters.push(extra); if (ctx.colm.visible) casters.push(ctx.colm); if (ctx.par.visible) casters.push(ctx.par); if (below) casters = []; ver++; },
     // colours that m3d.js theme() has just set for the progress look
     look() { if (ctx.roads) { roadC = '#' + ctx.roads.material.color.getHexString(); if (on && solid) ctx.roads.material.color.set('#8d877c'); } },
     // before every picture
-    frame() { if (!on) return; if (!road) roads(); U.uHz.value = wk.on && solid ? 2.2e-6 : 0; if (casters.length || steel) shadow(guests.length ? casters.concat(guests.filter(m => m.visible)) : casters, ver); else U.uSO.value = 0; },
+    frame() { if (!on) return; if (!road.length) roads(); U.uHz.value = wk.on && solid ? 2.2e-6 : 0; if (casters.length || steel) shadow(guests.length ? casters.concat(guests.filter(m => m.visible)) : casters, ver); else U.uSO.value = 0; },
     // for other modules of the 3D view (furniture): dress() gives a geometry (also of an InstancedMesh) the two vertex attributes, mat is the shared material, cast() lets a mesh throw a shadow.
     // kind: a name of K; hex: colour; inside: lamp light of a room instead of daylight
     K, mat: base, glassMat: glassM, dress(g, kind, hex, inside = 1) { const p = g.attributes.position, q = g.attributes.normal, n = p.count, s = sp(K[kind] || K.PAINT, hex, 15, inside), rn = new Int8Array(n * 4), rc = new Uint8Array(n * 4); if (!q) { if (g.index) throw new Error('dress: an indexed geometry needs normals'); paint(p.array, 0, n, s, rn, rc); } else for (let i = 0; i < n; i++) { rn.set([Math.round(q.getX(i) * 127), Math.round(q.getY(i) * 127), Math.round(q.getZ(i) * 127), s.k], i * 4); rc.set([s.r, s.g, s.b, s.w], i * 4); }

@@ -470,7 +470,8 @@ body.v3d #m3{display:block}body.v3d svg#map{visibility:hidden}
 #m3msg{position:absolute;inset:0;z-index:1;display:flex;align-items:center;justify-content:center;padding:24px;text-align:center;color:var(--mute);font-size:15px}#m3msg[hidden]{display:none}
 body:not(.v3d) :is(#g3grp,#g3lk,#g3ar),body.v3d #edt,#g3ar[hidden]{display:none}
 #g3w svg circle{fill:var(--ink);stroke:none}#g3w.on svg circle{fill:#fff}
-#g3x .sl,#g3x .sb{display:none}#g3x.on .sl,#g3x.on .sb{display:inline}#g3x.on .sb{stroke:var(--acc);stroke-width:6}
+#g3x .sl,#g3x .sb,#g3x .tw,#g3x.w .tt{display:none}#g3x.w .tw{display:inline}#g3x.on .sl,#g3x.on .sb{display:inline}#g3x.on .sb{stroke:var(--acc);stroke-width:6}
+#g3xh{position:absolute;transform:translateY(-50%);padding:5px 10px;border-radius:var(--r);background:var(--panel);border:1px solid var(--line);box-shadow:var(--sh);color:var(--ink);font-size:12.5px;line-height:1.35;white-space:nowrap;pointer-events:none;opacity:0;visibility:hidden;transition:opacity .2s,visibility .2s}#g3xh.on{opacity:1;visibility:visible}
 /* walking on a touch screen the button panel ends above the up / down arrows */
 @media(min-height:481px) and (hover:none),(min-height:481px) and (pointer:coarse){body.wlk .zb{max-height:calc(100% - 196px)}}
 /* Realistic look of the 3D view (m3dreal.js): the palette button, blue while it is on. The 0-100% colour scale only belongs to the progress look */

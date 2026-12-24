@@ -978,9 +978,9 @@ export function create(A) {
 
   /* ----- overlay: names, warnings, GPS dot. No item tags in 3D (Ammar 22 Dec: "in the 3d view, hid all tags"); an item's tag is in its hover tip and pop-up ----- */
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  // text switch (Ammar 23 Dec: "add a switch to hide all text"): the T button in the button column hides every name and warning drawn over the model, in walk mode too, and the device remembers it
-  let noTx = false; try { noTx = localStorage.getItem('gpp-notext') === '1'; } catch (_) { }
-  function drawOv() { if (noTx) { if ($('m3u').firstChild) $('m3u').innerHTML = ''; if ($('m3w').firstChild) $('m3w').innerHTML = ''; drawMe(); return; }
+  // text button (Ammar 23 Dec: "add a switch to hide all text"; 24 Dec: "the first press hide only warnings, the second press hide all text, then show all"): what is drawn over the model, in walk mode too. The device remembers it: gpp-notext 0 = all shown, w = warnings hidden, 1 = all hidden
+  let txH = 0; try { txH = { w: 1, 1: 2 }[localStorage.getItem('gpp-notext')] || 0; } catch (_) { }
+  function drawOv() { if (txH === 2) { if ($('m3u').firstChild) $('m3u').innerHTML = ''; if ($('m3w').firstChild) $('m3w').innerHTML = ''; drawMe(); return; }
     const c = body.classList, bt = c.contains('archv'), k = ppm();
     // watermark names: units, one see-through name per GTG train on every tab (Ammar 22 Dec: "add one transparent text only for that GTG is this"), one per building in the same style (Ammar 22 Dec: "building names should also be transparant text similar to the gtgs"), then the equipment names
     let u = ''; const used = [], eqs = [], bns = [], uns = [], zns = [], clash = b => used.some(q => b[0] < q[2] && b[2] > q[0] && b[1] < q[3] && b[3] > q[1]), tbox = (x, y, fs, t) => { const hw = fs * emW(t) / 2 + 2; return [x - hw, y - fs * 0.6, x + hw, y + fs * 0.6]; };
@@ -1007,7 +1007,7 @@ export function create(A) {
       L.forEach((t, i) => { u += `<text class="zn" x="${p[0].toFixed(1)}" y="${(y0 + i * fs * 1.1).toFixed(1)}" font-size="${fs.toFixed(1)}">${esc(t)}</text>`; }); S.forEach((t, i) => { u += `<text class="zn" x="${p[0].toFixed(1)}" y="${(y1 + (i + 0.6) * q * 1.25).toFixed(1)}" font-size="${q.toFixed(1)}">${esc(t)}</text>`; }); }
     $('m3u').innerHTML = u;
     // warnings of the Underground tab
-    let w = ''; if (!bt) for (const x of D.warn || []) { if (wk.on && Math.hypot(x.p[0] - E0 - cam.x, -(x.p[1] - N0) - cam.z) > 50) continue; /* walking: warnings within 50 m only */ const p = proj(x.p[0] - E0, 0, -(x.p[1] - N0)); if (!p || p[0] < 0 || p[0] > vw || p[1] < 0 || p[1] > vh) continue; w += `<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="5"/>`; if (k > 2.5) String('⚠ ' + x.t).split('\n').forEach((ln, i) => { w += `<text x="${(p[0] + 9).toFixed(1)}" y="${(p[1] + 4 + i * 14).toFixed(1)}">${esc(ln)}</text>`; }); else w += `<text x="${(p[0] + 9).toFixed(1)}" y="${(p[1] + 4).toFixed(1)}">⚠</text>`; }
+    let w = ''; if (!bt && !txH) for (const x of D.warn || []) { if (wk.on && Math.hypot(x.p[0] - E0 - cam.x, -(x.p[1] - N0) - cam.z) > 50) continue; /* walking: warnings within 50 m only */ const p = proj(x.p[0] - E0, 0, -(x.p[1] - N0)); if (!p || p[0] < 0 || p[0] > vw || p[1] < 0 || p[1] > vh) continue; w += `<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="5"/>`; if (k > 2.5) String('⚠ ' + x.t).split('\n').forEach((ln, i) => { w += `<text x="${(p[0] + 9).toFixed(1)}" y="${(p[1] + 4 + i * 14).toFixed(1)}">${esc(ln)}</text>`; }); else w += `<text x="${(p[0] + 9).toFixed(1)}" y="${(p[1] + 4).toFixed(1)}">⚠</text>`; }
     $('m3w').innerHTML = w;
     drawMe(); }
   let meP = null;
@@ -1072,10 +1072,13 @@ export function create(A) {
 
   /* ----- view buttons: walk and hide text. No zoom, north or 2D buttons (Ammar 24 Dec: "remove the highlighted buttons from the interface"): wheel, right drag and two fingers do it ----- */
   const grp = document.createElement('div'); grp.className = 'grp'; grp.id = 'g3grp';
-  grp.innerHTML = '<button id="g3w" type="button" aria-label="Walk through the site" title="Walk through the site"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="13" cy="4.3" r="1.7"/><path d="M13 8.2l-3.2 2.3v3.3M13 8.2v5l3 3.2.8 4.6M13 13.2l-1.6 4L8 21M13 8.2l2.6 2.8 2.9.6"/></svg></button><button id="g3x" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 8V5h12v3M12 5v14M9.5 19h5"/><path class="sb" d="M3.5 3.5l17 17"/><path class="sl" d="M3.5 3.5l17 17"/></svg></button>';
+  grp.innerHTML = '<button id="g3w" type="button" aria-label="Walk through the site" title="Walk through the site"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="13" cy="4.3" r="1.7"/><path d="M13 8.2l-3.2 2.3v3.3M13 8.2v5l3 3.2.8 4.6M13 13.2l-1.6 4L8 21M13 8.2l2.6 2.8 2.9.6"/></svg></button><button id="g3x" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="tt" d="M6 8V5h12v3M12 5v14M9.5 19h5"/><path class="tw" d="M12 4l9 15.5H3zM12 10v4.2M12 16.9v.1"/><path class="sb" d="M3.5 3.5l17 17"/><path class="sl" d="M3.5 3.5l17 17"/></svg></button>';
   document.querySelector('.zb').append(grp);
-  const txBtn = () => { const b = $('g3x'), t = noTx ? 'Show the text' : 'Hide all text'; b.classList.toggle('on', noTx); b.title = t; b.setAttribute('aria-label', t); }; txBtn();
-  $('g3x').addEventListener('click', () => { $('g3x').blur(); noTx = !noTx; try { localStorage.setItem('gpp-notext', noTx ? '1' : '0'); } catch (_) { } txBtn(); inval(); });
+  const txBtn = () => { const b = $('g3x'), t = ['Hide the warnings', 'Hide all text', 'Show all text'][txH]; b.classList.toggle('on', txH > 0); b.classList.toggle('w', txH === 1); b.title = t; b.setAttribute('aria-label', t); }; txBtn();
+  // a short word beside the button says what the press did: a phone shows no button titles, and a layer without warnings looks the same after the first press
+  root.insertAdjacentHTML('beforeend', '<div id="g3xh" role="status"></div>'); let txT = 0;
+  const txSay = () => { const h = $('g3xh'), m = root.getBoundingClientRect(), r = $('g3x').getBoundingClientRect(); h.textContent = ['All text shown', 'Warnings hidden', 'All text hidden'][txH]; h.style.right = (m.right - r.left + 8) + 'px'; h.style.top = ((r.top + r.bottom) / 2 - m.top) + 'px'; h.classList.add('on'); clearTimeout(txT); txT = setTimeout(() => h.classList.remove('on'), 1600); };
+  $('g3x').addEventListener('click', () => { $('g3x').blur(); txH = (txH + 1) % 3; try { localStorage.setItem('gpp-notext', ['0', 'w', '1'][txH]); } catch (_) { } txBtn(); txSay(); inval(); });
 
   /* ----- walkthrough (Ammar 23 Dec: "add a walkthrough option where i can move around the site like a video game"): stand on the ground and move.
      Computer: W A S D or the arrow keys move (left / right arrows turn), drag looks around, Shift runs, E / Q go up / down, the wheel changes the walking speed, Esc leaves.

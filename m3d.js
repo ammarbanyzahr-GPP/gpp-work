@@ -87,6 +87,60 @@ function frMembers(f) { const M = []; if (!f.k) { /* a frame without section nam
   for (const [e0, n0, z0, e1, n1, z1, k, g] of f.x || []) M.push({ p: [e0, n0, z0], q: [e1, n1, z1], s: secOf(K[k]), r: (g || 0) * Math.PI / 180 });
   return M; }
 
+/* ---------- covers of the concrete cable trenches (Ammar 24 Dec: "add the trench cover slabs") ----------
+   Standard drawing 230007 (sheets 1 to 5): precast slabs lie across the full outer width of the trench, on both walls, with their top at paving level: 600 wide, 500 wide in two rows
+   where an intermediate wall divides the trench (type 2), 10 mm gap with seal between them and a 20 mm sealed joint along the paving; 200 thick (250 where vehicles run: it.ct).
+   At a junction the slabs of the main run go straight through and the branch starts at its wall.
+   They are worked out from the outline of the trench each time it is drawn, so a trench that is moved, corrected or added gets its covers by itself.
+   Buildings have steel cover plates instead, laid out one by one on the foundation drawings: it.cv = [[E0, N0, E1, N1, width, [plate sizes along the run]], ...]; an empty list = no cover. */
+const CVT = 0.2, CVP = 0.007;
+// part of a convex ring on the left of the line through p along the unit direction (ux, uy)
+function halfPlane(r, px, py, ux, uy) { const o = [], n = r.length, s = q => ux * (q[1] - py) - uy * (q[0] - px); for (let i = 0; i < n; i++) { const a = r[i], b = r[(i + 1) % n], x = s(a), y = s(b); if (x >= 0) o.push(a); if ((x > 0 && y < 0) || (x < 0 && y > 0)) { const t = x / (x - y); o.push([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]); } } return o; }
+const ringOk = r => { const c = clean(r); return c.length >= 3 && Math.abs(area(c)) > 0.002 ? c : null; };
+// Cuts the outline (CCW) of a trench into straight legs without re-entrant corners. Returns [{r: ring, w: [1 where the edge from that corner is a trench wall, 0 where the outline was cut]}]
+function trLegs(ring, w, depth = 0) { const n = ring.length; w = w || ring.map(() => 1); const dir = (a, b) => { const l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return [(b[0] - a[0]) / l, (b[1] - a[1]) / l, l]; }, crs = (a, b) => a[0] * b[1] - a[1] * b[0];
+  const D = ring.map((p, i) => dir(p, ring[(i + 1) % n])), re = ring.map((p, i) => crs(D[(i - 1 + n) % n], D[i]) < -0.03); let best = null;
+  if (depth < 24 && re.some(Boolean)) for (let i = 0; i < n; i++) if (re[i]) { const v = ring[i], din = D[(i - 1 + n) % n], dout = D[i], C = [];
+    // the two walls of the corner prolonged across the trench
+    for (const [u, own, oth] of [[[din[0], din[1]], din[2], dout[2]], [[-dout[0], -dout[1]], dout[2], din[2]]]) { let t = 1e9, k = -1; for (let j = 0; j < n; j++) { if (j === i || j === (i - 1 + n) % n) continue; const a = ring[j], e = D[j], c = crs(u, e); if (Math.abs(c) < 1e-6) continue; const wx = a[0] - v[0], wy = a[1] - v[1], tt = (wx * e[1] - wy * e[0]) / c, s = (wx * u[1] - wy * u[0]) / c; if (tt > 0.01 && s > -1e-3 && s < e[2] + 1e-3 && tt < t) { t = tt; k = j; } }
+      if (k < 0) continue; const p = [v[0] + u[0] * t, v[1] + u[1] * t]; let q = -1; for (const j of [k, (k + 1) % n]) if (Math.hypot(ring[j][0] - p[0], ring[j][1] - p[1]) < 0.06) q = j; const fw = u[0] * din[0] + u[1] * din[1] > 0.999, f = q >= 0 && re[q] ? (fw ? D[q] : D[(q - 1 + n) % n]) : null, thru = f && (fw ? f[0] * din[0] + f[1] * din[1] : f[0] * dout[0] + f[1] * dout[1]) > 0.99; C.push({ i, k, p, q, thru, len: t, cost: t * (thru ? 0.3 : own >= oth ? 0.75 : 1) }); }
+    // a bend of the trench: mitred from the inner corner to the outer corner that turns by the same angle
+    const bend = din[0] * dout[0] + din[1] * dout[1], turn = c => Math.asin(clamp(Math.abs(c), 0, 1)) * 180 / Math.PI, tv = turn(crs(din, dout));
+    if (bend > 0 && tv > 4 && tv < 70 && !C.some(c => c.thru)) for (let j = 0; j < n; j++) { const e0 = D[(j - 1 + n) % n], e1 = D[j]; if (re[j] || j === i || j === (i + 1) % n || j === (i - 1 + n) % n || e0[0] * e1[0] + e0[1] * e1[1] < 0 || Math.abs(turn(crs(e0, e1)) - tv) > 3) continue; const u = dir(v, ring[j]); if (crs(din, u) < 0 || crs(dout, u) < 0) continue;
+      let clear = true; for (let k = 0; k < n && clear; k++) { const k2 = (k + 1) % n; if (k === i || k2 === i || k === j || k2 === j) continue; const sd = q => u[0] * (q[1] - v[1]) - u[1] * (q[0] - v[0]), a1 = sd(ring[k]), a2 = sd(ring[k2]); if ((a1 > 0) === (a2 > 0)) continue; const f = a1 / (a1 - a2), x = ring[k][0] + (ring[k2][0] - ring[k][0]) * f, y = ring[k][1] + (ring[k2][1] - ring[k][1]) * f, t = (x - v[0]) * u[0] + (y - v[1]) * u[1]; if (t > 0.01 && t < u[2] - 0.01) clear = false; }
+      if (clear) C.push({ i, k: j, p: ring[j], q: j, len: u[2], cost: u[2] * 0.25 }); }
+    for (const c of C) if (!best || c.cost < best.cost) best = c; }
+  if (!best) return [{ r: ring, w }];
+  // split along the chord from corner i to point p (corner q, or a point on edge k)
+  const A = [], Aw = [], B = [], Bw = [], { i, k, p, q } = best, end = q >= 0 ? q : k + 1; let j = i; for (;;) { A.push(ring[j]); Aw.push(w[j]); j = (j + 1) % n; if (j === end % n) break; } A.push(q >= 0 ? ring[q] : p); Aw.push(0);
+  if (q >= 0) { j = q; for (;;) { B.push(ring[j]); Bw.push(w[j]); j = (j + 1) % n; if (j === i) break; } } else { B.push(p); Bw.push(w[k]); j = (k + 1) % n; while (j !== i) { B.push(ring[j]); Bw.push(w[j]); j = (j + 1) % n; } } B.push(ring[i]); Bw.push(0);
+  const out = []; for (const [r, f] of [[A, Aw], [B, Bw]]) if (r.length >= 3 && Math.abs(area(r)) > 0.01) out.push(...trLegs(r, f, depth + 1)); return out; }
+// Covers of one outline: {S: slabs [{r: ring, pt: painted all over}], M: painted bands and stripes [ring], J: joints along the walls [ring], n: rows}
+function trCovers(ring, iw) { const S = [], M = [];
+  for (const L of trLegs(ring)) { const r = L.r, n = r.length, E = r.map((a, i) => { const b = r[(i + 1) % n], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1e-9; return { a, u: [(b[0] - a[0]) / l, (b[1] - a[1]) / l], l, w: L.w[i] }; });
+    // direction of the run: the pair of facing walls with the greatest length; the slabs lie across it
+    let dir = null, top = -1; for (const wall of [1, 0]) { if (dir) break; for (const e of E) { if (wall && !e.w) continue; let p = 0, m = 0; for (const f of E) if ((!wall || f.w) && Math.abs(e.u[0] * f.u[1] - e.u[1] * f.u[0]) < 0.06) { if (e.u[0] * f.u[0] + e.u[1] * f.u[1] > 0) p += f.l; else m += f.l; } const s = Math.min(p, m) * 2 + 0.05 * (p + m) + e.l * 1e-3; if (s > top) { top = s; dir = e.u; } } }
+    const [ux, uy] = dir, s = q => q[0] * ux + q[1] * uy, t = q => -q[0] * uy + q[1] * ux, at = (a, b) => [a * ux - b * uy, a * uy + b * ux], T = r.map(t), t0 = Math.min(...T), t1 = Math.max(...T), wd = t1 - t0;
+    // clear of the paving by 20 mm along the walls, half a joint where the outline was cut
+    let body = r; for (const e of E) { const d = e.w ? 0.02 : 0.005; body = halfPlane(body, e.a[0] - e.u[1] * d, e.a[1] + e.u[0] * d, e.u[0], e.u[1]); } if (!ringOk(body)) continue;
+    // rows: the slabs meet over an intermediate wall; a trench wider than one slab can span has rows of equal length
+    const cut = []; for (const x of iw || []) for (let i = 0; i + 1 < x.p.length; i++) { const a = x.p[i], b = x.p[i + 1], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; if (Math.abs((b[0] - a[0]) * uy - (b[1] - a[1]) * ux) / l > 0.06) continue; const lo = Math.max(Math.min(s(a), s(b)), Math.min(...r.map(s))), hi = Math.min(Math.max(s(a), s(b)), Math.max(...r.map(s))), c = (t(a) + t(b)) / 2; if (hi - lo > 0.4 * (Math.max(...r.map(s)) - Math.min(...r.map(s))) && c > t0 + 0.35 && c < t1 - 0.35 && !cut.some(y => Math.abs(y - c) < 0.1)) cut.push(c); }
+    if (!cut.length && wd > 3) { const k = Math.ceil(wd / 2.5); for (let i = 1; i < k; i++) cut.push(t0 + wd * i / k); } cut.sort((a, b) => a - b);
+    const rows = [t0, ...cut, t1], ps = (cut.length ? 0.5 : 0.6) + 0.01;
+    for (let k = 0; k + 1 < rows.length; k++) { let row = body; if (k) { const p = at(0, rows[k] + 0.005); row = halfPlane(row, p[0], p[1], ux, uy); } if (k + 2 < rows.length) { const p = at(0, rows[k + 1] - 0.005); row = halfPlane(row, p[0], p[1], -ux, -uy); } row = ringOk(row); if (!row) continue;
+      // start and end of the row; a skewed end gets one slab of its own shape
+      const Q = row.map(q => [s(q), t(q)]), a0 = Math.min(...Q.map(q => q[0])), b1 = Math.max(...Q.map(q => q[0])), tm = [Math.min(...Q.map(q => q[1])) + 0.03, Math.max(...Q.map(q => q[1])) - 0.03].map(c => { let lo = 1e9, hi = -1e9; for (let i = 0; i < Q.length; i++) { const p = Q[i], q = Q[(i + 1) % Q.length]; if ((p[1] - c) * (q[1] - c) > 0 || p[1] === q[1]) continue; const v = p[0] + (q[0] - p[0]) * (c - p[1]) / (q[1] - p[1]); lo = Math.min(lo, v); hi = Math.max(hi, v); } return [lo, hi]; }), a1 = Math.max(tm[0][0], tm[1][0]), b0 = Math.min(tm[0][1], tm[1][1]);
+      const X = [a0]; let e = b1; if (a1 - a0 > 0.08 && a1 - a0 < 1.2 && b1 - a0 > 1.2) X.push(Math.max(a0 + ps, a1 + 0.12)); const tail = b1 - b0 > 0.08 && b1 - b0 < 1.2 && b1 - X[X.length - 1] > 1.2; if (tail) e = Math.min(b1 - ps, b0 - 0.12);
+      let x = X[X.length - 1]; while (e - x > ps + 1e-6) { x += ps; X.push(x); } if (e - x < 0.2 && X.length > 2 && e - x > 1e-6) X[X.length - 1] = (X[X.length - 2] + e) / 2; X.push(e); if (tail) X.push(b1);
+      for (let i = 0; i + 1 < X.length; i++) { if (X[i + 1] - X[i] < 0.03) continue; let c = row; if (i) { const p = at(X[i] + 0.005, 0); c = halfPlane(c, p[0], p[1], uy, -ux); } if (i + 2 < X.length) { const p = at(X[i + 1] - 0.005, 0); c = halfPlane(c, p[0], p[1], -uy, ux); } c = ringOk(c); if (!c) continue;
+        // colour marking (sheet 5): inside width up to 1.0 m painted all over; wider: solid bands over the walls and 100 mm stripes at 60 degrees between them
+        const solid = wd - 0.4 <= 1.01; S.push({ r: c, pt: solid }); if (solid) continue;
+        let mid = c; for (const e2 of E) { const par = Math.abs(e2.u[0] * uy - e2.u[1] * ux) < 0.06; if (!e2.w && !par) continue; const b = ringOk(halfPlane(c, e2.a[0] - e2.u[1] * 0.2, e2.a[1] + e2.u[0] * 0.2, -e2.u[0], -e2.u[1])); if (b) M.push(b); mid = halfPlane(mid, e2.a[0] - e2.u[1] * 0.2, e2.a[1] + e2.u[0] * 0.2, e2.u[0], e2.u[1]); } mid = ringOk(mid); if (!mid) continue;
+        const h = Math.PI / 3, vx = ux * Math.cos(h) - uy * Math.sin(h), vy = uy * Math.cos(h) + ux * Math.sin(h), g = q => -q[0] * vy + q[1] * vx, G = mid.map(g), gp = 1.3 * Math.sin(h), o = g(at(Math.min(...r.map(s)), t0)); for (let m = Math.floor((o - Math.max(...G)) / gp) - 1; m <= Math.ceil((o - Math.min(...G)) / gp) + 1; m++) { const c0 = o - m * gp; if (c0 + 0.05 < Math.min(...G) || c0 - 0.05 > Math.max(...G)) continue; let z = halfPlane(mid, -(c0 - 0.05) * vy, (c0 - 0.05) * vx, vx, vy); z = halfPlane(z, -(c0 + 0.05) * vy, (c0 + 0.05) * vx, -vx, -vy); z = ringOk(z); if (z) M.push(z); } } } }
+  return { S, M }; }
+// steel cover plates of a building trench, one by one along each run
+function trPlates(cv) { const S = []; for (const [e0, n0, e1, n1, w, sz] of cv) { const l = Math.hypot(e1 - e0, n1 - n0) || 1, ux = (e1 - e0) / l, uy = (n1 - n0) / l, h = w / 2, g = (l - sz.reduce((a, b) => a + b, 0)) / sz.length, j = Math.max(0.0025, g / 2); let x = 0; for (const a of sz) { const p = x + j, q = x + a + g - j; x += a + g; S.push({ r: [[e0 + ux * p + uy * h, n0 + uy * p - ux * h], [e0 + ux * q + uy * h, n0 + uy * q - ux * h], [e0 + ux * q - uy * h, n0 + uy * q + ux * h], [e0 + ux * p - uy * h, n0 + uy * p + ux * h]] }); } } return S; }
+
 export function create(A) {
   const $ = id => document.getElementById(id), body = document.body, wrap = $('mapwrap'), root = $('m3'), msg = $('m3msg');
   const D = A.data || {}, LV = D.lv3 || {}, LB = LV.b || {}, LT = LV.t || {};
@@ -126,6 +180,8 @@ export function create(A) {
         if (!((mine && hi - lo >= l - 0.03) || (e.end && hi - lo >= e.l - 0.03))) continue; ops.push({ s0: lo + 0.2, s1: hi - 0.2, zb: trZ0(e.o) + 0.2 }); any = true; }
       ops.sort((x, y) => x.s0 - y.s0); for (let k = ops.length - 1; k > 0; k--) if (ops[k].s0 < ops[k - 1].s1 + 0.01) ops.splice(k, 1); }
     return any ? out : null; }
+  // the covers of a trench outline, worked out once (levels() is asked for several times)
+  const CVM = new Map(); function coversOf(it, r) { const k = JSON.stringify([r, it.iw && it.iw.map(w => w.p)]); let c = CVM.get(k); if (!c) CVM.set(k, c = trCovers(r, it.iw)); return c; }
   // architectural items (rooms, walls, doors, windows, roof and external finishes): they stand between the finished floor and the wall top of their building; heights are typical, not read per element
   // Walls: floor to wall top, or the height band of a piece over a door / under or over a window (it.hz, metres above floor level).
   // Doors and windows with an opening rectangle in the wall (it.op = [[e0, n0, e1, n1, leaves]], heights from the door and window schedules: it.dh, it.ws, it.wh)
@@ -270,19 +326,23 @@ export function create(A) {
           z0 = z1 - h / 1000; rows.push(['top of concrete', z1], ['underside of concrete', z0]); }
         all(z0, z1); break; }
       case 'CT': case 'ICT': { const m = /(\d{3,4})\s*W\s*[x×]\s*(\d{3,4})\s*D/i.exec(it.note || ''); let dp = m ? +m[2] / 1000 : null;
-        if (Z) { z0 = Z[0]; z1 = Z[1]; if (z1 - z0 > 0.45) rows.push(['top of cover', z1], ['top of base', z0 + 0.2], ['underside of base', z0]); } else { z1 = FGL + 0.15; as = 'top of the trench walls taken at paving level EL +100.150'; if (dp == null) { dp = 1.2; as += '; depth of 1.2 m assumed'; } z0 = z1 - dp; }
+        if (Z) { z0 = Z[0]; z1 = Z[1]; if (z1 - z0 > 0.45) rows.push(['top of cover', z1], ['top of base', z0 + 0.2], ['underside of base', z0]); } else { z1 = FGL + 0.15; as = 'top of the covers taken at paving level EL +100.150'; if (dp == null) { dp = 1.2; as += '; depth of 1.2 m assumed'; } z0 = z1 - dp; if (dp > 0.45) rows.push(['top of cover', z1], ['underside of base', z0]); }
+        const deep = z1 - z0 > 0.45, ct = !deep ? 0 : it.cv ? (it.cv.length ? 0.01 : 0) : it.ct || CVT, zw = z1 - ct, H = [];   // the walls stop under the covers
         for (const r0 of polys) { const r = ccw(clean(r0), true), q = offset(r, 0.2); if (q && q.length === r.length && z1 - z0 > 0.45) { P.push({ k: 'x', rings: [r], z0, z1: z0 + 0.2 }); const op = trOpen(it, r);
-            if (!op) P.push({ k: 'x', rings: [r, q], z0: z0 + 0.2, z1 });
+            if (!op) P.push({ k: 'x', rings: [r, q], z0: z0 + 0.2, z1: zw });
             else for (let i = 0; i < r.length; i++) { const j = (i + 1) % r.length, a = r[i], b = r[j], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, ux = (b[0] - a[0]) / l, uy = (b[1] - a[1]) / l, at = s => [a[0] + ux * s, a[1] + uy * s], inn = s => [a[0] + ux * s - uy * 0.2, a[1] + uy * s + ux * 0.2]; let po = a, pi = q[i];
-              for (const o of op[i]) { P.push({ k: 'x', rings: [[po, at(o.s0), inn(o.s0), pi]], z0: z0 + 0.2, z1, part: 1 }); if (o.zb > z0 + 0.21) P.push({ k: 'x', rings: [[at(o.s0), at(o.s1), inn(o.s1), inn(o.s0)]], z0: z0 + 0.2, z1: Math.min(o.zb, z1), part: 1 }); po = at(o.s1); pi = inn(o.s1); }
-              P.push({ k: 'x', rings: [[po, b, q[j], pi]], z0: z0 + 0.2, z1, part: 1 }); } } else P.push({ k: 'x', rings: [r], z0, z1 }); }
-        // Intermediate wall inside a trench (it.iw, from a drawing): a wall along the line p, t thick and h high above the base, with cable openings op = [E of the centre, width, height] at its foot.
-        if (z1 - z0 > 0.45) for (const w of it.iw || []) { const t = (w.t || 0.2) / 2, zb = z0 + 0.2, zt = Math.min(z1, zb + (w.h || z1 - zb));
+              for (const o of op[i]) { P.push({ k: 'x', rings: [[po, at(o.s0), inn(o.s0), pi]], z0: z0 + 0.2, z1: zw, part: 1 }); if (o.zb > z0 + 0.21) P.push({ k: 'x', rings: [[at(o.s0), at(o.s1), inn(o.s1), inn(o.s0)]], z0: z0 + 0.2, z1: Math.min(o.zb, zw), part: 1 }); po = at(o.s1); pi = inn(o.s1); }
+              P.push({ k: 'x', rings: [[po, b, q[j], pi]], z0: z0 + 0.2, z1: zw, part: 1 }); } } else P.push({ k: 'x', rings: [r], z0, z1: zw }); H.push({ k: 'x', rings: [r], z0, z1 }); }
+        // Intermediate wall inside a trench (it.iw, from a drawing): a wall along the line p, t thick and h high above the base, with cable openings at its foot: op = [E of the centre, width, height], os = [distance of the centre along the line, width, height].
+        if (deep) for (const w of it.iw || []) { const t = (w.t || 0.2) / 2, zb = z0 + 0.2, zt = Math.min(zw, zb + (w.h || zw - zb));
           for (let i = 0; i + 1 < w.p.length; i++) { const a = w.p[i], b = w.p[i + 1], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, ux = (b[0] - a[0]) / l, uy = (b[1] - a[1]) / l;
             const qd = (s0, s1, za) => { if (s1 - s0 > 0.01 && zt - za > 0.01) P.push({ k: 'x', rings: [[[a[0] + ux * s0 + uy * t, a[1] + uy * s0 - ux * t], [a[0] + ux * s1 + uy * t, a[1] + uy * s1 - ux * t], [a[0] + ux * s1 - uy * t, a[1] + uy * s1 + ux * t], [a[0] + ux * s0 - uy * t, a[1] + uy * s0 + ux * t]]], z0: za, z1: zt, part: 1 }); };
-            const ops = (w.op || []).filter(o => o[0] >= Math.min(a[0], b[0]) && o[0] < Math.max(a[0], b[0])).map(o => { const c = (o[0] - a[0]) / ux; return [Math.max(0, c - o[1] / 2), Math.min(l, c + o[1] / 2), o[2]]; }).sort((x, y) => x[0] - y[0]);
+            const ops = (w.op || []).filter(o => o[0] >= Math.min(a[0], b[0]) && o[0] < Math.max(a[0], b[0])).map(o => { const c = (o[0] - a[0]) / ux; return [Math.max(0, c - o[1] / 2), Math.min(l, c + o[1] / 2), o[2]]; }).concat((w.os || []).map(o => [Math.max(0, o[0] - o[1] / 2), Math.min(l, o[0] + o[1] / 2), o[2]])).sort((x, y) => x[0] - y[0]);
             let s = 0; for (const o of ops) { qd(s, o[0], zb); qd(o[0], o[1], zb + o[2]); s = o[1]; } qd(s, l, zb); } }
-        break; }
+        if (ct) { let n = 0; const top = (S, M) => { for (const c of S) { n++; P.push({ k: 'x', rings: [c.r], z0: zw + (it.cv ? 0.007 : 0), z1: it.cv ? z1 + 0.004 : z1, part: 1, cv: 1, ...(c.pt ? { pt: 1 } : {}) }); } for (const m of M) P.push({ k: 'x', rings: [m], z0: z1, z1: z1 + 0.004, part: 1, cap: 1, cv: 1, pt: 1 }); };
+          if (it.cv) top(trPlates(it.cv), []); else for (const h of H) { const c = coversOf(it, h.rings[0]); top(c.S, c.M); P.push({ k: 'x', rings: h.rings, z0: zw, z1: z1 - 0.03, part: 1, cap: 1, jt: 1, f: 0.45 }); /* the seal seen in the joints */ }
+          rows.push([it.cv ? 'steel cover plates' : 'cover slabs', null, n]); }
+        P.H = H; break; }
       case 'PIPE': return null;                                  // placed afterwards, between the structures they join
       case 'FEX': { const bof = b && b.bof != null ? b.bof : 98; z1 = FGL; z0 = Z ? Z[0] : bof - 0.05 - ((b && b.fl) || 0.3); if (!Z && !(b && b.bof != null)) as = 'formation level taken as EL +97.650 (typical: bottom of footing EL +98.000, 50 mm blinding, 300 mm structural fill)';
         rows.push(['ground', z1], ['formation (under the structural fill)', z0]); all(z0, z1, { open: 1 }); break; }
@@ -319,7 +379,7 @@ export function create(A) {
     }
     if (it.zn) as = String(it.zn);                               // note written with the levels when they were read from a drawing
     if (!rows.length) rows.push(['top', z1], ['bottom', z0]);
-    return { P, z0, z1, as, rows, rm: it.zr ? String(it.zr) : '' };
+    return { P, z0, z1, as, rows, rm: it.zr ? String(it.zr) : '', ...(P.H ? { H: P.H } : {}) /* H: plain solids for the selection outline, where the drawn ones are many */ };
   }
   // Concrete quantity of one item in m³, from the same solids the 3D view draws: {q, as} (as = what was assumed), or null when the item is not concrete.
   // Chambers (manholes, catch basins, valve pits) are counted as base + walls (+ cover slab for manholes), duct banks less their ducts, trenches without their covers.
@@ -369,8 +429,8 @@ export function create(A) {
       for (const p of L.P) for (const r0 of p.rings) { const r = ccw(clean(r0), true), c = chamber(it, r); let A0 = Math.abs(area(r)), w = shell(r, c.t); if (c.side) { A0 = c.side * c.side; w = A0 - (c.side - 2 * c.t) ** 2; } else if ((it.mh || {}).dc || (it.cb || {}).tr) w += cells(r, c.t);   // cross walls of double manholes and sand traps
         q += A0 * c.tb + Math.max(0, A0 - (c.hole || 0)) * c.tc + w * Math.max(0, H - c.tb - c.tc); src = c.src; }
       add(src); }
-    else if ((ty === 'CT' || ty === 'ICT') && H > 0.45) { for (const g of it.g || []) if (g.k === 'p') { const r = ccw(clean(g.p), true); q += Math.abs(area(r)) * 0.2 + shell(r, 0.2) * (H - 0.2); const op = trOpen(it, r); if (op) for (const e of op) for (const o of e) q -= Math.max(0, o.s1 - o.s0) * 0.2 * Math.max(0, L.z1 - Math.max(o.zb, L.z0 + 0.2)); }
-      for (const w of it.iw || []) { const t = w.t || 0.2, h = Math.min(H - 0.2, w.h || H - 0.2); for (let i = 0; i + 1 < w.p.length; i++) q += Math.hypot(w.p[i + 1][0] - w.p[i][0], w.p[i + 1][1] - w.p[i][1]) * t * h; for (const o of w.op || []) q -= o[1] * o[2] * t; } }   // base + walls, less the wall left open where another trench joins; the covers are precast
+    else if ((ty === 'CT' || ty === 'ICT') && H > 0.45) { const ct = it.cv ? 0.01 : it.ct || CVT; for (const g of it.g || []) if (g.k === 'p') { const r = ccw(clean(g.p), true); q += Math.abs(area(r)) * 0.2 + shell(r, 0.2) * (H - 0.2 - ct); const op = trOpen(it, r); if (op) for (const e of op) for (const o of e) q -= Math.max(0, o.s1 - o.s0) * 0.2 * Math.max(0, L.z1 - ct - Math.max(o.zb, L.z0 + 0.2)); }
+      for (const w of it.iw || []) { const t = w.t || 0.2, h = Math.min(H - 0.2 - ct, w.h || H - 0.2); for (let i = 0; i + 1 < w.p.length; i++) q += Math.hypot(w.p[i + 1][0] - w.p[i][0], w.p[i + 1][1] - w.p[i][1]) * t * h; for (const o of [...(w.op || []), ...(w.os || [])]) q -= o[1] * o[2] * t; } }   // base + walls up to the covers, less the wall left open where another trench joins; the covers are precast and not counted
     else { for (const p of L.P) if (p.k === 'x' && !p.open) q += ringsArea(p.rings) * Math.max(0, p.z1 - p.z0);
       if (ty === 'EDB' || ty === 'IDB') { const d = it.db || {}, n = (num(d.r) || 0) * (num(d.c) || 0), dia = (num(d.dia) || 0) / 1000; let len = num(d.w) ? L.P.reduce((a, p) => a + ringsArea(p.rings), 0) / num(d.w) * 1000 : 0;   // the length drawn, not the length in the tag box: several banks run on over the next sheet
         if (!(len > 0)) { len = 0; for (const p of L.P) for (const r of p.rings) { const b = box(r); len += Math.max(b[2] - b[0], b[3] - b[1]); } }
@@ -446,12 +506,12 @@ export function create(A) {
   function tris(rings) { const c = rings[0]; if (rings.length === 1) { if (c.length === 3) return { v: c, f: [[0, 1, 2]] };
       if (c.length === 4) { const s = i => { const a = c[i], b = c[(i + 1) % 4], d = c[(i + 2) % 4]; return (b[0] - a[0]) * (d[1] - b[1]) - (b[1] - a[1]) * (d[0] - b[0]) > 0; }; if (s(0) === s(1) && s(1) === s(2) && s(2) === s(3)) return { v: c, f: [[0, 1, 2], [0, 2, 3]] }; } }
     const V = r => r.map(p => new THREE.Vector2(p[0], p[1])); let f = []; try { f = THREE.ShapeUtils.triangulateShape(V(c), rings.slice(1).map(V)); } catch (_) { } return { v: rings.flat(), f }; }
-  function prism(buf, rings, z0, z1, o) { const y0 = z0 - FGL, y1 = z1 - FGL, R = [ccw(clean(rings[0]), true), ...rings.slice(1).map(r => ccw(clean(r), false))].filter(r => r.length >= 3); if (!R.length || !(y1 > y0)) return;
+  function prism(buf, rings, z0, z1, o) { /* o.cap: only the top face (paint and seals of the trench covers) */ const y0 = z0 - FGL, y1 = z1 - FGL, R = [ccw(clean(rings[0]), true), ...rings.slice(1).map(r => ccw(clean(r), false))].filter(r => r.length >= 3); if (!R.length || !(y1 > y0)) return;
     if (o && o.under) { const T = tris(R); for (const [i, j, k] of T.f) { const a = T.v[i], b = T.v[j], c = T.v[k]; buf.tri([a[0] - E0, y0, -(a[1] - N0)], [b[0] - E0, y0, -(b[1] - N0)], [c[0] - E0, y0, -(c[1] - N0)], 0, -1, 0); } return; } /* false ceiling: underside only, so it shows from inside the room and never from above */
-    for (const r of R) for (let i = 0; i < r.length; i++) { const p = r[i], q = r[(i + 1) % r.length], dx = q[0] - p[0], dy = q[1] - p[1], l = Math.hypot(dx, dy); if (l < 1e-5) continue; const nx = dy / l, nz = dx / l, px = p[0] - E0, pz = -(p[1] - N0), qx = q[0] - E0, qz = -(q[1] - N0);
+    const cap = !!(o && o.cap); if (!cap) for (const r of R) for (let i = 0; i < r.length; i++) { const p = r[i], q = r[(i + 1) % r.length], dx = q[0] - p[0], dy = q[1] - p[1], l = Math.hypot(dx, dy); if (l < 1e-5) continue; const nx = dy / l, nz = dx / l, px = p[0] - E0, pz = -(p[1] - N0), qx = q[0] - E0, qz = -(q[1] - N0);
       const a = [px, y0, pz], b = [qx, y0, qz], c = [qx, y1, qz], d = [px, y1, pz]; buf.tri(a, b, c, nx, 0, nz); buf.tri(a, c, d, nx, 0, nz); }
     const T = tris(R); for (const [i, j, k] of T.f) { const a = T.v[i], b = T.v[j], c = T.v[k]; if (!(o && o.open)) buf.tri([a[0] - E0, y1, -(a[1] - N0)], [b[0] - E0, y1, -(b[1] - N0)], [c[0] - E0, y1, -(c[1] - N0)], 0, 1, 0);
-      buf.tri([a[0] - E0, y0, -(a[1] - N0)], [b[0] - E0, y0, -(b[1] - N0)], [c[0] - E0, y0, -(c[1] - N0)], 0, o && o.open ? 1 : -1, 0); } }
+      if (!cap) buf.tri([a[0] - E0, y0, -(a[1] - N0)], [b[0] - E0, y0, -(b[1] - N0)], [c[0] - E0, y0, -(c[1] - N0)], 0, o && o.open ? 1 : -1, 0); } }
   function tube(buf, pts, r, S = 10) { for (let s = 1; s < pts.length; s++) { const a = W(...pts[s - 1]), b = W(...pts[s]); let dx = b[0] - a[0], dy = b[1] - a[1], dz = b[2] - a[2]; const l = Math.hypot(dx, dy, dz); if (l < 1e-4) continue; dx /= l; dy /= l; dz /= l;
       let ux = -dz, uy = 0, uz = dx; const ul = Math.hypot(ux, uz); if (ul < 1e-4) { ux = 1; uz = 0; } else { ux /= ul; uz /= ul; } const wx = dy * uz - dz * uy, wy = dz * ux - dx * uz, wz = dx * uy - dy * ux;
       const pt = (c, k) => { const t = k / S * 2 * Math.PI, cs = Math.cos(t) * r, sn = Math.sin(t) * r; return [c[0] + ux * cs + wx * sn, c[1] + uy * cs + wy * sn, c[2] + uz * cs + wz * sn]; };
@@ -765,7 +825,7 @@ export function create(A) {
   /* ----- selection outlines: the selected item (blue) and the lasso set (orange) ----- */
   const hl = { n: 0, m: [] };
   function drawHl() { for (const m of hl.m) { scene.remove(m); m.geometry.dispose(); m.material.dispose(); } hl.m = []; hl.n = 0; hlD = cam.dist; const grow = clamp(cam.dist * 0.0035, 0.03, 6);
-    const add = (list, color) => { const buf = new Buf(), fr = []; for (const g of list) for (const it of g.m || [g]) { const L = LVL.get(it), r = REC.get(it); if (!L || !r || !M[r.k].visible) continue; hl.n++; if (r.fr) { fr.push(...r.fr); continue; } emit(buf, L.P, grow); }
+    const add = (list, color) => { const buf = new Buf(), fr = []; for (const g of list) for (const it of g.m || [g]) { const L = LVL.get(it), r = REC.get(it); if (!L || !r || !M[r.k].visible) continue; hl.n++; if (r.fr) { fr.push(...r.fr); continue; } emit(buf, L.H || L.P, grow); }
       if (fr.length) { const q = frInst(fr), g = frGeom(frb(false), { n: q.n, ib: new THREE.InstancedInterleavedBuffer(q.a, 16, 1) }, null), u = () => ({ uColor: { value: new THREE.Color(color) }, uGrow: { value: clamp(grow, 0.03, 0.35) }, uSh: { value: 0 } });
         const a = new THREE.Mesh(g, frMat({ side: THREE.BackSide }, u())); a.renderOrder = 2; const b = new THREE.Mesh(g, frMat({ side: THREE.BackSide, transparent: true, depthTest: false, depthWrite: false }, { ...u(), uOp: { value: 0.22 } })); b.renderOrder = 9; for (const m of [a, b]) { m.frustumCulled = false; scene.add(m); hl.m.push(m); } }
       if (!buf.n) return;

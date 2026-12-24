@@ -191,9 +191,9 @@ const SKYF = `precision highp float; varying vec3 vD; void main(){ vec3 d=normal
 }`;
 
 /* ================================================================================================================================== */
-// H: what m3d.js hands over: {THREE, A, D, B, M, REC, ctx, scene, renderer, cam, camera, wk, bldLevels, Buf, emit, box, E0, N0}
+// H: what m3d.js hands over: {THREE, A, D, B, M, REC, ctx, scene, renderer, cam, camera, wk, bldLevels, Buf, emit, box, E0, N0, inval, cull, unshare}
 export function createReal(H) {
-  const { THREE, A, D, B, M, REC, ctx, scene, renderer, cam, camera, wk, bldLevels, Buf, emit, box, E0, N0, inval } = H;
+  const { THREE, A, D, B, M, REC, ctx, scene, renderer, cam, camera, wk, bldLevels, Buf, emit, box, E0, N0, inval, cull, unshare } = H;
   const t0 = performance.now();
   const hex = h => { const n = parseInt(h.slice(1), 16); return [n >> 16 & 255, n >> 8 & 255, n & 255]; };
 
@@ -314,7 +314,7 @@ export function createReal(H) {
   const done = new Set(), glass = {}, byK = {}; for (const r of REC.values()) (byK[r.k] = byK[r.k] || []).push(r);
   function mesh(g, m, ro) { const o = new THREE.Mesh(g, m); o.frustumCulled = false; o.renderOrder = ro; o.visible = false; scene.add(o); return o; }
   function ensure(k) { if (done.has(k)) return; done.add(k); const pos = B[k].pos, g = M[k].geometry, n = pos.length / 3; if (!n) return; let gl = 0;
-    const rn = attrs(g, n, (rn, rc) => { for (const r of byK[k] || []) { const it = r.it, code = it.part === 'OSA' ? codeOf(it.bn) : '', o = OUT[code] || null, X = { code, o, m: IX.has(code) ? IX.get(code) : 15 }; let v = r.v0; const Q = r.P, pv = r.pv; for (let i = 0; i < Q.length; i++) { const e = pv[i]; if (e <= v) continue; const S = specOf(it, Q[i], X); if (S.k === K.GLASS) gl += e - v; paint(pos, v, e, S, rn, rc, Q[i].ax); v = e; } } });
+    const rn = attrs(g, n, (rn, rc) => { for (const r of byK[k] || []) { const it = r.it, code = it.part === 'OSA' ? codeOf(it.bn) : '', o = OUT[code] || null, X = { code, o, m: IX.has(code) ? IX.get(code) : 15 }; let v = r.v0; const Q = r.P, pv = r.pv; for (let i = 0; i < Q.length; i++) { const e = pv[i]; if (e <= v) continue; const S = specOf(it, Q[i], X); if (S.k === K.GLASS) gl += e - v; paint(pos, v, e, S, rn, rc, Q[i].ax); v = e; } } }); unshare(k);
     if (gl) { const p = new Float32Array(gl * 3); let j = 0; for (let v = 0; v < n; v++) if (rn[v * 4 + 3] === K.GLASS) { p[j++] = pos[v * 3]; p[j++] = pos[v * 3 + 1]; p[j++] = pos[v * 3 + 2]; } const q = new THREE.BufferGeometry(); q.setAttribute('position', new THREE.BufferAttribute(p, 3)); attrs(q, gl, (a, b) => paint(p, 0, gl, sp(K.GLASS, '#8fb0ba'), a, b)); glass[k] = mesh(q, glassM, 6); } }
   const fromBuf = (b, S, m, ro) => { const p = new Float32Array(b.p), g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(p, 3)); attrs(g, p.length / 3, (a, c) => paint(p, 0, p.length / 3, S, a, c)); return mesh(g, m, ro); };
 
@@ -349,7 +349,7 @@ gl_Position=projectionMatrix*viewMatrix*p; if(k==${K.GLASS}||k==${K.HIDE}) gl_Po
     try { if (!rt) { rt = new THREE.WebGLRenderTarget(SS, SS, { format: THREE.RedFormat, type: THREE.UnsignedByteType, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, generateMipmaps: false }); const dt = new THREE.DepthTexture(SS, SS, THREE.UnsignedIntType); dt.compareFunction = THREE.LessEqualCompare; dt.minFilter = dt.magFilter = THREE.LinearFilter; rt.depthTexture = dt; }
       const L = R * 1.3 + 90; lcam.left = -R; lcam.right = R; lcam.top = R; lcam.bottom = -R; lcam.near = 0; lcam.far = L * 2; lcam.position.set(px + SUN.x * L, SUN.y * L, pz + SUN.z * L); lcam.lookAt(px, 0, pz); lcam.updateProjectionMatrix(); lcam.updateMatrixWorld(true);
       const vis = scene.children.map(o => o.visible); for (const o of scene.children) o.visible = casters.includes(o); scene.overrideMaterial = dMat; dMat.side = wk.on ? THREE.DoubleSide : THREE.FrontSide; /* walking: the false ceilings, seen only from below, keep the sun out too */
-      const a = renderer.getRenderTarget(); U.uSO.value = 0; try { renderer.setRenderTarget(rt); renderer.clear(); renderer.render(scene, lcam);
+      const a = renderer.getRenderTarget(); U.uSO.value = 0; try { renderer.setRenderTarget(rt); renderer.clear(); cull(lcam, SS / (2 * R)); /* only what stands in the picture of the shadows */ renderer.render(scene, lcam);
           if (steel) { scene.overrideMaterial = null; const ms = steel.m.map(o => o.material), ac = renderer.autoClear; for (const o of scene.children) o.visible = false; for (const o of steel.m) { o.visible = true; o.material = steel.mat; } renderer.autoClear = false; try { renderer.render(scene, lcam); } finally { renderer.autoClear = ac; steel.m.forEach((o, i) => { o.material = ms[i]; }); } } } finally { renderer.setRenderTarget(a); scene.overrideMaterial = null; scene.children.forEach((o, i) => { o.visible = vis[i]; }); }
       U.uSM.value.set(0.5, 0, 0, 0.5, 0, 0.5, 0, 0.5, 0, 0, 0.5, 0.5, 0, 0, 0, 1).multiply(lcam.projectionMatrix).multiply(lcam.matrixWorldInverse); U.uSh.value = rt.depthTexture; U.uSt.value = 1 / SS; U.uR.value = R * 2; U.uSO.value = 1; }
     catch (e) { console.warn('3D shadows off', e); shOff = true; U.uSO.value = 0; } }

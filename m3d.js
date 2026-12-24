@@ -54,18 +54,23 @@ const LX = 0.5, LY = 0.8, LZ = 0.33;
 const shade = (x, y, z) => 0.34 + 0.66 * clamp((x * LX + y * LY + z * LZ) / 0.8, 0, 1);
 const faceShade = shade;   // the same under a name that nothing inside create() hides
 // P = positions, S = shade, n = vertices so far: arrays that grow by half when they are full (plain arrays took three times as long and left as much again to clean up). p and s are views of the filled part.
-class Buf { constructor() { this.P = new Float32Array(1152); this.S = new Float32Array(384); this.n = 0; }
+// A buffer of a mesh group (new Buf(true)) also keeps, for the index it is drawn with (see "what is drawn of a mesh group"): Q = its solids,
+// and L1, L2 = triangles (three vertex numbers each) that stand for the round shapes from far away, with fewer sides, made of the same vertices.
+class Buf { constructor(group) { this.P = new Float32Array(1152); this.S = new Float32Array(384); this.n = 0; if (group) { this.Q = []; this.L1 = []; this.L2 = []; } }
   get p() { return this.P.subarray(0, this.n * 3); }
   get s() { return this.S.subarray(0, this.n); }
   put(a, b, c, r, s, t) { const n = this.n; if (n + 3 > this.S.length) { const m = Math.ceil(this.S.length / 2) * 3, P = new Float32Array(m * 3), S = new Float32Array(m); P.set(this.P); S.set(this.S); this.P = P; this.S = S; }
     const P = this.P, S = this.S; let i = n * 3; P[i++] = a[0]; P[i++] = a[1]; P[i++] = a[2]; P[i++] = b[0]; P[i++] = b[1]; P[i++] = b[2]; P[i++] = c[0]; P[i++] = c[1]; P[i] = c[2]; S[n] = r; S[n + 1] = s; S[n + 2] = t; this.n = n + 3; }
   tri(a, b, c, nx, ny, nz) { const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], vx = c[0] - a[0], vy = c[1] - a[1], vz = c[2] - a[2];
-    if ((uy * vz - uz * vy) * nx + (uz * vx - ux * vz) * ny + (ux * vy - uy * vx) * nz < 0) { const t = b; b = c; c = t; }
-    const s = shade(nx, ny, nz); this.put(a, b, c, s, s, s); }
+    const w = (uy * vz - uz * vy) * nx + (uz * vx - ux * vz) * ny + (ux * vy - uy * vx) * nz < 0; if (w) { const t = b; b = c; c = t; }
+    const s = shade(nx, ny, nz); this.put(a, b, c, s, s, s); return w ? 1 : 0; }   // 1 = the second and third corner were exchanged
   // the same with a normal per corner (round surfaces look round)
   tri3(a, b, c, m, n, o) { const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], vx = c[0] - a[0], vy = c[1] - a[1], vz = c[2] - a[2], x = m[0] + n[0] + o[0], y = m[1] + n[1] + o[1], z = m[2] + n[2] + o[2];
-    if ((uy * vz - uz * vy) * x + (uz * vx - ux * vz) * y + (ux * vy - uy * vx) * z < 0) { let t = b; b = c; c = t; t = n; n = o; o = t; }
-    this.put(a, b, c, shade(m[0], m[1], m[2]), shade(n[0], n[1], n[2]), shade(o[0], o[1], o[2])); } }
+    const w = (uy * vz - uz * vy) * x + (uz * vx - ux * vz) * y + (ux * vy - uy * vx) * z < 0; if (w) { let t = b; b = c; c = t; t = n; n = o; o = t; }
+    this.put(a, b, c, shade(m[0], m[1], m[2]), shade(n[0], n[1], n[2]), shade(o[0], o[1], o[2])); return w ? 1 : 0; } }
+// Round shapes of S sides from far away: with S1 = half of the sides, and S2 = a quarter (at least 6). For side j of the fewer sides: the first and the last of the sides it replaces.
+const fewer = S => S < 9 ? null : [Math.max(6, Math.ceil(S / 2)), Math.max(6, Math.ceil(S / 4))], sides = (S, T, j) => [Math.round(j * S / T) % S, Math.round((j + 1) * S / T) - 1];
+const sag = T => 1 - Math.cos(Math.PI / T);   // how far a circle of radius 1 is from its polygon of T sides
 
 /* ---------- steel frames with their real sections (Ammar 23 Dec: "for the steel structure, draw them following their design shape") ----------
    An item's frame is it.fr:
@@ -501,7 +506,7 @@ export function create(A) {
   function inval() { dirty = true; if (on && !raf) raf = requestAnimationFrame(frame); }
   let hlD = 0;
   function eqSide() { const v = wk.on ? THREE.DoubleSide : THREE.FrontSide; for (const k of INF) { const m = M[k] && M[k].material; if (m && m.side !== v) { m.side = v; m.needsUpdate = true; } } }   // walking: equipment keeps its walls, floor and roof when one steps inside it
-  function frame(t) { raf = 0; if (!on || !dirty) return; dirty = false; place(); eqSide(); if (FUR) FUR.tick(cam, wk.on); if (hl.n && Math.abs(Math.log(cam.dist / hlD)) > 0.22) drawHl(); frLod(); if (GRA) GRA.tick(); if (RL) RL.frame(); renderer.render(scene, camera); drawOv(); compass(); if (wk.on) drawMini(); }
+  function frame(t) { raf = 0; if (!on || !dirty) return; dirty = false; place(); eqSide(); if (FUR) FUR.tick(cam, wk.on); if (hl.n && Math.abs(Math.log(cam.dist / hlD)) > 0.22) drawHl(); frLod(); if (GRA) GRA.tick(); if (RL) RL.frame(); cull(camera, pxAt()); renderer.render(scene, camera); drawOv(); compass(); if (wk.on) drawMini(); }
   const rc = new THREE.Raycaster(), v2 = new THREE.Vector2(), v3 = new THREE.Vector3();
   function ray(cx, cy) { const r = canvas.getBoundingClientRect(); v2.set((cx - r.left) / r.width * 2 - 1, -((cy - r.top) / r.height * 2 - 1)); rc.setFromCamera(v2, camera); return rc.ray; }
   function ground(cx, cy, y = 0) { const q = ray(cx, cy); if (q.direction.y > -1e-4) return null; const t = (y - q.origin.y) / q.direction.y; if (t <= 0 || t > 60000) return null; return [q.origin.x + q.direction.x * t, q.origin.z + q.direction.z * t]; }
@@ -524,8 +529,11 @@ export function create(A) {
   function tube(buf, pts, r, S = 10) { for (let s = 1; s < pts.length; s++) { const a = W(...pts[s - 1]), b = W(...pts[s]); let dx = b[0] - a[0], dy = b[1] - a[1], dz = b[2] - a[2]; const l = Math.hypot(dx, dy, dz); if (l < 1e-4) continue; dx /= l; dy /= l; dz /= l;
       let ux = -dz, uy = 0, uz = dx; const ul = Math.hypot(ux, uz); if (ul < 1e-4) { ux = 1; uz = 0; } else { ux /= ul; uz /= ul; } const wx = dy * uz - dz * uy, wy = dz * ux - dx * uz, wz = dx * uy - dy * ux;
       const pt = (c, k) => { const t = k / S * 2 * Math.PI, cs = Math.cos(t) * r, sn = Math.sin(t) * r; return [c[0] + ux * cs + wx * sn, c[1] + uy * cs + wy * sn, c[2] + uz * cs + wz * sn]; };
-      for (let k = 0; k < S; k++) { const t = (k + 0.5) / S * 2 * Math.PI, nx = ux * Math.cos(t) + wx * Math.sin(t), ny = uy * Math.cos(t) + wy * Math.sin(t), nz = uz * Math.cos(t) + wz * Math.sin(t), p0 = pt(a, k), p1 = pt(a, k + 1), q0 = pt(b, k), q1 = pt(b, k + 1);
-        buf.tri(p0, p1, q1, nx, ny, nz); buf.tri(p0, q1, q0, nx, ny, nz); if (s === 1) buf.tri(a, p0, p1, -dx, -dy, -dz); if (s === pts.length - 1) buf.tri(b, q0, q1, dx, dy, dz); } } }
+      const F = buf.Q && fewer(S), f0 = buf.n, x0 = F && [], x1 = F && [], e0 = F && [], ee = F && [];   // for each side: where its triangles start, and which of them were turned
+      for (let k = 0; k < S; k++) { const t = (k + 0.5) / S * 2 * Math.PI, nx = ux * Math.cos(t) + wx * Math.sin(t), ny = uy * Math.cos(t) + wy * Math.sin(t), nz = uz * Math.cos(t) + wz * Math.sin(t), p0 = pt(a, k), p1 = pt(a, k + 1), q0 = pt(b, k), q1 = pt(b, k + 1), n = buf.n;
+        const w = buf.tri(p0, p1, q1, nx, ny, nz); buf.tri(p0, q1, q0, nx, ny, nz); if (F) { x0.push(n); x1.push(w); e0.push(buf.n); } if (s === 1) { const v = buf.tri(a, p0, p1, -dx, -dy, -dz); if (F) ee.push(v); } if (s === pts.length - 1) { const v = buf.tri(b, q0, q1, dx, dy, dz); if (F) ee.push(v); } }
+      if (F) { const nc = ee.length / S; F.forEach((T, l) => { const L = l ? buf.L2 : buf.L1; for (let j = 0; j < T; j++) { const [g, h] = sides(S, T, j), w = x1[g], A0 = x0[g], B0 = x0[h], p0 = A0, q0 = A0 + 4 + (1 - w), p1 = B0 + 1 + w, q1 = B0 + 2 - w; if (w) L.push(p0, q1, p1, p0, q0, q1); else L.push(p0, p1, q1, p0, q1, q0);
+            for (let i = 0; i < nc; i++) { const v = ee[g * nc + i], u = e0[g] + i * 3, z = e0[h] + i * 3; if (v) L.push(u, z + 1, u + 2); else L.push(u, u + 1, z + 2); } } }); } } }
   function hull(buf, h) { const n = h.length, T = h.map(v => W(v[0], v[1], v[3])), Bt = h.map(v => W(v[0], v[1], v[2])), nrm = (a, b, c) => { const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], vx = c[0] - a[0], vy = c[1] - a[1], vz = c[2] - a[2]; let x = uy * vz - uz * vy, y = uz * vx - ux * vz, z = ux * vy - uy * vx; const l = Math.hypot(x, y, z) || 1; return [x / l, y / l, z / l]; };
     const tri = (a, b, c, up) => { let m = nrm(a, b, c); if (up != null && (m[1] > 0) !== up) { m = [-m[0], -m[1], -m[2]]; buf.tri(a, c, b, m[0], m[1], m[2]); } else buf.tri(a, b, c, m[0], m[1], m[2]); };
     let cx = 0, cz = 0; for (const t of T) { cx += t[0] / n; cz += t[2] / n; }
@@ -540,7 +548,9 @@ export function create(A) {
     const C = []; for (let k = 0; k <= S; k++) { const t = k % S / S * 2 * Math.PI, a = Math.cos(t), b = Math.sin(t); C.push([e1[0] * a + e2[0] * b, e1[1] * a + e2[1] * b, e1[2] * a + e2[2] * b]); }
     const at = (q, c) => [O[0] + u[0] * q[0] + c[0] * q[1], O[1] + u[1] * q[0] + c[1] * q[1], O[2] + u[2] * q[0] + c[2] * q[1]];
     for (let i = 0; i < R.length; i++) { const a = R[i], b = R[(i + 1) % R.length]; if (a[1] < 1e-6 && b[1] < 1e-6) continue; const l = Math.hypot(b[0] - a[0], b[1] - a[1]); if (l < 1e-6) continue; const nh = (b[1] - a[1]) / l, nr = (a[0] - b[0]) / l, N = c => [u[0] * nh + c[0] * nr, u[1] * nh + c[1] * nr, u[2] * nh + c[2] * nr];
-      for (let k = 0; k < S; k++) { const c = C[k], g = C[k + 1], m = N(c), q = N(g), A = at(a, c), B1 = at(a, g), D1 = at(b, c), E = at(b, g); if (a[1] > 1e-6) buf.tri3(A, B1, E, m, q, q); if (b[1] > 1e-6) buf.tri3(A, E, D1, m, q, m); } } }
+      const F = buf.Q && fewer(S), t1 = [], t2 = [];
+      for (let k = 0; k < S; k++) { const c = C[k], g = C[k + 1], m = N(c), q = N(g), A = at(a, c), B1 = at(a, g), D1 = at(b, c), E = at(b, g); if (a[1] > 1e-6) { const n = buf.n; t1.push(n, buf.tri3(A, B1, E, m, q, q)); } if (b[1] > 1e-6) { const n = buf.n; t2.push(n, buf.tri3(A, E, D1, m, q, m)); } }
+      if (F) F.forEach((T, l) => { const L = l ? buf.L2 : buf.L1; for (let j = 0; j < T; j++) { const [g, h] = sides(S, T, j); if (t1.length) L.push(t1[g * 2], t1[h * 2] + 1, t1[h * 2] + 2); if (t2.length) { const w = t2[g * 2 + 1], u = t2[g * 2], z = t2[h * 2]; if (w) L.push(u, u + 1, z + 2); else L.push(u, z + 1, u + 2); } } }); } }
   // triangle shape (kind m); grown along its corner normals for the selection outline
   function solidM(buf, s, grow) { const m = s.m, f = s.i, w = s.w, n = m.length / 3, V = []; for (let j = 0; j < n; j++) V.push(W(w[0] + m[j * 3] / 1000, w[1] + m[j * 3 + 1] / 1000, w[2] + m[j * 3 + 2] / 1000));
     const nrm = (a, b, c) => { const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], vx = c[0] - a[0], vy = c[1] - a[1], vz = c[2] - a[2]; return [uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx]; };
@@ -548,8 +558,10 @@ export function create(A) {
     for (let j = 0; j < f.length; j += 3) { const a = V[f[j]], b = V[f[j + 1]], c = V[f[j + 2]], q = nrm(a, b, c), l = Math.hypot(...q); if (l < 1e-9) continue; buf.tri(a, b, c, q[0] / l, q[1] / l, q[2] / l);
       if (s.dp) { const d = v => [v[0], v[1] - s.dp, v[2]]; buf.tri(d(a), d(c), d(b), -q[0] / l, -q[1] / l, -q[2] / l); } } }   // a paving with levels: its underside, dp below, so that it is as see-through as a flat one
   // leafy ball: a sphere of 80 triangles with uneven radius
-  let BALL = null; function ball(buf, s, grow) { if (!BALL) { const g = new THREE.IcosahedronGeometry(1, 1), p = g.attributes.position.array; BALL = []; for (let i = 0; i < p.length; i += 3) BALL.push([p[i], p[i + 1], p[i + 2]]); g.dispose(); }
+  let BALL = null; function ball(buf, s, grow) { if (!BALL) { const g = new THREE.IcosahedronGeometry(1, 1), p = g.attributes.position.array; BALL = []; for (let i = 0; i < p.length; i += 3) BALL.push([p[i], p[i + 1], p[i + 2]]); g.dispose();
+      BALL.c = []; for (let f = 0; f < BALL.length; f += 12) { const K = BALL.slice(f, f + 12).map(v => v.map(q => q.toFixed(4)).join()); K.forEach((q, i) => { if (K.indexOf(q) === i && K.lastIndexOf(q) === i) BALL.c.push(f + i); }); } }   // c: the corners of the 20 large faces, each of which is four triangles
     const c = W(...s.c), V = BALL.map(v => { const h = Math.sin(Math.round(v[0] * 50) * 12.9898 + Math.round(v[1] * 50) * 78.233 + Math.round(v[2] * 50) * 37.719 + s.sd) * 43758.5453, k = 0.8 + 0.34 * (h - Math.floor(h)); return [c[0] + v[0] * (s.r * k + grow), c[1] + v[1] * (s.q * k + grow), c[2] + v[2] * (s.r * k + grow)]; });
+    if (buf.Q) for (let i = 0, n = buf.n, C = BALL.c; i < C.length; i += 3) { const t = [n + C[i], n + C[i + 1], n + C[i + 2]]; buf.L1.push(...t); buf.L2.push(...t); }
     for (let i = 0; i < V.length; i += 3) { const a = V[i], b = V[i + 1], d = V[i + 2], ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], vx = d[0] - a[0], vy = d[1] - a[1], vz = d[2] - a[2]; let x = uy * vz - uz * vy, y = uz * vx - ux * vz, z = ux * vy - uy * vx; const l = Math.hypot(x, y, z) || 1, o = x * (a[0] - c[0]) + y * (a[1] - c[1]) + z * (a[2] - c[2]) < 0 ? -l : l; buf.tri(a, b, d, x / o, y / o, z / o); } }
   const shade = (buf, n0, s) => { if (s.f || s.gl || s.tn) for (let i = n0, S = buf.S; i < buf.n; i++) S[i] = s.gl ? -S[i] : Math.min(9, S[i] * (s.f || 1)) + 10 * (s.tn || 0); };   // f = lighter or darker, tn = material tint, gl = glass
   function emit(buf, P, grow = 0) { for (const s of P) { if (grow && s.under) continue; if (s.k === 't' || s.k === 'h' || s.k === 'b' || s.k === 'v' || s.k === 'm') { const n0 = buf.n; if (s.k === 't') tube(buf, s.p, s.r + grow, s.S); else if (s.k === 'v') lathe(buf, s, grow); else if (s.k === 'm') solidM(buf, s, grow); else if (s.k === 'b') ball(buf, s, grow); else hull(buf, s.p); if (!grow) shade(buf, n0, s); continue; }
@@ -600,8 +612,12 @@ export function create(A) {
   // a band (outline R, inside H) with one gap a0 to a1 on side e: one ring that goes round the outside and back along the inside
   function notch(R, H, e, { i, a0, a1 }) { const n = R.length, m = H.length, sc = q => [(q[0] - e.a[0]) * e.ux + (q[1] - e.a[1]) * e.uy, (q[1] - e.a[1]) * e.ux - (q[0] - e.a[0]) * e.uy], at = (s, c) => [e.a[0] + e.ux * s - e.uy * c, e.a[1] + e.uy * s + e.ux * c];
     for (let j = 0; j < m; j++) { const [s0, c0] = sc(H[j]), [s1, c1] = sc(H[(j + 1) % m]); if (Math.abs(c1 - c0) > 0.05 || c0 < 0.02 || c0 > 2 || s0 > a0 || s1 < a1) continue; const o = [at(a1, 0)]; for (let k = 1; k <= n; k++) o.push(R[(i + k) % n]); o.push(at(a0, 0), at(a0, c0)); for (let k = 0; k < m; k++) o.push(H[(j - k + m) % m]); o.push(at(a1, c0)); return o; } return null; }
-  function record(it, L) { const k = grpOf(it), buf = B[k], v0 = buf.n, FP = holdP(it, it.rw ? cutRW(it, L.P) : it.ty === 'AEX' ? (it.sh ? cutSH(it, L.P) : it.sol ? L.P : cutEO(it, L.P)) : L.P), pv = []; for (const s of FP) { emit(buf, [s]); pv.push(buf.n); } /* P, pv: the drawn solids and the vertex where each one ends, for the realistic look (m3dreal.js) */ const vn = buf.n - v0; if (!vn) return; LVL.set(it, L); if (it.ty === 'SLB') BLV.clear();
-    const bb = [1e9, 1e9, 1e9, -1e9, -1e9, -1e9], p = buf.P; for (let i = v0 * 3; i < (v0 + vn) * 3; i += 3) { if (p[i] < bb[0]) bb[0] = p[i]; if (p[i] > bb[3]) bb[3] = p[i]; if (p[i + 1] < bb[1]) bb[1] = p[i + 1]; if (p[i + 1] > bb[4]) bb[4] = p[i + 1]; if (p[i + 2] < bb[2]) bb[2] = p[i + 2]; if (p[i + 2] > bb[5]) bb[5] = p[i + 2]; }
+  // one drawn solid of a mesh group: its vertices a to z, the box it fills, how large it looks, and its far away shapes
+  function solid(k, s, a, l1, l2, bb) { const buf = B[k], p = buf.P, b = [1e9, 1e9, 1e9, -1e9, -1e9, -1e9]; for (let i = a * 3, e = buf.n * 3; i < e; i += 3) { if (p[i] < b[0]) b[0] = p[i]; if (p[i] > b[3]) b[3] = p[i]; if (p[i + 1] < b[1]) b[1] = p[i + 1]; if (p[i + 1] > b[4]) b[4] = p[i + 1]; if (p[i + 2] < b[2]) b[2] = p[i + 2]; if (p[i + 2] > b[5]) b[5] = p[i + 2]; }
+    for (let j = 0; j < 3; j++) { if (b[j] < bb[j]) bb[j] = b[j]; if (b[j + 3] > bb[j + 3]) bb[j + 3] = b[j + 3]; }
+    const x = b[3] - b[0], y = b[4] - b[1], z = b[5] - b[2], D = Math.max(x, y, z), d = x + y + z - D - Math.min(x, y, z), S = s.S || 10, F = buf.L1.length > l1, R = !F ? 0 : s.k === 'v' ? s.p.reduce((m, q) => Math.max(m, q[3]), 0) : s.r;
+    buf.Q.push({ a, z: buf.n, b, e: Math.min(D, 15 * d), l1, m1: buf.L1.length, l2, m2: buf.L2.length, r1: F ? R * (s.k === 'b' ? 0.14 : sag(fewer(S)[0])) : 0, r2: F ? R * (s.k === 'b' ? 0.14 : sag(fewer(S)[1])) : 0 }); }
+  function record(it, L) { const k = grpOf(it), buf = B[k], v0 = buf.n, FP = holdP(it, it.rw ? cutRW(it, L.P) : it.ty === 'AEX' ? (it.sh ? cutSH(it, L.P) : it.sol ? L.P : cutEO(it, L.P)) : L.P), pv = [], bb = [1e9, 1e9, 1e9, -1e9, -1e9, -1e9]; for (const s of FP) { const a = buf.n, l1 = buf.L1.length, l2 = buf.L2.length; emit(buf, [s]); pv.push(buf.n); if (buf.n > a) solid(k, s, a, l1, l2, bb); } /* P, pv: the drawn solids and the vertex where each one ends, for the realistic look (m3dreal.js) */ const vn = buf.n - v0; if (!vn) return; LVL.set(it, L); if (it.ty === 'SLB') BLV.clear();
     // skeleton for near-miss taps and the label anchor
     const sk = []; let c;
     for (const s of L.P) { if (INF.includes(k) && s.part) continue; /* equipment can have hundreds of small parts: only its body answers a near miss */ if (s.k === 'v') { const a = s.p[0], b = s.p[s.p.length - 1]; sk.push(...W(a[0], a[1], a[2]), ...W(b[0], b[1], b[2])); } else if (s.k === 'm') continue; else if (s.k === 't') { for (let i = 1; i < s.p.length; i++) sk.push(...W(...s.p[i - 1]), ...W(...s.p[i])); const m = s.p[Math.floor((s.p.length - 1) / 2)], n = s.p[Math.ceil((s.p.length - 1) / 2)]; if (!s.part) c = W((m[0] + n[0]) / 2, (m[1] + n[1]) / 2, (m[2] + n[2]) / 2 + s.r); }
@@ -691,16 +707,59 @@ export function create(A) {
       const wx = o.x - a[0], wy = o.y - a[1] - dy, wz = o.z - a[2], du = d.x * ux + d.y * uy + d.z * uz, wu = wx * ux + wy * uy + wz * uz, dw = d.x * wx + d.y * wy + d.z * wz, den = 1 - du * du; let t = den < 1e-9 ? -dw : (du * wu - dw) / den; let s = clamp(wu + t * du, 0, L); t = s * du - dw; if (t <= 0) continue;
       const x = wx + d.x * t - ux * s, y = wy + d.y * t - uy * s, z = wz + d.z * t - uz * s; if (x * x + y * y + z * z < R * R * 0.64 && t < best) best = t; } return best; }
 
-  // the geometry of a mesh group from its buffer: positions, baked shade, and a colour that paintRec fills in
-  function geoOf(k) { const b = B[k], g = new THREE.BufferGeometry(); b.pos = b.P.slice(0, b.n * 3); b.sh = b.S.slice(0, b.n); b.col = new Float32Array(b.pos.length); b.P = b.S = null;
-    g.setAttribute('position', new THREE.BufferAttribute(b.pos, 3)); g.setAttribute('color', new THREE.BufferAttribute(b.col, 3)); g.computeBoundingSphere(); return g; }
+  // the geometry of a mesh group from its buffer: positions, baked shade, and a colour that paintRec fills in (16 bits each, the fourth is always 1). Its index is made once the group has been shown, see orderSoon()
+  function geoOf(k) { const b = B[k], g = new THREE.BufferGeometry(); b.pos = b.P.slice(0, b.n * 3); b.sh = b.S.slice(0, b.n); b.col = new Uint16Array(b.n * 4).fill(65535); b.P = b.S = null;
+    g.setAttribute('position', new THREE.BufferAttribute(b.pos, 3)); g.setAttribute('color', new THREE.BufferAttribute(b.col, 4, true)); g.computeBoundingSphere(); return g; }
+
+  /* ----- what is drawn of a mesh group (24 Dec, Ammar: "can we optimize the app to improve performance?") -----
+     In the buffers every item keeps its own place (r.v0, r.vn, r.pv): painting, taps and the realistic look go by that and need not know about this part.
+     What the graphics chip gets is an index over the same vertices, in another order, so that parts of it can be left out:
+     - corners that two triangles of one flat face or round surface share are worked out once;
+     - the solids are put in squares of 40 m and sorted by how large they look, so one record = the solids of about one size in one square;
+     - cull() picks, before every picture, the records in the view, leaves out those smaller than a third of a pixel, and takes round shapes with fewer sides where that moves their outline by less than a third of a pixel.
+     Neighbours in the index are drawn together, so the whole plant is still drawn with a few calls. See-through groups keep the order of the items (it shows where two of them overlap).
+     New item kinds and solids need nothing for this. A group whose items change after build() must come through geoOf() again, as the equipment does. */
+  const PLAIN = new Set(['fx', 'fb', 'sr', 'fg', 'at', 'ls']), CELL = 40;
+  // for each vertex an earlier one of the same solid with the same place and shade, or itself; it is looked for among the 15 before it
+  function same(b) { const P = b.pos, S = b.sh, I = new Uint32Array(b.n); for (const { a, z } of b.Q) for (let v = a, i = a * 3; v < z; v++, i += 3) { const x = P[i], y = P[i + 1], w = P[i + 2], s = S[v]; let f = v; for (let u = v - 1, j = i - 3, e = Math.max(a, v - 15); u >= e; u--, j -= 3) if (P[j] === x && P[j + 2] === w && P[j + 1] === y && S[u] === s) { f = I[u]; break; } I[v] = f; } return I; }
+  // The index of a group is made after the first picture that shows the group (until then all of it is drawn), one group at a time, so a tab opens without waiting for it.
+  let ordT = 0; const waits = k => M[k] && M[k].visible && B[k].Q && B[k].n;
+  function orderSoon() { if (ordT) return; ordT = setTimeout(() => { ordT = 0; const k = on && GK.find(waits); if (!k) return; M[k].geometry.setIndex(new THREE.BufferAttribute(order(k), 1)); unshare(k); if (GK.some(waits)) orderSoon(); else inval(); }, 20); }
+  function order(k) { const b = B[k], Q = b.Q, I = same(b), L = [b.L1, b.L2], R = b.R = [], z2 = v => { v &= 1023; v = (v | v << 8) & 0xff00ff; v = (v | v << 4) & 0xf0f0f0f; v = (v | v << 2) & 0x33333333; return (v | v << 1) & 0x55555555; };
+    if (PLAIN.has(k)) { const q = Q.reduce((a, s) => { for (let j = 0; j < 3; j++) { a[j] = Math.min(a[j], s.b[j]); a[j + 3] = Math.max(a[j + 3], s.b[j + 3]); } return a; }, [1e9, 1e9, 1e9, -1e9, -1e9, -1e9]); if (b.n) R.push({ b: q, e: 1e9, i: [0], n: [b.n], r: [0], f: 0 }); b.V = [[0, 0, b.n]]; b.Q = b.L1 = b.L2 = null; return I; }
+    // group = 0 to 4: flat solids, from large to small; 5 to 8: round ones, from large to small; of each, first what is wholly under the ground (the realistic look leaves it out, see dry in cull)
+    const key = Float64Array.from(Q, (s, i) => { const f = s.m1 > s.l1, g = f ? 5 + (s.r2 > 0.4 ? 0 : s.r2 > 0.1 ? 1 : s.r2 > 0.03 ? 2 : 3) : s.e >= 0.8 ? 0 : s.e >= 0.4 ? 1 : s.e >= 0.2 ? 2 : s.e >= 0.1 ? 3 : 4, x = Math.floor((s.b[0] + s.b[3]) / 2 / CELL) + 512, y = Math.floor((s.b[2] + s.b[5]) / 2 / CELL) + 512; return ((g * 2 + (s.b[4] < -0.3 ? 0 : 1)) * 1048576 + (z2(x) | z2(y) << 1)) * 262144 + i; }).sort();
+    const S = []; let last = -1; for (const v of key) { const s = Q[v % 262144], c = Math.floor(v / 262144), g = Math.floor(c / 2097152); let q = R[R.length - 1]; if (c !== last) { R.push(q = { b: s.b.slice(), e: 0, i: [], n: [], r: [0, 0, 0], f: g > 4 ? 2 : 0, s: [] }); last = c; } else for (let j = 0; j < 3; j++) { q.b[j] = Math.min(q.b[j], s.b[j]); q.b[j + 3] = Math.max(q.b[j + 3], s.b[j + 3]); } q.e = Math.max(q.e, s.e); q.r[1] = Math.max(q.r[1], s.r1); q.r[2] = Math.max(q.r[2], s.r2); q.s.push(s); }
+    const out = new Uint32Array(b.n + b.L1.length + b.L2.length), V = b.V = []; let o = 0;   // V: where the vertices of each solid stand in the index [place, first vertex, how many]
+     for (let l = 0; l < 3; l++) for (const q of R) { if (l > q.f) continue; q.i[l] = o; for (const s of q.s) if (!l) { V.push([o, s.a, s.z - s.a]); for (let v = s.a; v < s.z; v++) out[o++] = I[v]; } else { const F = L[l - 1]; for (let v = l > 1 ? s.l2 : s.l1, e = l > 1 ? s.m2 : s.m1; v < e; v++) out[o++] = I[F[v]]; } q.n[l] = o - q.i[l]; }
+    for (const q of R) delete q.s; b.Q = b.L1 = b.L2 = null; return out; }
+  // cam: the camera of the picture, px: pixels per metre 1 m in front of it (or, for the shadow picture seen from the sun, pixels per metre)
+  const cuM = new THREE.Matrix4(), cuF = new THREE.Frustum();
+  function cull(cm, px) { cuF.setFromProjectionMatrix(cuM.multiplyMatrices(cm.projectionMatrix, cm.matrixWorldInverse)); const F = cuF.planes.map(p => [p.normal.x, p.normal.y, p.normal.z, p.constant]), c = cm.position, ortho = !!cm.isOrthographicCamera, dry = real() && RL.solid && camera.position.y > 0.5;   // dry: realistic look above the ground, which hides what is under it (but not where it is open, see dug)
+    for (const k of GK) { const m = M[k]; if (!m || !m.visible || !B[k].n) continue; const g = m.geometry, R = B[k].R, W3 = [[], [], []]; if (!R) { orderSoon(); continue; } let g0 = [false, false, false], end = [-1, -1, -1];
+      // W3: for each of the three shapes the runs [from, to] in the index; a short stretch out of the view between two runs is drawn with them, but never one that is drawn in another shape
+      for (const q of R) { const b = q.b; let see = true; for (const f of F) if (f[0] * (f[0] > 0 ? b[3] : b[0]) + f[1] * (f[1] > 0 ? b[4] : b[1]) + f[2] * (f[2] > 0 ? b[5] : b[2]) + f[3] < 0) { see = false; break; }
+        const d = ortho ? 1 : Math.max(0.05, Math.hypot(Math.max(b[0] - c.x, 0, c.x - b[3]), Math.max(b[1] - c.y, 0, c.y - b[4]), Math.max(b[2] - c.z, 0, c.z - b[5]))), s = px / d; if (see && (q.e * s < 0.35 || (dry && b[4] < -0.3 && !dug(q)))) see = false; if (!see) continue;
+        let l = 0; while (l < q.f && q.r[l + 1] * s < 0.1) l++; if (q.f) for (let j = 0; j < 3; j++) if (j !== l) g0[j] = true;
+        const w = W3[l], a = q.i[l], z = a + q.n[l]; if (w.length && a - end[l] <= 3000 && !g0[l]) w[w.length - 1][1] = z; else w.push([a, z]); end[l] = z; g0[l] = false; }
+      const runs = []; for (const w of W3) for (const v of w) { const u = runs[runs.length - 1]; if (u && u[1] === v[0]) u[1] = v[1]; else runs.push(v); }
+      const C = m.userData.runs || (m.userData.runs = []); g.setDrawRange(runs.length ? runs[0][0] : 0, runs.length ? runs[0][1] - runs[0][0] : 0);
+      while (C.length < runs.length - 1) { const o = new THREE.Mesh(new THREE.BufferGeometry(), m.material); o.frustumCulled = o.matrixAutoUpdate = false; C.push(o); m.add(o); }
+      C.forEach((o, i) => { const v = runs[i + 1]; o.visible = !!v; if (!v) return; const q = o.geometry; if (q.index !== g.index) q.setIndex(g.index); for (const n in g.attributes) if (q.attributes[n] !== g.attributes[n]) q.setAttribute(n, g.attributes[n]); q.boundingSphere = g.boundingSphere; q.setDrawRange(v[0], v[1] - v[0]); o.material = m.material; o.renderOrder = m.renderOrder; }); } }
+  // is the flat ground left out somewhere over the box of a record (or within 4 m of it): over an open pit, or in the band of the perimeter (looked up once, every 2 m). Any new opening in the ground must be added here.
+  function dug(q) { const b = q.b; if (PITS.some(p => { const X = p.map(v => v[0]), Z = p.map(v => v[1]); return Math.min(...X) < b[3] + 4 && Math.max(...X) > b[0] - 4 && Math.min(...Z) < b[5] + 4 && Math.max(...Z) > b[2] - 4; })) return true; if (!RD.v) return false;
+    if (q.o == null) { q.o = false; for (let x = b[0]; !q.o && x < b[3] + 2; x += 2) for (let z = b[2]; z < b[5] + 2; z += 2) if (inBand(Math.min(x, b[3]), Math.min(z, b[5]))) { q.o = true; break; } } return q.o; }
+  const pxAt = () => vh * renderer.getPixelRatio() / (2 * Math.tan(camera.fov * Math.PI / 360));
+  // the realistic look has two more values at every vertex: a corner that is shared by triangles with different ones gets its own again
+  function unshare(k) { const g = M[k].geometry, x = g.index; if (!x || !g.attributes.rn) return 0; const a = x.array, t = ['rn', 'rc'].map(n => new Uint32Array(g.attributes[n].array.buffer)); let n = 0; for (const [o, v0, m] of B[k].V) for (let i = 0; i < m; i++) { const v = v0 + i, u = a[o + i]; if (u !== v && (t[0][u] !== t[0][v] || t[1][u] !== t[1][v])) { a[o + i] = v; n++; } } if (n) x.needsUpdate = true; return n; }
+
   // Equipment is in a file of its own (eq.enc: a list of EQP items), loaded the first time the All tab is shown, so the plan does not wait for it.
   // The Early Works (camp, boundary fence, gates, watch towers, air lock buildings; Ammar 24 Dec: "start adding EW items to the model, keep them out of scope and out of reporting") are the same kind of items
   // in a second file (ew.enc) and a mesh group of their own (ew), which is left out of the picture when the camera looks elsewhere. They come after the equipment, and are only on the All tab too.
   // it.as = [id, dE, dN, dZ]: the same shape as that item, moved (the five GTG trains are alike). it.gr: its upper faces are ground that one walks on.
   const infP = {};
   function infLoad(k) { return infP[k] || (infP[k] = A.loadEnc(k).then(t => { const L = JSON.parse(t), ID = new Map(L.map(i => [i.id, i])); for (const i of L) { if (k === 'ew') i.ew = 1; if (i.as) { const o = ID.get(i.as[0]); i.sol = o && o.sol ? o.sol.map(s => shifted(s, i.as.slice(1))) : []; if (o && o.bar) i.bar = { ...o.bar, o: o.bar.o.map((v, k) => v + i.as[k + 1]) }; } } for (const i of L) if (i.sol && i.sol.some(s => s.q)) i.sol = i.sol.flatMap(copies);
-      A.addInf(L); B[k] = new Buf(); for (const it of L) { try { const v = levels(it); if (v) record(it, v); } catch (e) { console.warn('3D ' + k, it.id, e); } }
+      A.addInf(L); B[k] = new Buf(true); for (const it of L) { try { const v = levels(it); if (v) record(it, v); } catch (e) { console.warn('3D ' + k, it.id, e); } }
       const g = geoOf(k); M[k].geometry.dispose(); M[k].geometry = g; if (k === 'ew') M.ew.frustumCulled = true; for (const r of REC.values()) if (r.k === k) paintRec(r); if (RL) RL.renew(k); if (L.some(i => i.gr)) standG = null; graLoad(L, g); buildBars(L); tab(); })
     .catch(e => { console.warn('information items', k, e); setTimeout(() => { infP[k] = null; }, 60000); })); }
   // The perimeter of the GRA (ditch, berm, T walls; Ammar 24 Dec) comes in the same file; gra.js draws the T wall units and the lines of ditch and berm.
@@ -716,7 +775,7 @@ export function create(A) {
       if (s.o) { o.o = z(s.o); const m = o.m = s.m.slice(); for (let j = 0; j < m.length; j += 3) { const x = m[j], y = m[j + 1]; m[j] = x * C + y * S; m[j + 1] = y * C - x * S; } } L.push(o); } return L; }
 
   function build() { TJ = null;
-    for (const k of GK) B[k] = new Buf(); linkPeds();
+    for (const k of GK) B[k] = new Buf(true); linkPeds();
     const structs = []; for (const it of A.items) { if (it.ty === 'PIPE' || it.arc) continue; if (it.stl && it.fr) { try { recordFr(it); } catch (e) { console.warn('3D steel', it.id, e); } continue; } let L = null; try { L = levels(it); } catch (e) { console.warn('3D levels', it.id, e); } if (!L) continue; record(it, L); if ((it.ty === 'MH' || it.ty === 'CB' || it.ty === 'VAP') && it.g.length) structs.push({ it, b: box(it.g.flatMap(g => g.p)) }); }
     for (const it of A.items) if (it.ty === 'PIPE') { let L = null; try { L = pipeLevels(it, structs); } catch (e) { console.warn('3D pipe', it.id, e); } if (L) record(it, L); }
     for (const it of A.items) if (it.arc) { let L = null; try { L = levels(it); } catch (e) { console.warn('3D arch', it.id, e); } if (L) record(it, L); }
@@ -737,7 +796,10 @@ export function create(A) {
   let ghost = null;
   const tc = new THREE.Color();
   function colour(it) { if (it.inf) return tc.set(dark() ? '#7d848e' : '#a3a9b2'); /* shown for information only: always grey */ if (it.hold) return tc.set('#8a9099'); if (A.locked(it)) return tc.set(dark() ? '#3b4a63' : '#c3cedc'); const p = A.prog(it.s); return tc.setHSL(Math.round(p * 230) / 360, (p > .35 && p < .65 ? 70 : 80) / 100, (p > .3 && p < .6 ? 40 : 48) / 100, THREE.SRGBColorSpace); }
-  function paintRec(r) { if (r.fr) return; /* steel frames: one colour for all, see frTheme() */ const b = B[r.k], c = colour(r.it), op = !!r.it.op, fk = r.it.ty === 'ARM' ? 0.55 : !op && (r.it.ty === 'ADR' || r.it.ty === 'AWN') ? 1.25 : 1, cr = Math.min(1, c.r * fk + (fk > 1 ? 0.12 : 0)), cg = Math.min(1, c.g * fk + (fk > 1 ? 0.12 : 0)), cb = Math.min(1, c.b * fk + (fk > 1 ? 0.12 : 0)), col = b.col, sh = b.sh; for (let v = r.v0, e = r.v0 + r.vn; v < e; v++) { const s = sh[v]; if (s < 0) { /* glass: light blue with a little of the item colour */ col[v * 3] = Math.min(1, -s * (0.55 + cr * 0.1)); col[v * 3 + 1] = Math.min(1, -s * (0.76 + cg * 0.1)); col[v * 3 + 2] = Math.min(1, -s * (0.95 + cb * 0.1)); } else if (s >= 10) { /* door leaf or shutter: half the item colour, half the material (1 steel grey, 2 timber) */ const tm = s >= 20, q = s - (tm ? 20 : 10), tr = tm ? 0.74 : 0.8, tg = tm ? 0.54 : 0.82, tb = tm ? 0.34 : 0.85; col[v * 3] = Math.min(1, q * (cr + tr) / 2); col[v * 3 + 1] = Math.min(1, q * (cg + tg) / 2); col[v * 3 + 2] = Math.min(1, q * (cb + tb) / 2); } else { col[v * 3] = Math.min(1, cr * s); col[v * 3 + 1] = Math.min(1, cg * s); col[v * 3 + 2] = Math.min(1, cb * s); } } M[r.k].geometry.attributes.color.needsUpdate = true; }
+  function paintRec(r) { if (r.fr) return; /* steel frames: one colour for all, see frTheme() */ const b = B[r.k], c = colour(r.it), op = !!r.it.op, fk = r.it.ty === 'ARM' ? 0.55 : !op && (r.it.ty === 'ADR' || r.it.ty === 'AWN') ? 1.25 : 1, cr = Math.min(1, c.r * fk + (fk > 1 ? 0.12 : 0)), cg = Math.min(1, c.g * fk + (fk > 1 ? 0.12 : 0)), cb = Math.min(1, c.b * fk + (fk > 1 ? 0.12 : 0)), col = b.col, sh = b.sh, put = (i, x, y, z) => { col[i] = x >= 1 ? 65535 : x * 65535 + 0.5; col[i + 1] = y >= 1 ? 65535 : y * 65535 + 0.5; col[i + 2] = z >= 1 ? 65535 : z * 65535 + 0.5; };
+    for (let v = r.v0, e = r.v0 + r.vn; v < e; v++) { const s = sh[v]; if (s < 0) put(v * 4, -s * (0.55 + cr * 0.1), -s * (0.76 + cg * 0.1), -s * (0.95 + cb * 0.1)); /* glass: light blue with a little of the item colour */
+      else if (s >= 10) { /* door leaf or shutter: half the item colour, half the material (1 steel grey, 2 timber) */ const tm = s >= 20, q = s - (tm ? 20 : 10), tr = tm ? 0.74 : 0.8, tg = tm ? 0.54 : 0.82, tb = tm ? 0.34 : 0.85; put(v * 4, q * (cr + tr) / 2, q * (cg + tg) / 2, q * (cb + tb) / 2); } else put(v * 4, cr * s, cg * s, cb * s); }
+    const at = M[r.k].geometry.attributes.color; at.addUpdateRange(r.v0 * 4, r.vn * 4); /* only this item's part goes to the graphics chip again */ at.needsUpdate = true; }
 
   /* ----- context: roads, unit areas, buildings, GTG foundations, architecture plans ----- */
   const ctx = {};
@@ -868,7 +930,7 @@ export function create(A) {
   /* ----- the two looks: progress colours (this file) and realistic materials (m3dreal.js, loaded the first time it is asked for). Ammar 23 Dec: "add a switch to change the visuals of the buildings, between the red/blue progress visual, and the realistic visuals with the material stated in the drawings". Items, tabs, taps and pop-ups are the same in both. ----- */
   let RL = null, want = false; const real = () => !!(RL && RL.on);
   async function look(v) { v = !!v; want = v; if (v === real()) return v;
-    if (v && !RL) { msg.textContent = 'Loading the materials…'; msg.hidden = false; try { const m = await import('./m3dreal.js' + new URL(import.meta.url).search); await new Promise(r => setTimeout(r, 40)); if (!RL) RL = m.createReal({ THREE, A, D, B, M, REC, ctx, scene, renderer, cam, camera, wk, bldLevels, Buf, emit, box, E0, N0, inval }); } finally { msg.hidden = true; } if (!want) return false; }
+    if (v && !RL) { msg.textContent = 'Loading the materials…'; msg.hidden = false; try { const m = await import('./m3dreal.js' + new URL(import.meta.url).search); await new Promise(r => setTimeout(r, 40)); if (!RL) RL = m.createReal({ THREE, A, D, B, M, REC, ctx, scene, renderer, cam, camera, wk, bldLevels, Buf, emit, box, E0, N0, inval, cull, unshare }); } finally { msg.hidden = true; } if (!want) return false; }
     let bad = ''; renderer.debug.onShaderError = v ? (gl, pr) => { bad = bad || gl.getProgramInfoLog(pr) || 'shader'; } : null;
     RL.set(v); if (FUR) FUR.look(v ? RL : null); if (GRA) GRA.look(v ? RL : null); root.classList.toggle('real', v); if (!v) RL.leave(); theme(); tab();
     if (v && on) { await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))); if (bad) throw new Error('materials: ' + bad); }   // a graphics chip that cannot run the materials: index.html goes back to the progress look and says so

@@ -259,7 +259,7 @@ export function createReal(H) {
   const pair = (a, m, inn) => sp(a[0], a[1], m, inn);
   // one spec per solid s of an item: {k,...} for every face, {side, top, bot}, or a function of the face normal and centre
   function specOf(it, s, X) { const { code, o, m } = X, ty = it.ty;
-    if (ty === 'EQP' && s.mt) return s.mt === 'gravel' ? sp(K.GRAVEL, '#a29b90') : s.mt === 'earth' ? sp(K.EARTH, EARTH) : s.mt === 'asph' ? sp(K.ASPH, '#6d6c69') : s.mt === 'soil' ? sp(K.EARTH, '#928b7d') : sp(K.CONC, mul('#a9a8a4', s.f || 1));   // perimeter of the GRA and Early Works: concrete grey as the foundations that are for information only
+    if (ty === 'EQP' && s.mt) return s.mt === 'gravel' ? sp(K.GRAVEL, '#a29b90') : s.mt === 'earth' ? sp(K.EARTH, EARTH) : s.mt === 'asph' ? sp(K.ASPH, '#6d6c69') : s.mt === 'soil' ? sp(K.EARTH, '#928b7d') : s.mt === 'sand' ? sp(K.SAND, '#cbb894') : s.mt === 'tile' ? sp(K.BLOCK, '#b3aa9c') : sp(K.CONC, mul('#a9a8a4', s.f || 1));   // perimeter of the GRA, Early Works and evaporation ponds: concrete grey as the foundations that are for information only
     if (ty === 'EQP') return sp(K.PAINT, mul('#a9adb2', s.f || 1));   // equipment is for information only: grey in this look too (Ammar 24 Dec: "keep it gray for information"), f = lighter or darker
     if (it.hold || (it.ho && s.f === 0.55 && s.tn === 1)) return sp(K.HOLD, s.jt ? '#5b6067' : '#8a9099');
     if (it.inf) return it.stl || ty === 'COL' || ty === 'BM' ? sp(K.STEEL, '#9ba1a7') : ty === 'FND' ? sp(K.CONC, '#a9a8a4') : sp(K.PAINT, '#a9adb2');

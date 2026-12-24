@@ -370,6 +370,11 @@ body.histv main{display:none}#hist{flex:1;overflow:auto;padding:18px}#hist[hidde
 .dvh span{flex:1;color:var(--mute);font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
 .dvh button{flex:none;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:inherit;font-weight:700;font-size:15px;min-width:38px;height:36px;border-radius:10px;cursor:pointer;padding:0 10px}
 #dvb{flex:1;overflow:auto;padding:10px;-webkit-overflow-scrolling:touch;touch-action:pan-x pan-y}
+/* pan and measure (measure.js): only where a mouse is the main pointer; a finger already pans */
+#dvtl{display:none;flex:none;gap:2px;padding:2px;border:1px solid var(--line);border-radius:11px;background:var(--bg)}
+#dvtl button{display:flex;align-items:center;gap:6px;height:30px;border:0;background:transparent;color:var(--mute);border-radius:9px;font-size:13.5px}#dvtl button:hover{color:var(--ink)}#dvtl button[aria-pressed=true]{background:var(--acc);color:#fff}
+#dvtl button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}#dvtl svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+@media (hover:hover) and (pointer:fine){#dvtl{display:flex}#dvb.pan .pg{cursor:grab}#dvb.drag,#dvb.drag .pg{cursor:grabbing!important;user-select:none}}
 #dvb .pg{position:relative;overflow:hidden;margin:0 auto 12px;background:#fff;box-shadow:0 2px 10px rgba(0,0,0,.25);max-width:none}
 .dverr{max-width:440px;margin:12vh auto 0;padding:20px;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:14px;font-size:14.5px;line-height:1.45}
 .dverr b{font:700 17px/1.3 "Red Hat Display",sans-serif}.dverr p{margin:8px 0 0}.dverr button{margin-top:16px;border:0;background:var(--acc);color:#fff;font:inherit;font-weight:700;min-height:44px;padding:0 18px;border-radius:10px;cursor:pointer}.dverr small{display:block;margin-top:16px;color:var(--mute);font-size:12px;white-space:pre-line;overflow-wrap:anywhere}
@@ -2050,7 +2055,7 @@ const bpop=document.createElement('div');bpop.id='bpop';bpop.setAttribute('role'
 bpop.innerHTML='<div class="hd"><b id="bpn"></b><button class="x" id="bpx" type="button" aria-label="Close">×</button></div><small id="bpr"></small><div class="bb"><button id="bpo" type="button">Open drawing</button><button id="bpd" type="button">Download AutoCAD file (.dwg)</button></div><small id="bpm"></small>';
 $('mapwrap').appendChild(bpop);
 const dv=document.createElement('div');dv.id='dview';dv.hidden=true;
-dv.innerHTML='<div class="dvh"><button id="dvx" type="button" aria-label="Back to map">←</button><b id="dvt"></b><span id="dvs"></span><button id="dvzo" type="button" aria-label="Zoom out">−</button><button id="dvzi" type="button" aria-label="Zoom in">+</button><button id="dvd" type="button" title="Download the AutoCAD file">.dwg</button></div><div id="dvb"></div>';
+dv.innerHTML='<div class="dvh"><button id="dvx" type="button" aria-label="Back to map">←</button><b id="dvt"></b><span id="dvs"></span><div id="dvtl" role="group" aria-label="Tools"><button id="dvpan" type="button" title="Pan: drag the drawing to move it (Ctrl + wheel zooms)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 12V5.5a1.5 1.5 0 0 1 3 0V11m0-6.5a1.5 1.5 0 0 1 3 0V11m0-5a1.5 1.5 0 0 1 3 0v6m0-3.5a1.5 1.5 0 0 1 3 0V15a6 6 0 0 1-6 6h-1.8a6 6 0 0 1-4.6-2.2L4.3 14.6a1.6 1.6 0 0 1 2.4-2.1L8 14"/></svg>Pan</button><button id="dvme" type="button" title="Measure: click the two ends of a distance"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 15.5 15.5 3 21 8.5 8.5 21zM6.5 12l2 2M9.5 9l3 3M12.5 6l2 2"/></svg>Measure</button></div><button id="dvzo" type="button" aria-label="Zoom out">−</button><button id="dvzi" type="button" aria-label="Zoom in">+</button><button id="dvd" type="button" title="Download the AutoCAD file">.dwg</button></div><div id="dvb"></div>';
 document.body.appendChild(dv);
 let bpB=null;
 function colAt(E,N,t){let best=null,bd=Math.max(0.6,t||0);for(const it of items){if(it.ty!=='COL'||!it.g.length||!inTab(it))continue;const d=Math.min(...it.g.map(x=>{let e0=1e9,e1=-1e9,n0=1e9,n1=-1e9;for(const q of x.p||[]){e0=Math.min(e0,q[0]);e1=Math.max(e1,q[0]);n0=Math.min(n0,q[1]);n1=Math.max(n1,q[1]);}return Math.hypot(Math.max(e0-E,0,E-e1),Math.max(n0-N,0,N-n1));}));if(d<bd||d===bd&&best&&best.stl&&!it.stl){bd=d;best=it;}}return best;}
@@ -2103,7 +2108,7 @@ async function dlDwg(b,msg){if(!b||!b.dr)return;msg.textContent='Preparing '+b.d
   catch(e){msg.textContent='Could not get the file: '+(e&&e.message||'error');}}
 $('bpd').addEventListener('click',()=>dlDwg(bpB,$('bpm')));
 let pdfjs=null,dvDoc=null,dvZ=1,dvObs=null,dvB=null,dvGen=0;const dvPages=[];
-async function openDrawing(b){if(!b||!b.dr)return;dvB=b;$('dvd').hidden=!b.dr.dwg;const gen=++dvGen;hideBPop();dv.hidden=false;backOpen('dv',closeDrawing);document.body.classList.add('dvon');dvVP(true);$('dvt').textContent=b.name;$('dvs').textContent=b.dr.doc?'Opening document…':'Opening drawing…';$('dvb').innerHTML='';dvPages.length=0;dvZ=1;
+async function openDrawing(b){if(!b||!b.dr)return;dvB=b;$('dvd').hidden=!b.dr.dwg;const gen=++dvGen;hideBPop();dv.hidden=false;backOpen('dv',closeDrawing);document.body.classList.add('dvon');dvVP(true);if(dvM)dvM.reset();dvSet('pan');$('dvt').textContent=b.name;$('dvs').textContent=b.dr.doc?'Opening document…':'Opening drawing…';$('dvb').innerHTML='';dvPages.length=0;dvZ=1;
   try{if(!pdfjs){pdfjs=await import('./vendor/pdfjs/pdf.min.mjs');pdfjs.GlobalWorkerOptions.workerSrc=new URL('vendor/pdfjs/pdf.worker.min.mjs',location.href).href;}
     const data=await encBytes(b.dr.pdf);if(gen!==dvGen)return;if(dvDoc){dvDoc.destroy();dvDoc=null;}
     dvDoc=await pdfjs.getDocument({data,isEvalSupported:false}).promise;if(gen!==dvGen)return;
@@ -2127,13 +2132,23 @@ function dvDetail(p){const dpr=Math.min(devicePixelRatio||1,3),B=$('dvb').getBou
   t.promise.then(()=>{if(p.dt!==t)return;p.dt=null;if(p.dc)p.dc.remove();p.dc=c;p.el.appendChild(c);}).catch(()=>{});}
 function dvRefresh(){clearTimeout(dvRefresh.t);dvRefresh.t=setTimeout(()=>{for(const p of dvPages)if(p.vis)dvRender(p);},180);}
 function dvZoom(f,cx,cy){const B=$('dvb'),r=B.getBoundingClientRect();cx=cx??r.left+r.width/2;cy=cy??r.top+r.height/2;const ox=B.scrollLeft+cx-r.left,oy=B.scrollTop+cy-r.top;const z=Math.max(1,Math.min(16,dvZ*f));const k=z/dvZ;if(k===1)return;dvZ=z;dvSize();B.scrollLeft=ox*k-(cx-r.left);B.scrollTop=oy*k-(cy-r.top);for(const p of dvPages)if(p.dc){p.dc.remove();p.dc=null;}dvRefresh();}
-function closeDrawing(){backDone('dv');dvGen++;dvVP(false);dv.hidden=true;document.body.classList.remove('dvon');for(const p of dvPages){if(p.task)p.task.cancel();if(p.dt)p.dt.cancel();}dvPages.length=0;$('dvb').innerHTML='';if(dvObs)dvObs.disconnect();if(dvDoc){dvDoc.destroy();dvDoc=null;}}
+function closeDrawing(){backDone('dv');dvGen++;if(dvM)dvM.reset();dvVP(false);dv.hidden=true;document.body.classList.remove('dvon');for(const p of dvPages){if(p.task)p.task.cancel();if(p.dt)p.dt.cancel();}dvPages.length=0;$('dvb').innerHTML='';if(dvObs)dvObs.disconnect();if(dvDoc){dvDoc.destroy();dvDoc=null;}}
 $('bpo').addEventListener('click',()=>openDrawing(bpB));
 $('dvx').addEventListener('click',closeDrawing);
 $('dvb').addEventListener('scroll',dvRefresh,{passive:true});addEventListener('resize',()=>{if(!dv.hidden)dvRefresh();});
 $('dvzi').addEventListener('click',()=>dvZoom(1.5));$('dvzo').addEventListener('click',()=>dvZoom(1/1.5));
 $('dvd').addEventListener('click',()=>dlDwg(dvB,$('dvs')));
-addEventListener('keydown',e=>{if(e.key==='Escape'&&!dv.hidden)closeDrawing();});
+addEventListener('keydown',e=>{if(e.key!=='Escape'||dv.hidden)return;if(dvTool==='me'){if(!(dvM&&dvM.esc()))dvSet('pan');}else closeDrawing();});/* Escape drops the started measurement, then the tool, then closes the drawing */
+/* Tools of the viewer on a computer (24 Dec, Ammar: "add tools that allow the user pan and measure distance, pan is active by default"). Pan drags the sheets; the pressed wheel pans in both tools. Measuring is measure.js. */
+let dvTool='pan',dvM=null,dvMp=null;
+function dvSet(t){dvTool=t;$('dvpan').setAttribute('aria-pressed',t==='pan');$('dvme').setAttribute('aria-pressed',t==='me');$('dvb').classList.toggle('pan',t==='pan');if(dvM){dvM.set(t==='me');return;}if(t!=='me'||!pdfjs)return;
+  dvMp=dvMp||import('./measure.js?v='+(CFG.dataVersion||1));dvMp.then(m=>{dvM=dvM||m.create({box:$('dvb'),host:dv,pages:dvPages,name:()=>dvB&&dvB.dr.pdf,pdfjs:()=>pdfjs});if(!dv.hidden)dvM.set(dvTool==='me');}).catch(()=>{dvMp=null;$('dvs').textContent='Measuring could not load, check the connection';dvSet('pan');});}
+$('dvpan').addEventListener('click',()=>dvSet('pan'));$('dvme').addEventListener('click',()=>dvSet('me'));dvSet('pan');
+{const B=$('dvb');let d=null;const end=()=>{d=null;B.classList.remove('drag');};
+  B.addEventListener('mousedown',e=>{if(e.button===1)e.preventDefault();});/* no autoscroll of the browser under the pressed wheel */
+  B.addEventListener('pointerdown',e=>{if(e.pointerType==='touch'||!(e.button===1||e.button===0&&dvTool==='pan')||e.target.closest('button,.dverr'))return;const r=B.getBoundingClientRect();if(e.clientX>r.left+B.clientWidth||e.clientY>r.top+B.clientHeight)return;/* the scroll bars stay scroll bars */
+    d={x:e.clientX,y:e.clientY,l:B.scrollLeft,t:B.scrollTop};B.setPointerCapture(e.pointerId);B.classList.add('drag');});
+  B.addEventListener('pointermove',e=>{if(!d)return;if(!e.buttons){end();return;}B.scrollLeft=d.l-(e.clientX-d.x);B.scrollTop=d.t-(e.clientY-d.y);});B.addEventListener('pointerup',end);B.addEventListener('pointercancel',end);B.addEventListener('lostpointercapture',end);}
 $('dvb').addEventListener('wheel',e=>{if(!e.ctrlKey)return;e.preventDefault();dvZoom(e.deltaY<0?1.25:0.8,e.clientX,e.clientY);},{passive:false});
 {let t0=null;const B=$('dvb');const d=t=>Math.hypot(t[0].clientX-t[1].clientX,t[0].clientY-t[1].clientY);
   B.addEventListener('touchstart',e=>{if(e.touches.length===2){t0={d:d(e.touches),x:(e.touches[0].clientX+e.touches[1].clientX)/2,y:(e.touches[0].clientY+e.touches[1].clientY)/2};}},{passive:true});

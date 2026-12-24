@@ -4,6 +4,7 @@
 //   fnc = {t: type, r: [{o: unit vector to the outside, p: [[E, N, ground level, f, footing depth], ...], a: [offset of the arm tip at the first point, at the last one]}, ...],
 //          g: [[E0, N0, E1, N1, ground at the first post, at the second, highest ground under the leaves], ...], x: [mesh pieces of four corners]}
 //   f: 1 strut towards the next post, 2 towards the one before, 4 no post here (drawn by another item, or the fence ends at a T wall)
+//   The playing fields of the camp (EW-SP-*, type 3) have only s: [[E0, N0, lower edge, E1, N1, lower edge, height], ...], one flat piece of mesh per side; their posts and rails are in the item key bar.
 // The solids of these items are the concrete beam and plain bodies for taps (pk). Posts, struts, arms and gate frames go to m3d.js as thin bars (drawn within about 200 m).
 // The mesh is one flat piece per bay: the shader draws its wires at their true size, and where they get thinner than a pixel, the share of the picture that they cover. So 8 km of fence cost 12,000 triangles.
 
@@ -45,7 +46,8 @@ export function create({ THREE, scene, W, bars, colour }) {
     const bar = (p, q, s, up) => ms.push({ p, q, s, r: 0, up });
     // a piece of fence between the points a and b, moved by off to the outside; u0: where the pattern stands at a
     const bay = (a, b, o, off, u0, z0, z1, k) => { const l = Math.hypot(b[0] - a[0], b[1] - a[1]), x = o[0] * off, y = o[1] * off, h = z1 - z0; quad([[a[0] + x, a[1] + y, a[2] + z0], [b[0] + x, b[1] + y, b[2] + z0], [b[0] + x, b[1] + y, b[2] + z1], [a[0] + x, a[1] + y, a[2] + z1]], [[u0, 0, 0, l], [u0 + l, 0, l, l], [u0 + l, h, l, l], [u0, h, 0, l]], k, h); return l; };
-    for (const it of L) { const { t, r = [], g = [], x = [] } = it.fnc, h = H[t];
+    for (const it of L) { const { t, r = [], g = [], x = [], s = [] } = it.fnc, h = H[t];
+      for (const [e0, n0, z0, e1, n1, z1, k] of s) { bay([e0, n0, z0], [e1, n1, z1], [0, 0], 0, 0, 0, k, 2); ln.push(...W(e0, n0, z0 + k), ...W(e1, n1, z1 + k)); }
       for (const { o, p, a } of r) { let u = 0; const n = p.length - 1, tip = i => i === 0 ? a[0] : i === n ? a[1] : [0.2828 * o[0], 0.2828 * o[1]];
         p.forEach((q, i) => { const [e, m, z, f, d] = q; if (f & 3) u = 0;
           if (!(f & 4)) { posts++; bar([e, m, z - Math.max(0.05, d - 0.3)], [e, m, z + h], ANGLE, o); bar([e, m, z - d], [e, m, z - LOW], BASE, o); }

@@ -193,6 +193,13 @@ main{grid-template-columns:minmax(0,1fr)!important}aside{display:none!important}
 @media(min-width:901px) and (max-width:1240px){header:has(.inst:not([hidden])) .tabs button svg{display:none}}@media(min-width:901px) and (max-width:1085px){header:has(.inst:not([hidden])) .brand h1{display:none}}@media(min-width:901px) and (max-width:1000px){header:has(.inst:not([hidden])) .tabs button{padding-inline:7px}}@media(min-width:901px) and (max-width:925px){header:has(.inst:not([hidden])) .tabs button{padding-inline:5px}}
 #insd{width:min(420px,calc(100% - 32px));border:1px solid var(--line);border-radius:14px;background:var(--panel);color:var(--ink);padding:18px 20px;box-shadow:0 16px 50px rgba(0,0,0,.45);font-size:14.5px}#insd::backdrop{background:rgba(5,10,28,.55)}
 #insd h3{margin:0 0 10px;font:700 18px/1.25 "Red Hat Display",sans-serif}#insd p{margin:8px 0}#insd ol{margin:8px 0;padding-left:22px}#insd li{margin:5px 0}
+#acc{width:min(400px,calc(100% - 24px));border:1px solid var(--line);border-radius:14px;background:var(--panel);color:var(--ink);padding:14px 16px;box-shadow:0 16px 50px rgba(0,0,0,.45);font-size:14px}#acc::backdrop{background:rgba(5,10,28,.55)}
+#acc .ah{display:flex;align-items:center;justify-content:space-between;gap:10px;padding-bottom:10px;border-bottom:1px solid var(--line)}#acc .ah b{display:block;font:700 17px/1.25 "Red Hat Display",sans-serif;overflow-wrap:anywhere}#acc small{display:block;color:var(--mute);font-size:12.5px;line-height:1.4}
+#acc button{height:36px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:transparent;color:var(--ink);font:inherit;font-size:13.5px;font-weight:600;cursor:pointer}#acc button.x{flex:none;width:36px;padding:0;font-size:20px;line-height:1}#acc button.pri{background:var(--acc);border-color:var(--acc);color:#fff}#acc button:disabled{opacity:.6}#acc .r{display:flex;justify-content:flex-end;margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}
+#acc .al{display:flex;gap:10px;margin-top:12px}#acc .al>div{flex:1}#acc .al b{font-weight:600}#acc .al i{flex:none;width:10px;height:10px;margin-top:5px;border-radius:50%;background:var(--mute)}#acc .ok i{background:#1faa59}#acc .no i,#acc .bad i{background:#e5484d}#acc .wt i{background:#f5a524}#acc .ab{display:flex;gap:8px;margin-top:8px}
+#who{position:relative}#who.dot::after{content:"";position:absolute;right:-3px;top:-3px;width:10px;height:10px;border-radius:50%;background:#f5a524;border:2px solid var(--band)}
+/* the sign "Offline" stands in the 3D view, which has no title bar on a phone */
+#ofp{position:absolute;left:12px;top:54px;z-index:3;display:flex;align-items:center;gap:6px;height:30px;padding:0 11px;border:1px solid var(--line);border-radius:999px;background:var(--panel);color:var(--ink);box-shadow:var(--sh);font:inherit;font-size:12.5px;font-weight:600;cursor:pointer}#ofp[hidden],body.wlk #ofp{display:none}#ofp svg{width:16px;height:16px;fill:none;stroke:#f5a524;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 #insd .r{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;margin-top:14px}#insd button{height:38px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:transparent;color:var(--ink);font:inherit;font-size:13.5px;font-weight:600;cursor:pointer}#insd button[hidden]{display:none}#insd .now{background:var(--acc);border-color:var(--acc);color:#fff}
 /* refresh button (refresh.js): title bar, and on a phone also the panel of the 3D view, where there is no title bar. Green with a dot = a newer version is live */
 .rfb{position:relative}.rfb.new,.zb button.rfb.new{background:#168a48;border-color:#168a48}.rfb.new svg,.zb button.rfb.new svg{stroke:#fff}.rfb.new::after{content:"";position:absolute;top:-4px;right:-4px;width:7px;height:7px;border:2px solid #0b1f4b;box-sizing:content-box;border-radius:50%;background:#fff}.zb .rfb.new::after{top:3px;right:3px;border:0}
@@ -583,7 +590,7 @@ body.allv svg.near .lab.t-FND:not(.pb){display:inline!important;fill:light-dark(
   body.v3d header .kpi{position:absolute;inset:0;margin:0;display:grid;place-items:center}body.v3d .ring{width:30px;height:30px;background:conic-gradient(var(--c) calc(var(--p)*1%),color-mix(in srgb,var(--ink) 18%,transparent) 0)}body.v3d .ring::after{width:24px;height:24px;background:var(--panel)}
   body.v3d .kt{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none}body.v3d .kpi b{font-size:10px;letter-spacing:-.2px;color:var(--ink)}
   /* the layer button, with the progress ring inside its left end; the list may take the width of the screen */
-  #mapwrap{border:0}#ltop{left:4px;top:4px}body.v3d #lbt{padding-left:42px}body.v3d #lbt svg:first-child{display:none}#lpan{max-width:calc(100vw - 8px)}
+  #mapwrap{border:0}#ltop{left:4px;top:4px}#ofp{left:4px;top:48px}body.v3d #lbt{padding-left:42px}body.v3d #lbt svg:first-child{display:none}#lpan{max-width:calc(100vw - 8px)}
   .zb{top:4px;right:4px;max-height:calc(100% - 8px);touch-action:pan-y;z-index:2}.zb button{width:var(--btn);height:var(--btn)}body.v3d .zb button.rfb{display:grid}
   /* the colour scale is a small line in the corner, the GPS line stands on it */
   body.v3d .maplegend,.maplegend{left:6px;bottom:4px;padding:0;gap:4px;border:0;background:none;box-shadow:none;font-size:10px;line-height:1;color:var(--ink);opacity:.8;pointer-events:none}body.v3d .maplegend .ramp{width:48px;height:4px}body.wlk .maplegend{display:none}
@@ -647,13 +654,13 @@ body.allv svg.near .lab.t-FND:not(.pb){display:inline!important;fill:light-dark(
   <div class="brand"><span class="logo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-6.2-7-12a7 7 0 0 1 14 0c0 5.8-7 12-7 12zM12 11.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z"/></svg></span><div><h1>GPP Work</h1></div></div>
   <nav class="tabs" role="tablist"><button role="tab" data-tab="map"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2zM9 4v14M15 6v14"/></svg><span>Map</span></button><button role="tab" data-tab="3d" class="on"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 3.5 7.5v9L12 21l8.500-4.500v-9zM3.500 7.500 12 12l8.500-4.500M12 12v9"/></svg><span>3D</span></button><button role="tab" data-tab="data" class="mob" title="Progress of every item, and the materials with their approvals"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5.500 4h13A1.500 1.500 0 0 1 20 5.500v13a1.500 1.500 0 0 1-1.500 1.500h-13A1.500 1.500 0 0 1 4 18.500v-13A1.500 1.500 0 0 1 5.500 4zM4 9.500h16M4 14.800h16M10 9.500V20"/></svg><span>Data</span></button><button role="tab" data-tab="sum"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><span>Summary</span></button><button role="tab" data-tab="rep"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9zM14 3v6h6M8 13h8M8 17h5"/></svg><span>Report</span></button></nav>
   <div class="kpi" title="Overall progress"><div class="ring" id="ring"></div><div class="kt"><b id="tot">–</b></div></div>
-  <div class="acts"><span id="sync"></span><button type="button" class="inst" title="Install GPP Work on this computer" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v7M9 8.5l3 3 3-3M7 4H4.5A1.5 1.5 0 0 0 3 5.5v9A1.5 1.5 0 0 0 4.5 16h15a1.5 1.5 0 0 0 1.5-1.5v-9A1.5 1.5 0 0 0 19.5 4H17M8 20h8M12 16v4"/></svg><span>Install app</span></button><button type="button" class="ib rfb"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.500 4v5.500H15M3.500 20v-5.500H9M4.900 9.500a7.600 7.600 0 0 1 12.700-2.700l2.900 2.700M3.500 14.500l2.900 2.700a7.600 7.600 0 0 0 12.700-2.700"/></svg></button><button id="thm" type="button" class="ib" title="Switch light / dark mode" aria-label="Switch light or dark mode"></button><button id="who" type="button" class="ib" title="Sign out" aria-label="Sign out" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 16l-4-4 4-4M6 12h10"/></svg></button></div>
+  <div class="acts"><span id="sync"></span><button type="button" class="inst" title="Install GPP Work on this computer" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v7M9 8.5l3 3 3-3M7 4H4.5A1.5 1.5 0 0 0 3 5.5v9A1.5 1.5 0 0 0 4.5 16h15a1.5 1.5 0 0 0 1.5-1.5v-9A1.5 1.5 0 0 0 19.5 4H17M8 20h8M12 16v4"/></svg><span>Install app</span></button><button type="button" class="ib rfb"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.500 4v5.500H15M3.500 20v-5.500H9M4.900 9.500a7.600 7.600 0 0 1 12.700-2.700l2.900 2.700M3.500 14.500l2.900 2.700a7.600 7.600 0 0 0 12.700-2.700"/></svg></button><button id="thm" type="button" class="ib" title="Switch light / dark mode" aria-label="Switch light or dark mode"></button><button id="who" type="button" class="ib" title="Account" aria-label="Account and offline use" aria-haspopup="dialog" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 20.500a8 8 0 0 1 16 0"/></svg></button></div>
 </header>
 <main>
   <div id="mapwrap">
     <svg id="map" xmlns="http://www.w3.org/2000/svg"><g id="units"></g><path id="bg"/><path id="bg2" class="bgp"/><g id="bld"></g><g id="gtgf"></g><g id="arch"></g><g id="fdn"></g><g id="str"></g><g id="parts"></g><g id="items"></g><g id="labs"></g><g id="warns"></g><g id="me"></g><g id="eqn"></g></svg><div id="m3"><div id="m3msg"></div></div>
     <div class="zb"><div class="grp"><button id="gps" aria-label="Show my location" title="Show my location"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 18C8.6 14.2 6.5 11.4 6.5 8a5.5 5.5 0 0 1 11 0c0 3.4-2.1 6.2-5.5 10z"/><circle cx="12" cy="8" r="1.6"/><path d="M7 16.2c-2.4.6-4 1.6-4 2.7C3 20.7 7 22 12 22s9-1.3 9-3.1c0-1.1-1.6-2.1-4-2.7"/></svg></button><button id="edt" hidden title="Edit tags (only you see this)" aria-label="Edit tags"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16zM14 6l4 4"/></svg></button><button id="g3lk" type="button" aria-label="Realistic look" title="Realistic look: the materials and colours of the drawings instead of the progress colours" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5a8.5 8.5 0 0 0 0 17c1.3 0 1.9-.8 1.9-1.7 0-1.200-1-1.5-1-2.5 0-.9.7-1.5 1.7-1.5h2.3c2 0 3.6-1.5 3.6-3.7 0-4.3-3.800-7.6-8.5-7.6z"/><path d="M7.800 12.5h.01M9.6 8.3h.01M14 7.6h.01M17 10.3h.01" stroke-width="2.6"/></svg></button><button id="g3ar" type="button" hidden aria-label="Site camera view (trial)" title="Site camera view (trial): the underground items over the live camera picture"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5.5" y="2.5" width="13" height="19" rx="2.5"/><path d="M12 7.5l3.5 2v4L12 15.5l-3.5-2v-4zM12 11.5v4M12 11.5l3.5-2M12 11.5l-3.5-2" stroke-width="1.6"/></svg></button><button id="g3rf" type="button" class="rfb"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.500 4v5.500H15M3.500 20v-5.500H9M4.900 9.500a7.600 7.600 0 0 1 12.700-2.700l2.900 2.700M3.500 14.500l2.900 2.700a7.600 7.600 0 0 0 12.700-2.700"/></svg></button></div></div><div id="ltop"><button id="lbt" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="lpan" title="Choose what the view shows"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5 3 8.2l9 4.7 9-4.7zM3 12.5l9 4.7 9-4.7M3 16.8l9 4.7 9-4.7"/></svg><b></b><i hidden>›</i><span></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9l7 7 7-7"/></svg></button><div id="lpan" hidden><div id="lyr" class="lyr" role="group" aria-label="Layer"><button type="button" data-l="ug" class="on">Underground</button><button type="button" data-l="fdn">Foundation</button><button type="button" data-l="str">Structural</button><button type="button" data-l="arch">Architecture</button><button type="button" data-l="all">All layers</button></div></div></div><div class="maplegend"><span>0%</span><div class="ramp"></div><span>100%</span></div>
-    <div id="tip"></div><div id="gpsmsg"></div><div id="n3d" hidden role="status">The 3D view could not start on this device, so the flat map is shown. Tap 3D to try again.</div>
+    <button type="button" id="ofp" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3l18 18M8.500 8.700A9 9 0 0 0 5 11M2 8a14 14 0 0 1 3.500-2.300M10 5a14 14 0 0 1 12 3M12.500 9a9 9 0 0 1 6.500 2M8.500 14.500a5 5 0 0 1 6 0M12 18.500h.01"/></svg><span></span></button><div id="tip"></div><div id="gpsmsg"></div><div id="n3d" hidden role="status">The 3D view could not start on this device, so the flat map is shown. Tap 3D to try again.</div>
     <div id="pop" role="dialog" aria-label="Item status"><div class="hd"><b id="pid"></b><small id="peq" hidden></small><span class="pc" id="ppc"></span><button class="x" id="px" aria-label="Close">×</button></div><div id="pib"><button id="pdw" type="button" hidden aria-expanded="false" aria-label="Drawings" title="Drawings"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path fill="currentColor" fill-opacity=".24" d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M8.5 17.5l3-4 2 2.5 2-2.5"/><path d="M8.5 11h3"/></svg></button><button id="phb" type="button" hidden aria-label="Take photo" title="Take photo"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path fill="currentColor" fill-opacity=".24" d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13.2" r="3.4"/><circle cx="12" cy="13.2" r="1" fill="currentColor" stroke="none"/></svg></button><button id="phg" type="button" hidden aria-label="Choose photos from the gallery" title="Choose photos from the gallery"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4h12a2 2 0 0 1 2 2v10"/><rect fill="currentColor" fill-opacity=".24" x="3" y="7.5" width="15" height="12.5" rx="2"/><circle cx="7.6" cy="11.6" r="1.3" fill="currentColor" stroke="none"/><path d="M3.5 18l4.2-3.8 2.8 2.3 3-3.2 4 4.2"/></svg></button><button id="pinf" type="button" hidden aria-expanded="false" aria-label="Information" title="Information"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle fill="currentColor" fill-opacity=".24" cx="12" cy="12" r="9"/><path d="M12 11v6"/><circle cx="12" cy="7.6" r="1.1" fill="currentColor" stroke="none"/></svg></button><button id="ptd" type="button" hidden aria-expanded="false" aria-label="Follow-up" title="Follow-up (only you see this)"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 21V4"/><path fill="currentColor" fill-opacity=".24" d="M5 4h12l-2.500 4 2.500 4H5z"/></svg></button></div><div id="psl" hidden></div><div id="ptdl" hidden></div><small id="ppart"></small><small id="plv"></small><div id="pnote"></div><div id="pdb"></div><div id="pedit"><label for="ptag">Tag</label><input id="ptag" autocomplete="off"><button id="preset" title="Back to the drawing's tag text and place">Reset</button></div><div id="pf"></div><div id="pph" hidden><div class="phd"><b>Photos</b><input type="date" id="phd" aria-label="Photo date"><input type="file" id="phf" accept="image/*" capture="environment" hidden><input type="file" id="phf2" accept="image/*" multiple hidden></div><input id="phc" placeholder="Caption for the next photo (optional)" autocomplete="off"><div id="phl"></div><small id="phs"></small><small id="phe"></small></div><div class="q leg" id="pleg"></div></div>
   </div>
   <aside>
@@ -1283,24 +1290,30 @@ $('ptag').addEventListener('change',()=>{if(!popIt||!isOwn)return;const it=popIt
 $('preset').addEventListener('click',()=>{if(!popIt)return;const it=popIt;it.tagT=null;it.fix=null;$('ptag').value=txtOf(it);saveTag(it);drawLabs();});
 addEventListener('keydown',e=>{if(e.key==='Escape'&&dv.hidden&&!$('wap'))hidePop();});
 document.addEventListener('pointerdown',e=>{if(!e.target.closest('#pop,#map,#m3,.zb,#dview,#wap'))hidePop();});/* shared saving */
-const pend=new Map();let busy=false;
-function save(it){if(db&&!stReady)return;it.sat=Date.now();const k=key(it.id),v={id:it.id,s:toStore(it,it.s),at:Date.now(),...(it.sq!=null?{sq:it.sq}:{})};it.own=v.at;pend.set('status/'+k,v);pend.set('day/'+today()+'_'+k,{...v,d:today(),p:toStore(it,dayBase(it))});flush();}
+/* Without internet everything entered waits on the device (offline.js, KQ) and is sent later. it.sy = the stages as the database last gave them and the time of that record: the record a mark was changed from (bas), which tells later what was changed here and what by somebody else (sendDocs) */
+const KQ=window.GPPKeep||null,pend=new Map(),bas=new Map();let busy=false;
+function save(it){if(db&&!stReady)return;it.sat=Date.now();{const k=key(it.id),y=it.sy,b=y?{s:toStore(it,y.s),at:y.at,...(it.sq!=null?{sq:it.sq}:{})}:null;bas.set('status/'+k,b);bas.set('day/'+today()+'_'+k,b);}const k=key(it.id),v={id:it.id,s:toStore(it,it.s),at:Date.now(),...(it.sq!=null?{sq:it.sq}:{})};it.own=v.at;pend.set('status/'+k,v);pend.set('day/'+today()+'_'+k,{...v,d:today(),p:toStore(it,dayBase(it))});flush();}
 async function flush(){
   if(busy||!db)return;busy=true;
   /* an update that could not be sent stays in the queue and is sent again (every 20 s, when the line comes back, with the next save): before 22 Dec it was dropped, so a mark made on a bad line showed only on that device */
   let k,v;
   let one=false;
-  try{while(pend.size){$('sync').textContent='saving…';const L=one?[]:[...pend.entries()].slice(0,40);if(L.length>1){try{await db.setMany(L);for(const[a,b]of L)if(pend.get(a)===b)pend.delete(a);continue;}catch(_){one=true;}}
-    [k,v]=pend.entries().next().value;await db.doc(k).set(v);if(pend.get(k)===v)pend.delete(k);}$('sync').textContent='saved';if(saveBad){saveBad=false;stNote(null);}}
+  try{while(pend.size){$('sync').textContent='saving…';const L=one?[]:[...pend.entries()].slice(0,40);if(L.length>1){try{await db.setMany(L,bas);for(const[a,b]of L)if(pend.get(a)===b)pend.delete(a);continue;}catch(_){one=true;}}
+    [k,v]=pend.entries().next().value;await db.doc(k).set(v);if(pend.get(k)===v)pend.delete(k);}$('sync').textContent='saved';syncTxt();if(saveBad){saveBad=false;stNote(null);}}
   catch(err){if(pend.get(k)===v){pend.delete(k);pend.set(k,v);}/* to the end of the queue, so one refused update does not hold up the others */$('sync').textContent='not saved yet, trying again: '+(err&&err.message||'error');saveBad=true;stNote('Not saved yet, trying again. Keep the app open.');clearTimeout(flushT);flushT=setTimeout(flush,20000);}
   busy=false;
 }
 /* what the refresh button (refresh.js) waits for: marks in the queue, and every other save or photo that is on its way (hold). 0 = nothing, 1 = under way, 2 = the last try failed; now = try again at once */
 let works=0;const hold=p=>{const f=()=>{works--;};works++;p.then(f,f);return p;};
-window.GPPWork=now=>{if(now&&pend.size)flush();return works||busy&&!saveBad?1:pend.size&&db?saveBad?2:1:0;};
-let flushT=null,saveBad=false;window.addEventListener('online',()=>flush());window.addEventListener('beforeunload',e=>{if(pend.size&&db&&!window.GPPLeave){e.preventDefault();e.returnValue='';}});
+window.GPPWork=now=>{if(now&&pend.size)flush();if(now&&KQ)KQ.kick();const w=KQ&&KQ.ok?KQ.waiting:null;return works||busy&&!saveBad?1:pend.size&&db?saveBad?2:1:w&&w.storing?1:w&&w.mem?KQ.net?1:2:0;};/* what waits on the device is safe there */
+/* the state of the line and of the entries, in the title bar and in the small sign of the 3D view on a phone */
+let line=null;/* true = the database answered, false = it did not, null = not known yet (just opened) */
+const onLine=()=>line!==false&&navigator.onLine!==false&&(!KQ||KQ.net);
+function syncTxt(){const w=KQ&&KQ.ok?KQ.waiting:null,on=onLine();document.body.classList.toggle('offl',!on&&!!db);if(w){const n=w.n-w.bad;
+  $('sync').textContent=w.bad?w.bad+' not accepted':n?on?'sending…':'offline · '+n+' waiting':!on?'offline':line?'live':'connecting…';if(w.n||!on)$('sync').title=n?n+(n>1?' entries are':' entry is')+' kept on this device until there is internet':'';else $('sync').removeAttribute('title');}accDraw();}
+let flushT=null,saveBad=false;window.addEventListener('online',()=>flush());window.addEventListener('beforeunload',e=>{const w=KQ&&KQ.ok&&KQ.waiting;if((pend.size||w&&(w.mem||w.storing))&&db&&!window.GPPLeave){e.preventDefault();e.returnValue='';}});
 let editOn=false,isOwn=false,myRole='viewer',myEmail='';
-async function saveTag(it){if(!db||!isOwn)return;const k=key(it.id);try{$('sync').textContent='saving…';if(!it.tagT&&!it.fix)await db.doc('tags/'+k).delete();else await db.doc('tags/'+k).set({id:it.id,t:it.tagT||'',fix:it.fix||null,at:Date.now()});$('sync').textContent='saved';}catch(err){$('sync').textContent='tag not saved: '+(err&&err.message||'error');}}
+async function saveTag(it){if(!db||!isOwn)return;const k=key(it.id);try{$('sync').textContent='saving…';if(!it.tagT&&!it.fix)await db.doc('tags/'+k).delete();else await db.doc('tags/'+k).set({id:it.id,t:it.tagT||'',fix:it.fix||null,at:Date.now()});$('sync').textContent='saved';syncTxt();}catch(err){$('sync').textContent='tag not saved: '+(err&&err.message||'error');}}
 function applyTags(snap){const seen=new Set();const docs=[...snap.docs].sort((a,b)=>(byKey[a.id]?1:0)-(byKey[b.id]?1:0));for(const d of docs){const v=d.data(),it=look(d.id)||memK[d.id];if(!it)continue;seen.add(it);it.tagT=typeof v.t==='string'&&v.t?v.t.slice(0,40):null;const fx=v.fix;it.fix=fx&&isFinite(fx.x)&&isFinite(fx.y)?{x:+fx.x,y:+fx.y,j:[0,1,4].includes(fx.j)?fx.j:1,r:+fx.r||0}:null;}for(const it of items.concat(mems))if(!seen.has(it)){it.tagT=null;it.fix=null;}if(!drag)drawLabs();}
 $('edt').addEventListener('click',()=>{editOn=!editOn;$('edt').classList.toggle('on',editOn);svg.classList.toggle('edit',editOn);hidePop();totals();});
 /* Architectural items take their stage list from D.asq by number (it.sq). When an item is given another list, it.sqo = [number of the earlier list, time of the change].
@@ -1326,6 +1339,7 @@ function applyRemote(snap){
     it.sat=+v.at||0;it.s=dayEnd(ck(v.dsp?stg(it).map((_,i)=>String(v.s[i]??'')):fromStore(it,onList(it,v.s,recL(it,v)))),it.sat);
     /* a status written into the data from a site report (it.ma, it.s0) adds to a saved status older than it: each stage keeps the further of the two, so nothing entered in the app is lost; a newer saved status wins as it is */
     if(it.s0&&it.sat<it.ma)it.s=it.s.map((x,i)=>sv(x)>=sv(it.s0[i]||'')?x:it.s0[i]);
+    if(!(KQ&&KQ.q.has('status/'+key(it.id))))it.sy={s:[...it.s],at:+v.at||0};
     if(popIt===it)$('pf').querySelectorAll('.tri').forEach(g=>triSet(g,it.s[+g.dataset.pi]));popPaint();
     paint(it);}
   totals();
@@ -1334,40 +1348,95 @@ function applyRemote(snap){
 const CFG=window.GPP_CONFIG||{};
 let sb=null,cryptoKey=null,me0=null;
 const RO=()=>isOwn?'':' disabled';
+/* no answer from the network, or an answer that only says "later" (busy server, sign-in to be renewed) */
+const lost=r=>{const c=+(r&&r.status)||0;return!!(r&&r.error)&&(c===0||c===401||c===408||c===429||c>=500);};
+const chk=r=>{if(r.error)throw Object.assign(new Error(r.error.message||'error'),{net:lost(r)});return r.data;};
+/* requests give up after a while, so a line that is there but carries nothing cannot hold everything up; and a page of a public network or a firewall in place of an answer about the sign-in is no reason to end it */
+async function netFetch(u,o={}){const au=/\/auth\/v1\//.test(String(u&&u.url||u)),ac=new AbortController(),t=setTimeout(()=>ac.abort(),au?20000:90000),s=o.signal;if(s){if(s.aborted)ac.abort();else s.addEventListener('abort',()=>ac.abort());}
+  try{const r=await fetch(u,{...o,signal:ac.signal});if(au&&!r.ok&&!/json/.test(r.headers.get('content-type')||''))throw new TypeError('no connection');if(r.status===204||r.status===205||r.status===304)return r;const b=await r.blob();return new Response(b,{status:r.status,statusText:r.statusText,headers:r.headers});}catch(_){throw Object.assign(new Error('this needs internet'),{name:'No connection'});}finally{clearTimeout(t);}}
+/* the sign-in with a token that still counts, or null. After a failed renewal the library does not try again for a minute; with the line back that would only hold up what waits */
+async function sess(){if(navigator.onLine!==false&&sb.auth.lastRefreshFailure)sb.auth.lastRefreshFailure=null;const{data:{session}}=await sb.auth.getSession();return session;}
+const QUEUED=new Set(['status','day','tags','todo','photos']);/* what may wait on the device; everything else is saved at once or not at all */
 function mkDb(){
-  const watchers={},held=f=>(...a)=>hold(f(...a));
+  const watchers={},held=f=>(...a)=>hold(f(...a)),waits=c=>!!(KQ&&KQ.ok&&QUEUED.has(c));let on=false;/* on = the sign-in is checked, the database may be asked */
   /* Reads every doc of a collection, 1,000 at a time. The pages follow the id order and each page starts after the last id of the one before: without a fixed order the database may hand out the rows in a different order for each page, and docs were then left out once a collection had more than 1,000 (statuses went missing on a freshly loaded page, 22 Dec). It also works when the server gives fewer rows per request than asked for. */
-  async function loadAll(c){const out=new Map();let last=null;for(;;){let q=sb.from('docs').select('id,data').eq('coll',c);if(last!==null)q=q.gt('id',last);const{data,error}=await q.order('id',{ascending:true}).limit(1000);if(error)throw error;if(!data||!data.length)break;for(const r of data)out.set(r.id,r.data);last=data[data.length-1].id;}return out;}
-  const snap=m=>({docs:[...m].map(([id,v])=>({id,data:()=>v}))});
+  async function loadAll(c){const session=await sess();if(!session)throw new Error('no connection');/* without a sign-in the database answers with an empty list */const out=new Map();let last=null;for(;;){let q=sb.from('docs').select('id,data').eq('coll',c);if(last!==null)q=q.gt('id',last);const{data,error}=await q.order('id',{ascending:true}).limit(1000);if(error)throw error;if(!data||!data.length)break;for(const r of data)out.set(r.id,r.data);last=data[data.length-1].id;}return out;}
+  /* what waits on this device is shown as if it were saved */
+  const snap=(c,m)=>{if(waits(c)){const pre=c+'/';let x=null;for(const[p,e]of KQ.q)if(p.startsWith(pre)){if(!x)x=new Map(m);if(e.del)x.delete(p.slice(pre.length));else x.set(p.slice(pre.length),e.v);}if(x)m=x;}return{docs:[...m].map(([id,v])=>({id,data:()=>v}))};};
+  const show=c=>{const w=watchers[c];if(w)w.cbs.forEach(cb=>cb(snap(c,w.m)));},soon=c=>{const w=watchers[c];clearTimeout(w.t);w.t=setTimeout(()=>show(c),120);},seen=c=>{const w=watchers[c];if(w&&(w.got||w.kept))soon(c);};/* an entry made here shows at once, also without internet */
   /* a load that fails is tried again by itself (after 3 s, then 6, 12, up to 30 s) until it succeeds */
-  async function refresh(c){const w=watchers[c];if(w.ld)return;w.ld=true;clearTimeout(w.rt);try{const m=await loadAll(c);w.m=m;w.n=0;w.ld=false;w.cbs.forEach(cb=>cb(snap(w.m)));}catch(err){w.ld=false;w.ecbs.forEach(f=>f(err));w.rt=setTimeout(()=>refresh(c),Math.min(30000,3000*2**(w.n||0)));w.n=(w.n||0)+1;}}
+  async function refresh(c){const w=watchers[c];if(!on||w.ld)return;w.ld=true;clearTimeout(w.rt);try{const m=await loadAll(c);w.m=m;w.got=true;w.n=0;w.ld=false;line=true;if(KQ)KQ.keepSnap(c,m);show(c);}catch(err){w.ld=false;line=false;w.ecbs.forEach(f=>f(err));w.rt=setTimeout(()=>refresh(c),Math.min(30000,3000*2**(w.n||0)));w.n=(w.n||0)+1;}syncTxt();}
+  function sub(c){const w=watchers[c];if(w.sub)return;w.sub=true;sb.channel('docs-'+c).on('postgres_changes',{event:'*',schema:'public',table:'docs',filter:'coll=eq.'+c},p=>{
+        if(p.eventType==='DELETE')w.m.delete(p.old.id);else w.m.set(p.new.id,p.new.data);if(KQ&&w.got)KQ.keepSnap(c,w.m);soon(c);}).subscribe();}
   function watch(c,cb,ecb){
     let w=watchers[c];
-    if(!w){w=watchers[c]={m:new Map(),cbs:[],ecbs:[],t:null};
-      sb.channel('docs-'+c).on('postgres_changes',{event:'*',schema:'public',table:'docs',filter:'coll=eq.'+c},p=>{
-        if(p.eventType==='DELETE')w.m.delete(p.old.id);else w.m.set(p.new.id,p.new.data);
-        clearTimeout(w.t);w.t=setTimeout(()=>w.cbs.forEach(f=>f(snap(w.m))),120);}).subscribe();}
+    if(!w){w=watchers[c]={m:new Map(),cbs:[],ecbs:[],t:null};if(on)sub(c);
+      /* first what this device has kept, then what the database says */
+      if(KQ&&KQ.ok)KQ.snap(c).then(s=>{if(s&&!w.got){w.m=s.m;w.kept=s.at;show(c);}});}
+    else if(w.got||w.kept)cb(snap(c,w.m));
     w.cbs.push(cb);if(ecb)w.ecbs.push(ecb);refresh(c);
   }
-  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')for(const c in watchers)refresh(c);});
+  const again=()=>{if(on)for(const c in watchers)refresh(c);};
+  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')again();});addEventListener('online',again);/* changes of others while the line was gone */
+  const cut=p=>{const i=p.indexOf('/');return[p.slice(0,i),p.slice(i+1)];};
+  if(KQ){KQ.transport({docs:L=>sendDocs(L,cut),pic:async(a,b)=>{let j;try{j=await pbFetch(pKey(a),{method:'PUT',headers:{'Content-Type':'image/jpeg'},body:b});}catch(err){if(err.status===409)return;/* it had arrived already */throw err;}if(j.size!==b.size)throw Object.assign(new Error('the photo did not arrive complete'),{net:true});},unpic:a=>dropPhoto(a),
+      sent(L){const C=new Set();for(const[p,v]of L){const[c,id]=cut(p),w=watchers[c];if(!w)continue;if(v)w.m.set(id,v);else w.m.delete(id);if(w.got)KQ.keepSnap(c,w.m);C.add(c);}for(const c of C)soon(c);}});
+    KQ.onChange(syncTxt);}
   return{
-    /* L = [[path, value], ...] in one request: all of them are saved, or none */
-    setMany:held(async L=>{const t=new Date().toISOString(),{error}=await sb.from('docs').upsert(L.map(([p,v])=>{const i=p.indexOf('/');return{coll:p.slice(0,i),id:p.slice(i+1),data:v,updated_at:t};}));if(error)throw error;}),
-    doc(path){const i=path.indexOf('/'),c=path.slice(0,i),id=path.slice(i+1);return{
-      set:held(async v=>{const{error}=await sb.from('docs').upsert({coll:c,id,data:v,updated_at:new Date().toISOString()});if(error)throw error;}),
-      delete:held(async()=>{const{error}=await sb.from('docs').delete().eq('coll',c).eq('id',id);if(error)throw error;})};},
+    /* the sign-in is checked: ask the database, listen to changes, send what waits */
+    live(){if(on)return;on=true;for(const c in watchers){sub(c);refresh(c);}if(KQ&&KQ.ok)KQ.go();},
+    /* L = [[path, value], ...] in one request: all of them are saved, or none. B = the records they were changed from (path -> record) */
+    setMany:held(async(L,B)=>{if(L.every(([p])=>waits(cut(p)[0]))){await Promise.all(L.map(([p,v])=>KQ.put(p,{v,b:B&&B.get(p)||undefined})));for(const c of new Set(L.map(([p])=>cut(p)[0])))seen(c);return;}const t=new Date().toISOString(),{error}=await sb.from('docs').upsert(L.map(([p,v])=>{const[c,id]=cut(p);return{coll:c,id,data:v,updated_at:t};}));if(error)throw error;}),
+    doc(path){const[c,id]=cut(path);return{
+      set:held(async v=>{if(waits(c)){await KQ.put(path,{v,b:bas.get(path)||undefined});seen(c);return;}const{error}=await sb.from('docs').upsert({coll:c,id,data:v,updated_at:new Date().toISOString()});if(error)throw error;}),
+      delete:held(async()=>{if(waits(c)){await KQ.put(path,{del:true});seen(c);return;}const{error}=await sb.from('docs').delete().eq('coll',c).eq('id',id);if(error)throw error;})};},
     collection(c){return{onSnapshot(cb,ecb){watch(c,cb,ecb);}};}
   };
 }
+/* Sending what waited (offline.js calls it with [[path, {v record, del, b record it was changed from, at}], ...]). Someone else may have changed the same record meanwhile, so the saved one is read first:
+   - status and day records: stage by stage. A stage changed only here goes in, a stage changed only by the other stays as the other left it, and where both changed the same stage the later mark counts.
+   - tags and To do issues: the later change counts as a whole.
+   - photos: every photo has its own record, nothing can collide.
+   Answers path -> the record as it is saved now (null = deleted); throws with net = true when it is only the line. */
+async function sendDocs(L,cut){const session=await sess();if(!session)throw Object.assign(new Error('no connection'),{net:true});
+  const out=new Map(),has=new Map(),by={},want=(c,id)=>(by[c]||(by[c]=new Set())).add(id);
+  for(const[p]of L){const[c,id]=cut(p);if(c==='photos')continue;want(c,id);if(c==='day')want('status',id.slice(11));}
+  await Promise.all(Object.entries(by).map(async([c,S])=>{for(const x of chk(await sb.from('docs').select('id,data').eq('coll',c).in('id',[...S])))has.set(c+'/'+x.id,x.data);}));
+  const marks={},put=(p,v,r)=>{out.set(p,v);if(v!==r)rows.push(p);},rows=[],dels=[];
+  for(const[p,e]of L){const[c,id]=cut(p),h=has.get(p);
+    if(c==='status'||c==='day'){const k=c==='day'?id.slice(11):id,m=marks[k]||(marks[k]={days:[]});if(c==='day')m.days.push([p,e]);else m.st=[p,e];}
+    else if(h&&(+(c==='todo'?h.u:h.at)||0)>(+(e.v?c==='todo'?e.v.u:e.v.at:0)||e.at))out.set(p,h);
+    else if(e.del){dels.push([c,id]);out.set(p,null);}else put(p,e.v);}
+  for(const k in marks)mergeMarks(k,marks[k],has,put);
+  const t=new Date().toISOString();
+  if(rows.length)chk(await sb.from('docs').upsert(rows.map(p=>{const[c,id]=cut(p);return{coll:c,id,data:out.get(p),updated_at:t};})));
+  for(const[c,id]of dels)chk(await sb.from('docs').delete().eq('coll',c).eq('id',id));
+  return out;}
+function mergeMarks(k,m,has,put){const it=look(k),R=has.get('status/'+k),z=x=>s3(String(x??'').trim()),day=t=>bday(new Date(+t||0)),sq=it&&it.sq!=null?{sq:it.sq}:{};
+  const list=(v,a)=>fromStore(it,onList(it,(a||[]).map(x=>String(x??'')),recL(it,v))),of=v=>list(v,v.s);
+  const own=e=>!R||(+R.at||0)===(+(e.b&&e.b.at)||0)||(+R.at||0)===(+e.v.at||0);/* nobody else saved this item since */
+  if(m.st){const[p,e]=m.st;
+    if(!it||own(e)||!Array.isArray(R.s))put(p,!it&&R&&(+R.at||0)>(+e.v.at||0)?R:e.v,R);
+    else{const at=Math.max(+R.at||0,+e.v.at||0),d=day(at),mine=day(e.v.at)<d?offOng(of(e.v)):of(e.v),theirs=day(R.at)<d?offOng(of(R)):of(R),was=e.b?of(e.b):null,late=(+e.v.at||0)>=(+R.at||0);
+      const s=mine.map((x,i)=>{const a=!was||z(x)!==z(was[i]),b=!was||z(theirs[i])!==z(was[i]);return a&&(!b||late)?x:theirs[i];});
+      put(p,s.every((x,i)=>z(x)===z(theirs[i]))?R:{id:e.v.id,s:toStore(it,s),at,...sq},R);}}
+  /* the record of a day: p = the stages when the day began, s = when it ended. Only what was changed here is put on top of what the others recorded; changes of earlier days that waited too carry over (acc) */
+  const acc=new Map();
+  for(const[p,e]of m.days.sort((a,b)=>a[1].v.d<b[1].v.d?-1:1)){const v=e.v,D=has.get(p);if(!it||own(e)){put(p,D&&Array.isArray(D.p)&&D.sq===v.sq?{...v,p:D.p}:v,D);continue;}
+    const V=of(v),B=e.b?of(e.b):list(v,v.p||[]),r=D||(R&&Array.isArray(R.s)&&day(R.at)<=v.d?R:null);let base=r?of(r):list(v,v.p||[]);if(r&&!D&&day(R.at)<v.d)base=offOng(base);
+    const start=D&&Array.isArray(D.p)?list(D,D.p):base.map((x,i)=>acc.has(i)?acc.get(i):x);
+    const s=base.map((x,i)=>{if(z(V[i])===z(B[i]))return x;acc.set(i,z(V[i])===1?'':V[i]);return D&&z(x)!==z(start[i])&&z(x)!==z(B[i])&&(+D.at||0)>(+v.at||0)?x:V[i];});
+    put(p,{id:v.id,s:toStore(it,s),at:Math.max(+v.at||0,+(D&&D.at)||0),d:v.d,p:toStore(it,start),...sq},D);}}
 /* Photos. New ones are saved in the private Cloudflare storage behind CFG.photoBase (their paths start with c/); it checks the
    sign-in and the role itself and hands out links that work for 12 to 24 hours. Older photos stay in the first storage (Supabase)
    until the admin copies them across; the app doc photos_r2 then says they have moved (keep = paths that could not be copied). */
 const PB=(CFG.photoBase||'').replace(/\/+$/,'');let phMoved=false,phKeep=new Set(),phAll=[];
 const inR2=a=>!!PB&&(a.startsWith('c/')||(phMoved&&!phKeep.has(a)));
 const pKey=a=>'/p/'+a.split('/').map(encodeURIComponent).join('/');
-async function pbFetch(path,opt={}){const{data:{session}}=await sb.auth.getSession();if(!session)throw new Error('sign in again');
-  let r;try{r=await fetch(PB+path,{...opt,headers:{...(opt.headers||{}),Authorization:'Bearer '+session.access_token}});}catch(_){throw new Error('the photo storage could not be reached');}
-  let j=null;try{j=await r.json();}catch(_){}if(!r.ok)throw new Error(j&&j.error||'photo storage error '+r.status);return j||{};}
+async function pbFetch(path,opt={}){const session=await sess();if(!session)throw Object.assign(new Error('sign in again'),{net:true});
+  let r;const ac=new AbortController(),t=setTimeout(()=>ac.abort(),180000);try{r=await fetch(PB+path,{...opt,signal:ac.signal,headers:{...(opt.headers||{}),Authorization:'Bearer '+session.access_token}});}catch(_){throw Object.assign(new Error('the photo storage could not be reached'),{net:true});}finally{clearTimeout(t);}
+  let j=null;try{j=await r.json();}catch(_){}if(!r.ok)throw Object.assign(new Error(j&&j.error||'photo storage error '+r.status),{status:r.status,net:r.status===401||r.status===408||r.status===429||r.status>=500||!j});return j||{};}
+async function dropPhoto(p){if(inR2(p))await pbFetch(pKey(p),{method:'DELETE'});if(!p.startsWith('c/')||!PB){const{error}=await sb.storage.from('photos').remove([p]);if(error)throw Object.assign(error,{net:lost({error,status:error.status||error.statusCode})});}}
 const purls=new Map();let signing=false;
 async function signPhotos(){if(signing)return;signing=true;try{const need=photos.map(p=>p.a).filter(a=>a&&!purls.has(a)),cf=need.filter(inR2),old=need.filter(a=>!inR2(a));
   for(let i=0;i<cf.length;i+=200){try{const j=await pbFetch('/sign',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({paths:cf.slice(i,i+200)})});for(const a in j.urls||{})purls.set(a,j.urls[a]);}catch(_){}}
@@ -1394,18 +1463,20 @@ async function connect(){
   try{
     db=mkDb();
     $('sync').textContent='connecting…';
-    const t=setTimeout(()=>$('sync').textContent='offline: edits not shared',10000);
+    const t=setTimeout(()=>{if(!stReady)$('sync').textContent='offline: edits not shared';},10000);
     db.collection('tags').onSnapshot(applyTags,()=>{});
     db.collection('photos').onSnapshot(applyPhotos,()=>{});db.collection('day').onSnapshot(applyDays,()=>{});
     db.collection('app').onSnapshot(applyApp,()=>{});
     downloads={async save({filename,data}){const u=URL.createObjectURL(data),a=document.createElement('a');a.href=u;a.download=filename;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),5000);}};
     if(isOwn){assets={async upload(blob){const p=new Date().toISOString().slice(0,10)+'/'+Date.now().toString(36)+Math.random().toString(36).slice(2,7)+'.jpg';
+        if(PB&&KQ&&KQ.ok)try{await KQ.addPic('c/'+p,blob);purls.set('c/'+p,URL.createObjectURL(blob));return{id:'c/'+p};}catch(err){console.warn('photo not kept on the device',err);}/* kept here first, then sent; when the device has no room left it is sent at once */
         if(PB){try{const j=await pbFetch(pKey('c/'+p),{method:'PUT',headers:{'Content-Type':'image/jpeg'},body:blob});if(j.size!==blob.size)throw new Error('the photo did not arrive complete');return{id:'c/'+p};}catch(err){if(phMoved)throw err;}}/* until the older photos have moved, a failed save falls back to the first storage */
         const{error}=await sb.storage.from('photos').upload(p,blob,{contentType:'image/jpeg'});if(error)throw error;return{id:p};},
-      async delete(p){if(inR2(p))await pbFetch(pKey(p),{method:'DELETE'});if(!p.startsWith('c/')||!PB)await sb.storage.from('photos').remove([p]);}};$('edt').hidden=false;}
+      async delete(p){if(KQ&&KQ.ok)return KQ.dropPic(p);return dropPhoto(p);}};$('edt').hidden=false;}
     if(popIt)photoPop(popIt);if(repOn)drawRep();
     const t2=setTimeout(()=>{if(!stReady)stNote('Loading the saved progress… The plan shows no progress until it arrives.');},1500);
-    checkImport();db.collection('status').onSnapshot(s=>{clearTimeout(t);clearTimeout(t2);stReady=true;stNote(null);applyRemote(s);if(!busy)$('sync').textContent='live';flush();},err=>{clearTimeout(t);clearTimeout(t2);$('sync').textContent='offline: '+(err&&err.message||'error');if(!stReady)stNote('Saved progress not loaded yet ('+(err&&err.message||'no connection')+'). Trying again…');});
+    db.collection('status').onSnapshot(s=>{clearTimeout(t);clearTimeout(t2);stReady=true;stNote(null);applyRemote(s);if(!busy)$('sync').textContent='live';syncTxt();flush();},err=>{clearTimeout(t);clearTimeout(t2);$('sync').textContent='offline: '+(err&&err.message||'error');syncTxt();if(!stReady)stNote('Saved progress not loaded yet ('+(err&&err.message||'no connection')+'). Trying again…');});
+    if(netOn)liveDb();
   }catch(err){$('sync').textContent='edits stay on this screen';}
 }
 const unhex=s=>new Uint8Array(s.match(/../g).map(x=>parseInt(x,16)));
@@ -1438,23 +1509,67 @@ const UDOM='@gpp.invalid',uEmail=v=>{v=String(v||'').trim();return v.includes('@
 async function boot(){
   if(!window.supabase||!CFG.url||!CFG.anonKey){document.body.innerHTML='<p style="padding:20px">The app is not configured yet.</p>';return;}
   loadEarly();
-  sb=window.supabase.createClient(CFG.url,CFG.anonKey,{auth:{persistSession:true,autoRefreshToken:true}});
+  sb=window.supabase.createClient(CFG.url,CFG.anonKey,{auth:{persistSession:true,autoRefreshToken:true},global:{fetch:netFetch}});
+  sb.auth.onAuthStateChange(ev=>{if(ev==='SIGNED_OUT'&&!leaving&&(netOn||kept))setTimeout(gone,0);});
+  /* somebody is signed in on this device: the app opens with what the device has kept, with or without internet, and the sign-in is checked behind it */
+  kept=KQ&&await KQ.me().catch(()=>null);if(kept){cryptoKey=kept.key;await enter(kept.email,kept.role);verify();return;}
   let{data:{session},error:se}=await sb.auth.getSession();const fresh=!session;
-  if(!session){if(se&&se.name==='AuthRetryableFetchError')$('lm').textContent='There is no internet connection to check your sign-in.';$('login').hidden=false;session=await new Promise(res=>{$('lf').addEventListener('submit',async e=>{e.preventDefault();$('lm').textContent='Signing in…';
-    const{data,error}=await sb.auth.signInWithPassword({email:uEmail($('le').value),password:$('lp').value});if(error){$('lm').textContent=error.message;return;}res(data.session);});});}
-  $('login').hidden=true;$('who').title=uName(session.user.email);$('who').hidden=false;
-  $('who').addEventListener('click',async()=>{if(!confirm('Sign out of GPP Work?'))return;await sb.auth.signOut();location.reload();});
-  /* role: admin (everything, Settings tab), editor (updates items), viewer (looks only). The database enforces it; here it only decides what is shown. Until the roles are set up in the database (roles.sql), whoever could edit before is treated as the admin, so nothing changes for anyone */
-  const keyQ=sb.from('docs').select('data').eq('coll','app').eq('id','key').maybeSingle().then(x=>x);
-  try{const{data,error}=await sb.rpc('my_role');if(!error&&data)myRole=data;else{const r=await sb.rpc('is_editor');if(!r.error&&r.data)myRole='admin';}}catch(_){}
-  isOwn=myRole!=='viewer';myEmail=session.user.email||'';$('who').title=uName(session.user.email)+' · '+myRole;
-  const{data:k,error:ke}=await keyQ;
-  if(ke&&!ke.code){loadMsg('There is no internet connection to check your sign-in. The app starts by itself when the connection is back.');const again=()=>location.reload();addEventListener('online',again);setTimeout(again,30000);return;}
-  if(ke||!k){document.querySelector('main').innerHTML='<p style="padding:20px">Your account has no access to the map yet. Ask Ammar to add you.</p>';return;}
-  cryptoKey=await crypto.subtle.importKey('raw',unhex(k.data.k),'AES-GCM',false,['decrypt']);
-  open3();start(hot.data||{});startPresence(session.user);logVisit(fresh);/* daily backup, second line of defence: the database takes it itself when its newest copy is older than a day (backups.sql) */if(isOwn)setTimeout(()=>{try{sb.rpc('backup_due').then(()=>{},()=>{});}catch(_){}},15000);if(isOwn)initLasso();initMat();if(myRole==='admin'){initTodo();initSettings();}
+  if(!session){let o=false;try{o=sessionStorage.getItem('gpp-out')==='1';sessionStorage.removeItem('gpp-out');}catch(_){}
+    if(se&&se.name==='AuthRetryableFetchError')$('lm').textContent='There is no internet connection to check your sign-in.';else if(o)$('lm').textContent='Your sign-in has ended. Please sign in again.';$('login').hidden=false;session=await new Promise(res=>{$('lf').addEventListener('submit',async e=>{e.preventDefault();$('lm').textContent='Signing in…';
+    const{data,error}=await sb.auth.signInWithPassword({email:uEmail($('le').value),password:$('lp').value});if(error){$('lm').textContent=error.name==='AuthRetryableFetchError'?'No internet connection. The first sign-in on a device needs internet.':error.message;return;}res(data.session);});});}
+  $('login').hidden=true;let w;
+  for(;;){try{w=await whoIs();break;}catch(_){loadMsg('There is no internet connection to check your sign-in. The app starts by itself when the connection is back.');await new Promise(r=>{addEventListener('online',r,{once:true});setTimeout(r,10000);});}}loadMsg(null);
+  myEmail=session.user.email||'';$('who').title=uName(myEmail)+' · '+w.role;$('who').hidden=false;
+  if(!w.raw){document.querySelector('main').innerHTML='<p style="padding:20px">Your account has no access to the map yet. Ask Ammar to add you.</p>';return;}
+  cryptoKey=KQ?(await KQ.signIn({uid:session.user.id,email:session.user.email||'',role:w.role,raw:w.raw})).key:await crypto.subtle.importKey('raw',w.raw,'AES-GCM',false,['decrypt']);
+  enter(session.user.email||'',w.role);goLive(session,fresh);
+}
+/* role: admin (everything, Settings tab), editor (updates items), viewer (looks only). The database enforces it; here it only decides what is shown. Until the roles are set up in the database (roles.sql), whoever could edit before is treated as the admin, so nothing changes for anyone.
+   raw = the project key, only given out to people with access. Throws when the line does not carry the answer */
+async function whoIs(){const[a,k]=await Promise.all([sb.rpc('my_role'),sb.from('docs').select('data').eq('coll','app').eq('id','key').maybeSingle()]);if(lost(a)||lost(k))throw new Error('no connection');
+  let role='viewer';if(!a.error&&a.data)role=a.data;else{const r=await sb.rpc('is_editor');if(lost(r))throw new Error('no connection');if(!r.error&&r.data)role='admin';}
+  return{role,raw:!k.error&&k.data?unhex(k.data.data.k):null};}
+let kept=null,netOn=null,leaving=false,vfT=0,vfOn=false,vfNew=false;
+async function enter(email,role){myRole=role;isOwn=role!=='viewer';myEmail=email;$('login').hidden=true;$('who').title=uName(email)+' · '+role;$('who').hidden=false;
+  if(KQ&&KQ.ok)for(const[a,b]of await KQ.pics().catch(()=>[]))purls.set(a,URL.createObjectURL(b));/* photos that still wait to be sent */
+  open3();start(hot.data||{});if(isOwn)initLasso();initMat();if(role==='admin'){initTodo();initSettings();}
   window.GPPRefresh?.tab();/* after the refresh button: the tab that was open */
 }
+/* the sign-in is good and the line works */
+function goLive(session,fresh){netOn=session;line=true;startPresence(session.user);logVisit(fresh);/* daily backup, second line of defence: the database takes it itself when its newest copy is older than a day (backups.sql) */if(isOwn)setTimeout(()=>{try{sb.rpc('backup_due').then(()=>{},()=>{});}catch(_){}},15000);if(db)liveDb();}
+function liveDb(){db.live();checkImport();setTimeout(signPhotos,500);setTimeout(tdSign,800);}
+/* checks the sign-in the app was opened with, now or as soon as there is internet. It has ended, or the account lost its access: the kept records go and the sign-in page comes. Another role: start again with it */
+async function verify(n=0){if(netOn||!kept)return;if(vfOn){vfNew=true;return;}vfOn=true;vfNew=false;clearTimeout(vfT);let next=0;
+  try{const session=await sess();if(!session){if(Object.keys(localStorage).some(k=>/^sb-.+-auth-token$/.test(k)))throw new Error('no connection');return gone();}
+    const w=await whoIs();if(!w.raw)return gone();
+    const s=await KQ.signIn({uid:session.user.id,email:session.user.email||'',role:w.role,raw:w.raw});if(s.changed){for(let i=0;i<50&&window.GPPWork();i++)await new Promise(r=>setTimeout(r,100));window.GPPLeave=true;location.reload();return;}
+    goLive(session,false);}
+  catch(_){next=vfNew?500:Math.min(30000,5000*2**n);}finally{vfOn=false;}
+  if(next){line=false;vfT=setTimeout(()=>verify(vfNew?0:n+1),next);}syncTxt();}
+addEventListener('online',()=>{verify();syncTxt();});addEventListener('offline',()=>syncTxt());document.addEventListener('visibilitychange',()=>{if(!document.hidden)verify();});
+async function gone(){if(leaving)return;leaving=true;window.GPPLeave=true;await KQ?.forget(false);try{sessionStorage.setItem('gpp-out','1');}catch(_){}location.reload();}
+
+/* ---- the panel behind the person icon: who is signed in, what is kept on this device, what waits to be sent, sign out ---- */
+let accD=null,accV=null;
+$('who').addEventListener('click',()=>accOpen());$('ofp').addEventListener('click',()=>accOpen());
+function accOpen(){if(!accD){accD=document.createElement('dialog');accD.id='acc';accD.setAttribute('aria-labelledby','acn');
+    accD.innerHTML='<div class="ah"><div><b id="acn"></b><small id="acr"></small></div><button type="button" class="x" aria-label="Close">×</button></div><div id="acb"></div><div class="r"><button type="button" class="so">Sign out</button></div>';
+    accD.addEventListener('click',e=>{const b=e.target.closest('button');if(e.target===accD||b&&b.classList.contains('x'))accD.close();else if(!b)return;else if(b.classList.contains('so'))signOut(b);else if(b.dataset.a==='again')KQ.retryBad();else if(b.dataset.a==='drop'){if(confirm('Remove the entries that were not accepted? They are lost.'))KQ.dropBad().then(()=>location.reload());}});
+    accD.addEventListener('close',()=>backDone('acc'));document.body.appendChild(accD);}
+  if(accD.open)return;accV=null;accDraw();accD.showModal();backOpen('acc',()=>accD.close());
+  if(KQ&&KQ.on)KQ.state().then(x=>{accV=x;accDraw();},()=>{});}
+function accDraw(){const w=KQ&&KQ.ok?KQ.waiting:{n:0,bad:0},on=onLine(),p=$('ofp'),n=w.n-w.bad;
+  p.hidden=!db||on&&!w.bad;p.querySelector('span').textContent=w.bad?w.bad+' not accepted':(on?'':'Offline')+(n?' · '+n:'');p.title=on?'':'No internet. '+(n?n+(n>1?' entries wait':' entry waits')+' on this device.':'What you enter waits on this device.');$('who').classList.toggle('dot',!on||w.n>0);
+  if(!accD)return;$('acn').textContent=uName(myEmail);$('acr').textContent=({admin:'Admin',editor:'Editor',viewer:'Viewer'})[myRole]||'';
+  const t=t=>new Date(t).toLocaleString('en-GB',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}),ln=(k,a,b)=>`<div class="al ${k}"><i></i><div><b>${a}</b>${b?`<small>${b}</small>`:''}</div></div>`;let h='';
+  h+=on?ln(line?'ok':'wt',line?'Connected':'Connecting…',''):ln('no','No internet','The app keeps working. New statuses and photos of others arrive when there is internet.');
+  if(KQ&&KQ.on)h+=accV&&accV.t?ln('ok','App and 3D model are on this device','Version of '+esc(t(accV.t))+', '+Math.round(accV.size/1048576)+' MB. It opens without internet.'):ln('wt','App and 3D model are being stored on this device','');
+  if(n)h+=ln('wt',n+(n>1?' entries wait':' entry waits')+' to be sent',on?'Being sent now.':(n>1?'They are safe on this device and are':'It is safe on this device and is')+' sent when the app is open with internet.');
+  if(w.bad)h+=ln('bad',w.bad+(w.bad>1?' entries were':' entry was')+' not accepted',esc(([...KQ.q.values()].map(e=>e.bad).find(Boolean)||'').replace(/^.*(row-level security|only editors).*$/i,'Your account is not allowed to change this.'))+'<span class="ab"><button type="button" data-a="again">Try again</button><button type="button" data-a="drop">Remove</button></span>');
+  const b=$('acb');if(b.innerHTML!==h)b.innerHTML=h;}
+async function signOut(b){b.disabled=true;const left=()=>KQ&&KQ.ok?KQ.waiting.n:0;if(left()&&netOn&&onLine()){b.textContent='Sending your last entries…';const k=KQ.kick();await Promise.race([k,new Promise(r=>setTimeout(r,8000))]);}
+  const n=left();if(!confirm(n?n+(n>1?' entries have':' entry has')+' not been sent yet and would be lost. Sign out anyway?':'Sign out of GPP Work? You need internet to sign in again.')){b.disabled=false;b.textContent='Sign out';return;}
+  leaving=true;window.GPPLeave=true;await Promise.race([sb.auth.signOut({scope:'local'}).catch(()=>{}),new Promise(r=>setTimeout(r,4000))]);if(KQ)await KQ.forget(true);try{for(const k of Object.keys(localStorage))if(/^sb-.+-auth-token/.test(k))localStorage.removeItem(k);}catch(_){}location.reload();}
 
 /* ---- login history: every sign-in / app open is logged (table logins); only the admin can read it ---- */
 function devName(){const u=navigator.userAgent,os=/Android/.test(u)?'Android':/iPhone/.test(u)?'iPhone':/iPad/.test(u)?'iPad':/Windows/.test(u)?'Windows':/Mac OS X/.test(u)?'Mac':/Linux/.test(u)?'Linux':'Other',
@@ -1483,7 +1598,7 @@ async function tdPhAdd(inp){const id=tdPhT,files=[...inp.files];inp.value='';if(
     try{const blob=await shrink(f),a=await assets.upload(blob);try{purls.set(a.id,URL.createObjectURL(blob));}catch(_){}
       const v=todos.get(id);if(!v||!await tdSave(id,{...v,ph:[...(v.ph||[]),a.id]})){try{await assets.delete(a.id);}catch(_){}if(!v)tdMsg('Photo not saved: the issue is no longer in the list.',true);return;}}
     catch(err){tdMsg('Photo not saved: '+(err&&err.message||'error'),true);return;}}
-  tdMsg(files.length>1?files.length+' photos saved.':'Photo saved.');}
+  tdMsg(files.length>1?files.length+' photos saved.':'Photo saved.');waitSent(tdMsg,files.length);}
 function tdViewX(){const v=$('tdv');if(v)v.hidden=true;backDone('tdv');}
 function tdView(u){let v=$('tdv');if(!v){v=document.createElement('div');v.id='tdv';v.innerHTML='<img alt="Photo"><button type="button" aria-label="Close">×</button>';document.body.append(v);v.addEventListener('click',tdViewX);}v.querySelector('img').src=u;v.hidden=false;backOpen('tdv',tdViewX);}
 function tdMsg(t,bad){const m=$('tdmsg');if(m){m.textContent=t||'';m.classList.toggle('bad',!!bad);}const q=$('ptdm');if(q)q.textContent=bad?t:'';}
@@ -1966,7 +2081,7 @@ $('gps').addEventListener('click',()=>{if(gpsW==null)gpsOn();else if(!follow&&fi
 
 /* ---- one-time import of data from the Claude app ---- */
 async function decBytes(b){b=new Uint8Array(b);return new Uint8Array(await crypto.subtle.decrypt({name:'AES-GCM',iv:b.slice(0,12)},cryptoKey,b.slice(12)));}
-async function checkImport(){if(!isOwn)return;try{const{data}=await sb.from('docs').select('id').eq('coll','app').eq('id','imported').maybeSingle();if(data)return;
+async function checkImport(){if(!isOwn)return;try{const{data,error}=await sb.from('docs').select('id').eq('coll','app').eq('id','imported').maybeSingle();if(data||error)return;
   const r=await fetch('import/manifest.enc',{cache:'no-store'});if(!r.ok)return;const man=JSON.parse(new TextDecoder().decode(await decBytes(await r.arrayBuffer())));
   const bar=document.createElement('div');bar.id='impbar';bar.style.cssText='position:fixed;left:12px;right:12px;bottom:12px;z-index:40;background:#2f6fed;color:#fff;border-radius:12px;padding:12px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;box-shadow:0 6px 24px rgba(0,0,0,.35)';
   bar.innerHTML=`<span style="flex:1 1 200px">Copy ${man.docs.filter(d=>d.coll==='status').length} statuses and ${man.photos.length} photos from the Claude app into this one?</span><button type="button" style="height:44px;border:0;border-radius:8px;padding:0 16px;font:inherit;font-weight:700;cursor:pointer">Copy now</button>`;
@@ -2285,14 +2400,16 @@ const today=()=>bday(new Date());/* the site day, Asia/Baghdad */
 let curDay=today();setInterval(()=>{const t=today();if(t===curDay)return;curDay=t;let n=0;for(const it of items){if(it.top)continue;const s=dayEnd(it.s,it.sat||0);if(s===it.s)continue;it.s=s;n++;if(popIt===it)$('pf').querySelectorAll('.tri').forEach(g=>triSet(g,it.s[+g.dataset.pi]));paint(it);}if(n){totals();popPaint();}if(repOn)drawRep();},60000);
 let assets=null,downloads=null,photos=[],days=[];
 const blobUrl=p=>purls.get(p.a)||'';
+/* stands for a photo that is not on this device while there is no internet */
+const NOPH='data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" fill="none" stroke="#7d8db3" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><rect width="100" height="100" fill="#7d8db3" fill-opacity=".16" stroke="none"/><rect x="28" y="33" width="44" height="34" rx="5"/><circle cx="40" cy="44" r="4"/><path d="M30 63l13-11 8 7 8-9 12 12"/></svg>');
 function photoPop(it){const box=$('pph');box.hidden=!db;if(!db){$('phb').hidden=$('phg').hidden=true;return;}if(!$('phd').value)$('phd').value=today();$('phb').hidden=$('phg').hidden=!assets;$('phc').hidden=!assets;drawPh();}
 function drawPh(){const it=popIt;if(!it)return;const d=$('phd').value||today(),mine=photos.filter(p=>p.id===it.id),on=mine.filter(p=>p.d===d);
-  $('phl').innerHTML=on.map(p=>`<div class="ph"><img src="${esc(blobUrl(p))}" alt="${esc(p.c||it.id)}" data-u="${esc(blobUrl(p))}" loading="lazy">${assets?`<button type="button" data-del="${esc(p.k)}" aria-label="Delete photo">×</button>`:''}</div>`).join('');
-  const other=mine.length-on.length;$('phs').classList.toggle('z',!on.length);$('phs').textContent=(on.length?on.length+' photo'+(on.length>1?'s':'')+' on '+d:'No photos on '+d)+(other?` · ${other} on other days`:'')+(assets?'':' · only editors can add photos');}
+  $('phl').innerHTML=on.map(p=>`<div class="ph"><img src="${esc(blobUrl(p)||NOPH)}" alt="${esc(p.c||it.id)}" data-u="${esc(blobUrl(p))}" loading="lazy">${assets?`<button type="button" data-del="${esc(p.k)}" aria-label="Delete photo">×</button>`:''}</div>`).join('');
+  const other=mine.length-on.length;$('phs').classList.toggle('z',!on.length);$('phs').textContent=(on.length?on.length+' photo'+(on.length>1?'s':'')+' on '+d:'No photos on '+d)+(other?` · ${other} on other days`:'')+(assets?'':' · only editors can add photos')+(!onLine()&&on.some(p=>!blobUrl(p))?' · shown when there is internet':'');}
 $('phd').addEventListener('change',drawPh);
 let phT=null;$('phb').addEventListener('click',()=>{tdPhT=null;phT=popIt;$('phf').click();});$('phg').addEventListener('click',()=>{tdPhT=null;phT=popIt;$('phf2').click();});
 $('phl').addEventListener('click',async e=>{const del=e.target.closest('[data-del]');if(del){const p=photos.find(x=>x.k===del.dataset.del);if(!p||!confirm('Delete this photo for good?'))return;try{await db.doc('photos/'+p.k).delete();try{await assets.delete(p.a);}catch(_){}}catch(err){$('phs').textContent='Not deleted: '+(err&&err.message||'error');}return;}
-  const im=e.target.closest('img');if(im)window.open(im.dataset.u,'_blank');});
+  const im=e.target.closest('img');if(im&&im.dataset.u)window.open(im.dataset.u,'_blank');});
 /* photos are always re-encoded small before upload: longest side 1280 px, JPEG ~70% (about 150-300 KB) */
 async function shrink(file){const M=1280,Q=.7;let src=null,w=0,h=0;
   try{src=await createImageBitmap(file,{imageOrientation:'from-image'});w=src.width;h=src.height;}catch(_){try{src=await createImageBitmap(file);w=src.width;h=src.height;}catch(_){}}
@@ -2305,7 +2422,10 @@ const phSay=t=>{const e=$('phe');e.textContent=t;e.classList.toggle('bad',/not s
   try{const blob=await shrink(file);const a=await assets.upload(blob);const k=Date.now().toString(36)+Math.random().toString(36).slice(2,7);
     await db.doc('photos/'+k).set({id:it.id,d,a:a.id,c,at:Date.now()});$('phc').value='';phSay((files.length>1?n+' of '+files.length+' photos':'Photo')+' saved for '+d+' on '+idT(it));}
   catch(err){phSay('Photo not saved: '+(err&&err.message||'error'));break;}}
-  $('phb').disabled=$('phg').disabled=false;inp.value='';}
+  $('phb').disabled=$('phg').disabled=false;inp.value='';if(!$('phe').classList.contains('bad'))await waitSent(phSay,files.length,idT(it));}
+/* a photo is on the device at once; until it has arrived in the storage the others cannot see it, and the person should know */
+async function waitSent(say,n,of){if(!KQ||!KQ.ok)return;const left=()=>[...KQ.q.keys()].filter(p=>p.startsWith('pic:')).length;if(!left())return;if(onLine())for(let i=0;i<75&&left()&&KQ.net;i++)await new Promise(r=>setTimeout(r,200));
+  if(left())say((n>1?'The photos':'The photo')+(of?' of '+of:'')+(n>1?' are kept on this device and are':' is kept on this device and is')+' sent when there is internet.');}
 for(const f of[$('phf'),$('phf2')])f.addEventListener('change',()=>hold(phAdd(f)));
 function applyPhotos(snap){setTimeout(signPhotos,0);phAll=snap.docs.map(d=>String((d.data()||{}).a||''));setTimeout(phMoveOffer,1500);photos=snap.docs.map(d=>{const v=d.data();return{k:d.id,id:canon(String(v.id||'')),d:String(v.d||''),a:String(v.a||''),c:String(v.c||''),at:+v.at||0};}).filter(p=>p.a&&byKey[key(p.id)]).sort((a,b)=>a.at-b.at);if(popIt)drawPh();if(repOn)drawRep();}
 function applyDays(snap){days=snap.docs.map(d=>{const v=d.data();return{id:canon(String(v.id||'')),d:String(v.d||''),s:Array.isArray(v.s)?v.s.map(x=>String(x??'')):[],p:Array.isArray(v.p)?v.p.map(x=>String(x??'')):null,at:+v.at||0,sq:v.sq};}).filter(x=>byKey[key(x.id)]);for(const x of days){const q=byKey[key(x.id)];if(q.sq!=null){const L=recL(q,x);x.s=onList(q,x.s,L);if(x.p)x.p=onList(q,x.p,L);}const rp=stg(q).indexOf(RP),h=repIn(q,x.s),raw=x.s.length,cu=cuIn(q,x.s),fr=frIn(q,x.s),s2=fromStore(q,x.s);/* a day record written before the repair stage existed shows no change of that stage */if(x.p)x.p=fromStore(q,x.p,rp>=0&&!h?s2[rp]:undefined);/* the same for an extra stage the record does not carry */if(x.p&&hasX(q)){const L=stg(q),bl=stgB(q).length-q.xn.length;q.xn.forEach((n,j)=>{if(raw<=bl+j){const i=L.indexOf(n);x.p[i]=s2[i];}});}/* and for the curing stages */if(x.p&&!cu)stg(q).forEach((n,i)=>{if(isCu(n))x.p[i]=s2[i];});/* and for the formwork removal stages */if(x.p&&!fr)stg(q).forEach((n,i)=>{if(isFr(n))x.p[i]=s2[i];});x.s=s2;}if(repOn)drawRep();popPaint();}
@@ -2453,10 +2573,10 @@ function repNote(mine){const c=[...new Set(mine.filter(p=>p.c).map(p=>p.c.trim()
 /* exported reports list the elements with a photo on the day plus every element that has an ongoing stage on that day (Ammar, 22 Dec) */
 function repShown(d,rows,ph){const out=rows.filter(it=>ph.some(q=>q.id===it.id)),have=new Set(out);for(const it of items)if(!it.top&&!have.has(it)&&stateOn(it,d).some(v=>s3(String(v??'').trim())===1))out.push(it);return out;}
 function prevState(id,d){let best=null;for(const x of days)if(x.id===id&&x.d<d&&(!best||x.d>best.d))best=x;return best?(d>RESET0?offOng(best.s):best.s):[];}
-function upPro(E,src){const pics=E.mine.length?`<div class="pics${E.mine.length>1?' n2':''}">`+E.mine.map(p=>`<img src="${esc(src(p))}" alt="">`).join('')+'</div>':'<div class="nopic">No photo</div>';
+function upPro(E,src){const pics=E.mine.length?`<div class="pics${E.mine.length>1?' n2':''}">`+E.mine.map(p=>`<img src="${esc(src(p)||NOPH)}" alt="">`).join('')+'</div>':'<div class="nopic">No photo</div>';
   return`<div class="up">${pics}<div class="tx"><p class="ds"><b>${esc(E.subj)}:</b> ${esc(E.txt)} <b style="color:${col(E.p)}">${Math.round(E.p*100)}%</b></p></div></div>`;}
 function upHtml(it,d,touched,ph,src){const x=touched.get(it.id),s=x?x.s:stateOn(it,d),p0=x&&x.p?x.p:prevState(it.id,d),names=stg(it),mine=ph.filter(p=>p.id===it.id),pc=v=>Math.round(v*100)+'%';
-  const pics=mine.length?`<div class="pics${mine.length>1?' n2':''}">`+mine.map(p=>`<img src="${esc(src(p))}" alt="${esc(p.c||it.id)}" data-u="${esc(src(p))}">`).join('')+'</div>':'<div class="nopic">No photo</div>';
+  const pics=mine.length?`<div class="pics${mine.length>1?' n2':''}">`+mine.map(p=>`<img src="${esc(src(p)||NOPH)}" alt="${esc(p.c||it.id)}" data-u="${esc(src(p))}">`).join('')+'</div>':'<div class="nopic">No photo</div>';
   const caps=mine.filter(p=>p.c).map(p=>`<div class="cap">${esc(new Date(p.at).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}))} · ${esc(p.c)}</div>`).join('');
   let chg='';if(x){const li=names.map((n,i)=>{const a=String(p0[i]??'').trim(),b=String(s[i]??'').trim();return s3(a)!==s3(b)?`<li>${esc(sn(it,n))}: ${lab(a)} → <b>${lab(b)}</b></li>`:'';}).filter(Boolean).join('');chg=li?`<ul class="chg">${li}</ul>`:'<ul class="chg"><li>No stage change</li></ul>';}
   else chg=`<ul class="chg"><li>${esc(ongText(it,s)||'Photo only, no stage change')}</li></ul>`;
@@ -2469,7 +2589,7 @@ $('rd').value=today();
 $('rd').addEventListener('change',drawRep);
 const shiftDay=n=>{const v=($('rd').value||today()).split('-').map(Number),dt=new Date(v[0],v[1]-1,v[2]+n);$('rd').value=dt.getFullYear()+'-'+String(dt.getMonth()+1).padStart(2,'0')+'-'+String(dt.getDate()).padStart(2,'0');drawRep();};
 $('rprev').addEventListener('click',()=>shiftDay(-1));$('rnext').addEventListener('click',()=>shiftDay(1));
-$('rbody').addEventListener('click',e=>{const im=e.target.closest('img');if(im)window.open(im.dataset.u,'_blank');});
+$('rbody').addEventListener('click',e=>{const im=e.target.closest('img');if(im&&im.dataset.u)window.open(im.dataset.u,'_blank');});
 $('rdl').addEventListener('click',async()=>{const d=$('rd').value||today();$('rmsg').textContent='Preparing report…';
   try{const{ph}=repData(d),map=new Map();
     for(const p of ph){try{const b=await (await fetch(blobUrl(p))).blob();map.set(p.k,await new Promise(r=>{const fr=new FileReader();fr.onload=()=>r(fr.result);fr.readAsDataURL(b);}));}catch(_){map.set(p.k,'');}}
@@ -2493,7 +2613,7 @@ async function start(state){
      for(const m of g.m){for(const a of[m.id].concat(m.aka||[]))memK[key(a)]=m;Object.defineProperty(m,'s',{get(){return g.s;},set(){},configurable:true});Object.defineProperty(m,'hold',{get(){return g.hold;},set(){},configurable:true});}}
    items3=items.filter(i=>!i.gm).concat(mems,infs);for(const i of infs)byKey[key(i.id)]=i;}
   ASQ=d.asq||[];
-  for(const it of items){byKey[key(it.id)]=it;for(const a of [].concat(it.aka||[]))alias[key(a)]=it;if(it.sq!=null){it.st=(d.asq||[])[it.sq]||['Done'];it.s=it.st.map((_,i)=>String((it.s||[])[i]??''));}else{tankRep(it);tankX(it);it.s=fromStore(it,it.s);}it.s=dayEnd(ck(it.s),0);/* ma = time a status from a site report was written into the data: it is merged with the saved status (see applyRemote) */if(it.ma)it.s0=[...it.s];}
+  for(const it of items){byKey[key(it.id)]=it;for(const a of [].concat(it.aka||[]))alias[key(a)]=it;if(it.sq!=null){it.st=(d.asq||[])[it.sq]||['Done'];it.s=it.st.map((_,i)=>String((it.s||[])[i]??''));}else{tankRep(it);tankX(it);it.s=fromStore(it,it.s);}it.s=dayEnd(ck(it.s),0);/* ma = time a status from a site report was written into the data: it is merged with the saved status (see applyRemote) */if(it.ma)it.s0=[...it.s];it.sy={s:[...it.s],at:0};}
   full={e0:Math.min(...parts.map(p=>p.e0))-6,e1:Math.max(...parts.map(p=>p.e1))+6,n0:Math.min(...parts.map(p=>p.n0))-6,n1:Math.max(...parts.map(p=>p.n1))+6};bldExtent(full);
   parts=GRP.map(([id,name])=>{const a=items.filter(i=>i.ty===id);let e0=1e9,n0=1e9,e1=-1e9,n1=-1e9;for(const i of a)for(const g of i.g)for(const[e,n]of g.p){e0=Math.min(e0,e);e1=Math.max(e1,e);n0=Math.min(n0,n);n1=Math.max(n1,n);}return a.length?(e0<1e9?{id,name,e0:e0-4,n0:n0-4,e1:e1+4,n1:n1+4}:{...full,id,name}):null;}).filter(Boolean);
   drawParts();

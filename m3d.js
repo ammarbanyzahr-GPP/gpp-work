@@ -605,12 +605,16 @@ export function create(A) {
   // Equipment is in a file of its own (eq.enc: a list of EQP items), loaded the first time the All tab is shown, so the plan does not wait for it.
   // it.as = [id, dE, dN, dZ]: the same shape as that item, moved (the five GTG trains are alike).
   let eqP = null;
-  function eqLoad() { if (eqP) return; eqP = A.loadEnc('eq').then(t => { const L = JSON.parse(t), ID = new Map(L.map(i => [i.id, i])); for (const i of L) if (i.as) { const o = ID.get(i.as[0]); i.sol = o && o.sol ? o.sol.map(s => shifted(s, i.as.slice(1))) : []; }
+  function eqLoad() { if (eqP) return; eqP = A.loadEnc('eq').then(t => { const L = JSON.parse(t), ID = new Map(L.map(i => [i.id, i])); for (const i of L) if (i.as) { const o = ID.get(i.as[0]); i.sol = o && o.sol ? o.sol.map(s => shifted(s, i.as.slice(1))) : []; } for (const i of L) if (i.sol && i.sol.some(s => s.q)) i.sol = i.sol.flatMap(copies);
       A.addInf(L); B.eq = new Buf(); for (const it of L) { try { const v = levels(it); if (v) record(it, v); } catch (e) { console.warn('3D equipment', it.id, e); } }
       const g = geoOf('eq'); M.eq.geometry.dispose(); M.eq.geometry = g; for (const r of REC.values()) if (r.k === 'eq') paintRec(r); if (RL) RL.renew('eq'); tab(); })
     .catch(e => { console.warn('equipment', e); setTimeout(() => { eqP = null; }, 60000); }); }
   // a solid of it.sol moved by d = [dE, dN, dZ]
-  function shifted(s, d) { const [x, y, z = 0] = d, p = v => [v[0] + x, v[1] + y, ...(v.length > 2 ? [v[2] + z] : []), ...v.slice(3)], o = { ...s }; if (s.r) o.r = s.r.map(r => r.map(p)); if (Array.isArray(s.z)) o.z = s.z.map(v => v + z); if (s.h) o.h = s.h.map(v => [v[0] + x, v[1] + y, v[2] + z, v[3] + z]); if (s.t) o.t = s.t.map(p); if (s.v) o.v = s.v.map(p); if (s.o) o.o = p(s.o); return o; }
+  function shifted(s, d) { const [x, y, z = 0] = d, p = v => [v[0] + x, v[1] + y, ...(v.length > 2 ? [v[2] + z] : []), ...v.slice(3)], o = { ...s }; if (s.r) o.r = s.r.map(r => r.map(p)); if (Array.isArray(s.z)) o.z = s.z.map(v => v + z); if (s.h) o.h = s.h.map(v => [v[0] + x, v[1] + y, v[2] + z, v[3] + z]); if (s.t) o.t = s.t.map(p); if (s.v) o.v = s.v.map(p); if (s.o) o.o = p(s.o); if (s.q) o.q = p(s.q.slice(0, 2)).concat(s.q.slice(2)); return o; }
+  // q = [E, N, n, a, dz] on a solid: n copies in all, each turned by a degrees clockwise (seen from above) about the point E, N and raised by dz from the one before: anchor chairs, roof rafters, stair treads, ladder rungs
+  function copies(s) { if (!s.q) return [s]; const [e, n, c, a = 0, dz = 0] = s.q, L = []; for (let i = 0; i < c; i++) { const t = a * i * Math.PI / 180, C = Math.cos(t), S = Math.sin(t), p = v => { const x = v[0] - e, y = v[1] - n; return [e + x * C + y * S, n - x * S + y * C, ...v.slice(2)]; }, z = v => { const w = p(v); w[2] += dz * i; return w; }, o = { ...s }; delete o.q;
+      if (s.r) o.r = s.r.map(r => r.map(p)); if (Array.isArray(s.z)) o.z = s.z.map(v => v + dz * i); if (s.h) o.h = s.h.map(v => { const w = z(v); w[3] += dz * i; return w; }); if (s.t) o.t = s.t.map(z); if (s.v) o.v = s.v.map(z);
+      if (s.o) { o.o = z(s.o); const m = o.m = s.m.slice(); for (let j = 0; j < m.length; j += 3) { const x = m[j], y = m[j + 1]; m[j] = x * C + y * S; m[j + 1] = y * C - x * S; } } L.push(o); } return L; }
 
   function build() { TJ = null;
     for (const k of GK) B[k] = new Buf(); linkPeds();

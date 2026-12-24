@@ -250,6 +250,7 @@ export function createReal(H) {
   const pair = (a, m, inn) => sp(a[0], a[1], m, inn);
   // one spec per solid s of an item: {k,...} for every face, {side, top, bot}, or a function of the face normal and centre
   function specOf(it, s, X) { const { code, o, m } = X, ty = it.ty;
+    if (ty === 'EQP') return sp(K.PAINT, mul('#a9adb2', s.f || 1));   // equipment is for information only: grey in this look too (Ammar 24 Dec: "keep it gray for information"), f = lighter or darker
     if (it.hold || (it.ho && s.f === 0.55 && s.tn === 1)) return sp(K.HOLD, '#8a9099');
     if (it.inf) return it.stl || ty === 'COL' || ty === 'BM' ? sp(K.STEEL, '#9ba1a7') : ty === 'FND' ? sp(K.CONC, '#a9a8a4') : sp(K.PAINT, '#a9adb2');
     if (s.gl) return sp(K.GLASS, '#8fb0ba');
@@ -292,14 +293,16 @@ export function createReal(H) {
       default: return sp(K.CONC, CONCRETE); } }
 
   /* ----- the two extra vertex attributes ----- */
-  function paint(pos, a, b, S, rn, rc) { for (let v = a; v < b; v += 3) { const i = v * 3, x0 = pos[i], y0 = pos[i + 1], z0 = pos[i + 2], ux = pos[i + 3] - x0, uy = pos[i + 4] - y0, uz = pos[i + 5] - z0, vx = pos[i + 6] - x0, vy = pos[i + 7] - y0, vz = pos[i + 8] - z0; let nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx; const l = Math.hypot(nx, ny, nz) || 1; nx /= l; ny /= l; nz /= l;
+  // ax: the axis of a body of revolution, whose corners get the normal of the round surface instead of the flat one of the triangle
+  function paint(pos, a, b, S, rn, rc, ax) { for (let v = a; v < b; v += 3) { const i = v * 3, x0 = pos[i], y0 = pos[i + 1], z0 = pos[i + 2], ux = pos[i + 3] - x0, uy = pos[i + 4] - y0, uz = pos[i + 5] - z0, vx = pos[i + 6] - x0, vy = pos[i + 7] - y0, vz = pos[i + 8] - z0; let nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx; const l = Math.hypot(nx, ny, nz) || 1; nx /= l; ny /= l; nz /= l;
       const s = typeof S === 'function' ? S(nx, ny, nz, x0 + (ux + vx) / 3, y0 + (uy + vy) / 3, z0 + (uz + vz) / 3) : S.side ? (ny > 0.7 ? S.top : ny < -0.7 ? S.bot : S.side) : S; const X = Math.round(nx * 127), Y = Math.round(ny * 127), Z = Math.round(nz * 127);
-      for (let j = v * 4; j < v * 4 + 12; j += 4) { rn[j] = X; rn[j + 1] = Y; rn[j + 2] = Z; rn[j + 3] = s.k; rc[j] = s.r; rc[j + 1] = s.g; rc[j + 2] = s.b; rc[j + 3] = s.w; } } }
+      for (let j = v * 4; j < v * 4 + 12; j += 4) { rn[j] = X; rn[j + 1] = Y; rn[j + 2] = Z; rn[j + 3] = s.k; rc[j] = s.r; rc[j + 1] = s.g; rc[j + 2] = s.b; rc[j + 3] = s.w;
+        if (ax) { const u = ax.u, q = j / 4 * 3, wx = pos[q] - ax.o[0], wy = pos[q + 1] - ax.o[1], wz = pos[q + 2] - ax.o[2], h = wx * u[0] + wy * u[1] + wz * u[2], rx = wx - h * u[0], ry = wy - h * u[1], rz = wz - h * u[2], l = Math.hypot(rx, ry, rz); if (l > 1e-4) { const c = nx * u[0] + ny * u[1] + nz * u[2], e = Math.sqrt(Math.max(0, 1 - c * c)) * (nx * rx + ny * ry + nz * rz < 0 ? -1 : 1) / l; rn[j] = Math.round((c * u[0] + rx * e) * 127); rn[j + 1] = Math.round((c * u[1] + ry * e) * 127); rn[j + 2] = Math.round((c * u[2] + rz * e) * 127); } } } } }
   const attrs = (g, n, fn) => { const rn = new Int8Array(n * 4), rc = new Uint8Array(n * 4); fn(rn, rc); g.setAttribute('rn', new THREE.BufferAttribute(rn, 4, true)); g.setAttribute('rc', new THREE.BufferAttribute(rc, 4, true)); return rn; };
   const done = new Set(), glass = {}, byK = {}; for (const r of REC.values()) (byK[r.k] = byK[r.k] || []).push(r);
   function mesh(g, m, ro) { const o = new THREE.Mesh(g, m); o.frustumCulled = false; o.renderOrder = ro; o.visible = false; scene.add(o); return o; }
   function ensure(k) { if (done.has(k)) return; done.add(k); const pos = B[k].pos, g = M[k].geometry, n = pos.length / 3; if (!n) return; let gl = 0;
-    const rn = attrs(g, n, (rn, rc) => { for (const r of byK[k] || []) { const it = r.it, code = it.part === 'OSA' ? codeOf(it.bn) : '', o = OUT[code] || null, X = { code, o, m: IX.has(code) ? IX.get(code) : 15 }; let v = r.v0; const Q = r.P, pv = r.pv; for (let i = 0; i < Q.length; i++) { const e = pv[i]; if (e <= v) continue; const S = specOf(it, Q[i], X); if (S.k === K.GLASS) gl += e - v; paint(pos, v, e, S, rn, rc); v = e; } } });
+    const rn = attrs(g, n, (rn, rc) => { for (const r of byK[k] || []) { const it = r.it, code = it.part === 'OSA' ? codeOf(it.bn) : '', o = OUT[code] || null, X = { code, o, m: IX.has(code) ? IX.get(code) : 15 }; let v = r.v0; const Q = r.P, pv = r.pv; for (let i = 0; i < Q.length; i++) { const e = pv[i]; if (e <= v) continue; const S = specOf(it, Q[i], X); if (S.k === K.GLASS) gl += e - v; paint(pos, v, e, S, rn, rc, Q[i].ax); v = e; } } });
     if (gl) { const p = new Float32Array(gl * 3); let j = 0; for (let v = 0; v < n; v++) if (rn[v * 4 + 3] === K.GLASS) { p[j++] = pos[v * 3]; p[j++] = pos[v * 3 + 1]; p[j++] = pos[v * 3 + 2]; } const q = new THREE.BufferGeometry(); q.setAttribute('position', new THREE.BufferAttribute(p, 3)); attrs(q, gl, (a, b) => paint(p, 0, gl, sp(K.GLASS, '#8fb0ba'), a, b)); glass[k] = mesh(q, glassM, 6); } }
   const fromBuf = (b, S, m, ro) => { const p = new Float32Array(b.p), g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(p, 3)); attrs(g, p.length / 3, (a, c) => paint(p, 0, p.length / 3, S, a, c)); return mesh(g, m, ro); };
 
@@ -368,6 +371,7 @@ gl_Position=projectionMatrix*viewMatrix*p; if(k==${K.GLASS}||k==${K.HIDE}) gl_Po
       g.setAttribute('rn', new THREE.BufferAttribute(rn, 4, true)); g.setAttribute('rc', new THREE.BufferAttribute(rc, 4, true)); return g; },
     cast(m) { if (!guests.includes(m)) guests.push(m); ver++; }, recast() { ver++; },
     steel(s) { steel = solid ? s : null; ver++; },
+    renew(k) { done.delete(k); byK[k] = []; for (const r of REC.values()) if (r.k === k) byK[k].push(r); ver++; },   // a mesh group whose items came later (equipment)
     leave() { if (ctx.units) ctx.units.visible = true; if (ctx.gnd) ctx.gnd.visible = true; if (ctx.rfill) ctx.rfill.visible = true; if (ctx.roads) ctx.roads.visible = true; },
     dbg: { K, FIN, MAPS, IX, U, glass, idAt, get extra() { return extra; }, get road() { return road; }, get ver() { return ver; }, ms: Math.round(performance.now() - t0) }
   };

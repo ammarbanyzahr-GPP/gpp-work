@@ -53,7 +53,11 @@ class Buf { constructor() { this.p = []; this.s = []; }
   get n() { return this.p.length / 3; }
   tri(a, b, c, nx, ny, nz) { const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], vx = c[0] - a[0], vy = c[1] - a[1], vz = c[2] - a[2];
     if ((uy * vz - uz * vy) * nx + (uz * vx - ux * vz) * ny + (ux * vy - uy * vx) * nz < 0) { const t = b; b = c; c = t; }
-    const s = shade(nx, ny, nz); this.p.push(a[0], a[1], a[2], b[0], b[1], b[2], c[0], c[1], c[2]); this.s.push(s, s, s); } }
+    const s = shade(nx, ny, nz); this.p.push(a[0], a[1], a[2], b[0], b[1], b[2], c[0], c[1], c[2]); this.s.push(s, s, s); }
+  // the same with a normal per corner (round surfaces look round)
+  tri3(a, b, c, m, n, o) { const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], vx = c[0] - a[0], vy = c[1] - a[1], vz = c[2] - a[2], x = m[0] + n[0] + o[0], y = m[1] + n[1] + o[1], z = m[2] + n[2] + o[2];
+    if ((uy * vz - uz * vy) * x + (uz * vx - ux * vz) * y + (ux * vy - uy * vx) * z < 0) { let t = b; b = c; c = t; t = n; n = o; o = t; }
+    this.p.push(a[0], a[1], a[2], b[0], b[1], b[2], c[0], c[1], c[2]); this.s.push(shade(...m), shade(...n), shade(...o)); } }
 
 /* ---------- steel frames with their real sections (Ammar 23 Dec: "for the steel structure, draw them following their design shape") ----------
    An item's frame is it.fr:
@@ -223,21 +227,29 @@ export function create(A) {
     const lx = (f() - 0.5) * 0.5, ly = (f() - 0.5) * 0.5, fk = H * (0.32 + f() * 0.06), top = [e + lx, n + ly, z + fk]; pipe([[e, n, z], [e + lx * 0.35, n + ly * 0.35, z + fk * 0.5], top], 0.13, 7);
     const m = 4; for (let i = 0; i < m; i++) { const a = a0 + (i + f() * 0.5) / m * 6.283, d = R * (0.42 + f() * 0.2), l = H * (0.56 + f() * 0.16), x = lx + Math.cos(a) * d, y = ly + Math.sin(a) * d; pipe([top, [e + lx + Math.cos(a) * d * 0.45, n + ly + Math.sin(a) * d * 0.45, z + (fk + l) / 2], [e + x, n + y, z + l]], 0.06, 5, { part: 1 }); const r = R * (0.42 + f() * 0.1); ball(x, y, l, r, r * 0.8); ball(x * 1.15 - ly * 0.3, y * 1.15 + lx * 0.3, l - r * 0.75, r * 0.62, r * 0.55); }
     pipe([top, [e + lx * 1.4, n + ly * 1.4, z + H * 0.8]], 0.07, 5, { part: 1 }); ball(lx, ly, H * 0.8, R * 0.52, R * 0.46); ball(lx + (f() - 0.5) * 0.6, ly + (f() - 0.5) * 0.6, H * 0.91, R * 0.32, H * 0.09); return P; }
+  // the axis of a body of revolution: from its first point to the point farthest from it; [e, n, up] direction, upright when all points are at one place
+  function axisOf(v) { const o = v[0]; let b = null, bd = 1e-6; for (const p of v) { const d = Math.hypot(p[0] - o[0], p[1] - o[1], p[2] - o[2]); if (d > bd) { bd = d; b = p; } } return { o, d: b ? [(b[0] - o[0]) / bd, (b[1] - o[1]) / bd, (b[2] - o[2]) / bd] : [0, 0, 1] }; }
   function levels(it) {
     if (it.arc && !(Array.isArray(it.sol) && it.sol.length)) return archLv(it);   // an architectural item with its own solids (step-up transformer walls and side sheeting) is built from them, below
     // An item can carry its own solids, read from its drawing: it.sol = [{r: [ring, ...] (first the outline, then holes; eo: 1 = even-odd ring set), z: [bottom, top], n: name of the level}].
     // Used by the foundations shown for information only (it.inf); the first solid is the body, the others are parts standing on it.
     // Two more kinds of solid: h = [[e, n, bottom, top], ...] a sloping solid over a convex plan polygon (ramps, rafters, roof panels), t = [[e, n, level], ...] a pipe of radius d along that line (handrails, ladder rungs).
+    // v = [[e, n, level, radius], ...] a body of revolution: the radius at points along one straight axis of any direction, S sides (24). First point = last point gives a ring (wind girder, kerb, flange).
+    // m = [e, n, up, ...] whole millimetres from the point o = [E, N, level], i = [corner numbers, three for each triangle, anticlockwise seen from outside]: a shape taken from a 3D model.
+    // Equipment (type EQP: tanks, turbines, stacks, vessels; Ammar 24 Dec: "model any equpment that we have information about, and keep it gray for information, they will not appear in the other tabs, only in the all tab")
+    // is built from all of these kinds; its solids name a level only when n is given.
     // And tr = 'tree' | 'shrub': one tree at every point of p, standing on level z, H high with a crown of diameter D (landscaping, see treeParts).
     if (Array.isArray(it.sol) && it.sol.length) { const P = [], rows = []; let lo = 1e9, hi = -1e9; const seen = new Set();
       it.sol.forEach((s, i) => { let a, c; const o = { ...(s.f ? { f: s.f } : {}), ...(s.tn ? { tn: s.tn } : {}), ...(s.gl ? { gl: 1 } : {}), ...(i ? { part: 1 } : {}) };
         if (s.tr) { for (const q of s.p) P.push(...treeParts(s, q)); a = +s.z; c = a + (+s.H || 6); }
         else if (s.h) { a = 1e9; c = -1e9; for (const v of s.h) { a = Math.min(a, v[2]); c = Math.max(c, v[3]); } P.push({ k: 'h', p: s.h, rings: [s.h.map(v => [v[0], v[1]])], z0: a, z1: c, ...o }); }
         else if (s.t) { if (s.t.length < 2) return; const r = +s.d || 0.025; a = 1e9; c = -1e9; for (const v of s.t) { a = Math.min(a, v[2] - r); c = Math.max(c, v[2] + r); } P.push({ k: 't', p: s.t, r, S: s.S || 6, z0: a, z1: c, ...o }); }
+        else if (s.v) { if (s.v.length < 2) return; const X = axisOf(s.v); a = 1e9; c = -1e9; for (const v of s.v) { const r = v[3] * Math.sqrt(Math.max(0, 1 - X.d[2] * X.d[2])); a = Math.min(a, v[2] - r); c = Math.max(c, v[2] + r); } P.push({ k: 'v', p: s.v, S: s.S || 24, z0: a, z1: c, ...o }); }
+        else if (s.m) { a = 1e9; c = -1e9; for (let j = 2; j < s.m.length; j += 3) { const v = s.o[2] + s.m[j] / 1000; a = Math.min(a, v); c = Math.max(c, v); } P.push({ k: 'm', m: s.m, i: s.i, w: s.o, z0: a, z1: c, ...o }); }
         else { a = +s.z[0]; c = +s.z[1]; if (!(c > a) || !s.r || !s.r.length) return; P.push({ k: 'x', rings: s.r, z0: a, z1: c, ...(s.eo ? { eo: 1 } : {}), ...o }); }
         lo = Math.min(lo, a); hi = Math.max(hi, c);
-        for (const [n, v] of [[s.n === '' ? '' : s.n || (s.h || s.t ? '' : i ? 'top' : 'top of base'), c], [s.nb || '', a]]) if (n && !seen.has(n + v)) { seen.add(n + v); rows.push([n, v]); } });
-      if (!P.length) return null; rows.sort((x, y) => y[1] - x[1]); return { P, z0: lo, z1: hi, as: it.zn ? String(it.zn) : '', rows, rm: it.zr ? String(it.zr) : '' }; }
+        for (const [n, v] of [[s.n === '' ? '' : s.n || (s.h || s.t || s.v || s.m || it.ty === 'EQP' ? '' : i ? 'top' : 'top of base'), c], [s.nb || '', a]]) if (n && !seen.has(n + v)) { seen.add(n + v); rows.push([n, v]); } });
+      if (!P.length) return null; if (!rows.length && it.ty === 'EQP') rows.push(['top', hi], ['bottom', lo]); rows.sort((x, y) => y[1] - x[1]); return { P, z0: lo, z1: hi, as: it.zn ? String(it.zn) : '', rows, rm: it.zr ? String(it.zr) : '' }; }
     const ty = it.ty, info = it.info || '', polys = (it.g || []).filter(g => g.k === 'p').map(g => g.p), P = [], rows = []; let z0 = null, z1 = null, as = '';
     const Z = Array.isArray(it.z) ? it.z.map(Number) : null, b = bld(it);
     const all = (a, c, o) => { if (it.ev) P.push({ k: 'x', rings: polys, eo: 1, z0: a, z1: c, ...o }); else for (const r of polys) P.push({ k: 'x', rings: [r], z0: a, z1: c, ...o }); };
@@ -426,8 +438,8 @@ export function create(A) {
   const ppm = () => vh / (2 * cam.dist * Math.tan(camera.fov * Math.PI / 360));
 
   /* ----- build the items ----- */
-  const GK = ['ug', 'ff', 'fp', 'fg', 'sc', 'sw', 'sr', 'fx', 'fb', 'ap', 'ar', 'at', 'au', 'ls', 'lt'], TRANS = { fx: 0.3, fb: 0.3 };
-  const grpOf = it => it.ty === 'LSC' ? (it.xk === 'grass' || it.xk === 'interlock' ? 'ls' : 'lt') /* landscaping: ground surfaces, and what stands on them */ : it.arc ? (it.fl ? 'au' /* above the ground floor: Upper floors sub-tab and All */ : (it.ty === 'ARF' && it.rz) || it.at || it.sh ? 'at' /* a roof with no concrete slab under it (Admin transformer rooms): also on the All tab, see-through like the roof slabs */ : it.ty === 'ARF' || it.ty === 'AEX' || it.ty === 'AXT' ? 'ar' : 'ap') : it.ty === 'FEX' ? 'fx' : it.ty === 'FND' ? (it.gs ? 'fg' /* grade slabs: their own Foundation sub-tab, so they do not cover the footings */ : it.bf ? 'fb' : it.pb ? 'fp' : 'ff') : it.ty === 'BM' && it.rw ? 'sw' : (it.ty === 'COL' || it.ty === 'BM') ? 'sc' : (it.ty === 'SLB' || it.ty === 'PAR' || it.ty === 'RPD') ? 'sr' : 'ug';
+  const GK = ['ug', 'ff', 'fp', 'fg', 'sc', 'sw', 'sr', 'fx', 'fb', 'ap', 'ar', 'at', 'au', 'ls', 'lt', 'eq'], TRANS = { fx: 0.3, fb: 0.3 };
+  const grpOf = it => it.ty === 'EQP' ? 'eq' /* equipment: All tab only */ : it.ty === 'LSC' ? (it.xk === 'grass' || it.xk === 'interlock' ? 'ls' : 'lt') /* landscaping: ground surfaces, and what stands on them */ : it.arc ? (it.fl ? 'au' /* above the ground floor: Upper floors sub-tab and All */ : (it.ty === 'ARF' && it.rz) || it.at || it.sh ? 'at' /* a roof with no concrete slab under it (Admin transformer rooms): also on the All tab, see-through like the roof slabs */ : it.ty === 'ARF' || it.ty === 'AEX' || it.ty === 'AXT' ? 'ar' : 'ap') : it.ty === 'FEX' ? 'fx' : it.ty === 'FND' ? (it.gs ? 'fg' /* grade slabs: their own Foundation sub-tab, so they do not cover the footings */ : it.bf ? 'fb' : it.pb ? 'fp' : 'ff') : it.ty === 'BM' && it.rw ? 'sw' : (it.ty === 'COL' || it.ty === 'BM') ? 'sc' : (it.ty === 'SLB' || it.ty === 'PAR' || it.ty === 'RPD') ? 'sr' : 'ug';
   const B = {}, M = {}, REC = new Map();
   function tris(rings) { const c = rings[0]; if (rings.length === 1) { if (c.length === 3) return { v: c, f: [[0, 1, 2]] };
       if (c.length === 4) { const s = i => { const a = c[i], b = c[(i + 1) % 4], d = c[(i + 2) % 4]; return (b[0] - a[0]) * (d[1] - b[1]) - (b[1] - a[1]) * (d[0] - b[0]) > 0; }; if (s(0) === s(1) && s(1) === s(2) && s(2) === s(3)) return { v: c, f: [[0, 1, 2], [0, 2, 3]] }; } }
@@ -449,12 +461,26 @@ export function create(A) {
     for (let i = 1; i + 1 < n; i++) { tri(T[0], T[i], T[i + 1], true); tri(Bt[0], Bt[i], Bt[i + 1], false); }
     for (let i = 0; i < n; i++) { const j = (i + 1) % n, a = Bt[i], b = Bt[j], c = T[j], d = T[i]; let m = nrm(a, b, c); if (Math.abs(m[0]) + Math.abs(m[1]) + Math.abs(m[2]) < 0.5) m = nrm(a, b, d); const out = m[0] * ((a[0] + b[0]) / 2 - cx) + m[2] * ((a[2] + b[2]) / 2 - cz) >= 0; if (!out) m = [-m[0], -m[1], -m[2]];
       if (out) { buf.tri(a, b, c, m[0], m[1], m[2]); buf.tri(a, c, d, m[0], m[1], m[2]); } else { buf.tri(a, c, b, m[0], m[1], m[2]); buf.tri(a, d, c, m[0], m[1], m[2]); } } }
+  // body of revolution (kind v): smooth around the axis, sharp edges along the profile. It leaves its axis on the solid (s.ax) for the realistic look.
+  function lathe(buf, s, grow) { const { o, d } = axisOf(s.p), S = s.S, O = W(o[0], o[1], o[2]), u = [d[0], d[2], -d[1]], n = s.p.length, H = s.p.map(p => [(p[0] - o[0]) * d[0] + (p[1] - o[1]) * d[1] + (p[2] - o[2]) * d[2], Math.max(0, p[3])]);
+    const ring = n > 3 && Math.abs(H[0][0] - H[n - 1][0]) < 1e-6 && Math.abs(H[0][1] - H[n - 1][1]) < 1e-6; let R = H.slice(); if (ring) R.pop(); else { if (R[0][1] > 1e-6) R.unshift([R[0][0], 0]); if (R[R.length - 1][1] > 1e-6) R.push([R[R.length - 1][0], 0]); } R = ccw(clean(R), true);
+    if (grow) R = (offset(R, -grow) || R.map(q => [q[0], q[1] + grow])).map(q => [q[0], Math.max(0, q[1])]); else s.ax = { o: O, u };
+    let e1 = Math.abs(u[1]) > 0.9 ? [1, 0, 0] : [-u[2], 0, u[0]]; const l1 = Math.hypot(...e1); e1 = e1.map(v => v / l1); { const k = e1[0] * u[0] + e1[1] * u[1] + e1[2] * u[2]; e1 = e1.map((v, i) => v - k * u[i]); const l = Math.hypot(...e1); e1 = e1.map(v => v / l); } const e2 = [u[1] * e1[2] - u[2] * e1[1], u[2] * e1[0] - u[0] * e1[2], u[0] * e1[1] - u[1] * e1[0]];
+    const C = []; for (let k = 0; k <= S; k++) { const t = k % S / S * 2 * Math.PI, a = Math.cos(t), b = Math.sin(t); C.push([e1[0] * a + e2[0] * b, e1[1] * a + e2[1] * b, e1[2] * a + e2[2] * b]); }
+    const at = (q, c) => [O[0] + u[0] * q[0] + c[0] * q[1], O[1] + u[1] * q[0] + c[1] * q[1], O[2] + u[2] * q[0] + c[2] * q[1]];
+    for (let i = 0; i < R.length; i++) { const a = R[i], b = R[(i + 1) % R.length]; if (a[1] < 1e-6 && b[1] < 1e-6) continue; const l = Math.hypot(b[0] - a[0], b[1] - a[1]); if (l < 1e-6) continue; const nh = (b[1] - a[1]) / l, nr = (a[0] - b[0]) / l, N = c => [u[0] * nh + c[0] * nr, u[1] * nh + c[1] * nr, u[2] * nh + c[2] * nr];
+      for (let k = 0; k < S; k++) { const c = C[k], g = C[k + 1], m = N(c), q = N(g), A = at(a, c), B1 = at(a, g), D1 = at(b, c), E = at(b, g); if (a[1] > 1e-6) buf.tri3(A, B1, E, m, q, q); if (b[1] > 1e-6) buf.tri3(A, E, D1, m, q, m); } } }
+  // triangle shape (kind m); grown along its corner normals for the selection outline
+  function solidM(buf, s, grow) { const m = s.m, f = s.i, w = s.w, n = m.length / 3, V = []; for (let j = 0; j < n; j++) V.push(W(w[0] + m[j * 3] / 1000, w[1] + m[j * 3 + 1] / 1000, w[2] + m[j * 3 + 2] / 1000));
+    const nrm = (a, b, c) => { const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], vx = c[0] - a[0], vy = c[1] - a[1], vz = c[2] - a[2]; return [uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx]; };
+    if (grow) { const N = V.map(() => [0, 0, 0]); for (let j = 0; j < f.length; j += 3) { const q = nrm(V[f[j]], V[f[j + 1]], V[f[j + 2]]), l = Math.hypot(...q) || 1; for (let k = 0; k < 3; k++) for (let d = 0; d < 3; d++) N[f[j + k]][d] += q[d] / l; } V.forEach((v, j) => { const l = Math.hypot(...N[j]) || 1; for (let d = 0; d < 3; d++) v[d] += N[j][d] / l * grow; }); }
+    for (let j = 0; j < f.length; j += 3) { const a = V[f[j]], b = V[f[j + 1]], c = V[f[j + 2]], q = nrm(a, b, c), l = Math.hypot(...q); if (l > 1e-9) buf.tri(a, b, c, q[0] / l, q[1] / l, q[2] / l); } }
   // leafy ball: a sphere of 80 triangles with uneven radius
   let BALL = null; function ball(buf, s, grow) { if (!BALL) { const g = new THREE.IcosahedronGeometry(1, 1), p = g.attributes.position.array; BALL = []; for (let i = 0; i < p.length; i += 3) BALL.push([p[i], p[i + 1], p[i + 2]]); g.dispose(); }
     const c = W(...s.c), V = BALL.map(v => { const h = Math.sin(Math.round(v[0] * 50) * 12.9898 + Math.round(v[1] * 50) * 78.233 + Math.round(v[2] * 50) * 37.719 + s.sd) * 43758.5453, k = 0.8 + 0.34 * (h - Math.floor(h)); return [c[0] + v[0] * (s.r * k + grow), c[1] + v[1] * (s.q * k + grow), c[2] + v[2] * (s.r * k + grow)]; });
     for (let i = 0; i < V.length; i += 3) { const a = V[i], b = V[i + 1], d = V[i + 2], ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], vx = d[0] - a[0], vy = d[1] - a[1], vz = d[2] - a[2]; let x = uy * vz - uz * vy, y = uz * vx - ux * vz, z = ux * vy - uy * vx; const l = Math.hypot(x, y, z) || 1, o = x * (a[0] - c[0]) + y * (a[1] - c[1]) + z * (a[2] - c[2]) < 0 ? -l : l; buf.tri(a, b, d, x / o, y / o, z / o); } }
   const shade = (buf, n0, s) => { if (s.f || s.gl || s.tn) for (let i = n0; i < buf.s.length; i++) buf.s[i] = s.gl ? -buf.s[i] : Math.min(9, buf.s[i] * (s.f || 1)) + 10 * (s.tn || 0); };   // f = lighter or darker, tn = material tint, gl = glass
-  function emit(buf, P, grow = 0) { for (const s of P) { if (grow && s.under) continue; if (s.k === 't' || s.k === 'h' || s.k === 'b') { const n0 = buf.s.length; if (s.k === 't') tube(buf, s.p, s.r + grow, s.S); else if (s.k === 'b') ball(buf, s, grow); else hull(buf, s.p); if (!grow) shade(buf, n0, s); continue; }
+  function emit(buf, P, grow = 0) { for (const s of P) { if (grow && s.under) continue; if (s.k === 't' || s.k === 'h' || s.k === 'b' || s.k === 'v' || s.k === 'm') { const n0 = buf.s.length; if (s.k === 't') tube(buf, s.p, s.r + grow, s.S); else if (s.k === 'v') lathe(buf, s, grow); else if (s.k === 'm') solidM(buf, s, grow); else if (s.k === 'b') ball(buf, s, grow); else hull(buf, s.p); if (!grow) shade(buf, n0, s); continue; }
       const polys = s.eo ? nest(s.rings) : [s.rings]; for (let rr of polys) { if (grow) { const o = ccw(clean(rr[0]), true), g = offset(o, -grow); rr = [g || o]; } const n0 = buf.s.length; prism(buf, rr, s.z0 - grow, s.z1 + grow, grow ? null : s); if (!grow) shade(buf, n0, s); } } }
   // Door and window openings in concrete walls (Ammar 23 Dec, accuracy of all walls): the wall solid is drawn with the openings of the architectural doors and windows
   // that sit in it cut out. Drawing only: the item's levels and concrete quantity are untouched (openings are not deducted from the quantity, as its note says).
@@ -492,7 +518,7 @@ export function create(A) {
     const bb = [1e9, 1e9, 1e9, -1e9, -1e9, -1e9], p = buf.p; for (let i = v0 * 3; i < (v0 + vn) * 3; i += 3) { if (p[i] < bb[0]) bb[0] = p[i]; if (p[i] > bb[3]) bb[3] = p[i]; if (p[i + 1] < bb[1]) bb[1] = p[i + 1]; if (p[i + 1] > bb[4]) bb[4] = p[i + 1]; if (p[i + 2] < bb[2]) bb[2] = p[i + 2]; if (p[i + 2] > bb[5]) bb[5] = p[i + 2]; }
     // skeleton for near-miss taps and the label anchor
     const sk = []; let c;
-    for (const s of L.P) { if (s.k === 't') { for (let i = 1; i < s.p.length; i++) sk.push(...W(...s.p[i - 1]), ...W(...s.p[i])); const m = s.p[Math.floor((s.p.length - 1) / 2)], n = s.p[Math.ceil((s.p.length - 1) / 2)]; if (!s.part) c = W((m[0] + n[0]) / 2, (m[1] + n[1]) / 2, (m[2] + n[2]) / 2 + s.r); }
+    for (const s of L.P) { if (k === 'eq' && s.part) continue; /* equipment can have hundreds of small parts: only its body answers a near miss */ if (s.k === 'v') { const a = s.p[0], b = s.p[s.p.length - 1]; sk.push(...W(a[0], a[1], a[2]), ...W(b[0], b[1], b[2])); } else if (s.k === 'm') continue; else if (s.k === 't') { for (let i = 1; i < s.p.length; i++) sk.push(...W(...s.p[i - 1]), ...W(...s.p[i])); const m = s.p[Math.floor((s.p.length - 1) / 2)], n = s.p[Math.ceil((s.p.length - 1) / 2)]; if (!s.part) c = W((m[0] + n[0]) / 2, (m[1] + n[1]) / 2, (m[2] + n[2]) / 2 + s.r); }
       else if (!s.part) { const r = clean(s.rings[0]); for (let i = 0; i < r.length; i++) { const q = r[(i + 1) % r.length]; sk.push(...W(r[i][0], r[i][1], s.z1), ...W(q[0], q[1], s.z1)); } } }
     if (!c) { const q = box(it.g.flatMap(g => g.p)); let e = (q[0] + q[2]) / 2, n = (q[1] + q[3]) / 2; const r0 = it.g.find(g => g.k === 'p'); if (r0 && !it.ev && it.g.length === 1 && !inPoly(e, n, r0.p)) { const i = inner(ccw(clean(r0.p), true)); e = i[0]; n = i[1]; } c = W(e, n, L.z1); }
     REC.set(it, { it, k, v0, vn, P: FP, pv, bb, sk: new Float32Array(sk), c, flat: it.ty === 'FEX' || it.ty === 'SLB' || it.ty === 'ARM' || !!it.bf || !!it.gs || k === 'ls' }); }
@@ -572,13 +598,25 @@ export function create(A) {
       const wx = o.x - a[0], wy = o.y - a[1] - dy, wz = o.z - a[2], du = d.x * ux + d.y * uy + d.z * uz, wu = wx * ux + wy * uy + wz * uz, dw = d.x * wx + d.y * wy + d.z * wz, den = 1 - du * du; let t = den < 1e-9 ? -dw : (du * wu - dw) / den; let s = clamp(wu + t * du, 0, L); t = s * du - dw; if (t <= 0) continue;
       const x = wx + d.x * t - ux * s, y = wy + d.y * t - uy * s, z = wz + d.z * t - uz * s; if (x * x + y * y + z * z < R * R * 0.64 && t < best) best = t; } return best; }
 
+  // the geometry of a mesh group from its buffer: positions, baked shade, and a colour that paintRec fills in
+  function geoOf(k) { const b = B[k], g = new THREE.BufferGeometry(); b.pos = new Float32Array(b.p); b.sh = new Float32Array(b.s); b.col = new Float32Array(b.pos.length); b.p = b.s = null;
+    g.setAttribute('position', new THREE.BufferAttribute(b.pos, 3)); g.setAttribute('color', new THREE.BufferAttribute(b.col, 3)); g.computeBoundingSphere(); return g; }
+  // Equipment is in a file of its own (eq.enc: a list of EQP items), loaded the first time the All tab is shown, so the plan does not wait for it.
+  // it.as = [id, dE, dN, dZ]: the same shape as that item, moved (the five GTG trains are alike).
+  let eqP = null;
+  function eqLoad() { if (eqP) return; eqP = A.loadEnc('eq').then(t => { const L = JSON.parse(t), ID = new Map(L.map(i => [i.id, i])); for (const i of L) if (i.as) { const o = ID.get(i.as[0]); i.sol = o && o.sol ? o.sol.map(s => shifted(s, i.as.slice(1))) : []; }
+      A.addInf(L); B.eq = new Buf(); for (const it of L) { try { const v = levels(it); if (v) record(it, v); } catch (e) { console.warn('3D equipment', it.id, e); } }
+      const g = geoOf('eq'); M.eq.geometry.dispose(); M.eq.geometry = g; for (const r of REC.values()) if (r.k === 'eq') paintRec(r); if (RL) RL.renew('eq'); tab(); })
+    .catch(e => { console.warn('equipment', e); setTimeout(() => { eqP = null; }, 60000); }); }
+  // a solid of it.sol moved by d = [dE, dN, dZ]
+  function shifted(s, d) { const [x, y, z = 0] = d, p = v => [v[0] + x, v[1] + y, ...(v.length > 2 ? [v[2] + z] : []), ...v.slice(3)], o = { ...s }; if (s.r) o.r = s.r.map(r => r.map(p)); if (Array.isArray(s.z)) o.z = s.z.map(v => v + z); if (s.h) o.h = s.h.map(v => [v[0] + x, v[1] + y, v[2] + z, v[3] + z]); if (s.t) o.t = s.t.map(p); if (s.v) o.v = s.v.map(p); if (s.o) o.o = p(s.o); return o; }
+
   function build() { TJ = null;
     for (const k of GK) B[k] = new Buf(); linkPeds();
     const structs = []; for (const it of A.items) { if (it.ty === 'PIPE' || it.arc) continue; if (it.stl && it.fr) { try { recordFr(it); } catch (e) { console.warn('3D steel', it.id, e); } continue; } let L = null; try { L = levels(it); } catch (e) { console.warn('3D levels', it.id, e); } if (!L) continue; record(it, L); if ((it.ty === 'MH' || it.ty === 'CB' || it.ty === 'VAP') && it.g.length) structs.push({ it, b: box(it.g.flatMap(g => g.p)) }); }
     for (const it of A.items) if (it.ty === 'PIPE') { let L = null; try { L = pipeLevels(it, structs); } catch (e) { console.warn('3D pipe', it.id, e); } if (L) record(it, L); }
     for (const it of A.items) if (it.arc) { let L = null; try { L = levels(it); } catch (e) { console.warn('3D arch', it.id, e); } if (L) record(it, L); }
-    for (const k of GK) { const b = B[k], g = new THREE.BufferGeometry(); b.pos = new Float32Array(b.p); b.sh = new Float32Array(b.s); b.col = new Float32Array(b.pos.length); b.p = b.s = null;
-      g.setAttribute('position', new THREE.BufferAttribute(b.pos, 3)); g.setAttribute('color', new THREE.BufferAttribute(b.col, 3)); g.computeBoundingSphere();
+    for (const k of GK) { const g = geoOf(k);
       const t = TRANS[k], m = new THREE.Mesh(g, new THREE.MeshBasicMaterial(t ? { vertexColors: true, transparent: true, opacity: t, depthWrite: false, side: THREE.DoubleSide } : { vertexColors: true })); m.renderOrder = t ? 5 : 1; m.frustumCulled = false; m.userData.pm = m.material; M[k] = m; scene.add(m);
       // faces that lie in one plane (a column flush with a wall, a concrete wall against blockwork) used to flicker into each other in a comb pattern up close:
       // the structure is drawn a hair in front: columns and beams first, then the grey plan columns (set at the start), then concrete walls, then the rest
@@ -681,7 +719,7 @@ export function create(A) {
   let nofl = false;
   function floor() { for (const k of ['gnd', 'rfill']) if (ctx[k]) ctx[k].visible = !nofl; if (ctx.units) for (const o of ctx.units.children) if (o.isMesh) o.visible = !nofl; }
   function tab() { const c = body.classList, all = c.contains('allv'), fdn = c.contains('fdnv'), str = c.contains('strv'), bt = c.contains('archv'), ar = bt && !fdn && !str, rfv = c.contains('rfv'), arv = c.contains('arv'), gsv = fdn && c.contains('gsv'), hasA = M.ap.geometry.attributes.position.count > 0, auv = c.contains('auv'), alv = ar && c.contains('alv') /* Landscaping sub-tab */, apl = all || (ar && !arv && !auv && !alv);
-    M.ap.visible = apl; M.ar.visible = ar && arv && !all; M.at.visible = all || (ar && arv); M.au.visible = all || (ar && auv); M.ls.visible = M.lt.visible = all || alv;
+    M.ap.visible = apl; M.ar.visible = ar && arv && !all; M.at.visible = all || (ar && arv); M.au.visible = all || (ar && auv); M.ls.visible = M.lt.visible = all || alv; M.eq.visible = all; if (all) eqLoad();
     M.ug.visible = !bt; if (ghost) ghost.visible = !bt && !all; /* Underground tab only */ M.fx.visible = M.ff.visible = M.fb.visible = M.fp.visible = all || (fdn && !gsv); if (wk.on) M.fx.visible = M.fb.visible = false; /* walking: no earthwork, the excavation areas and backfill zones are see-through boxes one would stand inside (Ammar 23 Dec: "hide earthwork elements in walk mode") */ M.fg.visible = all || gsv; /* Ammar 22 Dec: footings and plinth beams are one view in 3D (the Map keeps its two sub-tabs) */ M.sc.visible = all || (str && !rfv && !c.contains('wlv')); M.sw.visible = all || (str && c.contains('wlv')); /* concrete walls have their own Structural sub-tab */ M.sr.visible = all || (str && rfv);
     ctx.blk.visible = false; ctx.gtg.visible = ctx.gtge.visible = !bt && !all; ctx.foot.visible = ctx.edge.visible = bt || all; ctx.wall.visible = ctx.glass.visible = ctx.leaf.visible = !hasA && (ar || all); ctx.wsl.visible = false; /* the wall under and over a window is a wall piece of the walls item now */ ctx.ol.visible = ctx.dl.visible = hasA ? apl : (ar || all); ctx.colm.visible = !all && ctx.ol.visible; /* All tab: the Structural column items stand there, so no grey architectural columns */ ctx.par.visible = M.ar.visible; ctx.lp.visible = all || fdn; ctx.sf.visible = all || (str && !rfv);
     for (const k of ['sr', 'fg', 'at', 'ls']) { const sr = M[k].userData.pm; if (sr.transparent !== all) { sr.transparent = all; sr.opacity = all ? (k === 'ls' ? 0.16 /* the underground items stay readable under the paving and the grass */ : 0.4) : 1; sr.depthWrite = !all; sr.side = all ? THREE.DoubleSide : THREE.FrontSide; sr.needsUpdate = true; } M[k].renderOrder = all && !real() ? 5 : k === 'ls' && real() ? -0.4 : 1; }

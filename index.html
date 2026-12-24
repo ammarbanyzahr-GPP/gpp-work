@@ -197,7 +197,8 @@ main{grid-template-columns:minmax(0,1fr)!important}aside{display:none!important}
 #acc .ah{display:flex;align-items:center;justify-content:space-between;gap:10px;padding-bottom:10px;border-bottom:1px solid var(--line)}#acc .ah b{display:block;font:700 17px/1.25 "Red Hat Display",sans-serif;overflow-wrap:anywhere}#acc small{display:block;color:var(--mute);font-size:12.5px;line-height:1.4}
 #acc button{height:36px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:transparent;color:var(--ink);font:inherit;font-size:13.5px;font-weight:600;cursor:pointer}#acc button.x{flex:none;width:36px;padding:0;font-size:20px;line-height:1}#acc button.pri{background:var(--acc);border-color:var(--acc);color:#fff}#acc button:disabled{opacity:.6}#acc .r{display:flex;justify-content:flex-end;margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}
 #acc .al{display:flex;gap:10px;margin-top:12px}#acc .al>div{flex:1}#acc .al b{font-weight:600}#acc .al i{flex:none;width:10px;height:10px;margin-top:5px;border-radius:50%;background:var(--mute)}#acc .ok i{background:#1faa59}#acc .no i,#acc .bad i{background:#e5484d}#acc .wt i{background:#f5a524}#acc .ab{display:flex;gap:8px;margin-top:8px}
-#who{position:relative}#who.dot::after{content:"";position:absolute;right:-3px;top:-3px;width:10px;height:10px;border-radius:50%;background:#f5a524;border:2px solid var(--band)}
+#acd:empty{display:none}#acd .ab{flex-wrap:wrap}.dbar{height:6px;margin-top:8px;border-radius:3px;background:var(--line);overflow:hidden}.dbar u{display:block;height:100%;width:0;background:var(--acc);border-radius:3px;transition:width .4s}
+#who.dl::after{content:"";position:absolute;right:-3px;top:-3px;width:10px;height:10px;border-radius:50%;background:var(--acc);border:2px solid var(--band)}#who{position:relative}#who.dot::after{content:"";position:absolute;right:-3px;top:-3px;width:10px;height:10px;border-radius:50%;background:#f5a524;border:2px solid var(--band)}
 /* the sign "Offline" stands in the 3D view, which has no title bar on a phone */
 #ofp{position:absolute;left:12px;top:54px;z-index:3;display:flex;align-items:center;gap:6px;height:30px;padding:0 11px;border:1px solid var(--line);border-radius:999px;background:var(--panel);color:var(--ink);box-shadow:var(--sh);font:inherit;font-size:12.5px;font-weight:600;cursor:pointer}#ofp[hidden],body.wlk #ofp{display:none}#ofp svg{width:16px;height:16px;fill:none;stroke:#f5a524;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 #insd .r{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;margin-top:14px}#insd button{height:38px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:transparent;color:var(--ink);font:inherit;font-size:13.5px;font-weight:600;cursor:pointer}#insd button[hidden]{display:none}#insd .now{background:var(--acc);border-color:var(--acc);color:#fff}
@@ -1538,7 +1539,7 @@ async function enter(email,role){myRole=role;isOwn=role!=='viewer';myEmail=email
 }
 /* the sign-in is good and the line works */
 function goLive(session,fresh){netOn=session;line=true;startPresence(session.user);logVisit(fresh);/* daily backup, second line of defence: the database takes it itself when its newest copy is older than a day (backups.sql) */if(isOwn)setTimeout(()=>{try{sb.rpc('backup_due').then(()=>{},()=>{});}catch(_){}},15000);if(db)liveDb();}
-function liveDb(){db.live();checkImport();setTimeout(signPhotos,500);setTimeout(tdSign,800);}
+function liveDb(){db.live();checkImport();setTimeout(signPhotos,500);setTimeout(tdSign,800);if(KQ)setTimeout(()=>KQ.docs.auto(),6000);}
 /* checks the sign-in the app was opened with, now or as soon as there is internet. It has ended, or the account lost its access: the kept records go and the sign-in page comes. Another role: start again with it */
 async function verify(n=0){if(netOn||!kept)return;if(vfOn){vfNew=true;return;}vfOn=true;vfNew=false;clearTimeout(vfT);let next=0;
   try{const session=await sess();if(!session){if(Object.keys(localStorage).some(k=>/^sb-.+-auth-token$/.test(k)))throw new Error('no connection');return gone();}
@@ -1554,12 +1555,12 @@ async function gone(){if(leaving)return;leaving=true;window.GPPLeave=true;await 
 let accD=null,accV=null;
 $('who').addEventListener('click',()=>accOpen());$('ofp').addEventListener('click',()=>accOpen());
 function accOpen(){if(!accD){accD=document.createElement('dialog');accD.id='acc';accD.setAttribute('aria-labelledby','acn');
-    accD.innerHTML='<div class="ah"><div><b id="acn"></b><small id="acr"></small></div><button type="button" class="x" aria-label="Close">×</button></div><div id="acb"></div><div class="r"><button type="button" class="so">Sign out</button></div>';
-    accD.addEventListener('click',e=>{const b=e.target.closest('button');if(e.target===accD||b&&b.classList.contains('x'))accD.close();else if(!b)return;else if(b.classList.contains('so'))signOut(b);else if(b.dataset.a==='again')KQ.retryBad();else if(b.dataset.a==='drop'){if(confirm('Remove the entries that were not accepted? They are lost.'))KQ.dropBad().then(()=>location.reload());}});
+    accD.innerHTML='<div class="ah"><div><b id="acn"></b><small id="acr"></small></div><button type="button" class="x" aria-label="Close">×</button></div><div id="acb"></div><div id="acd"></div><div class="r"><button type="button" class="so">Sign out</button></div>';
+    accD.addEventListener('click',e=>{const b=e.target.closest('button');if(e.target===accD||b&&b.classList.contains('x'))accD.close();else if(!b)return;else if(b.classList.contains('so'))signOut(b);else if(b.dataset.a==='again')KQ.retryBad();else if(b.dataset.a==='dgo')KQ.docs.start();else if(b.dataset.a==='dcell')KQ.docs.start({cell:1});else if(b.dataset.a==='dstop')KQ.docs.pause();else if(b.dataset.a==='drm'){if(confirm('Remove all saved documents from this device? They can be downloaded again.'))KQ.docs.clear();}else if(b.dataset.a==='drop'){if(confirm('Remove the entries that were not accepted? They are lost.'))KQ.dropBad().then(()=>location.reload());}});
     accD.addEventListener('close',()=>backDone('acc'));document.body.appendChild(accD);}
-  if(accD.open)return;accV=null;accDraw();accD.showModal();backOpen('acc',()=>accD.close());
+  if(accD.open)return;accV=null;accDraw();accDocs();accD.showModal();if(KQ&&KQ.docs.can)KQ.docs.load();backOpen('acc',()=>accD.close());
   if(KQ&&KQ.on)KQ.state().then(x=>{accV=x;accDraw();},()=>{});}
-function accDraw(){const w=KQ&&KQ.ok?KQ.waiting:{n:0,bad:0},on=onLine(),p=$('ofp'),n=w.n-w.bad;
+function accDraw(){if(accD)accDocs();const w=KQ&&KQ.ok?KQ.waiting:{n:0,bad:0},on=onLine(),p=$('ofp'),n=w.n-w.bad;
   p.hidden=!db||on&&!w.bad;p.querySelector('span').textContent=w.bad?w.bad+' not accepted':(on?'':'Offline')+(n?' · '+n:'');p.title=on?'':'No internet. '+(n?n+(n>1?' entries wait':' entry waits')+' on this device.':'What you enter waits on this device.');$('who').classList.toggle('dot',!on||w.n>0);
   if(!accD)return;$('acn').textContent=uName(myEmail);$('acr').textContent=({admin:'Admin',editor:'Editor',viewer:'Viewer'})[myRole]||'';
   const t=t=>new Date(t).toLocaleString('en-GB',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}),ln=(k,a,b)=>`<div class="al ${k}"><i></i><div><b>${a}</b>${b?`<small>${b}</small>`:''}</div></div>`;let h='';
@@ -1568,6 +1569,23 @@ function accDraw(){const w=KQ&&KQ.ok?KQ.waiting:{n:0,bad:0},on=onLine(),p=$('ofp
   if(n)h+=ln('wt',n+(n>1?' entries wait':' entry waits')+' to be sent',on?'Being sent now.':(n>1?'They are safe on this device and are':'It is safe on this device and is')+' sent when the app is open with internet.');
   if(w.bad)h+=ln('bad',w.bad+(w.bad>1?' entries were':' entry was')+' not accepted',esc(([...KQ.q.values()].map(e=>e.bad).find(Boolean)||'').replace(/^.*(row-level security|only editors).*$/i,'Your account is not allowed to change this.'))+'<span class="ab"><button type="button" data-a="again">Try again</button><button type="button" data-a="drop">Remove</button></span>');
   const b=$('acb');if(b.innerHTML!==h)b.innerHTML=h;}
+/* the documents in the panel: "Download all documents" (Ammar, 24 Dec: "Add a download all documents option that can be activated when the user want"). The frame is only made again when the situation changes, so a button does not move away under the finger while the numbers run */
+const gb=b=>b>=1e9?(b/1e9).toFixed(1)+' GB':Math.max(1,Math.round(b/1e6))+' MB';
+function accDocs(){const p=$('who');if(!KQ||!KQ.docs)return;const v=KQ.docs.view;p.classList.toggle('dl',v.run==='load');if(!accD)return;const box=$('acd');if(!v.can){box.innerHTML='';return;}
+  const on=onLine(),all=v.all?v.all+' documents':'All documents',rest=Math.max(0,v.total-v.size),btn=(a,t,c)=>`<button type="button" data-a="${a}"${c?' class="pri"':''}>${t}</button>`;let k='wt',t='',m='',b='';
+  if(v.run==='done'){k='ok';t='All documents are on this device';m=`${v.n} documents, ${gb(v.size)}. New and replaced ones are added by themselves when the app is open.`;b=btn('drm','Remove from this device');}
+  else if(!v.run){k='';t='Drawings, MARs and method statements';m=(v.all?`${v.all} documents, ${gb(v.total)}${v.phone?'':', with the AutoCAD files'}. `:on?'':'Downloading them needs internet. ')+(v.n?`${v.n} ${v.n>1?'are':'is'} on this device already. `:'')+'Each document you open stays on this device.'+(v.cell?' You are on mobile data: Wi-Fi is better for this.':'');b=(on?btn('dgo','Download all documents',1):'')+(v.n?btn('drm','Remove'):'');}
+  else{m=v.all?`${v.n} of ${v.all} documents, ${gb(v.size)} of ${gb(v.total)}`:'';
+    if(v.run==='load'||v.run==='list'){t='Downloading all documents';m+=(v.left?` · about ${v.left<90?'1 minute':v.left<5400?Math.round(v.left/60)+' minutes':(v.left/3600).toFixed(1)+' hours'} left`:'')+'. Keep the app open. If it is closed, the download goes on the next time you open it.';b=btn('dstop','Pause');}
+    else if(v.run==='net'||v.run==='wait'){t='Waiting for internet to go on';m+='. It goes on by itself.';b=btn('dstop','Pause');}
+    else if(v.run==='cell'){t='Waiting for Wi-Fi to go on';m+='. You are on mobile data.';b=btn('dcell','Go on with mobile data')+btn('dstop','Pause');}
+    else if(v.run==='stop'){t='Download paused';m+='.';b=(on?btn('dgo','Continue',1):'')+btn('drm','Remove');}
+    else if(v.run==='full'){k='bad';t='There is not enough room on this device';m+=`. Free ${gb(rest*1.05+2e8)} and press Continue.`;b=btn('dgo','Continue',1)+btn('drm','Remove');}
+    else if(v.run==='other'){t='Downloading in another window of the app';}
+    else{k='bad';t='The download stopped';m+='. '+(v.why||'');b=btn('dgo','Try again',1);}}
+  const bar=v.run&&v.run!=='done'&&v.total>0,f=v.run+b+k+bar;if(box.dataset.f!==f){box.dataset.f=f;box.innerHTML=`<div class="al ${k}"><i></i><div><b></b><small></small>${bar?'<div class="dbar"><u></u></div>':''}${b?`<span class="ab">${b}</span>`:''}</div></div>`;}
+  box.querySelector('b').textContent=t;box.querySelector('small').textContent=m;if(bar)box.querySelector('u').style.width=Math.min(100,v.size/v.total*100).toFixed(1)+'%';}
+if(KQ&&KQ.docs){KQ.docs.init({base:CFG.drawBase});KQ.docs.onChange(accDocs);}
 async function signOut(b){b.disabled=true;const left=()=>KQ&&KQ.ok?KQ.waiting.n:0;if(left()&&netOn&&onLine()){b.textContent='Sending your last entries…';const k=KQ.kick();await Promise.race([k,new Promise(r=>setTimeout(r,8000))]);}
   const n=left();if(!confirm(n?n+(n>1?' entries have':' entry has')+' not been sent yet and would be lost. Sign out anyway?':'Sign out of GPP Work? You need internet to sign in again.')){b.disabled=false;b.textContent='Sign out';return;}
   leaving=true;window.GPPLeave=true;await Promise.race([sb.auth.signOut({scope:'local'}).catch(()=>{}),new Promise(r=>setTimeout(r,4000))]);if(KQ)await KQ.forget(true);try{for(const k of Object.keys(localStorage))if(/^sb-.+-auth-token/.test(k))localStorage.removeItem(k);}catch(_){}location.reload();}
@@ -2309,17 +2327,22 @@ async function dRoutes(name){const q=name+'.enc?v='+(CFG.dataVersion||1),L=[];
   if(CFG.drawCopies)L.push({h:new URL(CFG.drawCopies).hostname,copy:1,u:async()=>{dCop=dCop||await fetch('drawings/copies.json',{cache:'no-cache'}).then(r=>r.ok?r.json():null);const c=dCop&&Object.keys(dCop).find(k=>dCop[k].includes(name));return c?CFG.drawCopies.replace(/\/+$/,'')+'/'+c+'/drawings/'+name+'.enc':null;}});
   L.push({h:location.hostname,site:1,u:'drawings/'+q});
   const bad=r=>(dBad.get(r.h)||0)>Date.now()?1:0;return L.sort((a,b)=>bad(a)-bad(b));}
-async function encBytes(name){const why=[];let miss=0,off=0;
+async function encBytes(name){const why=[];let miss=0,off=0;const K=KQ&&KQ.docs,dec=async b=>new Uint8Array(await crypto.subtle.decrypt({name:'AES-GCM',iv:b.subarray(0,12)},cryptoKey,b.subarray(12)));
+  /* a document that was opened before, or came with "Download all documents", is on the device (offline.js). It is used when it is the version the storage has now, or when nobody can tell; a replaced one only when the new one does not come */
+  const k=K&&await K.find(name).catch(()=>null),now=k?await K.tag(name):null,kept=async t=>{const d=await dec(await k.bytes());d.note=t;return d;};
+  if(k&&(!now||now===k.e))try{return await kept(now?'':'saved copy, not checked online');}catch(_){await K.drop(name);}
+  try{return await fetched();}catch(e){if(k&&now&&now!==k.e)try{return await kept('older saved copy, the new one could not be loaded');}catch(_){}throw e;}
+  async function fetched(){
   for(const r of await dRoutes(name)){let step='no answer';
     try{const u=typeof r.u==='string'?r.u:await r.u();if(!u)continue;
       const ac=new AbortController(),t=setTimeout(()=>ac.abort(),15000);let x;try{x=await fetch(u,{cache:'no-cache',signal:ac.signal});}finally{clearTimeout(t);}/* 15 s for the answer to begin; the file itself may take as long as it needs */
       if(!x.ok){if(!r.site){why.push(r.h+': '+(x.status===404?'no such file':'refused ('+x.status+')'));if(x.status===404)miss++;else{off++;dBad.set(r.h,Date.now()+600000);}}continue;}
       step='stopped halfway';const b=new Uint8Array(await x.arrayBuffer());
-      step='sent something else';const d=new Uint8Array(await crypto.subtle.decrypt({name:'AES-GCM',iv:b.slice(0,12)},cryptoKey,b.slice(12)));
-      dBad.delete(r.h);return d;
+      step='sent something else';const d=await dec(b);
+      dBad.delete(r.h);if(K)K.keep(name,x,b);return d;
     }catch(e){if(r.site)continue;off++;dBad.set(r.h,Date.now()+600000);why.push(r.h+': '+step);}}
-  const e=new Error(navigator.onLine===false?'no internet connection':miss?'the drawing file is missing':off?'this phone or network does not let the app reach the drawing storage':'the drawing could not be loaded');
-  e.help=navigator.onLine===false?'Connect to the internet and try again.':off&&!miss?'Try mobile data or another Wi-Fi. If a VPN, ad blocker or security app is on, switch it off for this app.':'';e.why=why.join('\n');throw e;}
+  const e=new Error(navigator.onLine===false?'this document is not on this device yet, and there is no internet':miss?'the drawing file is missing':off?'this phone or network does not let the app reach the drawing storage':'the drawing could not be loaded');
+  e.help=navigator.onLine===false?'Open it once with internet and it stays on this device. "Download all documents" (tap the person icon) brings all of them.':off&&!miss?'Try mobile data or another Wi-Fi. If a VPN, ad blocker or security app is on, switch it off for this app.':'';e.why=why.join('\n');throw e;}}
 /* the reason in full on the empty page, with a way to try again: the header line is too short for it on a phone */
 function dvFail(b,e){const d=document.createElement('div');d.className='dverr';d.setAttribute('role','alert');const add=(t,x)=>{if(!x)return;const n=document.createElement(t);n.textContent=x;d.appendChild(n);return n;};
   const m=e&&e.message||'error';add('b','The drawing did not open');add('p',m[0].toUpperCase()+m.slice(1)+'.');add('p',e&&e.help);add('button','Try again').addEventListener('click',()=>{if(dvB===b)openDrawing(b);});add('small',e&&e.why);$('dvb').replaceChildren(d);}
@@ -2330,11 +2353,11 @@ $('bpd').addEventListener('click',()=>dlDwg(bpB,$('bpm')));
 let pdfjs=null,dvDoc=null,dvZ=1,dvObs=null,dvB=null,dvGen=0;const dvPages=[];
 async function openDrawing(b){if(!b||!b.dr)return;dvB=b;$('dvd').hidden=!b.dr.dwg;const gen=++dvGen;hideBPop();dv.hidden=false;backOpen('dv',closeDrawing);document.body.classList.add('dvon');dvVP(true);if(dvM)dvM.reset();dvSet('pan');$('dvt').textContent=b.name;$('dvs').textContent=b.dr.doc?'Opening document…':'Opening drawing…';$('dvb').innerHTML='';dvPages.length=0;dvZ=1;
   try{if(!pdfjs){pdfjs=await import('./vendor/pdfjs/pdf.min.mjs');pdfjs.GlobalWorkerOptions.workerSrc=new URL('vendor/pdfjs/pdf.worker.min.mjs',location.href).href;}
-    const data=await encBytes(b.dr.pdf);if(gen!==dvGen)return;if(dvDoc){dvDoc.destroy();dvDoc=null;}
+    const data=await encBytes(b.dr.pdf),nt=data.note;if(gen!==dvGen)return;if(dvDoc){dvDoc.destroy();dvDoc=null;}
     dvDoc=await pdfjs.getDocument({data,isEvalSupported:false}).promise;if(gen!==dvGen)return;
     if(dvObs)dvObs.disconnect();dvObs=new IntersectionObserver(es=>{for(const e of es){const p=dvPages[+e.target.dataset.i];if(!p)continue;p.vis=e.isIntersecting;if(p.vis)dvRender(p);}},{root:$('dvb'),rootMargin:'300px'});
     for(let i=1;i<=dvDoc.numPages;i++){const pg=await dvDoc.getPage(i);if(gen!==dvGen)return;const vp=pg.getViewport({scale:1});const el=document.createElement('div');el.className='pg';el.dataset.i=i-1;el.style.aspectRatio=vp.width+'/'+vp.height;const cv=document.createElement('canvas');cv.className='base';el.appendChild(cv);$('dvb').appendChild(el);const p={pg,vp,el,cv,sc:0,task:null,vis:false};dvPages.push(p);dvObs.observe(el);}
-    dvSize();$('dvs').textContent=dvDoc.numPages+(b.dr.doc?' pages':' sheets');const pg=+(/\bsheets? (\d+)/i.exec(b.dr.ref||'')||[])[1]||b.dr.pg;/* the sheet named in the reference; some items hold pg counted from 0 */if(pg&&dvPages[pg-1]){const P=dvPages[pg-1].el;requestAnimationFrame(()=>P.scrollIntoView({block:'start'}));$('dvs').textContent='Sheet '+pg+' of '+dvDoc.numPages;}}
+    dvSize();$('dvs').textContent=dvDoc.numPages+(b.dr.doc?' pages':' sheets');const pg=+(/\bsheets? (\d+)/i.exec(b.dr.ref||'')||[])[1]||b.dr.pg;/* the sheet named in the reference; some items hold pg counted from 0 */if(pg&&dvPages[pg-1]){const P=dvPages[pg-1].el;requestAnimationFrame(()=>P.scrollIntoView({block:'start'}));$('dvs').textContent='Sheet '+pg+' of '+dvDoc.numPages;}if(nt)$('dvs').textContent+=' · '+nt;}/* data itself has gone to the PDF reader by now */
   catch(e){if(gen===dvGen){$('dvs').textContent='Could not open';dvFail(b,e);}}}
 function dvVP(on){const m=document.querySelectorAll('meta[name=viewport]');m.forEach(x=>x.setAttribute('content','width=device-width,initial-scale=1'+(on?',maximum-scale=1,user-scalable=no':'')));}
 function dvSize(){for(const p of dvPages)p.el.style.width=(dvZ*100)+'%';}

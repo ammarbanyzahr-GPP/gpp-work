@@ -186,10 +186,10 @@ export function create(A) {
             const nv = Math.max(2, Math.round((w - 0.1) / 0.15)), nh = Math.max(2, Math.round((dh - 0.15) / 0.15)); for (let i = 1; i < nv; i++) { const v = p0 + 0.05 + (w - 0.1) * i / nv; bx(o, hz, v - 0.006, v + 0.006, cm - 0.006, cm + 0.006, F + 0.1, top - 0.05, { f: 0.85, tn: 1, part: 1 }); }
             for (let i = 1; i < nh; i++) { const z = F + 0.1 + (dh - 0.15) * i / nh; bx(o, hz, p0 + 0.05, p1 - 0.05, cm - 0.006, cm + 0.006, z - 0.006, z + 0.006, { f: 0.85, tn: 1, part: 1 }); } }
           continue; }
-        if (it.dk === 'sh') { // rolling shutter: side guides, slatted curtain, hood box over the opening
+        if (it.dk === 'sh') { // rolling shutter: side guides, slatted curtain, and the roller box over the opening on the inside of the building only, clear of the door canopy outside. it.sb = [side: 1 = towards higher E or N, -1 = lower, depth, height]; without it no box is drawn (Logistics has its own outside boxes, LOG-SH)
           bx(o, hz, a0, a0 + 0.08, c0 - pr, c1 + pr, F, top, { f: 0.7, part: 1 }); bx(o, hz, a1 - 0.08, a1, c0 - pr, c1 + pr, F, top, { f: 0.7, part: 1 });
           const n = Math.max(4, Math.round(dh / 0.3)), st = dh / n; for (let k = 0; k < n; k++) bx(o, hz, a0 + 0.08, a1 - 0.08, cm - (k % 2 ? 0.03 : 0.045), cm + (k % 2 ? 0.03 : 0.045), F + k * st, F + (k + 1) * st, { f: k % 2 ? 1.08 : 0.9, tn: 1, part: k ? 1 : 0 });
-          bx(o, hz, a0, a1, c0 - 0.12, c1 + 0.12, top - 0.02, top < H.top ? Math.min(top + 0.4, H.top) : top + 0.4, { f: 0.7, part: 1 }); continue; }
+          if (it.sb) { const [sd, bd, bh] = it.sb; bx(o, hz, a0, a1, sd > 0 ? c1 : c0 - bd, sd > 0 ? c1 + bd : c0, top, top < H.top ? Math.min(top + bh, H.top) : top + bh, { f: 0.7, part: 1 }); } continue; }
         bx(o, hz, a0, a0 + fw, c0 - pr, c1 + pr, F, top, { f: 0.68, ...(it.dk === 'fr' ? {} : { part: 1 }) }); bx(o, hz, a1 - fw, a1, c0 - pr, c1 + pr, F, top, { f: 0.68, part: 1 }); bx(o, hz, a0 + fw, a1 - fw, c0 - pr, c1 + pr, top - fw, top, { f: 0.68, part: 1 });
         if (it.dk === 'fr') continue; // a door frame without a leaf
         const w = (a1 - a0 - 2 * fw) / nl, alu = /Aluminium/i.test(it.info || ''), tn = /Timber/i.test(it.info || '') ? 2 : 1;

@@ -135,7 +135,6 @@ body.archv:not(.fdnv):not(.strv):not(.arv) #arch .apl .aw,body.archv:not(.fdnv):
 #items .it.t-LSC{display:none}.lab.t-LSC{display:none!important}body.archv:not(.fdnv):not(.strv).alv #items .it:not(.t-LSC),body.archv:not(.fdnv):not(.strv).alv .lab:not(.t-LSC){display:none!important}body.archv:not(.fdnv):not(.strv).alv #items .it.t-LSC,body.allv #items .it.t-LSC{display:inline}#items g.it.t-LSC path.pl{fill-opacity:.55;stroke:none;fill-rule:evenodd}body.allv #items g.it.t-LSC path.pl{fill-opacity:.12}#items g.it.t-LSC.sel path.pl{stroke:var(--acc);stroke-width:3px;vector-effect:non-scaling-stroke}
 #asub{top:58px;display:none}body.archv:not(.fdnv):not(.strv) #asub{display:flex}#asub button{font-size:12px;padding:5px 12px}@media(max-width:480px){#asub button{font-size:11.5px;padding:5px 7px;white-space:nowrap}}
 #tb small.sn{display:block;font-size:9px;line-height:1.1;color:var(--mute);white-space:normal;margin-bottom:1px}#tb small.rn{display:block;font-size:10px;font-weight:400;color:var(--mute);white-space:normal}
-@media(max-width:600px){body.archv:not(.fdnv):not(.strv) .zb{top:102px}}
 #fsub{top:58px;display:none}body.fdnv #fsub{display:flex}body.v3d #fsub button[data-s="p"],body.v3d #fsub .m2,body:not(.v3d) #fsub .m3{display:none}#fsub button{font-size:12px;padding:5px 12px}
 #items .it.t-COL{display:none}body.strv #items .it.t-COL{display:inline}body.strv #items g.it.t-COL path.pl{fill-opacity:.9;stroke:light-dark(#0f172a,#e2e8f0);stroke-width:.8px}
 #items .it.t-BM,#items .it.t-SLB{display:none}body.strv #items .it.t-BM,body.strv #items .it.t-SLB{display:inline}body.strv #items g.it.t-SLB path.pl{fill-opacity:.3;stroke:light-dark(#64748b,#94a3b8);stroke-width:.5px}body.strv #items g.it.t-BM path.pl{fill-opacity:.8;stroke:light-dark(#334155,#cbd5e1);stroke-width:.4px}
@@ -191,10 +190,9 @@ body.listv #tw{max-width:1200px;width:100%;margin:0 auto}
 @media(min-width:901px) and (max-width:950px){.brand h1{display:none}}
 .ib,#thm,#who{width:36px;height:36px;min-width:36px;border-radius:10px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.06);color:#fff;display:grid;place-items:center;padding:0;cursor:pointer}
 .ib svg,#thm svg{width:18px;height:18px;fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-.zb{gap:10px;right:12px;top:12px}
-.zb .grp{display:flex;flex-direction:column;background:var(--panel);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--sh);overflow:hidden}
-.zb button{width:44px;height:44px;border:0;border-radius:0;background:transparent;display:grid;place-items:center}
-.zb .grp button+button{border-top:1px solid var(--line)}
+/* all buttons of the view stand in one small panel (Ammar 24 Dec: "combine all button on the same tool panel to reduce their footprint"), the same on the computer and the phone; a new button gets a place in the order line. Where the view is too low for it, the panel scrolls */
+.zb{right:12px;top:12px;gap:0;max-height:calc(100% - 24px);background:var(--panel);border:1px solid var(--line);border-radius:10px;box-shadow:var(--sh);overflow:hidden auto;scrollbar-width:none}.zb .grp{display:contents}
+.zb button{width:40px;height:40px;flex:none;border:0;border-radius:0;background:transparent;display:grid;place-items:center;order:9}#gps{order:1}#edt,#lso{order:2}#g3w{order:3}#g3lk{order:4}#g3x{order:5}
 .zb button svg{width:20px;height:20px;fill:none;stroke:var(--ink);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .zb button.on{background:var(--acc)}.zb button.on svg{stroke:#fff}
 .lyr{position:absolute;left:50%;top:12px;transform:translateX(-50%);z-index:3;display:flex;gap:2px;padding:3px;background:var(--panel);border:1px solid var(--line);border-radius:999px;box-shadow:var(--sh)}
@@ -339,7 +337,7 @@ body.dvon{overflow:hidden}
 .maplegend .ramp{width:90px;height:6px}
 #gpsmsg{background:var(--panel);color:var(--ink);border:1px solid var(--line);box-shadow:var(--sh);border-radius:999px;padding:5px 10px}
 /* phones: the four map tabs fit the screen width, zoom buttons sit below them, GPS note moves to the bottom above the legend */
-@media(max-width:600px){.lyr{left:8px;right:8px;transform:none}.lyr button{flex:1;padding:6px 4px;font-size:12px;white-space:nowrap}.zb{top:56px}body.fdnv .zb,body.strv .zb{top:102px}#gpsmsg{top:auto;bottom:50px}body.archv #gpsmsg{bottom:12px}}
+@media(max-width:600px){.lyr{left:8px;right:8px;transform:none}.lyr button{flex:1;padding:6px 4px;font-size:12px;white-space:nowrap}#gpsmsg{top:auto;bottom:50px}body.archv #gpsmsg{bottom:12px}}
 aside{background:var(--panel)}
 .tools{gap:8px;padding:10px 12px}
 .tools select,.tools input{border-radius:10px;background:var(--bg)}
@@ -390,17 +388,14 @@ body.v3d #m3{display:block}body.v3d svg#map{visibility:hidden}
 #m3me .dot{fill:#2f6fed;stroke:#fff;stroke-width:2.5px}#m3me .cal{fill:none;stroke:#d97a2b;stroke-width:2px}
 #m3p{fill:rgba(217,122,43,.14);stroke:#d97a2b;stroke-width:2px;stroke-dasharray:6 4}
 #m3msg{position:absolute;inset:0;z-index:1;display:flex;align-items:center;justify-content:center;padding:24px;text-align:center;color:var(--mute);font-size:15px}#m3msg[hidden]{display:none}
-#g3grp{display:none}body.v3d #g3grp{display:flex}body.v3d #edt{display:none}
+body:not(.v3d) :is(#g3grp,#g3lk),body.v3d #edt{display:none}
 #g3w svg circle{fill:var(--ink);stroke:none}#g3w.on svg circle{fill:#fff}
 #g3x .sl,#g3x .sb{display:none}#g3x.on .sl,#g3x.on .sb{display:inline}#g3x.on .sb{stroke:var(--acc);stroke-width:6}
-/* the button column goes on in a second column, to the left, where the map is too low for all buttons; walking on a phone it ends above the up / down arrows */
-.zb{bottom:12px;flex-wrap:wrap-reverse;align-content:flex-start;pointer-events:none}.zb .grp{pointer-events:auto;flex:none}
-@media(max-height:480px){.zb{top:8px!important;bottom:8px;gap:6px}.zb button{height:36px}}
-@media(min-height:481px) and (hover:none),(min-height:481px) and (pointer:coarse){body.wlk .zb{bottom:184px}}
-/* Progress | Realistic switch of the 3D view (m3dreal.js), bottom left; the 0-100% colour scale stands beside it and only belongs to the progress look */
-#g3look{display:none;position:absolute;left:12px;bottom:12px;z-index:3;padding:3px;gap:2px;background:var(--panel);border:1px solid var(--line);border-radius:999px;box-shadow:var(--sh)}body.v3d #g3look{display:flex}
-#g3look button{border:0;border-radius:999px;background:transparent;color:var(--mute);font:600 12.5px/1 inherit;font-family:inherit;padding:8px 12px;cursor:pointer;white-space:nowrap}#g3look button.on{background:var(--acc);color:#fff}#g3look.busy{opacity:.6;pointer-events:none}
-body.v3d .maplegend{left:196px;bottom:16px}body.realv.v3d .maplegend{display:none}@media(max-width:600px){body.v3d .maplegend{left:186px}body.v3d .maplegend .ramp{width:52px}}
+/* walking on a touch screen the button panel ends above the up / down arrows */
+@media(min-height:481px) and (hover:none),(min-height:481px) and (pointer:coarse){body.wlk .zb{max-height:calc(100% - 196px)}}
+/* Realistic look of the 3D view (m3dreal.js): the palette button, blue while it is on. The 0-100% colour scale only belongs to the progress look */
+body.realv #g3lk{background:var(--acc)}body.realv #g3lk svg{stroke:#fff}#g3lk.busy{opacity:.6;pointer-events:none}
+body.realv.v3d .maplegend{display:none}@media(max-width:600px){body.v3d .maplegend .ramp{width:52px}}
 #m3.real:not(.nofl) #m3o{color-scheme:light}#m3.real:not(.nofl) #m3u .bn,#m3.real:not(.nofl) #m3u .gn,#m3.real:not(.nofl) #m3u .en,#m3.real:not(.nofl) #m3u .zn{fill:rgb(15 23 42/.5)}#m3.real.nofl #m3u .bn,#m3.real.nofl #m3u .gn,#m3.real.nofl #m3u .en,#m3.real.nofl #m3u .zn{fill:light-dark(rgb(15 23 42/.6),rgb(248 250 252/.6));stroke:light-dark(rgb(255 255 255/.45),rgb(10 20 48/.5));stroke-width:3px;paint-order:stroke}
 #wkui[hidden]{display:none}#wkj,#wkv{position:absolute;bottom:60px;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;display:none}
 #m3.tch #wkj,#m3.tch #wkv{display:flex}@media(hover:none),(pointer:coarse){#wkj,#wkv{display:flex}}
@@ -416,13 +411,11 @@ body.v3d .maplegend{left:196px;bottom:16px}body.realv.v3d .maplegend{display:non
 /* phone held sideways: along the bottom stand the stick, the mini-map to its right and the up / down arrows side by side; the colour bar gives way while walking, and on a narrow screen the layer tabs keep clear of the buttons */
 @media(max-height:480px){#m3 #wkj{left:12px;bottom:14px;width:112px;height:112px}#m3 #wkm{left:132px;top:auto;bottom:14px;width:104px;height:112px}#m3 #wkv{right:126px;bottom:14px;flex-direction:row}body.wlk .maplegend{display:none}}
 @media(max-height:480px) and (max-width:700px){#mapwrap .lyr{left:auto;right:118px;max-width:calc(100% - 126px);transform:none}}
-@media(max-height:340px){.zb button{height:32px}}
-@media(max-height:480px){#g3look button{font-size:11.5px;padding:7px 9px}body.wlk #g3look{left:244px;bottom:14px}}
-/* the GPS line in the 3D view: right above the Progress | Realistic switch; while walking it stands under the mini-map, or above the switch where the phone is held sideways */
-body.v3d #gpsmsg{left:12px;top:auto;bottom:60px}body.v3d.wlk #gpsmsg{top:230px;bottom:auto}
+@media(max-height:300px){.zb button{height:34px}}
+/* the GPS line in the 3D view: right above the colour scale, in its corner when there is none; while walking it stands under the mini-map, or beside it where the window is low */
+body.v3d #gpsmsg{left:12px;top:auto;bottom:48px}body.v3d.realv #gpsmsg{bottom:12px}body.v3d.wlk #gpsmsg{top:230px;bottom:auto}
 @media(max-width:600px){body.v3d.wlk #gpsmsg{left:8px;top:194px}body.v3d.wlk.fdnv #gpsmsg,body.v3d.wlk.strv #gpsmsg,body.v3d.wlk.archv:not(.fdnv):not(.strv) #gpsmsg{top:240px}body.v3d #gpsmsg.warn{font-size:12px;line-height:1.3}}
-@media(max-height:480px){body.v3d #gpsmsg{bottom:54px;font-size:11.5px}body.v3d #gpsmsg.warn{max-width:calc(100% - 140px);font-size:11.5px;line-height:1.3;padding:5px 10px}body.v3d.wlk #gpsmsg{left:244px;top:auto;bottom:53px;max-width:calc(100% - 370px)}body.v3d.wlk #gpsmsg.warn{bottom:68px}}
-@media(max-height:480px) and (max-width:700px){body.v3d.wlk #gpsmsg{bottom:68px}}
+@media(max-height:480px){body.v3d #gpsmsg{font-size:11.5px}body.v3d #gpsmsg.warn{max-width:calc(100% - 140px);font-size:11.5px;line-height:1.3;padding:5px 10px}body.v3d.wlk #gpsmsg{left:244px;top:auto;bottom:14px;max-width:calc(100% - 370px)}}
 @media(min-width:601px){#mapwrap .lyr{width:max-content}#mapwrap .lyr button{white-space:nowrap}}   /* the sub-tabs stay on one line with the phone held sideways */
 @media(min-width:601px) and (min-height:481px){#wkh{top:100px}}   /* the walking hint stood behind the layer tabs */
 #plv{display:block;font-size:12.5px;line-height:1.35;margin:2px 0 4px;padding:5px 8px;border-radius:8px;background:color-mix(in srgb,var(--acc) 10%,transparent)}#plv:empty{display:none}
@@ -496,9 +489,8 @@ body.allv svg.near .lab.t-FND:not(.pb){display:inline!important;fill:light-dark(
 }
 /* ---- phone layout (Ammar 24 Dec: "make the interface in the phone more organized, there are a lot of empty spacing eating away from the main view") ----
    The 3D view fills the screen between two slim docked bars: on top the layer tabs with their sub-tabs right under them, at the bottom the page tabs. The title bar is left out on the 3D tab: its
-   overall progress stands at the left end of the layer tabs (tap = Summary), theme and sign out are on every other page. All buttons of the view are one narrow strip on the right.
+   overall progress stands at the left end of the layer tabs (tap = Summary), theme and sign out are on every other page. The button panel (.zb) is the same as on the computer.
    Held sideways the page tabs become a slim rail on the left. --tb = page tabs, --lt = layer bar (with the sub-tab row on the tabs that have one: body.archv covers Foundation, Structural and Architecture). */
-.phg{display:none!important}
 @media (max-width:600px),(min-width:601px) and (max-width:1000px) and (max-height:480px) and (pointer:coarse){
   body{--tb:48px;--lt:36px;--btn:40px;padding-bottom:calc(var(--tb) + env(safe-area-inset-bottom))}body.archv{--lt:66px}
   /* title bar of the other pages */
@@ -520,13 +512,8 @@ body.allv svg.near .lab.t-FND:not(.pb){display:inline!important;fill:light-dark(
   #mapwrap #ltop .lyr button{height:36px;padding:0 5px;border:4px solid transparent;border-width:4px 0;border-radius:12px;background-clip:padding-box;font-size:clamp(10px,3.1vw,12px);white-space:nowrap}
   #mapwrap #ltop .lyr:not(#lyr) button{height:30px;border-width:3px 0;border-radius:10px;font-size:clamp(10px,3vw,11.5px)}#mapwrap #ltop .lyr:not(#lyr) button.on{background-color:color-mix(in srgb,var(--acc) 24%,transparent);color:light-dark(#1d4ed8,#a9c5ff)}
   body.v3d #mapwrap #ltop #lyr{padding-left:40px}
-  /* one strip of buttons */
-  .phg{display:contents!important}body:not(.v3d) .phg{display:none!important}
-  .zb,body.fdnv .zb,body.strv .zb,body.archv:not(.fdnv):not(.strv) .zb{top:calc(var(--lt) + 4px)!important;right:4px;bottom:auto!important;gap:0;flex-wrap:nowrap;background:var(--panel);border:1px solid var(--line);border-radius:10px;box-shadow:var(--sh);max-height:calc(100% - var(--lt) - 8px);overflow:hidden auto;scrollbar-width:none;touch-action:pan-y;pointer-events:auto;z-index:2}
-  .zb .grp,body.v3d #g3grp{display:contents}
-  .zb button{width:var(--btn);height:var(--btn)!important;flex:none}.zb .grp button+button{border-top:0}
-  .zb button{order:9}#gps{order:1}#edt,#lso{order:2}#g3w{order:3}#g3lk{order:4}#g3x{order:5}
-  body.realv #g3lk{background:var(--acc)}body.realv #g3lk svg{stroke:#fff}body.v3d #g3look{display:none}
+  /* the button panel stands right under the layer bar */
+  .zb{top:calc(var(--lt) + 4px);right:4px;max-height:calc(100% - var(--lt) - 8px);touch-action:pan-y;z-index:2}.zb button{width:var(--btn);height:var(--btn)}
   /* the colour scale is a small line in the corner, the GPS line stands on it */
   body.v3d .maplegend,.maplegend{left:6px;bottom:4px;padding:0;gap:4px;border:0;background:none;box-shadow:none;font-size:10px;line-height:1;color:var(--ink);opacity:.8;pointer-events:none}body.v3d .maplegend .ramp{width:48px;height:4px}body.wlk .maplegend{display:none}
   #mapwrap #gpsmsg{left:4px;top:auto;bottom:18px;font-size:11px;line-height:1.3;padding:3px 8px;max-width:calc(100% - 56px)}body.realv #mapwrap #gpsmsg{bottom:4px}#mapwrap #gpsmsg.warn{color:#fff;font-size:12px;padding:6px 10px}
@@ -536,8 +523,8 @@ body.allv svg.near .lab.t-FND:not(.pb){display:inline!important;fill:light-dark(
   #lsbar{left:4px;right:4px;bottom:4px;transform:none;max-width:none;padding:6px;gap:3px 6px;font-size:13px}#lsbar [hidden]{display:none!important}
   #lsbar button,#lsbar select{height:36px;padding:0 8px;font-size:13px}#lsbar .lsmode button{height:34px;padding:0 10px;font-size:0;gap:0}#lsbar .lsv{gap:4px}#lsbar .lsv button{padding:0 7px}
   #lsn{order:1;flex:1 1 90px;line-height:1.25}#lsu,#lsc{order:2}#lsbar::after{content:"";order:3;flex:0 0 100%;height:0}#lss{order:4;flex:1 1 84px;min-width:0}#lsbar .lsv{order:5;flex:1 0 auto}#lsbar .lsv button{flex:1 0 auto}#lsm{order:6}
-  /* walking: the strip ends above the up / down arrows */
-  body.wlk .zb{max-height:calc(100% - var(--lt) - 142px)!important}
+  /* walking: the panel ends above the up / down arrows */
+  body.wlk .zb{max-height:calc(100% - var(--lt) - 142px)}
   #m3 #wkj{left:12px;bottom:12px;width:116px;height:116px}#m3 #wkv{right:12px;bottom:12px}
   /* the other pages: less padding, controls share a row */
   .tools{padding:6px 8px;gap:6px}.tools select,.tools input{height:38px;flex:1 1 40%;min-width:0;padding:0 8px;font-size:16px}.tools select{font-size:14px}
@@ -572,8 +559,8 @@ body.allv svg.near .lab.t-FND:not(.pb){display:inline!important;fill:light-dark(
   header{min-height:38px;padding:2px 8px}
   body.v3d header{left:50px}
   #ltop{flex-wrap:wrap;max-width:calc(100% - 44px);background:none;pointer-events:none}#mapwrap #ltop .lyr{background:var(--panel);border-radius:0 0 10px 0;pointer-events:auto}#mapwrap #ltop .lyr button,#mapwrap #ltop .lyr:not(#lyr) button{height:34px;border-width:4px 0;font-size:11.5px}#mapwrap #ltop .lyr:not(#lyr) button{padding:0 4px;font-size:11px}
-  .zb,body.fdnv .zb,body.strv .zb,body.archv:not(.fdnv):not(.strv) .zb{top:4px!important;max-height:calc(100% - 8px)}
-  body.wlk .zb{max-height:calc(100% - 76px)!important}
+  .zb{top:4px;max-height:calc(100% - 8px)}
+  body.wlk .zb{max-height:calc(100% - 76px)}
   #pop{position:absolute;left:4px!important;right:auto;top:auto!important;bottom:4px!important;width:min(380px,calc(100% - 52px));max-height:calc(100% - 42px)}
   #bpop,#fpop{right:auto;width:300px}#lsbar{right:auto;width:min(400px,calc(100% - 52px))}#impbar{left:54px!important;bottom:4px!important}
   #m3 #wkm{left:136px;top:auto;bottom:12px;width:116px;height:116px}#m3 #wkv{right:12px;bottom:12px;flex-direction:row}
@@ -593,7 +580,7 @@ body.allv svg.near .lab.t-FND:not(.pb){display:inline!important;fill:light-dark(
 <main>
   <div id="mapwrap">
     <svg id="map" xmlns="http://www.w3.org/2000/svg"><g id="units"></g><path id="bg"/><path id="bg2" class="bgp"/><g id="bld"></g><g id="gtgf"></g><g id="arch"></g><g id="fdn"></g><g id="str"></g><g id="parts"></g><g id="items"></g><g id="labs"></g><g id="warns"></g><g id="me"></g><g id="eqn"></g></svg><div id="m3"><div id="m3msg"></div></div>
-    <div class="zb"><div class="grp"><button id="gps" aria-label="Show my location" title="Show my location"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2v3M12 19v3M2 12h3M19 12h3M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z"/></svg></button><button id="edt" hidden title="Edit tags (only you see this)" aria-label="Edit tags"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16zM14 6l4 4"/></svg></button></div><div class="grp phg"><button id="g3lk" type="button" aria-label="Realistic look" title="Progress colours or realistic materials" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5a8.5 8.5 0 0 0 0 17c1.3 0 1.9-.8 1.9-1.7 0-1.200-1-1.5-1-2.5 0-.9.7-1.5 1.7-1.5h2.3c2 0 3.6-1.5 3.6-3.7 0-4.3-3.800-7.6-8.5-7.6z"/><path d="M7.800 12.5h.01M9.6 8.3h.01M14 7.6h.01M17 10.3h.01" stroke-width="2.6"/></svg></button></div></div><div id="ltop"><div id="lyr" class="lyr" role="tablist" aria-label="Map layer"><button type="button" data-l="ug" class="on">Underground</button><button type="button" data-l="fdn">Foundation</button><button type="button" data-l="str">Structural</button><button type="button" data-l="arch">Architecture</button><button type="button" data-l="all">All</button></div></div><div id="g3look" role="radiogroup" aria-label="Look of the 3D view"><button type="button" role="radio" data-v="" aria-checked="true" class="on" title="Colours show the progress: red 0% to blue 100%">Progress</button><button type="button" role="radio" data-v="1" aria-checked="false" title="Buildings in the materials and colours of the drawings">Realistic</button></div><div class="maplegend"><span>0%</span><div class="ramp"></div><span>100%</span></div>
+    <div class="zb"><div class="grp"><button id="gps" aria-label="Show my location" title="Show my location"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 18C8.6 14.2 6.5 11.4 6.5 8a5.5 5.5 0 0 1 11 0c0 3.4-2.1 6.2-5.5 10z"/><circle cx="12" cy="8" r="1.6"/><path d="M7 16.2c-2.4.6-4 1.6-4 2.7C3 20.7 7 22 12 22s9-1.3 9-3.1c0-1.1-1.6-2.1-4-2.7"/></svg></button><button id="edt" hidden title="Edit tags (only you see this)" aria-label="Edit tags"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16zM14 6l4 4"/></svg></button><button id="g3lk" type="button" aria-label="Realistic look" title="Realistic look: the materials and colours of the drawings instead of the progress colours" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5a8.5 8.5 0 0 0 0 17c1.3 0 1.9-.8 1.9-1.7 0-1.200-1-1.5-1-2.5 0-.9.7-1.5 1.7-1.5h2.3c2 0 3.6-1.5 3.6-3.7 0-4.3-3.800-7.6-8.5-7.6z"/><path d="M7.800 12.5h.01M9.6 8.3h.01M14 7.6h.01M17 10.3h.01" stroke-width="2.6"/></svg></button></div></div><div id="ltop"><div id="lyr" class="lyr" role="tablist" aria-label="Map layer"><button type="button" data-l="ug" class="on">Underground</button><button type="button" data-l="fdn">Foundation</button><button type="button" data-l="str">Structural</button><button type="button" data-l="arch">Architecture</button><button type="button" data-l="all">All</button></div></div><div class="maplegend"><span>0%</span><div class="ramp"></div><span>100%</span></div>
     <div id="tip"></div><div id="gpsmsg"></div><div id="n3d" hidden role="status">The 3D view could not start on this device, so the flat map is shown. Tap 3D to try again.</div>
     <div id="pop" role="dialog" aria-label="Item status"><div class="hd"><b id="pid"></b><span class="pc" id="ppc"></span><button class="x" id="px" aria-label="Close">×</button></div><small id="peq" hidden></small><div id="pib"><button id="pdw" type="button" hidden aria-expanded="false" aria-label="Drawings" title="Drawings"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path fill="currentColor" fill-opacity=".24" d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M8.5 17.5l3-4 2 2.5 2-2.5"/><path d="M8.5 11h3"/></svg></button><button id="phb" type="button" hidden aria-label="Take photo" title="Take photo"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path fill="currentColor" fill-opacity=".24" d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13.2" r="3.4"/><circle cx="12" cy="13.2" r="1" fill="currentColor" stroke="none"/></svg></button><button id="phg" type="button" hidden aria-label="Choose photos from the gallery" title="Choose photos from the gallery"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4h12a2 2 0 0 1 2 2v10"/><rect fill="currentColor" fill-opacity=".24" x="3" y="7.5" width="15" height="12.5" rx="2"/><circle cx="7.6" cy="11.6" r="1.3" fill="currentColor" stroke="none"/><path d="M3.5 18l4.2-3.8 2.8 2.3 3-3.2 4 4.2"/></svg></button><button id="pinf" type="button" hidden aria-expanded="false" aria-label="Information" title="Information"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle fill="currentColor" fill-opacity=".24" cx="12" cy="12" r="9"/><path d="M12 11v6"/><circle cx="12" cy="7.6" r="1.1" fill="currentColor" stroke="none"/></svg></button><button id="ptd" type="button" hidden aria-expanded="false" aria-label="Follow-up" title="Follow-up (only you see this)"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 21V4"/><path fill="currentColor" fill-opacity=".24" d="M5 4h12l-2.500 4 2.500 4H5z"/></svg></button></div><div id="psl" hidden></div><div id="ptdl" hidden></div><small id="ppart"></small><small id="plv"></small><div id="pnote"></div><div id="pdb"></div><div id="pedit"><label for="ptag">Tag</label><input id="ptag" autocomplete="off"><button id="preset" title="Back to the drawing's tag text and place">Reset</button></div><div id="pf"></div><div id="pph" hidden><div class="phd"><b>Photos</b><input type="date" id="phd" aria-label="Photo date"><input type="file" id="phf" accept="image/*" capture="environment" hidden><input type="file" id="phf2" accept="image/*" multiple hidden></div><input id="phc" placeholder="Caption for the next photo (optional)" autocomplete="off"><div id="phl"></div><small id="phs"></small><small id="phe"></small></div><div class="q leg" id="pleg"></div></div>
   </div>
@@ -2293,13 +2280,11 @@ async function start(state){
 /* ---- 3D tab: the same items, tabs and tools as the map, drawn in 3D at their levels. The view is m3d.js (loaded the first time the tab is opened); G3 is its bridge to the map's state. ---- */
 let g3=null,g3p=null,D3=null;const v3=()=>document.body.classList.contains('v3d');
 /* the look of the 3D view: progress colours or realistic materials (Ammar 23 Dec). The choice stays on the device (gpp-look); a new device starts with Progress. */
-async function setLook(v,keep){const b=$('g3look');v=v?1:0;const show=x=>{for(const q of b.children){const o=(q.dataset.v?1:0)===x;q.classList.toggle('on',o);q.setAttribute('aria-checked',o);}document.body.classList.toggle('realv',!!x);$('g3lk').setAttribute('aria-pressed',!!x);};show(v);if(keep)try{localStorage.setItem('gpp-look',v?'real':'');}catch(_){}
+async function setLook(v,keep){const b=$('g3lk');v=v?1:0;const show=x=>{document.body.classList.toggle('realv',!!x);b.setAttribute('aria-pressed',!!x);};show(v);if(keep)try{localStorage.setItem('gpp-look',v?'real':'');}catch(_){}
   if(!g3)return;b.classList.add('busy');try{await g3.look(!!v);}catch(e){console.warn('realistic look',e);show(0);try{g3.look(false);}catch(_){}const n=$('m3msg');n.textContent='The realistic view could not be loaded. Please try again.';n.hidden=false;setTimeout(()=>{n.hidden=true;},5000);}finally{b.classList.remove('busy');}}
 const lookKept=()=>{try{return localStorage.getItem('gpp-look')==='real';}catch(_){return false;}};
-$('g3look').addEventListener('click',e=>{const q=e.target.closest('button');if(q)setLook(!!q.dataset.v,true);});
-/* phone (Ammar 24 Dec: "make the interface in the phone more organized"): one narrow strip of buttons. The Progress | Realistic switch is one button in it,
-   and a tap on the overall progress opens the Summary. The layout itself is the last CSS block. */
-$('g3lk').addEventListener('click',()=>{if(!$('g3look').classList.contains('busy'))setLook(!document.body.classList.contains('realv'),true);});
+$('g3lk').addEventListener('click',()=>{if(!$('g3lk').classList.contains('busy'))setLook(!document.body.classList.contains('realv'),true);});
+/* phone (Ammar 24 Dec: "make the interface in the phone more organized"): a tap on the overall progress opens the Summary. The layout itself is the last CSS block. */
 document.querySelector('.kpi').addEventListener('click',()=>{if(getComputedStyle(document.querySelector('.tabs')).position==='fixed')document.querySelector('.tabs button[data-tab="sum"]').click();});
 /* the app opens on the 3D tab (Ammar 21 Dec: "make the 3d the default view when opening the app"). There is no Map tab any more (Ammar 22 Dec: "remove the map tab"):
    the flat map is kept only as the fallback. Where 3D cannot start (no WebGL, or its code did not load) the Map tab comes back by itself with a note, and 3D stays there to try again. */

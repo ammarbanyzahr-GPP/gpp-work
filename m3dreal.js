@@ -325,8 +325,8 @@ export function createReal(H) {
   const sheet = (X, Z, y) => { const b = new Buf(); for (let i = 1; i < X.length; i++) for (let j = 1; j < Z.length; j++) { const p = [X[i - 1], y, Z[j - 1]], q = [X[i], y, Z[j]]; b.tri(p, [p[0], y, q[2]], q, 0, 1, 0); b.tri(p, q, [q[0], y, p[2]], 0, 1, 0); } return b; };
   const sand = fromBuf(sheet(cuts((full.e1 - full.e0) / 2), cuts((full.n1 - full.n0) / 2), -0.01), sp(K.SAND, '#cbb894'), unmarked(mat({ po: 2 })), -2);
   // roads.enc (read by m3d.js) has the road surfaces at their levels, by the surface that the drawings give: asphalt, gravel service road (230006), concrete yards, car parks and forecourts (230006, 234699); side = shoulders and side slopes (230011), back-dressed and compacted fill
-  const SURF = { asphalt: sp(K.ASPH, '#6d6c69'), gravel: sp(K.GRAVEL, '#a29b90'), concrete: sp(K.CONC, '#bab6ad'), side: sp(K.SAND, '#cbb894'), grade: sp(K.SAND, '#cbb894'), plug: sp(K.SAND, '#cbb894'), tile: sp(K.BLOCK, '#b3aa9c'), kerb: sp(K.CONC, '#c9c5bb'), gzone: sp(K.GRAVEL, '#a29b90'), green: sp(K.GRASS, '#7a8f58'), mark: sp(K.PAINT, '#e6e4dd') /* RAL 9016, dusty */, myel: sp(K.PAINT, '#d3ab35') };   // grade, plug: the ground of the perimeter band; plug = where ditch and berm are, while they are not shown
-  const road = []; function roads() { if (road.length || !ctx.rfill) return; const put = (b, S, k) => { const pt = k === 'mark' || k === 'myel', o = fromBuf(b, S, mark(mat({ po: pt ? -1 : 1 })), pt ? -2.9 : -3); o.userData.plug = k === 'plug'; o.visible = on && solid && !(o.userData.plug && ctx.open); road.push(o); };
+  const SURF = { asphalt: sp(K.ASPH, '#6d6c69'), gravel: sp(K.GRAVEL, '#a29b90'), concrete: sp(K.CONC, '#bab6ad'), side: sp(K.SAND, '#cbb894'), grade: sp(K.SAND, '#cbb894'), plug: sp(K.SAND, '#cbb894'), tile: sp(K.BLOCK, '#b3aa9c'), kerb: sp(K.CONC, '#c9c5bb'), gzone: sp(K.GRAVEL, '#a29b90'), green: sp(K.GRASS, '#7a8f58'), mark: sp(K.PAINT, '#e6e4dd') /* RAL 9016, dusty */, myel: sp(K.PAINT, '#d3ab35'), cmark: sp(K.PAINT, '#e6e4dd') };   // grade, plug: the ground of the perimeter band; plug = where ditch and berm are, while they are not shown
+  const road = [], shown = k => !(k === 'plug' && ctx.open) && !(k === 'cmark' && !ctx.camp); function roads() { if (road.length || !ctx.rfill) return; const put = (b, S, k) => { const pt = S.k === K.PAINT, o = fromBuf(b, S, mark(mat({ po: pt ? -1 : 1 })), pt ? -2.9 : -3); o.userData.k = k; o.visible = on && solid && shown(k); road.push(o); };
     if (ctx.rd) { const v = ctx.rd.v, at = i => [v[i * 3], v[i * 3 + 1], v[i * 3 + 2]]; for (const k in SURF) { const f = ctx.rd.t[k] || [], b = new Buf(); for (let i = 0; i < f.length; i += 3) b.tri(at(f[i]), at(f[i + 1]), at(f[i + 2]), 0, 1, 0); if (b.n) put(b, SURF[k], k); } }
     else { const p = ctx.rfill.geometry.toNonIndexed().attributes.position.array, b = new Buf(); for (let i = 0; i < p.length; i += 9) b.tri([p[i], 0.012, p[i + 2]], [p[i + 3], 0.012, p[i + 5]], [p[i + 6], 0.012, p[i + 8]], 0, 1, 0); put(b, SURF.asphalt); } }
   let extra = null; function extras() { if (extra) return; const b = new Buf(), P0 = [], S0 = []; for (const r of byK.ar || []) { const code = codeOf(r.it.bn), o = OUT[code]; if (!o || !o.rf || r.it.sh) continue; if (r.it.ty === 'ARF') { P0.push(...r.P.map(s => ({ ...s, f: 0, tn: 0 }))); S0.push([code, 'r', r.P.length]); }
@@ -355,7 +355,7 @@ gl_Position=projectionMatrix*viewMatrix*p; if(k==${K.GLASS}||k==${K.HIDE}) gl_Po
     catch (e) { console.warn('3D shadows off', e); shOff = true; U.uSO.value = 0; } }
 
   /* ----- on / off ----- */
-  let on = false, ver = 0, casters = [], solid = false, roadC = '#8d877c'; const guests = []; const OFF = ['foot', 'edge', 'ol', 'dl', 'gnd', 'units', 'wall', 'glass', 'leaf', 'rfill', 'mark', 'myel'];
+  let on = false, ver = 0, casters = [], solid = false, roadC = '#8d877c'; const guests = []; const OFF = ['foot', 'edge', 'ol', 'dl', 'gnd', 'units', 'wall', 'glass', 'leaf', 'rfill', 'mark', 'myel', 'cmark'];
   const api = {
     get on() { return on; }, get solid() { return on && solid; },                    // solid: the ground hides what is under it, so taps do not go through it
     set(v) { on = !!v; for (const k in M) M[k].material = on ? RM[k] : M[k].userData.pm; if (!on) { for (const k in glass) glass[k].visible = false; for (const o of [sky, sand, ...road, extra]) if (o) o.visible = false; for (const k in cx) ctx[k].material = cx[k].pm; } shKey = ''; },
@@ -372,7 +372,7 @@ gl_Position=projectionMatrix*viewMatrix*p; if(k==${K.GLASS}||k==${K.HIDE}) gl_Po
       for (const k in cx) ctx[k].material = cx[k].rm; ctx.colm.visible = plan || (sit && t.ar && !t.all); ctx.par.visible = !!(sit && t.ar && !t.all); if (t.all) ctx.sf.visible = false;
       for (const k of OFF) if (ctx[k]) ctx[k].visible = false; if (ctx.units) ctx.units.visible = below; if (ctx.roads) ctx.roads.material.color.set(below ? roadC : '#8d877c');
       for (const k in M) if (M[k].visible) ensure(k); for (const k in glass) glass[k].visible = M[k].visible;
-      sky.visible = sand.visible = solid; for (const o of road) o.visible = solid && !(o.userData.plug && ctx.open);
+      sky.visible = sand.visible = solid; for (const o of road) o.visible = solid && shown(o.userData.k);
       casters = Object.keys(M).filter(k => M[k].visible && !['fx', 'fb', 'ug'].includes(k)).map(k => M[k]); if (extra && extra.visible) casters.push(extra); if (ctx.colm.visible) casters.push(ctx.colm); if (ctx.par.visible) casters.push(ctx.par); if (below) casters = []; ver++; },
     // colours that m3d.js theme() has just set for the progress look
     look() { if (ctx.roads) { roadC = '#' + ctx.roads.material.color.getHexString(); if (on && solid) ctx.roads.material.color.set('#8d877c'); } },

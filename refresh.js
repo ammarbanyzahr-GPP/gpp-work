@@ -14,6 +14,8 @@
   let asked=0;
   async function check(){
     if(fresh||going||document.hidden||Date.now()-asked<30000)return;asked=Date.now();
+    /* where the program is kept on the device (sw.js), the newer version is fetched first, in the background: the button turns green when it is there, and the press takes no time, even if the line is gone by then */
+    if(window.GPPKeep&&GPPKeep.on){try{const r=await GPPKeep.update();if(r.t>await mine+15000){fresh=true;show();}return;}catch(err){if(GPPKeep.on){asked=0;return;}}}
     try{const R=await Promise.all([PAGE,'config.js'].map(u=>fetch(u,{method:'HEAD',cache:'no-store'})));
       if(R.every(r=>r.ok)&&Math.min(...R.map(time))>await mine+15000){/* the files of one publish are up to a few seconds apart (2 s measured on 24 Dec); two publishes are at least half a minute apart */fresh=true;show();}}catch(_){asked=0;/* no connection: ask again at the next chance */}}
   setTimeout(check,15000);setInterval(check,300000);
@@ -34,8 +36,11 @@
     if(!(window.GPPLeave=confirm('Some of your last changes could not be saved yet. Refresh anyway? They would be lost.')))throw new Error('Not refreshed. The app keeps trying to save the last changes.');}
   /* Asks the server for every program file of the app, so the browser's copies are the live ones when the page starts again (a plain reload may take files up to 10 minutes old from the cache). The plan and the equipment files (.enc) check themselves at every start. */
   async function load(){
+    let past='no-cache';
+    if(window.GPPKeep&&GPPKeep.on){try{const r=await GPPKeep.update((n,all)=>{if(all)say('Loading the latest version… '+Math.min(99,Math.round(n/all*100))+'%');});if(r)return;}
+      catch(err){if(err.message==='offline'&&fresh)return;/* the newer version is on the device already */if(err.message!=='no answer'&&err.message!=='off')throw new Error('Not refreshed: '+(err.message==='offline'?'no connection':/^answer/.test(err.message)?'the site did not answer ('+err.message.slice(7)+')':err.message)+'. The app stays as it is.');past='reload';/* past the worker too */}}
     const ac=new AbortController(),t=setTimeout(()=>ac.abort(),120000);
-    const get=async(u,must)=>{const r=await fetch(u,{cache:'no-cache',signal:ac.signal}),x=await r.text();if(must&&!r.ok)throw new Error('answer '+r.status);return x;};
+    const get=async(u,must)=>{const r=await fetch(u,{cache:past,signal:ac.signal}),x=await r.text();if(must&&!r.ok)throw new Error('answer '+r.status);return x;};
     try{const v=(/dataVersion:\s*(\d+)/.exec(await get('config.js',true))||[])[1],U=new Set();
       for(const s of document.scripts)U.add(s.src);for(const e of performance.getEntriesByType('resource'))U.add(e.name);
       const L=[...U].filter(u=>u.startsWith(location.origin+'/')&&/\.m?js(\?|$)/.test(u)&&!/\/config\.js|\/vendor\/(pdfjs|jspdf)/.test(u)).map(u=>v?u.replace(/\?v=\d+$/,'?v='+v):u);

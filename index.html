@@ -15,11 +15,19 @@
 <script src="config.js"></script>
 <script src="native.js"></script>
 <script src="install.js"></script>
+<script src="offline.js"></script>
 <script src="refresh.js"></script>
 <meta name="description" content="An interactive plan of underground works in one plant unit, where each manhole, catch basin, pipe, duct bank, cable trench and valve pit is coloured from red at 0% to blue at 100% complete. Pan and zoom the plan like a CAD viewer and edit the five construction stages of each item in a status table beside it; the colours update as you type. A construction progress tracker and colour-coded site map.">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@700&family=Red+Hat+Text:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
+/* the fonts come from the site itself (vendor/fonts), so the page never waits for another server and looks the same without internet */
+@font-face{font-family:"Red Hat Display";font-weight:700;font-display:swap;src:url(vendor/fonts/red-hat-display-latin-ext.woff2) format("woff2");unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:"Red Hat Display";font-weight:700;font-display:swap;src:url(vendor/fonts/red-hat-display-latin.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:"Red Hat Text";font-weight:400;font-display:swap;src:url(vendor/fonts/red-hat-text-latin-ext.woff2) format("woff2");unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:"Red Hat Text";font-weight:400;font-display:swap;src:url(vendor/fonts/red-hat-text-latin.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:"Red Hat Text";font-weight:500;font-display:swap;src:url(vendor/fonts/red-hat-text-latin-ext.woff2) format("woff2");unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:"Red Hat Text";font-weight:500;font-display:swap;src:url(vendor/fonts/red-hat-text-latin.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:"Red Hat Text";font-weight:700;font-display:swap;src:url(vendor/fonts/red-hat-text-latin-ext.woff2) format("woff2");unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:"Red Hat Text";font-weight:700;font-display:swap;src:url(vendor/fonts/red-hat-text-latin.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
 :root{color-scheme:light dark;--bg:light-dark(#ffffff,#070f26);--ink:light-dark(#10131a,#e8ecf5);--mute:light-dark(#5a6275,#9aa4bb);--band:#0b1f4b;--line:light-dark(#dde2ec,#1e2a4a);--panel:light-dark(#f5f7fb,#0d1834);--map:light-dark(#ffffff,#0a1430);--bgl:light-dark(#a3a9b5,#5b6886);--acc:#e0115f}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
@@ -1388,16 +1396,16 @@ async function loadEnc(name,onP){let f;const e=early&&name==='data'?early:null;i
   return new TextDecoder().decode(pt);}
 const decEnc=b=>crypto.subtle.decrypt({name:'AES-GCM',iv:b.subarray(0,12)},cryptoKey,b.subarray(12));
 /* Kept copies (24 Dec, "can we optimize the app"): every publish makes the browser forget all files of the site, so the whole plan (over 1 MB) was downloaded again after each small change. The data files are therefore kept on the device
-   (Cache storage gpp-enc, still encrypted; the key is only given out after the sign-in). A file starts with 12 random bytes that are new each time it is written: only those are asked for, and the file is downloaded when they or its size differ from the kept copy. */
+   (Cache storage gpp-enc, still encrypted; the key is only given out after the sign-in). Since the worker sw.js keeps the whole program for use without internet, this is only the way of the very first visit and of browsers without such a worker. A file starts with 12 random bytes that are new each time it is written: only those are asked for, and the file is downloaded when they or its size differ from the kept copy. */
 const ENCC='gpp-enc';
 async function encKeep(name,b){try{await(await caches.open(ENCC)).put(name+'.enc',new Response(b));}catch(_){}}
 async function encGet(name,onP,fresh){const u=name+'.enc?v='+(CFG.dataVersion||1);let r=null;
   if(!fresh)try{const k=await(await caches.open(ENCC)).match(name+'.enc');if(k){const b=new Uint8Array(await k.arrayBuffer());if(b.length>28){r=await fetch(u,{cache:'no-store',headers:{Range:'bytes=0-11'}});
     if(r.status===206){const h=new Uint8Array(await r.arrayBuffer()),n=+(/\/(\d+)$/.exec(r.headers.get('content-range')||'')||[])[1];r=null;if(h.length===12&&n===b.length&&h.every((x,i)=>x===b[i]))return{b,kept:true};}else if(!r.ok)r=null;/* 200: the server sent the whole file, it is read below */}}}catch(_){r=null;}
-  if(!r)r=await fetch(u,{cache:'no-cache'});if(!r.ok)throw new Error('missing '+name);let b;
+  if(!r)r=await fetch(u,{cache:fresh?'reload':'no-cache'});if(!r.ok)throw new Error('missing '+name);let b;const own=r.headers.has('x-gpp-kept');/* the worker sw.js keeps the file itself */
   if(onP&&r.body&&r.body.getReader){const tot=+r.headers.get('content-length')||0,rd=r.body.getReader(),ch=[];let n=0;for(;;){const{done,value}=await rd.read();if(done)break;ch.push(value);n+=value.length;try{onP(n,tot);}catch(_){}}
     b=new Uint8Array(n);let o=0;for(const c of ch){b.set(c,o);o+=c.length;}}else b=new Uint8Array(await r.arrayBuffer());
-  return{b,kept:false};}
+  return{b,kept:own};}
 /* On a device that is signed in, the plan and the 3D code start to download while the sign-in is checked, instead of after it */
 let early=null;
 function loadEarly(){try{if(!Object.keys(localStorage).some(k=>/^sb-.+-auth-token$/.test(k)))return;}catch(_){return;}
@@ -1410,8 +1418,8 @@ async function boot(){
   if(!window.supabase||!CFG.url||!CFG.anonKey){document.body.innerHTML='<p style="padding:20px">The app is not configured yet.</p>';return;}
   loadEarly();
   sb=window.supabase.createClient(CFG.url,CFG.anonKey,{auth:{persistSession:true,autoRefreshToken:true}});
-  let{data:{session}}=await sb.auth.getSession();const fresh=!session;
-  if(!session){$('login').hidden=false;session=await new Promise(res=>{$('lf').addEventListener('submit',async e=>{e.preventDefault();$('lm').textContent='Signing in…';
+  let{data:{session},error:se}=await sb.auth.getSession();const fresh=!session;
+  if(!session){if(se&&se.name==='AuthRetryableFetchError')$('lm').textContent='There is no internet connection to check your sign-in.';$('login').hidden=false;session=await new Promise(res=>{$('lf').addEventListener('submit',async e=>{e.preventDefault();$('lm').textContent='Signing in…';
     const{data,error}=await sb.auth.signInWithPassword({email:uEmail($('le').value),password:$('lp').value});if(error){$('lm').textContent=error.message;return;}res(data.session);});});}
   $('login').hidden=true;$('who').title=uName(session.user.email);$('who').hidden=false;
   $('who').addEventListener('click',async()=>{if(!confirm('Sign out of GPP Work?'))return;await sb.auth.signOut();location.reload();});
@@ -1420,6 +1428,7 @@ async function boot(){
   try{const{data,error}=await sb.rpc('my_role');if(!error&&data)myRole=data;else{const r=await sb.rpc('is_editor');if(!r.error&&r.data)myRole='admin';}}catch(_){}
   isOwn=myRole!=='viewer';myEmail=session.user.email||'';$('who').title=uName(session.user.email)+' · '+myRole;
   const{data:k,error:ke}=await keyQ;
+  if(ke&&!ke.code){loadMsg('There is no internet connection to check your sign-in. The app starts by itself when the connection is back.');const again=()=>location.reload();addEventListener('online',again);setTimeout(again,30000);return;}
   if(ke||!k){document.querySelector('main').innerHTML='<p style="padding:20px">Your account has no access to the map yet. Ask Ammar to add you.</p>';return;}
   cryptoKey=await crypto.subtle.importKey('raw',unhex(k.data.k),'AES-GCM',false,['decrypt']);
   open3();start(hot.data||{});startPresence(session.user);logVisit(fresh);/* daily backup, second line of defence: the database takes it itself when its newest copy is older than a day (backups.sql) */if(isOwn)setTimeout(()=>{try{sb.rpc('backup_due').then(()=>{},()=>{});}catch(_){}},15000);if(isOwn)initLasso();initMat();if(myRole==='admin'){initTodo();initSettings();}
@@ -2476,7 +2485,7 @@ async function start(state){
   for(const it of items)it.trk=1;
   $('items').innerHTML='<g class="it"></g>';/* stands for the items until the flat map is needed (drawMap); the test tools wait for it */if(document.querySelector('.tabs button[data-tab="map"]').classList.contains('on'))drawMap();drawTable();
   new ResizeObserver(()=>vb&&setVB(vb)).observe(svg);
-  connect();
+  connect();window.GPPKeep?.ready();
   loadEnc('bg').then(t=>$('bg').setAttribute('d',t)).catch(()=>{});loadEnc('bg2').then(t=>$('bg2').setAttribute('d',t)).catch(()=>{});
 }
 /* ---- 3D tab: the same items, tabs and tools as the map, drawn in 3D at their levels. The view is m3d.js (loaded the first time the tab is opened); G3 is its bridge to the map's state. ---- */

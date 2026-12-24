@@ -250,7 +250,7 @@ export function create(A) {
         all(z0, z1); break; }
       case 'CB': { const c = it.cb || {}, top = num(c.top), inv = num(c.inv); if (Z) { z0 = Z[0]; z1 = Z[1]; } else if (top != null && inv != null && top > inv) { const t = chamber(it, ccw(clean(polys[0]), true)).tb; z1 = top; z0 = inv - t; rows.push(['top', top], ['invert', inv], ['underside of base', z0]); } else { z1 = FGL; z0 = FGL - 1.5; as = 'top at ground level and 1.5 m depth are typical values'; } all(z0, z1); break; }
       case 'VAP': if (Z) { z0 = Z[0]; z1 = Z[1]; } else { z1 = FGL + 0.15; z0 = FGL - 1.65; as = 'top level and 1.8 m depth are typical values'; } all(z0, z1); break;
-      case 'PPS': if (Z) { z0 = Z[0]; z1 = Z[1]; } else { z1 = FGL - 0.5; z0 = z1 - 0.2; as = 'a 200 mm slab 0.5 m below ground is assumed'; } all(z0, z1); break;
+      case 'PPS': if (Z) { z0 = Z[0]; z1 = Z[1]; } else { z1 = FGL - 0.5; z0 = z1 - 0.25; as = 'slab 250 mm thick (230079), 0.5 m below ground is assumed'; } all(z0, z1); break;
       case 'EDB': case 'IDB': { const d = it.db || {}, toc = num(d.toc); let h = num(d.h);
         if (Z) { z0 = Z[0]; z1 = Z[1]; } else { z1 = toc != null && toc > 80 ? toc : null; if (z1 == null) { z1 = FGL - 1; as = 'top of concrete assumed 1.0 m below ground'; }
           if (h == null) { const rn = +d.r > 0 ? +d.r : 0; /* a record whose row count is not a number gets the assumed depth, not an empty shape */ h = rn ? (d.dia >= 150 ? 200 + 300 * rn : 200 + 100 * rn) : 800; as += (as ? '; ' : '') + (rn ? 'depth from the typical section for ' + rn + ' row' + (rn > 1 ? 's' : '') : 'depth of 0.8 m assumed'); }

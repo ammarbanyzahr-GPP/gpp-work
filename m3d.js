@@ -1185,6 +1185,8 @@ export function create(A) {
   canvas.addEventListener('webglcontextlost', e => e.preventDefault()); canvas.addEventListener('webglcontextrestored', inval);
   const api = {
     get on() { return on; }, cam, E0, N0, redraw: inval, lvText, vol, fit, centre, me,
+    // the drawn shape of one item for the site camera view (ar.js): its triangles (pos, sh from vertex v0, vn of them, pv = where each solid of P ends), box and levels. null for steel frames
+    shape(it) { const r = REC.get(it); return r && !r.fr ? { pos: B[r.k].pos, sh: B[r.k].sh, v0: r.v0, vn: r.vn, P: r.P, pv: r.pv, bb: r.bb, L: LVL.get(it) } : null; },
     show() { on = true; wk.keys.clear(); const r = root.getBoundingClientRect(); if (r.width) { vw = r.width; vh = r.height; renderer.setSize(vw, vh, false); camera.aspect = vw / vh; ov.setAttribute('viewBox', `0 0 ${vw} ${vh}`); } if (!wk.on) fromMap(); /* a walker stays where it stood */ tab(); me(); inval(); },
     hide() { if (!on) return; on = false; toMap(); },
     walk, get walking() { return wk.on; }, wk, look, get real() { return real(); },

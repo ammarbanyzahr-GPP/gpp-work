@@ -123,8 +123,7 @@ body.archv:not(.fdnv):not(.strv):not(.arv) #items .it.t-ARM,body.archv:not(.fdnv
 body.archv:not(.fdnv):not(.strv):not(.arv) svg.near .lab.t-ARM,body.archv:not(.fdnv):not(.strv).arv .lab.t-ARF,body.archv:not(.fdnv):not(.strv).arv svg.near .lab.t-AEX{display:inline!important;opacity:1!important;fill:light-dark(#0f172a,#fff)}
 body.archv:not(.fdnv):not(.strv):not(.arv) #arch .apl .aw,body.archv:not(.fdnv):not(.strv).arv #arch .apl{display:none}body.archv:not(.fdnv):not(.strv) #arch .bn{opacity:.1}
 #items .it.t-LSC{display:none}.lab.t-LSC{display:none!important}body.archv:not(.fdnv):not(.strv).alv #items .it:not(.t-LSC),body.archv:not(.fdnv):not(.strv).alv .lab:not(.t-LSC){display:none!important}body.archv:not(.fdnv):not(.strv).alv #items .it.t-LSC,body.allv #items .it.t-LSC{display:inline}#items g.it.t-LSC path.pl{fill-opacity:.55;stroke:none;fill-rule:evenodd}body.allv #items g.it.t-LSC path.pl{fill-opacity:.12}#items g.it.t-LSC.sel path.pl{stroke:var(--acc);stroke-width:3px;vector-effect:non-scaling-stroke}
-#asub{top:58px;display:none}body.archv:not(.fdnv):not(.strv) #asub{display:flex}#asub button{font-size:12px;padding:5px 12px}@media(max-width:480px){#asub button{font-size:11.5px;padding:5px 7px;white-space:nowrap}}
-#fsub{top:58px;display:none}body.fdnv #fsub{display:flex}body.v3d #fsub button[data-s="p"],body.v3d #fsub .m2,body:not(.v3d) #fsub .m3{display:none}#fsub button{font-size:12px;padding:5px 12px}
+body.v3d #fsub button[data-s="p"],body.v3d #fsub .m2,body:not(.v3d) #fsub .m3{display:none!important}
 #items .it.t-COL{display:none}body.strv #items .it.t-COL{display:inline}body.strv #items g.it.t-COL path.pl{fill-opacity:.9;stroke:light-dark(#0f172a,#e2e8f0);stroke-width:.8px}
 #items .it.t-BM,#items .it.t-SLB{display:none}body.strv #items .it.t-BM,body.strv #items .it.t-SLB{display:inline}body.strv #items g.it.t-SLB path.pl{fill-opacity:.3;stroke:light-dark(#64748b,#94a3b8);stroke-width:.5px}body.strv #items g.it.t-BM path.pl{fill-opacity:.8;stroke:light-dark(#334155,#cbd5e1);stroke-width:.4px}
 .lab.t-BM,.lab.t-SLB{display:none!important}body.strv svg.near .lab.t-SLB{display:inline!important;opacity:.9!important;fill:light-dark(#0f172a,#fff)}
@@ -135,13 +134,12 @@ body.archv:not(.fdnv):not(.strv):not(.arv) #arch .apl .aw,body.archv:not(.fdnv):
 #pop .pinfo b{display:block;color:var(--ink);font-size:14.5px;margin-bottom:2px}
 #items .it.t-PAR,#items .it.t-RPD{display:none}body.strv.rfv #items .it.t-PAR,body.strv.rfv #items .it.t-RPD{display:inline}body.strv.rfv #items .it.t-COL,body.strv.rfv #items .it.t-BM,body.strv:not(.rfv) #items .it.t-SLB{display:none}body.strv #items g.it.t-PAR path.pl{fill-opacity:.9;stroke:light-dark(#0f172a,#e2e8f0);stroke-width:.5px}body.strv #items g.it.t-RPD path.pl{fill-opacity:.9;stroke:light-dark(#0f172a,#e2e8f0);stroke-width:.6px}
 .lab.t-PAR,.lab.t-RPD{display:none!important}body.strv.rfv svg.near .lab.t-RPD{display:inline!important;opacity:1!important;fill:light-dark(#0f172a,#fff)}body.strv.rfv svg.near .lab.t-COL,body.strv:not(.rfv) svg.near .lab.t-SLB{display:none!important}
-#ssub{top:58px;display:none}body.strv #ssub{display:flex}#ssub button{font-size:12px;padding:5px 12px}
 body.strv:not(.wlv) #items .it.t-BM.rw,body.strv.wlv #items .it.t-COL,body.strv.wlv #items .it.t-BM:not(.rw){display:none}body.strv:not(.wlv) #labs .lab.rw,body.strv.wlv #labs .lab.t-COL,body.strv.wlv #labs .lab.t-BM:not(.rw){display:none!important}
 .lab.t-COL{display:none!important}
 #items g.it.ifr path{stroke:#f59e0b!important;stroke-width:1.6px;stroke-dasharray:4 3}#items g.it.ifr path.pl{fill-opacity:.35}body.strv svg.near .lab.t-COL{display:inline!important;opacity:1!important;fill:light-dark(#0f172a,#fff)}
 #me .dot{fill:#2f6fed;stroke:#fff;stroke-width:2.5px;vector-effect:non-scaling-stroke}
 #me .cal{fill:none;stroke:#d97a2b;stroke-width:2px;vector-effect:non-scaling-stroke}
-#gpsmsg{position:absolute;left:12px;top:12px;z-index:3;background:var(--band);color:#fff;font-size:12px;padding:4px 8px;border-radius:6px;max-width:calc(100% - 80px)}
+#gpsmsg{position:absolute;left:12px;top:54px;z-index:3;background:var(--band);color:#fff;font-size:12px;padding:4px 8px;border-radius:6px;max-width:calc(100% - 80px)}
 #gpsmsg:empty{display:none}
 #thm{background:none;border:1px solid rgba(255,255,255,.35);color:#fff;border-radius:8px;height:30px;min-width:34px;cursor:pointer;font-size:15px}
 #who{white-space:nowrap;font-size:12px;opacity:.8;background:none;border:1px solid rgba(255,255,255,.35);color:#fff;border-radius:8px;padding:4px 8px;cursor:pointer;font:inherit;font-size:12px}
@@ -192,9 +190,18 @@ main{grid-template-columns:minmax(0,1fr)!important}aside{display:none!important}
 .zb button{width:40px;height:40px;flex:none;border:0;border-radius:0;background:transparent;display:grid;place-items:center;order:9}#gps{order:1}#edt,#lso{order:2}#g3w{order:3}#g3lk{order:4}#g3x{order:5}
 .zb button svg{width:20px;height:20px;fill:none;stroke:var(--ink);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .zb button.on{background:var(--acc)}.zb button.on svg{stroke:#fff}
-.lyr{position:absolute;left:50%;top:12px;transform:translateX(-50%);z-index:3;display:flex;gap:2px;padding:3px;background:var(--panel);border:1px solid var(--line);border-radius:999px;box-shadow:var(--sh)}
-.lyr button{border:0;background:transparent;color:var(--mute);font:inherit;font-size:13px;font-weight:600;padding:6px 14px;border-radius:999px;cursor:pointer}
-.lyr button.on{background:var(--acc);color:#fff}
+/* what the view shows (Ammar 24 Dec: "can you find a more efficient and clear design for these tabs, they take too much space"): one button names the layer and its part, #lbt; a press opens #lpan, a list of
+   every layer (#lyr) with its parts beside it (#fsub, #ssub, #asub), so anything is two presses away. The same on the computer and the phone */
+#ltop{position:absolute;left:12px;top:12px;z-index:4}#ltop.op{z-index:6}
+#lbt{display:flex;align-items:center;gap:6px;height:34px;padding:0 9px 0 10px;border:1px solid var(--line);border-radius:10px;background:var(--panel);color:var(--ink);box-shadow:var(--sh);font:inherit;font-size:14px;line-height:1;white-space:nowrap;cursor:pointer}
+#lbt b{font-weight:700}#lbt i{font-style:normal;color:var(--mute)}#lbt span{font-weight:600;color:light-dark(#1d4ed8,#a9c5ff)}#lbt svg{width:17px;height:17px;flex:none;fill:none;stroke:var(--mute);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}#lbt svg+svg,#lbt svg:last-child{width:14px;height:14px;transition:transform .15s}#ltop.op #lbt svg:last-child{transform:rotate(180deg)}
+#lpan{position:absolute;left:0;top:calc(100% + 4px);display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 8px;width:max-content;padding:5px;border:1px solid var(--line);border-radius:12px;background:var(--panel);box-shadow:0 8px 28px rgba(0,0,0,.35)}#lpan[hidden],#lpan button[hidden]{display:none}
+#lyr{display:contents}#fsub,#ssub,#asub{grid-column:2;display:flex;flex-wrap:wrap;gap:2px}
+#lpan button{height:32px;padding:0 10px;border:0;border-radius:8px;background:none;color:var(--ink);font:inherit;font-size:13.5px;line-height:1;text-align:left;white-space:nowrap;cursor:pointer}#lyr button{grid-column:1;font-weight:700!important}
+#lyr [data-l="ug"]{grid-area:1/1/2/-1}#lyr [data-l="fdn"],#fsub{grid-row:2}#lyr [data-l="str"],#ssub{grid-row:3}#lyr [data-l="arch"],#asub{grid-row:4}#lyr [data-l="all"]{grid-area:5/1/6/-1}
+#lpan #lyr .on{background:var(--acc);color:#fff}:is(body.fdnv #fsub,body.strv #ssub,body.archv:not(.fdnv):not(.strv) #asub) .on{background:color-mix(in srgb,var(--acc) 24%,transparent)!important;color:light-dark(#1d4ed8,#a9c5ff)!important;font-weight:600!important}
+@media(hover:hover){#lpan button:not(.on):hover,#lbt:hover{background:color-mix(in srgb,var(--ink) 9%,var(--panel))}}#lpan button:focus-visible,#lbt:focus-visible{outline:2px solid var(--acc);outline-offset:-2px}
+@media(pointer:coarse){#lbt{height:38px}#lpan button{height:38px;font-size:14px}}@media(max-width:375px){#lbt{gap:4px;font-size:13px}#lpan{column-gap:4px}#lpan button{padding:0 7px;font-size:13px}}
 #arch path,#fdn path,#str path{pointer-events:none;vector-effect:non-scaling-stroke}
 #fdn,#str{display:none}body.fdnv #fdn,body.strv #str{display:inline}body.archv #arch .bl{fill:light-dark(rgba(136,170,195,.22),rgba(124,155,180,.16));stroke:light-dark(rgba(29,78,216,.45),rgba(96,165,250,.4));stroke-width:1px}
 body.archv #arch .bn{fill:light-dark(#1e3a8a,#bfdbfe);opacity:.22;stroke:none}
@@ -374,7 +381,7 @@ body.dvon{overflow:hidden}
 .maplegend .ramp{width:90px;height:6px}
 #gpsmsg{background:var(--panel);color:var(--ink);border:1px solid var(--line);box-shadow:var(--sh);border-radius:999px;padding:5px 10px}
 /* phones: the four map tabs fit the screen width, zoom buttons sit below them, GPS note moves to the bottom above the legend */
-@media(max-width:600px){.lyr{left:8px;right:8px;transform:none}.lyr button{flex:1;padding:6px 4px;font-size:12px;white-space:nowrap}#gpsmsg{top:auto;bottom:50px}body.archv #gpsmsg{bottom:12px}}
+@media(max-width:600px){#gpsmsg{top:auto;bottom:50px}body.archv #gpsmsg{bottom:12px}}
 aside{background:var(--panel)}
 th{color:var(--mute);font-weight:600;text-transform:none}
 td input{height:34px;border-radius:8px;background:var(--bg)}
@@ -432,20 +439,17 @@ body.realv.v3d .maplegend{display:none}@media(max-width:600px){body.v3d .maplege
 #wkj i{width:52px;height:52px;border-radius:50%;background:var(--acc);opacity:.9;box-shadow:var(--sh);pointer-events:none}
 #wkv{right:22px;flex-direction:column;gap:10px}#wkv button{width:52px;height:52px;border-radius:50%;border:1px solid var(--line);background:color-mix(in srgb,var(--panel) 55%,transparent);display:grid;place-items:center;padding:0;touch-action:none}
 #wkv svg{width:24px;height:24px;fill:none;stroke:var(--ink);stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
-#wkh{position:absolute;left:50%;top:12px;transform:translateX(-50%);max-width:calc(100% - 140px);padding:6px 12px;border-radius:var(--r);background:var(--panel);border:1px solid var(--line);box-shadow:var(--sh);color:var(--ink);font-size:12.5px;line-height:1.35;text-align:center;pointer-events:none;opacity:0;transition:opacity .25s}#wkh.on{opacity:1}
-#wkm{position:absolute;left:12px;top:12px;width:210px;height:210px;border-radius:var(--r);border:1px solid var(--line);box-shadow:var(--sh);overflow:hidden;cursor:pointer;touch-action:none}#wkm canvas{display:block;width:100%;height:100%}
+#wkh{position:absolute;left:50%;top:54px;transform:translateX(-50%);max-width:calc(100% - 140px);padding:6px 12px;border-radius:var(--r);background:var(--panel);border:1px solid var(--line);box-shadow:var(--sh);color:var(--ink);font-size:12.5px;line-height:1.35;text-align:center;pointer-events:none;opacity:0;transition:opacity .25s}#wkh.on{opacity:1}
+#wkm{position:absolute;left:12px;top:54px;width:210px;height:210px;border-radius:var(--r);border:1px solid var(--line);box-shadow:var(--sh);overflow:hidden;cursor:pointer;touch-action:none}#wkm canvas{display:block;width:100%;height:100%}
 #wkm span{position:absolute;left:0;right:0;bottom:0;padding:3px 6px;font-size:11px;line-height:1.25;text-align:center;color:var(--ink);background:color-mix(in srgb,var(--panel) 82%,transparent);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;pointer-events:none}
-@media(max-width:600px){#wkm{left:8px;top:56px;width:132px;height:132px}body.fdnv #wkm,body.strv #wkm,body.archv:not(.fdnv):not(.strv) #wkm{top:102px}}
 @media(max-width:600px){#wkh{top:auto;bottom:198px;max-width:calc(100% - 24px);width:max-content}}
-/* phone held sideways: along the bottom stand the stick, the mini-map to its right and the up / down arrows side by side; the colour bar gives way while walking, and on a narrow screen the layer tabs keep clear of the buttons */
+/* phone held sideways: along the bottom stand the stick, the mini-map to its right and the up / down arrows side by side; the colour bar gives way while walking */
 @media(max-height:480px){#m3 #wkj{left:12px;bottom:14px;width:112px;height:112px}#m3 #wkm{left:132px;top:auto;bottom:14px;width:104px;height:112px}#m3 #wkv{right:126px;bottom:14px;flex-direction:row}body.wlk .maplegend{display:none}}
-@media(max-height:480px) and (max-width:700px){#mapwrap .lyr{left:auto;right:118px;max-width:calc(100% - 126px);transform:none}}
 @media(max-height:300px){.zb button{height:34px}}
 /* the GPS line in the 3D view: right above the colour scale, in its corner when there is none; while walking it stands under the mini-map, or beside it where the window is low */
-body.v3d #gpsmsg{left:12px;top:auto;bottom:48px}body.v3d.realv #gpsmsg{bottom:12px}body.v3d.wlk #gpsmsg{top:230px;bottom:auto}
-@media(max-width:600px){body.v3d.wlk #gpsmsg{left:8px;top:194px}body.v3d.wlk.fdnv #gpsmsg,body.v3d.wlk.strv #gpsmsg,body.v3d.wlk.archv:not(.fdnv):not(.strv) #gpsmsg{top:240px}body.v3d #gpsmsg.warn{font-size:12px;line-height:1.3}}
+body.v3d #gpsmsg{left:12px;top:auto;bottom:48px}body.v3d.realv #gpsmsg{bottom:12px}body.v3d.wlk #gpsmsg{top:272px;bottom:auto}
+@media(max-width:600px){body.v3d #gpsmsg.warn{font-size:12px;line-height:1.3}}
 @media(max-height:480px){body.v3d #gpsmsg{font-size:11.5px}body.v3d #gpsmsg.warn{max-width:calc(100% - 140px);font-size:11.5px;line-height:1.3;padding:5px 10px}body.v3d.wlk #gpsmsg{left:244px;top:auto;bottom:14px;max-width:calc(100% - 370px)}}
-@media(min-width:601px){#mapwrap .lyr{width:max-content}#mapwrap .lyr button{white-space:nowrap}}   /* the sub-tabs stay on one line with the phone held sideways */
 @media(min-width:601px) and (min-height:481px){#wkh{top:100px}}   /* the walking hint stood behind the layer tabs */
 #plv{display:block;font-size:12.5px;line-height:1.35;margin:2px 0 4px;padding:5px 8px;border-radius:8px;background:color-mix(in srgb,var(--acc) 10%,transparent)}#plv:empty{display:none}
 /* Underground tab (Ammar 21 Dec: "hide the buildings blocks"): no building block, only its name as a faint watermark */
@@ -459,7 +463,6 @@ body.allv #items .it.t-FND.lk path.pl{fill:light-dark(#cbd5e1,#334155)!important
 body.allv #fdn,body.allv #str{display:inline!important;opacity:1}body.allv #fdn .ff{display:none}body.allv #arch .apl{display:inline}
 body.allv #arch .bl{fill:light-dark(rgba(136,170,195,.22),rgba(124,155,180,.16));stroke:light-dark(rgba(29,78,216,.45),rgba(96,165,250,.4));stroke-width:1px}body.allv #arch .bn{fill:light-dark(#1e3a8a,#bfdbfe);opacity:.22;stroke:none}
 body.allv svg.near .lab.t-FND:not(.pb){display:inline!important;fill:light-dark(#0f172a,#fff)}
-@media(max-width:600px){.lyr button{flex:1 1 auto;padding:6px 5px;font-size:11.5px}}
 /* ---- phone: compact, minimal item pop-up (Ammar 22 Dec). Stages in two columns, one action row, everything else behind "More" ---- */
 #pop:not(.more) :is(#ppart,#plv,#pdb){display:none!important}
 @media (max-width:600px),(min-width:601px) and (max-width:1000px) and (max-height:480px) and (pointer:coarse){
@@ -524,11 +527,11 @@ body.allv svg.near .lab.t-FND:not(.pb){display:inline!important;fill:light-dark(
   #pop #psl{margin:0;gap:3px}#pph{margin:0;padding:0}#phd,#phc{height:32px}
 }
 /* ---- phone layout (Ammar 24 Dec: "make the interface in the phone more organized, there are a lot of empty spacing eating away from the main view") ----
-   The 3D view fills the screen between two slim docked bars: on top the layer tabs with their sub-tabs right under them, at the bottom the page tabs. The title bar is left out on the 3D tab: its
-   overall progress stands at the left end of the layer tabs (tap = Summary), theme and sign out are on every other page. The button panel (.zb) is the same as on the computer.
-   Held sideways the page tabs become a slim rail on the left. --tb = page tabs, --lt = layer bar (with the sub-tab row on the tabs that have one: body.archv covers Foundation, Structural and Architecture). */
+   The 3D view fills the screen down to the page tabs. The title bar is left out on the 3D tab: its overall progress stands at the left end of the layer button (tap = Summary), theme and sign out are on
+   every other page. The button panel (.zb) is the same as on the computer.
+   Held sideways the page tabs become a slim rail on the left. --tb = page tabs. */
 @media (max-width:600px),(min-width:601px) and (max-width:1000px) and (max-height:480px) and (pointer:coarse){
-  body{--tb:48px;--lt:36px;--btn:40px;padding-bottom:calc(var(--tb) + env(safe-area-inset-bottom))}body.archv{--lt:66px}
+  body{--tb:48px;--btn:40px;padding-bottom:calc(var(--tb) + env(safe-area-inset-bottom))}
   /* title bar of the other pages */
   header{padding:4px 8px;gap:8px;min-height:42px}.brand{gap:8px}.brand .logo{width:28px;height:28px;border-radius:8px}.brand .logo svg{width:17px;height:17px}.brand h1{font-size:16px}
   header .kpi{gap:7px;cursor:pointer}.ring{width:28px;height:28px}.ring::after{width:20px;height:20px}.kpi b{font-size:16px}
@@ -538,18 +541,13 @@ body.allv svg.near .lab.t-FND:not(.pb){display:inline!important;fill:light-dark(
   .tabs button{gap:1px;font-size:10px;line-height:1.2;padding:3px 0 2px;justify-content:center;border-radius:0;position:relative}.tabs button svg{width:20px;height:20px}
   .tabs button #tdn{position:absolute;top:1px;left:calc(50% + 5px);font-size:10px;min-width:15px;height:15px;line-height:15px}
   /* 3D tab: only the progress ring is left of the title bar */
-  body.v3d header{position:fixed;left:0;top:0;z-index:30;width:40px;height:36px;min-height:0;padding:0;background:none;box-shadow:none;display:block}
+  body.v3d header{position:fixed;left:6px;top:5px;z-index:30;width:36px;height:36px;min-height:0;padding:0;background:none;box-shadow:none;display:block}
   body.v3d :is(.brand,.acts){display:none}
   body.v3d header .kpi{position:absolute;inset:0;margin:0;display:grid;place-items:center}body.v3d .ring{width:30px;height:30px;background:conic-gradient(var(--c) calc(var(--p)*1%),color-mix(in srgb,var(--ink) 18%,transparent) 0)}body.v3d .ring::after{width:24px;height:24px;background:var(--panel)}
   body.v3d .kt{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none}body.v3d .kpi b{font-size:10px;letter-spacing:-.2px;color:var(--ink)}
-  /* layer tabs and sub-tabs: one docked bar. The whole height of the bar takes the tap, the coloured pill is a little smaller */
-  #mapwrap{border:0}#ltop{position:absolute;left:0;top:0;z-index:3;display:flex;background:var(--panel)}
-  #mapwrap #ltop .lyr{position:static;transform:none;width:auto;max-width:none;border:0;border-radius:0;box-shadow:none;background:none;padding:0 2px;gap:0}
-  #mapwrap #ltop .lyr button{height:36px;padding:0 5px;border:4px solid transparent;border-width:4px 0;border-radius:12px;background-clip:padding-box;font-size:clamp(10px,3.1vw,12px);white-space:nowrap}
-  #mapwrap #ltop .lyr:not(#lyr) button{height:30px;border-width:3px 0;border-radius:10px;font-size:clamp(10px,3vw,11.5px)}#mapwrap #ltop .lyr:not(#lyr) button.on{background-color:color-mix(in srgb,var(--acc) 24%,transparent);color:light-dark(#1d4ed8,#a9c5ff)}
-  body.v3d #mapwrap #ltop #lyr{padding-left:40px}
-  /* the button panel stands right under the layer bar */
-  .zb{top:calc(var(--lt) + 4px);right:4px;max-height:calc(100% - var(--lt) - 8px);touch-action:pan-y;z-index:2}.zb button{width:var(--btn);height:var(--btn)}
+  /* the layer button, with the progress ring inside its left end; the list may take the width of the screen */
+  #mapwrap{border:0}#ltop{left:4px;top:4px}body.v3d #lbt{padding-left:42px}body.v3d #lbt svg:first-child{display:none}#lpan{max-width:calc(100vw - 8px)}
+  .zb{top:4px;right:4px;max-height:calc(100% - 8px);touch-action:pan-y;z-index:2}.zb button{width:var(--btn);height:var(--btn)}
   /* the colour scale is a small line in the corner, the GPS line stands on it */
   body.v3d .maplegend,.maplegend{left:6px;bottom:4px;padding:0;gap:4px;border:0;background:none;box-shadow:none;font-size:10px;line-height:1;color:var(--ink);opacity:.8;pointer-events:none}body.v3d .maplegend .ramp{width:48px;height:4px}body.wlk .maplegend{display:none}
   #mapwrap #gpsmsg{left:4px;top:auto;bottom:18px;font-size:11px;line-height:1.3;padding:3px 8px;max-width:calc(100% - 56px)}body.realv #mapwrap #gpsmsg{bottom:4px}#mapwrap #gpsmsg.warn{color:#fff;font-size:12px;padding:6px 10px}
@@ -560,7 +558,7 @@ body.allv svg.near .lab.t-FND:not(.pb){display:inline!important;fill:light-dark(
   #lsbar button,#lsbar select{height:36px;padding:0 8px;font-size:13px}#lsbar .lsmode button{height:34px;padding:0 10px;font-size:0;gap:0}#lsbar .lsv{gap:4px}#lsbar .lsv button{padding:0 7px}
   #lsn{order:1;flex:1 1 90px;line-height:1.25}#lsu,#lsc{order:2}#lsbar::after{content:"";order:3;flex:0 0 100%;height:0}#lss{order:4;flex:1 1 84px;min-width:0}#lsbar .lsv{order:5;flex:1 0 auto}#lsbar .lsv button{flex:1 0 auto}#lsm{order:6}
   /* walking: the panel ends above the up / down arrows */
-  body.wlk .zb{max-height:calc(100% - var(--lt) - 142px)}
+  body.wlk .zb{max-height:calc(100% - 142px)}
   #m3 #wkj{left:12px;bottom:12px;width:116px;height:116px}#m3 #wkv{right:12px;bottom:12px}
   /* the other pages: less padding, controls share a row */
   /* Table: one line of controls, the item cell has the place under the tag, the unit and place columns are left out (their filter is on the Item column) */
@@ -583,21 +581,18 @@ body.allv svg.near .lab.t-FND:not(.pb){display:inline!important;fill:light-dark(
   #hist .stabs{flex:1}#hist .stabs button{flex:1 1 auto;padding:0 4px;font-size:14px}#hist .rpt #hre{padding:0 8px;font-size:14px}#hist .hint{margin:8px 2px}
 }
 @media (max-width:600px){
-  #ltop{right:0;flex-direction:column;border-bottom:1px solid var(--line)}
   #mtbar{flex-wrap:wrap}#mtf{flex:1 0 100%}
   #pop{left:4px!important;right:4px}
-  #m3 #wkm{left:4px;top:calc(var(--lt) + 4px)!important;width:120px;height:120px}
-  body.v3d.wlk #mapwrap #gpsmsg{left:4px;top:calc(var(--lt) + 128px);bottom:auto}
+  #m3 #wkm{left:4px;top:46px;width:120px;height:120px}
+  body.v3d.wlk #mapwrap #gpsmsg{left:4px;top:170px;bottom:auto}
   #wkh{bottom:136px;max-width:calc(100% - 8px)}
 }
 @media (min-width:601px) and (max-width:1000px) and (max-height:480px) and (pointer:coarse){
-  /* held sideways: page tabs on the left, layer tabs and sub-tabs side by side, the item card in the lower left corner */
+  /* held sideways: page tabs on the left, the item card in the lower left corner */
   body{--btn:38px;padding-bottom:0;padding-left:50px}
   .tabs{left:0;right:auto;top:0;bottom:0;width:50px;height:auto;flex-direction:column;padding:0;border-top:0;border-right:1px solid var(--line)}.tabs button{width:100%;font-size:9px;padding:0;min-height:0}.tabs button svg{width:18px;height:18px}
   header{min-height:38px;padding:2px 8px}
-  body.v3d header{left:50px}
-  #ltop{flex-wrap:wrap;max-width:calc(100% - 44px);background:none;pointer-events:none}#mapwrap #ltop .lyr{background:var(--panel);border-radius:0 0 10px 0;pointer-events:auto}#mapwrap #ltop .lyr button,#mapwrap #ltop .lyr:not(#lyr) button{height:34px;border-width:4px 0;font-size:11.5px}#mapwrap #ltop .lyr:not(#lyr) button{padding:0 4px;font-size:11px}
-  .zb{top:4px;max-height:calc(100% - 8px)}
+  body.v3d header{left:56px}#lpan{max-width:calc(100vw - 58px)}
   body.wlk .zb{max-height:calc(100% - 76px)}
   #pop{position:absolute;left:4px!important;right:auto;top:auto!important;bottom:4px!important;width:min(380px,calc(100% - 52px));max-height:calc(100% - 42px)}
   #bpop,#fpop{right:auto;width:300px}#lsbar{right:auto;width:min(400px,calc(100% - 52px))}#impbar{left:54px!important;bottom:4px!important}
@@ -618,7 +613,7 @@ body.allv svg.near .lab.t-FND:not(.pb){display:inline!important;fill:light-dark(
 <main>
   <div id="mapwrap">
     <svg id="map" xmlns="http://www.w3.org/2000/svg"><g id="units"></g><path id="bg"/><path id="bg2" class="bgp"/><g id="bld"></g><g id="gtgf"></g><g id="arch"></g><g id="fdn"></g><g id="str"></g><g id="parts"></g><g id="items"></g><g id="labs"></g><g id="warns"></g><g id="me"></g><g id="eqn"></g></svg><div id="m3"><div id="m3msg"></div></div>
-    <div class="zb"><div class="grp"><button id="gps" aria-label="Show my location" title="Show my location"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 18C8.6 14.2 6.5 11.4 6.5 8a5.5 5.5 0 0 1 11 0c0 3.4-2.1 6.2-5.5 10z"/><circle cx="12" cy="8" r="1.6"/><path d="M7 16.2c-2.4.6-4 1.6-4 2.7C3 20.7 7 22 12 22s9-1.3 9-3.1c0-1.1-1.6-2.1-4-2.7"/></svg></button><button id="edt" hidden title="Edit tags (only you see this)" aria-label="Edit tags"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16zM14 6l4 4"/></svg></button><button id="g3lk" type="button" aria-label="Realistic look" title="Realistic look: the materials and colours of the drawings instead of the progress colours" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5a8.5 8.5 0 0 0 0 17c1.3 0 1.9-.8 1.9-1.7 0-1.200-1-1.5-1-2.5 0-.9.7-1.5 1.7-1.5h2.3c2 0 3.6-1.5 3.6-3.7 0-4.3-3.800-7.6-8.5-7.6z"/><path d="M7.800 12.5h.01M9.6 8.3h.01M14 7.6h.01M17 10.3h.01" stroke-width="2.6"/></svg></button></div></div><div id="ltop"><div id="lyr" class="lyr" role="tablist" aria-label="Map layer"><button type="button" data-l="ug" class="on">Underground</button><button type="button" data-l="fdn">Foundation</button><button type="button" data-l="str">Structural</button><button type="button" data-l="arch">Architecture</button><button type="button" data-l="all">All</button></div></div><div class="maplegend"><span>0%</span><div class="ramp"></div><span>100%</span></div>
+    <div class="zb"><div class="grp"><button id="gps" aria-label="Show my location" title="Show my location"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 18C8.6 14.2 6.5 11.4 6.5 8a5.5 5.5 0 0 1 11 0c0 3.4-2.1 6.2-5.5 10z"/><circle cx="12" cy="8" r="1.6"/><path d="M7 16.2c-2.4.6-4 1.6-4 2.7C3 20.7 7 22 12 22s9-1.3 9-3.1c0-1.1-1.6-2.1-4-2.7"/></svg></button><button id="edt" hidden title="Edit tags (only you see this)" aria-label="Edit tags"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16zM14 6l4 4"/></svg></button><button id="g3lk" type="button" aria-label="Realistic look" title="Realistic look: the materials and colours of the drawings instead of the progress colours" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5a8.5 8.5 0 0 0 0 17c1.3 0 1.9-.8 1.9-1.7 0-1.200-1-1.5-1-2.5 0-.9.7-1.5 1.7-1.5h2.3c2 0 3.6-1.5 3.6-3.7 0-4.3-3.800-7.6-8.5-7.6z"/><path d="M7.800 12.5h.01M9.6 8.3h.01M14 7.6h.01M17 10.3h.01" stroke-width="2.6"/></svg></button></div></div><div id="ltop"><button id="lbt" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="lpan" title="Choose what the view shows"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5 3 8.2l9 4.7 9-4.7zM3 12.5l9 4.7 9-4.7M3 16.8l9 4.7 9-4.7"/></svg><b></b><i hidden>›</i><span></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9l7 7 7-7"/></svg></button><div id="lpan" hidden><div id="lyr" class="lyr" role="group" aria-label="Layer"><button type="button" data-l="ug" class="on">Underground</button><button type="button" data-l="fdn">Foundation</button><button type="button" data-l="str">Structural</button><button type="button" data-l="arch">Architecture</button><button type="button" data-l="all">All layers</button></div></div></div><div class="maplegend"><span>0%</span><div class="ramp"></div><span>100%</span></div>
     <div id="tip"></div><div id="gpsmsg"></div><div id="n3d" hidden role="status">The 3D view could not start on this device, so the flat map is shown. Tap 3D to try again.</div>
     <div id="pop" role="dialog" aria-label="Item status"><div class="hd"><b id="pid"></b><small id="peq" hidden></small><span class="pc" id="ppc"></span><button class="x" id="px" aria-label="Close">×</button></div><div id="pib"><button id="pdw" type="button" hidden aria-expanded="false" aria-label="Drawings" title="Drawings"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path fill="currentColor" fill-opacity=".24" d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M8.5 17.5l3-4 2 2.5 2-2.5"/><path d="M8.5 11h3"/></svg></button><button id="phb" type="button" hidden aria-label="Take photo" title="Take photo"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path fill="currentColor" fill-opacity=".24" d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13.2" r="3.4"/><circle cx="12" cy="13.2" r="1" fill="currentColor" stroke="none"/></svg></button><button id="phg" type="button" hidden aria-label="Choose photos from the gallery" title="Choose photos from the gallery"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4h12a2 2 0 0 1 2 2v10"/><rect fill="currentColor" fill-opacity=".24" x="3" y="7.5" width="15" height="12.5" rx="2"/><circle cx="7.6" cy="11.6" r="1.3" fill="currentColor" stroke="none"/><path d="M3.5 18l4.2-3.8 2.8 2.3 3-3.2 4 4.2"/></svg></button><button id="pinf" type="button" hidden aria-expanded="false" aria-label="Information" title="Information"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle fill="currentColor" fill-opacity=".24" cx="12" cy="12" r="9"/><path d="M12 11v6"/><circle cx="12" cy="7.6" r="1.1" fill="currentColor" stroke="none"/></svg></button><button id="ptd" type="button" hidden aria-expanded="false" aria-label="Follow-up" title="Follow-up (only you see this)"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 21V4"/><path fill="currentColor" fill-opacity=".24" d="M5 4h12l-2.500 4 2.500 4H5z"/></svg></button></div><div id="psl" hidden></div><div id="ptdl" hidden></div><small id="ppart"></small><small id="plv"></small><div id="pnote"></div><div id="pdb"></div><div id="pedit"><label for="ptag">Tag</label><input id="ptag" autocomplete="off"><button id="preset" title="Back to the drawing's tag text and place">Reset</button></div><div id="pf"></div><div id="pph" hidden><div class="phd"><b>Photos</b><input type="date" id="phd" aria-label="Photo date"><input type="file" id="phf" accept="image/*" capture="environment" hidden><input type="file" id="phf2" accept="image/*" multiple hidden></div><input id="phc" placeholder="Caption for the next photo (optional)" autocomplete="off"><div id="phl"></div><small id="phs"></small><small id="phe"></small></div><div class="q leg" id="pleg"></div></div>
   </div>
@@ -2149,10 +2144,20 @@ function setLayer(m){hideBPop();if(typeof hidePop==='function')hidePop();documen
 $('lyr').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;setLayer(b.dataset.l);});
 setLayer((m=>m==='arch'||m==='fdn'||m==='str'||m==='all'?m:'ug')((()=>{try{return localStorage.getItem('gpp-layer')}catch(_){}})()));
 /* Architecture sub-tabs: Floor plan (ground floor rooms, walls, doors, windows) | Upper floors (items with fl:1: second floors, mezzanines, their stairs and railings) | Roof & external (roof finishes, external wall finish, canopies, ladders) */
-(()=>{const d=document.createElement('div');d.id='asub';d.className='lyr';d.setAttribute('role','tablist');d.innerHTML='<button type="button" data-s="p">Floor plan</button><button type="button" data-s="u">Upper floors</button><button type="button" data-s="r">Roof &amp; external</button><button type="button" data-s="l">Landscaping</button>';$('lyr').after(d);const set=s=>{document.body.classList.toggle('arv',s==='r');document.body.classList.toggle('auv',s==='u');document.body.classList.toggle('alv',s==='l');d.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.s===s));try{localStorage.setItem('gpp-asub',s)}catch(_){}};d.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;hidePop();if(lassoOn||lsSel.size){lsClear();lsBar();}set(b.dataset.s);});set((v=>v==='r'||v==='u'||v==='l'?v:'p')((()=>{try{return localStorage.getItem('gpp-asub')}catch(_){}})()));})();
+(()=>{const d=document.createElement('div');d.id='asub';d.className='lyr';d.setAttribute('role','group');d.setAttribute('aria-label','Parts of Architecture');d.innerHTML='<button type="button" data-s="p">Floor plan</button><button type="button" data-s="u">Upper floors</button><button type="button" data-s="r">Roof &amp; external</button><button type="button" data-s="l">Landscaping</button>';$('lyr').after(d);const set=s=>{document.body.classList.toggle('arv',s==='r');document.body.classList.toggle('auv',s==='u');document.body.classList.toggle('alv',s==='l');d.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.s===s));try{localStorage.setItem('gpp-asub',s)}catch(_){}};d.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;hidePop();if(lassoOn||lsSel.size){lsClear();lsBar();}set(b.dataset.s);});set((v=>v==='r'||v==='u'||v==='l'?v:'p')((()=>{try{return localStorage.getItem('gpp-asub')}catch(_){}})()));})();
 /* Foundation sub-tabs: Footings (footings, strips, backfill, excavation) | Plinth beams */
-(()=>{const d=document.createElement('div');d.id='ssub';d.className='lyr';d.setAttribute('role','tablist');d.innerHTML='<button type="button" data-s="f">Columns &amp; beams</button><button type="button" data-s="w">Walls</button><button type="button" data-s="r">Roof</button>';$('lyr').after(d);const set=s=>{document.body.classList.toggle('rfv',s==='r');document.body.classList.toggle('wlv',s==='w');d.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.s===s));try{localStorage.setItem('gpp-ssub',s)}catch(_){}};d.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;hidePop();if(lassoOn||lsSel.size){lsClear();lsBar();}set(b.dataset.s);});set((v=>v==='r'||v==='w'?v:'f')((()=>{try{return localStorage.getItem('gpp-ssub')}catch(_){}})()));})();
-(()=>{const d=document.createElement('div');d.id='fsub';d.className='lyr';d.setAttribute('role','tablist');d.innerHTML='<button type="button" data-s="f"><span class="m2">Footings</span><span class="m3">Foundations</span></button><button type="button" data-s="p">Plinth beams</button><button type="button" data-s="g">Grade slabs</button>';$('lyr').after(d);const set=s=>{document.body.classList.toggle('plv',s==='p');document.body.classList.toggle('gsv',s==='g');d.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.s===s));try{localStorage.setItem('gpp-fsub',s)}catch(_){}};d.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;hidePop();if(lassoOn||lsSel.size){lsClear();lsBar();}set(b.dataset.s);});set((v=>v==='p'||v==='g'?v:'f')((()=>{try{return localStorage.getItem('gpp-fsub')}catch(_){}})()));})();
+(()=>{const d=document.createElement('div');d.id='ssub';d.className='lyr';d.setAttribute('role','group');d.setAttribute('aria-label','Parts of Structural');d.innerHTML='<button type="button" data-s="f">Columns &amp; beams</button><button type="button" data-s="w">Walls</button><button type="button" data-s="r">Roof</button>';$('lyr').after(d);const set=s=>{document.body.classList.toggle('rfv',s==='r');document.body.classList.toggle('wlv',s==='w');d.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.s===s));try{localStorage.setItem('gpp-ssub',s)}catch(_){}};d.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;hidePop();if(lassoOn||lsSel.size){lsClear();lsBar();}set(b.dataset.s);});set((v=>v==='r'||v==='w'?v:'f')((()=>{try{return localStorage.getItem('gpp-ssub')}catch(_){}})()));})();
+(()=>{const d=document.createElement('div');d.id='fsub';d.className='lyr';d.setAttribute('role','group');d.setAttribute('aria-label','Parts of Foundation');d.innerHTML='<button type="button" data-s="f"><span class="m2">Footings</span><span class="m3">Footings &amp; beams</span></button><button type="button" data-s="p">Plinth beams</button><button type="button" data-s="g">Grade slabs</button>';$('lyr').after(d);const set=s=>{document.body.classList.toggle('plv',s==='p');document.body.classList.toggle('gsv',s==='g');d.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.s===s));try{localStorage.setItem('gpp-fsub',s)}catch(_){}};d.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;hidePop();if(lassoOn||lsSel.size){lsClear();lsBar();}set(b.dataset.s);});set((v=>v==='p'||v==='g'?v:'f')((()=>{try{return localStorage.getItem('gpp-fsub')}catch(_){}})()));})();
+/* the layer button: its text follows the pressed layer and part, whoever sets them; a part of another layer brings that layer along */
+const lyrSub={fdn:'fsub',str:'ssub',arch:'asub'};
+function lyrName(){const f=document.body.classList.contains('v3d'),l=document.querySelector('#lyr .on'),g=l&&$(lyrSub[l.dataset.l]),q=g&&(f&&g.id==='fsub'&&g.querySelector('[data-s="p"].on')?g.querySelector('[data-s="f"]'):g.querySelector('.on')),t=b=>b?(b.querySelector(f?'.m3':'.m2')||b).textContent:'';
+  const[b,i,s]=$('lbt').querySelectorAll('b,i,span'),n=[t(l),t(q)];if(b.textContent===n[0]&&s.textContent===n[1])return;b.textContent=n[0];s.textContent=n[1];i.hidden=!n[1];$('lbt').setAttribute('aria-label','Shown: '+n.filter(Boolean).join(', ')+'. Change');}
+function lyrOpen(on){if(on!==$('lpan').hidden)return;$('lpan').hidden=!on;$('ltop').classList.toggle('op',on);$('lbt').setAttribute('aria-expanded',on);if(on)backOpen('lyr',()=>lyrOpen(false));else backDone('lyr');}
+$('lbt').addEventListener('click',()=>lyrOpen($('lpan').hidden));
+$('lpan').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const l=Object.keys(lyrSub).find(k=>lyrSub[k]===b.parentNode.id);if(l&&!document.querySelector('#lyr [data-l="'+l+'"].on'))setLayer(l);lyrOpen(false);});
+document.addEventListener('pointerdown',e=>{if(!$('ltop').contains(e.target))lyrOpen(false);},true);
+addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('lpan').hidden){e.stopImmediatePropagation();lyrOpen(false);$('lbt').focus();}},true);
+{const o=new MutationObserver(lyrName);o.observe($('lpan'),{subtree:true,attributes:true,attributeFilter:['class']});o.observe(document.body,{attributes:true,attributeFilter:['class']});lyrName();}
 
 /* photos per element and date, daily report */
 const today=()=>bday(new Date());/* the site day, Asia/Baghdad */

@@ -334,7 +334,7 @@ tbody tr:nth-child(even) td{background:color-mix(in srgb,var(--ink) 3%,transpare
 #rep{padding:16px}.rpt{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:10px 12px;box-shadow:var(--sh)}
 .rpt button{height:40px}@media(max-width:600px){#rep .rpt>b{flex:1 1 100%}#rep .rpt>#rd{flex:1 1 130px;height:40px}#rep .rpt>#rpdf,#rep .rpt>#rwa{flex:1 1 130px}}#rpdf{background:#e0115f}#rwa{background:#1faa59;color:#fff}
 .up{border-radius:14px;box-shadow:var(--sh)}
-@media(max-width:900px){
+@media(max-width:900px),(max-width:1000px) and (max-height:480px) and (pointer:coarse){
   body{height:100dvh;overflow:hidden;padding-bottom:calc(62px + env(safe-area-inset-bottom))}
   header{padding:8px 12px;gap:8px}
   .brand small,#sync,#totn{display:none}
@@ -417,7 +417,7 @@ body.allv svg.near .lab.t-FND:not(.pb){display:inline!important;fill:light-dark(
 @media(max-width:600px){.lyr button{flex:1 1 auto;padding:6px 5px;font-size:11.5px}}
 /* ---- phone: compact, minimal item pop-up (Ammar 22 Dec). Stages in two columns, one action row, everything else behind "More" ---- */
 #pop:not(.more) :is(#ppart,#plv,#pdb){display:none!important}
-@media(max-width:600px){
+@media (max-width:600px),(min-width:601px) and (max-width:1000px) and (max-height:480px) and (pointer:coarse){
   #pop{left:8px!important;right:8px;top:auto!important;width:auto;bottom:calc(68px + env(safe-area-inset-bottom))!important;max-height:46vh;border-radius:14px;padding:8px 10px;display:none;flex-wrap:wrap;align-items:center;align-content:flex-start;gap:6px}
   #pop.on{display:flex}
   #pop [hidden]{display:none!important}
@@ -463,13 +463,96 @@ body.allv svg.near .lab.t-FND:not(.pb){display:inline!important;fill:light-dark(
 #pop .sr{padding:2px 0;font-size:14px;line-height:1.2;grid-template-columns:1fr 120px}#pop .sr .tri{width:120px}#pop .sr .tri button{height:34px}
 #pph{margin:6px 0 0;padding-top:6px}#phd{height:30px}#phc{margin-top:4px;height:30px}#phs{margin-top:2px}
 #pop .q.leg{margin:6px 0 0}
-@media(max-width:600px){
+@media (max-width:600px),(min-width:601px) and (max-width:1000px) and (max-height:480px) and (pointer:coarse){
   #pop{padding:7px 10px;gap:5px}
   #pop #peq{margin:-3px 0 0}
   #pf{gap:3px 10px}
   #pop #pdw,#pop #pinf,#pop #ptd,#pop #phb,#pop #phg{flex:0 0 38px;width:38px;height:32px}
   #pop .q.leg{order:6;flex:1 1 0;min-width:0;margin:0;justify-content:flex-end;align-content:center;gap:1px 8px;font-size:11px}
   #pop #psl{margin:0;gap:3px}#pph{margin:0;padding:0}#phd,#phc{height:32px}
+}
+/* ---- phone layout (Ammar 24 Dec: "make the interface in the phone more organized, there are a lot of empty spacing eating away from the main view") ----
+   The 3D view fills the screen between two slim docked bars: on top the layer tabs with their sub-tabs right under them, at the bottom the page tabs. The title bar is left out on the 3D tab: its
+   overall progress stands at the left end of the layer tabs (tap = Summary), theme and sign out are on every other page. All buttons of the view are one narrow strip on the right, the less used ones fold away.
+   Held sideways the page tabs become a slim rail on the left. --tb = page tabs, --lt = layer bar (with the sub-tab row on the tabs that have one: body.archv covers Foundation, Structural and Architecture). */
+.phg{display:none!important}
+@media (max-width:600px),(min-width:601px) and (max-width:1000px) and (max-height:480px) and (pointer:coarse){
+  body{--tb:48px;--lt:36px;--btn:40px;padding-bottom:calc(var(--tb) + env(safe-area-inset-bottom))}body.archv{--lt:66px}
+  /* title bar of the other pages */
+  header{padding:4px 8px;gap:8px;min-height:42px}.brand{gap:8px}.brand .logo{width:28px;height:28px;border-radius:8px}.brand .logo svg{width:17px;height:17px}.brand h1{font-size:16px}
+  header .kpi{gap:7px;cursor:pointer}.ring{width:28px;height:28px}.ring::after{width:20px;height:20px}.kpi b{font-size:16px}
+  .ib,#thm,#who{width:34px;height:34px;min-width:34px;border-radius:9px}#ppl .pp{width:28px;height:28px;font-size:11px}
+  /* page tabs */
+  .tabs{height:calc(var(--tb) + env(safe-area-inset-bottom));padding:0 2px env(safe-area-inset-bottom);gap:0;box-shadow:none}
+  .tabs button{gap:1px;font-size:10px;line-height:1.2;padding:3px 0 2px;justify-content:center;border-radius:0;position:relative}.tabs button svg{width:20px;height:20px}
+  .tabs button #tdn{position:absolute;top:1px;left:calc(50% + 5px);font-size:10px;min-width:15px;height:15px;line-height:15px}
+  /* 3D tab: only the progress ring is left of the title bar */
+  body.v3d header{position:fixed;left:0;top:0;z-index:30;width:40px;height:36px;min-height:0;padding:0;background:none;box-shadow:none;display:block}
+  body.v3d :is(.brand,.acts){display:none}
+  body.v3d header .kpi{position:absolute;inset:0;margin:0;display:grid;place-items:center}body.v3d .ring{width:30px;height:30px;background:conic-gradient(var(--c) calc(var(--p)*1%),color-mix(in srgb,var(--ink) 18%,transparent) 0)}body.v3d .ring::after{width:24px;height:24px;background:var(--panel)}
+  body.v3d .kt{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none}body.v3d .kpi b{font-size:10px;letter-spacing:-.2px;color:var(--ink)}
+  /* layer tabs and sub-tabs: one docked bar. The whole height of the bar takes the tap, the coloured pill is a little smaller */
+  #mapwrap{border:0}#ltop{position:absolute;left:0;top:0;z-index:3;display:flex;background:var(--panel)}
+  #mapwrap #ltop .lyr{position:static;transform:none;width:auto;max-width:none;border:0;border-radius:0;box-shadow:none;background:none;padding:0 2px;gap:0}
+  #mapwrap #ltop .lyr button{height:36px;padding:0 5px;border:4px solid transparent;border-width:4px 0;border-radius:12px;background-clip:padding-box;font-size:clamp(10px,3.1vw,12px);white-space:nowrap}
+  #mapwrap #ltop .lyr:not(#lyr) button{height:30px;border-width:3px 0;border-radius:10px;font-size:clamp(10px,3vw,11.5px)}#mapwrap #ltop .lyr:not(#lyr) button.on{background-color:color-mix(in srgb,var(--acc) 24%,transparent);color:light-dark(#1d4ed8,#a9c5ff)}
+  body.v3d #mapwrap #ltop #lyr{padding-left:40px}
+  /* one strip of buttons */
+  .phg{display:contents!important}body:not(.v3d) .phg{display:none!important}
+  .zb,body.fdnv .zb,body.strv .zb,body.archv:not(.fdnv):not(.strv) .zb{top:calc(var(--lt) + 4px)!important;right:4px;bottom:auto!important;gap:0;flex-wrap:nowrap;background:var(--panel);border:1px solid var(--line);border-radius:10px;box-shadow:var(--sh);max-height:calc(100% - var(--lt) - 8px);overflow:hidden auto;scrollbar-width:none;touch-action:pan-y;pointer-events:auto;z-index:2}
+  .zb .grp,body.v3d #g3grp{display:contents}
+  .zb button{width:var(--btn);height:var(--btn)!important;flex:none}.zb .grp button+button{border-top:0}
+  .zb button{order:9}#gps{order:1}#edt,#lso{order:2}#g3w{order:3}#g3t{order:4}#g3lk{order:5}#zbm{order:6}#g3n{order:7}
+  body.v3d .zb:not(.more) :is(#zin,#zout,#g3x:not(.on),#g3n:not(.trn)){display:none}body.v3d.wlk .zb:not(.more) #g3n{display:none}
+  #zbm svg{transition:transform .15s;stroke:var(--mute)}.zb.more #zbm svg{transform:rotate(180deg)}
+  body.realv #g3lk{background:var(--acc)}body.realv #g3lk svg{stroke:#fff}body.v3d #g3look{display:none}
+  /* the colour scale is a small line in the corner, the GPS line stands on it */
+  body.v3d .maplegend,.maplegend{left:6px;bottom:4px;padding:0;gap:4px;border:0;background:none;box-shadow:none;font-size:10px;line-height:1;color:var(--ink);opacity:.8;pointer-events:none}body.v3d .maplegend .ramp{width:48px;height:4px}body.wlk .maplegend{display:none}
+  #mapwrap #gpsmsg{left:4px;top:auto;bottom:18px;font-size:11px;line-height:1.3;padding:3px 8px;max-width:calc(100% - 56px)}body.realv #mapwrap #gpsmsg{bottom:4px}#mapwrap #gpsmsg.warn{color:#fff;font-size:12px;padding:6px 10px}
+  /* cards: item, building, photos and the selection bar, 4 px off the edges */
+  #pop{bottom:calc(var(--tb) + 4px + env(safe-area-inset-bottom))!important}#impbar{left:4px!important;right:4px!important;bottom:calc(var(--tb) + 4px + env(safe-area-inset-bottom))!important}
+  #bpop,#fpop{left:4px!important;right:4px;top:auto!important;bottom:4px;width:auto}
+  #lsbar{left:4px;right:4px;bottom:4px;transform:none;max-width:none;padding:6px;gap:3px 6px;font-size:13px}#lsbar [hidden]{display:none!important}
+  #lsbar button,#lsbar select{height:36px;padding:0 8px;font-size:13px}#lsbar .lsmode button{height:34px;padding:0 10px;font-size:0;gap:0}#lsbar .lsv{gap:4px}#lsbar .lsv button{padding:0 7px}
+  #lsn{order:1;flex:1 1 90px;line-height:1.25}#lsu,#lsc{order:2}#lsbar::after{content:"";order:3;flex:0 0 100%;height:0}#lss{order:4;flex:1 1 84px;min-width:0}#lsbar .lsv{order:5;flex:1 0 auto}#lsbar .lsv button{flex:1 0 auto}#lsm{order:6}
+  /* walking: the strip ends above the up / down arrows */
+  body.wlk .zb{max-height:calc(100% - var(--lt) - 142px)!important}
+  #m3 #wkj{left:12px;bottom:12px;width:116px;height:116px}#m3 #wkv{right:12px;bottom:12px}
+  /* the other pages: less padding, controls share a row */
+  .tools{padding:6px 8px;gap:6px}.tools select,.tools input{height:38px;flex:1 1 40%;min-width:0;padding:0 8px;font-size:16px}.tools select{font-size:14px}
+  #partinfo{padding:5px 8px;font-size:12px}#partinfo.dflt,.hint .hx{display:none}aside .hint{padding:4px 8px}aside .hint .leg{margin:0;font-size:11.5px;justify-content:center}
+  tr.ph td{padding:7px 8px 4px}
+  #sum,#rep,#mat,#todo,#hist{padding:8px}#sum{gap:8px;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr))}.sc{padding:10px 12px}
+  .rpt{margin-top:0;padding:8px;gap:6px}#rep .rpt>#rd{flex:1 1 calc(100% - 100px)}#rep .rpt>b,#hist .rpt>b,#todo .rpt>b{display:none}#rep .rpt small:empty,#hist .rpt small:empty,#hist .rpt small[hidden]{display:none}
+  #mat .mtw{display:flex;flex-direction:column}#mat .rpt{order:9;margin-top:8px}#mat .rpt>b{display:none}
+  #mtf{flex-wrap:nowrap;margin:0 0 8px;gap:6px}#mat .mf{flex:1 1 0;min-width:0;height:auto;min-height:44px;flex-direction:column;justify-content:flex-start;gap:0;padding:4px;font-size:10.5px;line-height:1.15;text-align:center}#mat .mf b{font-size:16px;line-height:1.25}
+  #mtbody h4{margin:12px 0 6px}.mt{padding:8px 10px;margin:0 0 6px}
+  #todo .rpt{padding:0;border:0;background:none;box-shadow:none}#tdf{margin:6px 0 0}#tdmsg:empty{display:none}
+  #hist .stabs{flex:1}#hist .stabs button{flex:1 1 auto;padding:0 4px;font-size:14px}#hist .rpt #hre{padding:0 8px;font-size:14px}#hist .hint{margin:8px 2px}
+}
+@media (max-width:600px){
+  #ltop{right:0;flex-direction:column;border-bottom:1px solid var(--line)}
+  #pop{left:4px!important;right:4px}
+  #m3 #wkm{left:4px;top:calc(var(--lt) + 4px)!important;width:120px;height:120px}
+  body.v3d.wlk #mapwrap #gpsmsg{left:4px;top:calc(var(--lt) + 128px);bottom:auto}
+  #wkh{bottom:136px;max-width:calc(100% - 8px)}
+}
+@media (min-width:601px) and (max-width:1000px) and (max-height:480px) and (pointer:coarse){
+  /* held sideways: page tabs on the left, layer tabs and sub-tabs side by side, the item card in the lower left corner */
+  body{--btn:38px;padding-bottom:0;padding-left:50px}
+  .tabs{left:0;right:auto;top:0;bottom:0;width:50px;height:auto;flex-direction:column;padding:0;border-top:0;border-right:1px solid var(--line)}.tabs button{width:100%;font-size:9px;padding:0;min-height:0}.tabs button svg{width:18px;height:18px}
+  header{min-height:38px;padding:2px 8px}
+  body.v3d header{left:50px}
+  #ltop{flex-wrap:wrap;max-width:calc(100% - 44px);background:none;pointer-events:none}#mapwrap #ltop .lyr{background:var(--panel);border-radius:0 0 10px 0;pointer-events:auto}#mapwrap #ltop .lyr button,#mapwrap #ltop .lyr:not(#lyr) button{height:34px;border-width:4px 0;font-size:11.5px}#mapwrap #ltop .lyr:not(#lyr) button{padding:0 4px;font-size:11px}
+  .zb,body.fdnv .zb,body.strv .zb,body.archv:not(.fdnv):not(.strv) .zb{top:4px!important;max-height:calc(100% - 8px)}
+  body.wlk .zb{max-height:calc(100% - 76px)!important}
+  .zb.more~#ltop{max-width:calc(100% - 82px)}/* room for the second column of buttons */
+  body.v3d .zb.more{display:grid;grid-auto-flow:column;grid-template-rows:repeat(6,auto);direction:rtl}
+  #pop{position:absolute;left:4px!important;right:auto;top:auto!important;bottom:4px!important;width:min(380px,calc(100% - 52px));max-height:calc(100% - 42px)}
+  #bpop,#fpop{right:auto;width:300px}#lsbar{right:auto;width:min(400px,calc(100% - 52px))}#impbar{left:54px!important;bottom:4px!important}
+  #m3 #wkm{left:136px;top:auto;bottom:12px;width:116px;height:116px}#m3 #wkv{right:12px;bottom:12px;flex-direction:row}
+  #wkh{top:auto;bottom:136px;max-width:calc(100% - 100px)}
+  body.v3d.wlk #mapwrap #gpsmsg{left:260px;top:auto;bottom:12px;max-width:calc(100% - 400px)}
 }
 </style>
 </head>
@@ -484,7 +567,7 @@ body.allv svg.near .lab.t-FND:not(.pb){display:inline!important;fill:light-dark(
 <main>
   <div id="mapwrap">
     <svg id="map" xmlns="http://www.w3.org/2000/svg"><g id="units"></g><path id="bg"/><path id="bg2" class="bgp"/><g id="bld"></g><g id="gtgf"></g><g id="arch"></g><g id="fdn"></g><g id="str"></g><g id="parts"></g><g id="items"></g><g id="labs"></g><g id="warns"></g><g id="me"></g><g id="eqn"></g></svg><div id="m3"><div id="m3msg"></div></div>
-    <div class="zb"><div class="grp"><button id="zin" aria-label="Zoom in" title="Zoom in"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button><button id="zout" aria-label="Zoom out" title="Zoom out"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg></button></div><div class="grp"><button id="gps" aria-label="Show my location" title="Show my location"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2v3M12 19v3M2 12h3M19 12h3M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z"/></svg></button><button id="edt" hidden title="Edit tags (only you see this)" aria-label="Edit tags"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16zM14 6l4 4"/></svg></button></div></div><div id="lyr" class="lyr" role="tablist" aria-label="Map layer"><button type="button" data-l="ug" class="on">Underground</button><button type="button" data-l="fdn">Foundation</button><button type="button" data-l="str">Structural</button><button type="button" data-l="arch">Architecture</button><button type="button" data-l="all">All</button></div><div id="g3look" role="radiogroup" aria-label="Look of the 3D view"><button type="button" role="radio" data-v="" aria-checked="true" class="on" title="Colours show the progress: red 0% to blue 100%">Progress</button><button type="button" role="radio" data-v="1" aria-checked="false" title="Buildings in the materials and colours of the drawings">Realistic</button></div><div class="maplegend"><span>0%</span><div class="ramp"></div><span>100%</span></div>
+    <div class="zb"><div class="grp"><button id="zin" aria-label="Zoom in" title="Zoom in"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button><button id="zout" aria-label="Zoom out" title="Zoom out"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg></button></div><div class="grp"><button id="gps" aria-label="Show my location" title="Show my location"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2v3M12 19v3M2 12h3M19 12h3M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z"/></svg></button><button id="edt" hidden title="Edit tags (only you see this)" aria-label="Edit tags"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16zM14 6l4 4"/></svg></button></div><div class="grp phg"><button id="g3lk" type="button" aria-label="Realistic look" title="Progress colours or realistic materials" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5a8.5 8.5 0 0 0 0 17c1.3 0 1.9-.8 1.9-1.7 0-1.200-1-1.5-1-2.5 0-.9.7-1.5 1.7-1.5h2.3c2 0 3.6-1.5 3.6-3.7 0-4.3-3.800-7.6-8.5-7.6z"/><path d="M7.800 12.5h.01M9.6 8.3h.01M14 7.6h.01M17 10.3h.01" stroke-width="2.6"/></svg></button><button id="zbm" type="button" aria-expanded="false" aria-label="More buttons" title="More buttons"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9.5l6 6 6-6"/></svg></button></div></div><div id="ltop"><div id="lyr" class="lyr" role="tablist" aria-label="Map layer"><button type="button" data-l="ug" class="on">Underground</button><button type="button" data-l="fdn">Foundation</button><button type="button" data-l="str">Structural</button><button type="button" data-l="arch">Architecture</button><button type="button" data-l="all">All</button></div></div><div id="g3look" role="radiogroup" aria-label="Look of the 3D view"><button type="button" role="radio" data-v="" aria-checked="true" class="on" title="Colours show the progress: red 0% to blue 100%">Progress</button><button type="button" role="radio" data-v="1" aria-checked="false" title="Buildings in the materials and colours of the drawings">Realistic</button></div><div class="maplegend"><span>0%</span><div class="ramp"></div><span>100%</span></div>
     <div id="tip"></div><div id="gpsmsg"></div><div id="n3d" hidden role="status">The 3D view could not start on this device, so the flat map is shown. Tap 3D to try again.</div>
     <div id="pop" role="dialog" aria-label="Item status"><div class="hd"><b id="pid"></b><span class="pc" id="ppc"></span><button class="x" id="px" aria-label="Close">×</button></div><small id="peq" hidden></small><div id="pib"><button id="pdw" type="button" hidden aria-expanded="false" aria-label="Drawings" title="Drawings"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path fill="currentColor" fill-opacity=".24" d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M8.5 17.5l3-4 2 2.5 2-2.5"/><path d="M8.5 11h3"/></svg></button><button id="phb" type="button" hidden aria-label="Take photo" title="Take photo"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path fill="currentColor" fill-opacity=".24" d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13.2" r="3.4"/><circle cx="12" cy="13.2" r="1" fill="currentColor" stroke="none"/></svg></button><button id="phg" type="button" hidden aria-label="Choose photos from the gallery" title="Choose photos from the gallery"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4h12a2 2 0 0 1 2 2v10"/><rect fill="currentColor" fill-opacity=".24" x="3" y="7.5" width="15" height="12.5" rx="2"/><circle cx="7.6" cy="11.6" r="1.3" fill="currentColor" stroke="none"/><path d="M3.5 18l4.2-3.8 2.8 2.3 3-3.2 4 4.2"/></svg></button><button id="pinf" type="button" hidden aria-expanded="false" aria-label="Information" title="Information"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle fill="currentColor" fill-opacity=".24" cx="12" cy="12" r="9"/><path d="M12 11v6"/><circle cx="12" cy="7.6" r="1.1" fill="currentColor" stroke="none"/></svg></button><button id="ptd" type="button" hidden aria-expanded="false" aria-label="Follow-up" title="Follow-up (only you see this)"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 21V4"/><path fill="currentColor" fill-opacity=".24" d="M5 4h12l-2.500 4 2.500 4H5z"/></svg></button></div><div id="psl" hidden></div><div id="ptdl" hidden></div><small id="ppart"></small><small id="plv"></small><div id="pnote"></div><div id="pdb"></div><div id="pedit"><label for="ptag">Tag</label><input id="ptag" autocomplete="off"><button id="preset" title="Back to the drawing's tag text and place">Reset</button></div><div id="pf"></div><div id="pph" hidden><div class="phd"><b>Photos</b><input type="date" id="phd" aria-label="Photo date"><input type="file" id="phf" accept="image/*" capture="environment" hidden><input type="file" id="phf2" accept="image/*" multiple hidden></div><input id="phc" placeholder="Caption for the next photo (optional)" autocomplete="off"><div id="phl"></div><small id="phs"></small><small id="phe"></small></div><div class="q leg" id="pleg"></div></div>
   </div>
@@ -495,7 +578,7 @@ body.allv svg.near .lab.t-FND:not(.pb){display:inline!important;fill:light-dark(
     </div>
     <div id="partinfo"></div>
     <div id="tw"><div id="tb"></div></div>
-    <div class="hint"><div class="leg" id="tleg"></div>Each stage is No work, Ongoing or Complete. Marking a stage Complete also completes the stages before it. Ongoing counts as half in the progress figures. Any backfill also counts Protected as done.</div>
+    <div class="hint"><div class="leg" id="tleg"></div><span class="hx">Each stage is No work, Ongoing or Complete. Marking a stage Complete also completes the stages before it. Ongoing counts as half in the progress figures. Any backfill also counts Protected as done.</span></div>
   </aside>
 </main>
 <section id="sum" hidden><div id="sumc"></div></section>
@@ -780,6 +863,7 @@ function totals(){drawSum();
   $('totn').textContent=Q>0?`overall by quantity · ${m3(qPour(items))} of ${m3(Q)} concrete poured`:`overall, ${items.length} items, ${items.filter(i=>prog(i.s)>=.999).length} complete`;$('tot').parentNode.title=Q>0?'Overall progress of every element in our scope, weighted by quantity. The weights are listed in the Summary.':'';}
   for(const el of document.querySelectorAll('[data-pp]')){el.textContent='· '+Math.round(avg(items.filter(i=>i.ty===el.dataset.pp))*100)+'%';}
   const pf=$('part').value;
+  $('partinfo').classList.toggle('dflt',!editOn&&!pf);
   if(editOn)$('partinfo').textContent='Tag edit mode: drag a tag to move it, or tap it to change its text. Turn off with ✎.';else if(pf){const a=items.filter(i=>i.ty===pf);$('partinfo').textContent=`${parts.find(p=>p.id===pf)?.name||pf}: ${Math.round(avg(a)*100)}% across ${a.length} items${qSum(a)>0?', '+m3(qSum(a))+' of concrete':sumBy(a,eOf)>0?', '+m3(sumBy(a,eOf))+' of earthwork':sumBy(a,lOf)>0?', '+num3(sumBy(a,lOf))+' m of pipe':''}`;}
   else $('partinfo').textContent='Tap an item on the plan to fill in its stages, or click its name in the table. '+(isOwn?'Edits save for everyone who opens this page.':'View only.');
 }
@@ -2104,10 +2188,16 @@ async function start(state){
 /* ---- 3D tab: the same items, tabs and tools as the map, drawn in 3D at their levels. The view is m3d.js (loaded the first time the tab is opened); G3 is its bridge to the map's state. ---- */
 let g3=null,g3p=null,D3=null;const v3=()=>document.body.classList.contains('v3d');
 /* the look of the 3D view: progress colours or realistic materials (Ammar 23 Dec). The choice stays on the device (gpp-look); a new device starts with Progress. */
-async function setLook(v,keep){const b=$('g3look');v=v?1:0;const show=x=>{for(const q of b.children){const o=(q.dataset.v?1:0)===x;q.classList.toggle('on',o);q.setAttribute('aria-checked',o);}document.body.classList.toggle('realv',!!x);};show(v);if(keep)try{localStorage.setItem('gpp-look',v?'real':'');}catch(_){}
+async function setLook(v,keep){const b=$('g3look');v=v?1:0;const show=x=>{for(const q of b.children){const o=(q.dataset.v?1:0)===x;q.classList.toggle('on',o);q.setAttribute('aria-checked',o);}document.body.classList.toggle('realv',!!x);$('g3lk').setAttribute('aria-pressed',!!x);};show(v);if(keep)try{localStorage.setItem('gpp-look',v?'real':'');}catch(_){}
   if(!g3)return;b.classList.add('busy');try{await g3.look(!!v);}catch(e){console.warn('realistic look',e);show(0);try{g3.look(false);}catch(_){}const n=$('m3msg');n.textContent='The realistic view could not be loaded. Please try again.';n.hidden=false;setTimeout(()=>{n.hidden=true;},5000);}finally{b.classList.remove('busy');}}
 const lookKept=()=>{try{return localStorage.getItem('gpp-look')==='real';}catch(_){return false;}};
 $('g3look').addEventListener('click',e=>{const q=e.target.closest('button');if(q)setLook(!!q.dataset.v,true);});
+/* phone (Ammar 24 Dec: "make the interface in the phone more organized"): one narrow strip of buttons. The Progress | Realistic switch is one button in it, the less used buttons (zoom, north, text) fold away
+   behind the arrow (the choice stays on the phone), and a tap on the overall progress opens the Summary. The layout itself is the last CSS block. */
+$('g3lk').addEventListener('click',()=>{if(!$('g3look').classList.contains('busy'))setLook(!document.body.classList.contains('realv'),true);});
+{const z=document.querySelector('.zb'),b=$('zbm'),set=v=>{z.classList.toggle('more',v);b.setAttribute('aria-expanded',v);b.title=v?'Fewer buttons':'More buttons';b.setAttribute('aria-label',b.title);};let v=false;try{v=localStorage.getItem('gpp-zbm')==='1';}catch(_){}set(v);
+b.addEventListener('click',()=>{const on=!z.classList.contains('more');set(on);b.blur();try{localStorage.setItem('gpp-zbm',on?'1':'');}catch(_){}});}
+document.querySelector('.kpi').addEventListener('click',()=>{if(getComputedStyle(document.querySelector('.tabs')).position==='fixed')document.querySelector('.tabs button[data-tab="sum"]').click();});
 /* the app opens on the 3D tab (Ammar 21 Dec: "make the 3d the default view when opening the app"). There is no Map tab any more (Ammar 22 Dec: "remove the map tab"):
    the flat map is kept only as the fallback. Where 3D cannot start (no WebGL, or its code did not load) the Map tab comes back by itself with a note, and 3D stays there to try again. */
 function no3d(err){try{console.warn('3D view could not start',err);}catch(_){}document.body.classList.add('no3d');document.querySelector('.tabs button[data-tab="map"]').click();const n=$('n3d');n.hidden=false;clearTimeout(no3d.t);no3d.t=setTimeout(()=>{n.hidden=true;},20000);}

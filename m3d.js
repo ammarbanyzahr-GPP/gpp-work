@@ -1077,7 +1077,7 @@ export function create(A) {
     wkj.addEventListener('pointermove', e => { if (e.pointerId === jp) set(e); }); wkj.addEventListener('pointerup', end); wkj.addEventListener('pointercancel', end);
     for (const b of $('wkv').children) { const off = () => { wk.jv = 0; }; b.addEventListener('pointerdown', e => { e.preventDefault(); b.setPointerCapture(e.pointerId); wk.jv = +b.dataset.v; wkGo(); }); b.addEventListener('pointerup', off); b.addEventListener('pointercancel', off); }
     wkui.addEventListener('contextmenu', e => e.preventDefault()); }
-  function compass() { $('g3na').setAttribute('transform', `rotate(${(-cam.az * 180 / Math.PI).toFixed(1)} 12 12)`); $('g3tt').textContent = cam.tilt > 0.2 ? '2D' : '3D'; }
+  function compass() { $('g3na').setAttribute('transform', `rotate(${(-cam.az * 180 / Math.PI).toFixed(1)} 12 12)`); $('g3tt').textContent = cam.tilt > 0.2 ? '2D' : '3D'; $('g3n').classList.toggle('trn', Math.abs(Math.sin(cam.az / 2)) > 0.01); /* the folded phone strip shows the compass only while the view is turned */ }
 
   /* ----- start ----- */
   build(); buildCtx(); if (ctx.colm) { const cm = ctx.colm.material; cm.polygonOffset = true; cm.polygonOffsetFactor = -2; cm.polygonOffsetUnits = -4; } /* the grey plan columns stay in front of a wall that is flush with them, and behind the column items */ theme(); tab(); me(); msg.hidden = true;

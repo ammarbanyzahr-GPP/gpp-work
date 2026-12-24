@@ -923,6 +923,7 @@ let popDr=[];
 function drwOf(it){const L=[],sh=r=>String(r||'').replace(/^IQ-GMP-\d+-CPE1-/,'');
   if(it.dr)L.push({t:'Item drawing',r:sh(it.dr.ref),own:1,b:{name:it.dr.ref,dr:it.dr}});
   else if(isX(it)&&!['COL','BM','SLB','PAR','RPD'].includes(it.ty)){const f=fdnB.find(x=>x.b.name===it.bn);if(f&&f.b.dr)L.push({t:'Foundation drawing',r:sh(f.b.dr.ref),own:1,b:f.b});}
+  if(it.ty==='PPS'&&(it.dr||{}).pdf!=='230079-pdf')L.push({t:'Pipe Protection Slab Schedule and Details',r:'230079 rev 01',b:{name:'Pipe Protection Slab Schedule and Details',dr:{pdf:'230079-pdf',ref:'IQ-GMP-10-CPE1-230079 rev 01'}}});
   for(const n of stdOf(it)){const s=STD[n];L.push({t:s[0],r:n+' rev '+s[1],b:{name:'Standard drawing · '+s[0],dr:{pdf:'std-'+n+'-pdf',ref:'IQ-GMP-10-CPE1-'+n+' rev '+s[1]}}});}
   return L;}
 function stdShow(it){const D=drwOf(it),[M,S]=refOf(it);popDr=[...D,...M,...S];$('pdw').hidden=!popDr.length;stdOpen(false);
@@ -1790,7 +1791,7 @@ async function openDrawing(b){if(!b||!b.dr)return;dvB=b;$('dvd').hidden=!b.dr.dw
     dvDoc=await pdfjs.getDocument({data,isEvalSupported:false}).promise;if(gen!==dvGen)return;
     if(dvObs)dvObs.disconnect();dvObs=new IntersectionObserver(es=>{for(const e of es){const p=dvPages[+e.target.dataset.i];if(!p)continue;p.vis=e.isIntersecting;if(p.vis)dvRender(p);}},{root:$('dvb'),rootMargin:'300px'});
     for(let i=1;i<=dvDoc.numPages;i++){const pg=await dvDoc.getPage(i);if(gen!==dvGen)return;const vp=pg.getViewport({scale:1});const el=document.createElement('div');el.className='pg';el.dataset.i=i-1;el.style.aspectRatio=vp.width+'/'+vp.height;const cv=document.createElement('canvas');cv.className='base';el.appendChild(cv);$('dvb').appendChild(el);const p={pg,vp,el,cv,sc:0,task:null,vis:false};dvPages.push(p);dvObs.observe(el);}
-    dvSize();$('dvs').textContent=dvDoc.numPages+(b.dr.doc?' pages':' sheets');if(b.dr.pg&&dvPages[b.dr.pg-1]){const P=dvPages[b.dr.pg-1].el;requestAnimationFrame(()=>P.scrollIntoView({block:'start'}));$('dvs').textContent='Sheet '+b.dr.pg+' of '+dvDoc.numPages;}}
+    dvSize();$('dvs').textContent=dvDoc.numPages+(b.dr.doc?' pages':' sheets');const pg=+(/\bsheets? (\d+)/i.exec(b.dr.ref||'')||[])[1]||b.dr.pg;/* the sheet named in the reference; some items hold pg counted from 0 */if(pg&&dvPages[pg-1]){const P=dvPages[pg-1].el;requestAnimationFrame(()=>P.scrollIntoView({block:'start'}));$('dvs').textContent='Sheet '+pg+' of '+dvDoc.numPages;}}
   catch(e){if(gen===dvGen)$('dvs').textContent='Could not open: '+(e&&e.message||'error');}}
 function dvVP(on){const m=document.querySelectorAll('meta[name=viewport]');m.forEach(x=>x.setAttribute('content','width=device-width,initial-scale=1'+(on?',maximum-scale=1,user-scalable=no':'')));}
 function dvSize(){for(const p of dvPages)p.el.style.width=(dvZ*100)+'%';}

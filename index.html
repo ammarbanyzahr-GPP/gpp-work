@@ -1353,12 +1353,14 @@ const lost=r=>{const c=+(r&&r.status)||0;return!!(r&&r.error)&&(c===0||c===401||
 const chk=r=>{if(r.error)throw Object.assign(new Error(r.error.message||'error'),{net:lost(r)});return r.data;};
 /* requests give up after a while, so a line that is there but carries nothing cannot hold everything up; and a page of a public network or a firewall in place of an answer about the sign-in is no reason to end it */
 async function netFetch(u,o={}){const au=/\/auth\/v1\//.test(String(u&&u.url||u)),ac=new AbortController(),t=setTimeout(()=>ac.abort(),au?20000:90000),s=o.signal;if(s){if(s.aborted)ac.abort();else s.addEventListener('abort',()=>ac.abort());}
-  try{const r=await fetch(u,{...o,signal:ac.signal});if(au&&!r.ok&&!/json/.test(r.headers.get('content-type')||''))throw new TypeError('no connection');if(r.status===204||r.status===205||r.status===304)return r;const b=await r.blob();return new Response(b,{status:r.status,statusText:r.statusText,headers:r.headers});}finally{clearTimeout(t);}}
+  try{const r=await fetch(u,{...o,signal:ac.signal});if(au&&!r.ok&&!/json/.test(r.headers.get('content-type')||''))throw new TypeError('no connection');if(r.status===204||r.status===205||r.status===304)return r;const b=await r.blob();return new Response(b,{status:r.status,statusText:r.statusText,headers:r.headers});}catch(_){throw Object.assign(new Error('this needs internet'),{name:'No connection'});}finally{clearTimeout(t);}}
+/* the sign-in with a token that still counts, or null. After a failed renewal the library does not try again for a minute; with the line back that would only hold up what waits */
+async function sess(){if(navigator.onLine!==false&&sb.auth.lastRefreshFailure)sb.auth.lastRefreshFailure=null;const{data:{session}}=await sb.auth.getSession();return session;}
 const QUEUED=new Set(['status','day','tags','todo','photos']);/* what may wait on the device; everything else is saved at once or not at all */
 function mkDb(){
   const watchers={},held=f=>(...a)=>hold(f(...a)),waits=c=>!!(KQ&&KQ.ok&&QUEUED.has(c));let on=false;/* on = the sign-in is checked, the database may be asked */
   /* Reads every doc of a collection, 1,000 at a time. The pages follow the id order and each page starts after the last id of the one before: without a fixed order the database may hand out the rows in a different order for each page, and docs were then left out once a collection had more than 1,000 (statuses went missing on a freshly loaded page, 22 Dec). It also works when the server gives fewer rows per request than asked for. */
-  async function loadAll(c){const{data:{session}}=await sb.auth.getSession();if(!session)throw new Error('no connection');/* without a sign-in the database answers with an empty list */const out=new Map();let last=null;for(;;){let q=sb.from('docs').select('id,data').eq('coll',c);if(last!==null)q=q.gt('id',last);const{data,error}=await q.order('id',{ascending:true}).limit(1000);if(error)throw error;if(!data||!data.length)break;for(const r of data)out.set(r.id,r.data);last=data[data.length-1].id;}return out;}
+  async function loadAll(c){const session=await sess();if(!session)throw new Error('no connection');/* without a sign-in the database answers with an empty list */const out=new Map();let last=null;for(;;){let q=sb.from('docs').select('id,data').eq('coll',c);if(last!==null)q=q.gt('id',last);const{data,error}=await q.order('id',{ascending:true}).limit(1000);if(error)throw error;if(!data||!data.length)break;for(const r of data)out.set(r.id,r.data);last=data[data.length-1].id;}return out;}
   /* what waits on this device is shown as if it were saved */
   const snap=(c,m)=>{if(waits(c)){const pre=c+'/';let x=null;for(const[p,e]of KQ.q)if(p.startsWith(pre)){if(!x)x=new Map(m);if(e.del)x.delete(p.slice(pre.length));else x.set(p.slice(pre.length),e.v);}if(x)m=x;}return{docs:[...m].map(([id,v])=>({id,data:()=>v}))};};
   const show=c=>{const w=watchers[c];if(w)w.cbs.forEach(cb=>cb(snap(c,w.m)));},soon=c=>{const w=watchers[c];clearTimeout(w.t);w.t=setTimeout(()=>show(c),120);},seen=c=>{const w=watchers[c];if(w&&(w.got||w.kept))soon(c);};/* an entry made here shows at once, also without internet */
@@ -1396,7 +1398,7 @@ function mkDb(){
    - tags and To do issues: the later change counts as a whole.
    - photos: every photo has its own record, nothing can collide.
    Answers path -> the record as it is saved now (null = deleted); throws with net = true when it is only the line. */
-async function sendDocs(L,cut){const{data:{session}}=await sb.auth.getSession();if(!session)throw Object.assign(new Error('no connection'),{net:true});
+async function sendDocs(L,cut){const session=await sess();if(!session)throw Object.assign(new Error('no connection'),{net:true});
   const out=new Map(),has=new Map(),by={},want=(c,id)=>(by[c]||(by[c]=new Set())).add(id);
   for(const[p]of L){const[c,id]=cut(p);if(c==='photos')continue;want(c,id);if(c==='day')want('status',id.slice(11));}
   await Promise.all(Object.entries(by).map(async([c,S])=>{for(const x of chk(await sb.from('docs').select('id,data').eq('coll',c).in('id',[...S])))has.set(c+'/'+x.id,x.data);}));
@@ -1431,7 +1433,7 @@ function mergeMarks(k,m,has,put){const it=look(k),R=has.get('status/'+k),z=x=>s3
 const PB=(CFG.photoBase||'').replace(/\/+$/,'');let phMoved=false,phKeep=new Set(),phAll=[];
 const inR2=a=>!!PB&&(a.startsWith('c/')||(phMoved&&!phKeep.has(a)));
 const pKey=a=>'/p/'+a.split('/').map(encodeURIComponent).join('/');
-async function pbFetch(path,opt={}){const{data:{session}}=await sb.auth.getSession();if(!session)throw Object.assign(new Error('sign in again'),{net:true});
+async function pbFetch(path,opt={}){const session=await sess();if(!session)throw Object.assign(new Error('sign in again'),{net:true});
   let r;const ac=new AbortController(),t=setTimeout(()=>ac.abort(),180000);try{r=await fetch(PB+path,{...opt,signal:ac.signal,headers:{...(opt.headers||{}),Authorization:'Bearer '+session.access_token}});}catch(_){throw Object.assign(new Error('the photo storage could not be reached'),{net:true});}finally{clearTimeout(t);}
   let j=null;try{j=await r.json();}catch(_){}if(!r.ok)throw Object.assign(new Error(j&&j.error||'photo storage error '+r.status),{status:r.status,net:r.status===401||r.status===408||r.status===429||r.status>=500||!j});return j||{};}
 async function dropPhoto(p){if(inR2(p))await pbFetch(pKey(p),{method:'DELETE'});if(!p.startsWith('c/')||!PB){const{error}=await sb.storage.from('photos').remove([p]);if(error)throw Object.assign(error,{net:lost({error,status:error.status||error.statusCode})});}}
@@ -1538,7 +1540,7 @@ function goLive(session,fresh){netOn=session;line=true;startPresence(session.use
 function liveDb(){db.live();checkImport();setTimeout(signPhotos,500);setTimeout(tdSign,800);}
 /* checks the sign-in the app was opened with, now or as soon as there is internet. It has ended, or the account lost its access: the kept records go and the sign-in page comes. Another role: start again with it */
 async function verify(n=0){if(netOn||!kept)return;if(vfOn){vfNew=true;return;}vfOn=true;vfNew=false;clearTimeout(vfT);let next=0;
-  try{const{data:{session}}=await sb.auth.getSession();if(!session){if(Object.keys(localStorage).some(k=>/^sb-.+-auth-token$/.test(k)))throw new Error('no connection');return gone();}
+  try{const session=await sess();if(!session){if(Object.keys(localStorage).some(k=>/^sb-.+-auth-token$/.test(k)))throw new Error('no connection');return gone();}
     const w=await whoIs();if(!w.raw)return gone();
     const s=await KQ.signIn({uid:session.user.id,email:session.user.email||'',role:w.role,raw:w.raw});if(s.changed){for(let i=0;i<50&&window.GPPWork();i++)await new Promise(r=>setTimeout(r,100));window.GPPLeave=true;location.reload();return;}
     goLive(session,false);}
@@ -1563,7 +1565,7 @@ function accDraw(){const w=KQ&&KQ.ok?KQ.waiting:{n:0,bad:0},on=onLine(),p=$('ofp
   h+=on?ln(line?'ok':'wt',line?'Connected':'Connecting…',''):ln('no','No internet','The app keeps working. New statuses and photos of others arrive when there is internet.');
   if(KQ&&KQ.on)h+=accV&&accV.t?ln('ok','App and 3D model are on this device','Version of '+esc(t(accV.t))+', '+Math.round(accV.size/1048576)+' MB. It opens without internet.'):ln('wt','App and 3D model are being stored on this device','');
   if(n)h+=ln('wt',n+(n>1?' entries wait':' entry waits')+' to be sent',on?'Being sent now.':(n>1?'They are safe on this device and are':'It is safe on this device and is')+' sent when the app is open with internet.');
-  if(w.bad)h+=ln('bad',w.bad+(w.bad>1?' entries were':' entry was')+' not accepted',esc([...KQ.q.values()].map(e=>e.bad).find(Boolean)||'')+'<span class="ab"><button type="button" data-a="again">Try again</button><button type="button" data-a="drop">Remove</button></span>');
+  if(w.bad)h+=ln('bad',w.bad+(w.bad>1?' entries were':' entry was')+' not accepted',esc(([...KQ.q.values()].map(e=>e.bad).find(Boolean)||'').replace(/^.*(row-level security|only editors).*$/i,'Your account is not allowed to change this.'))+'<span class="ab"><button type="button" data-a="again">Try again</button><button type="button" data-a="drop">Remove</button></span>');
   const b=$('acb');if(b.innerHTML!==h)b.innerHTML=h;}
 async function signOut(b){b.disabled=true;const left=()=>KQ&&KQ.ok?KQ.waiting.n:0;if(left()&&netOn&&onLine()){b.textContent='Sending your last entries…';const k=KQ.kick();await Promise.race([k,new Promise(r=>setTimeout(r,8000))]);}
   const n=left();if(!confirm(n?n+(n>1?' entries have':' entry has')+' not been sent yet and would be lost. Sign out anyway?':'Sign out of GPP Work? You need internet to sign in again.')){b.disabled=false;b.textContent='Sign out';return;}
@@ -2079,7 +2081,7 @@ $('gps').addEventListener('click',()=>{if(gpsW==null)gpsOn();else if(!follow&&fi
 
 /* ---- one-time import of data from the Claude app ---- */
 async function decBytes(b){b=new Uint8Array(b);return new Uint8Array(await crypto.subtle.decrypt({name:'AES-GCM',iv:b.slice(0,12)},cryptoKey,b.slice(12)));}
-async function checkImport(){if(!isOwn)return;try{const{data}=await sb.from('docs').select('id').eq('coll','app').eq('id','imported').maybeSingle();if(data)return;
+async function checkImport(){if(!isOwn)return;try{const{data,error}=await sb.from('docs').select('id').eq('coll','app').eq('id','imported').maybeSingle();if(data||error)return;
   const r=await fetch('import/manifest.enc',{cache:'no-store'});if(!r.ok)return;const man=JSON.parse(new TextDecoder().decode(await decBytes(await r.arrayBuffer())));
   const bar=document.createElement('div');bar.id='impbar';bar.style.cssText='position:fixed;left:12px;right:12px;bottom:12px;z-index:40;background:#2f6fed;color:#fff;border-radius:12px;padding:12px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;box-shadow:0 6px 24px rgba(0,0,0,.35)';
   bar.innerHTML=`<span style="flex:1 1 200px">Copy ${man.docs.filter(d=>d.coll==='status').length} statuses and ${man.photos.length} photos from the Claude app into this one?</span><button type="button" style="height:44px;border:0;border-radius:8px;padding:0 16px;font:inherit;font-weight:700;cursor:pointer">Copy now</button>`;
@@ -2398,14 +2400,16 @@ const today=()=>bday(new Date());/* the site day, Asia/Baghdad */
 let curDay=today();setInterval(()=>{const t=today();if(t===curDay)return;curDay=t;let n=0;for(const it of items){if(it.top)continue;const s=dayEnd(it.s,it.sat||0);if(s===it.s)continue;it.s=s;n++;if(popIt===it)$('pf').querySelectorAll('.tri').forEach(g=>triSet(g,it.s[+g.dataset.pi]));paint(it);}if(n){totals();popPaint();}if(repOn)drawRep();},60000);
 let assets=null,downloads=null,photos=[],days=[];
 const blobUrl=p=>purls.get(p.a)||'';
+/* stands for a photo that is not on this device while there is no internet */
+const NOPH='data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" fill="none" stroke="#7d8db3" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><rect width="100" height="100" fill="#7d8db3" fill-opacity=".16" stroke="none"/><rect x="28" y="33" width="44" height="34" rx="5"/><circle cx="40" cy="44" r="4"/><path d="M30 63l13-11 8 7 8-9 12 12"/></svg>');
 function photoPop(it){const box=$('pph');box.hidden=!db;if(!db){$('phb').hidden=$('phg').hidden=true;return;}if(!$('phd').value)$('phd').value=today();$('phb').hidden=$('phg').hidden=!assets;$('phc').hidden=!assets;drawPh();}
 function drawPh(){const it=popIt;if(!it)return;const d=$('phd').value||today(),mine=photos.filter(p=>p.id===it.id),on=mine.filter(p=>p.d===d);
-  $('phl').innerHTML=on.map(p=>`<div class="ph"><img src="${esc(blobUrl(p))}" alt="${esc(p.c||it.id)}" data-u="${esc(blobUrl(p))}" loading="lazy">${assets?`<button type="button" data-del="${esc(p.k)}" aria-label="Delete photo">×</button>`:''}</div>`).join('');
-  const other=mine.length-on.length;$('phs').classList.toggle('z',!on.length);$('phs').textContent=(on.length?on.length+' photo'+(on.length>1?'s':'')+' on '+d:'No photos on '+d)+(other?` · ${other} on other days`:'')+(assets?'':' · only editors can add photos');}
+  $('phl').innerHTML=on.map(p=>`<div class="ph"><img src="${esc(blobUrl(p)||NOPH)}" alt="${esc(p.c||it.id)}" data-u="${esc(blobUrl(p))}" loading="lazy">${assets?`<button type="button" data-del="${esc(p.k)}" aria-label="Delete photo">×</button>`:''}</div>`).join('');
+  const other=mine.length-on.length;$('phs').classList.toggle('z',!on.length);$('phs').textContent=(on.length?on.length+' photo'+(on.length>1?'s':'')+' on '+d:'No photos on '+d)+(other?` · ${other} on other days`:'')+(assets?'':' · only editors can add photos')+(!onLine()&&on.some(p=>!blobUrl(p))?' · shown when there is internet':'');}
 $('phd').addEventListener('change',drawPh);
 let phT=null;$('phb').addEventListener('click',()=>{tdPhT=null;phT=popIt;$('phf').click();});$('phg').addEventListener('click',()=>{tdPhT=null;phT=popIt;$('phf2').click();});
 $('phl').addEventListener('click',async e=>{const del=e.target.closest('[data-del]');if(del){const p=photos.find(x=>x.k===del.dataset.del);if(!p||!confirm('Delete this photo for good?'))return;try{await db.doc('photos/'+p.k).delete();try{await assets.delete(p.a);}catch(_){}}catch(err){$('phs').textContent='Not deleted: '+(err&&err.message||'error');}return;}
-  const im=e.target.closest('img');if(im)window.open(im.dataset.u,'_blank');});
+  const im=e.target.closest('img');if(im&&im.dataset.u)window.open(im.dataset.u,'_blank');});
 /* photos are always re-encoded small before upload: longest side 1280 px, JPEG ~70% (about 150-300 KB) */
 async function shrink(file){const M=1280,Q=.7;let src=null,w=0,h=0;
   try{src=await createImageBitmap(file,{imageOrientation:'from-image'});w=src.width;h=src.height;}catch(_){try{src=await createImageBitmap(file);w=src.width;h=src.height;}catch(_){}}
@@ -2418,10 +2422,10 @@ const phSay=t=>{const e=$('phe');e.textContent=t;e.classList.toggle('bad',/not s
   try{const blob=await shrink(file);const a=await assets.upload(blob);const k=Date.now().toString(36)+Math.random().toString(36).slice(2,7);
     await db.doc('photos/'+k).set({id:it.id,d,a:a.id,c,at:Date.now()});$('phc').value='';phSay((files.length>1?n+' of '+files.length+' photos':'Photo')+' saved for '+d+' on '+idT(it));}
   catch(err){phSay('Photo not saved: '+(err&&err.message||'error'));break;}}
-  $('phb').disabled=$('phg').disabled=false;inp.value='';if(!$('phe').classList.contains('bad'))await waitSent(phSay,files.length);}
+  $('phb').disabled=$('phg').disabled=false;inp.value='';if(!$('phe').classList.contains('bad'))await waitSent(phSay,files.length,idT(it));}
 /* a photo is on the device at once; until it has arrived in the storage the others cannot see it, and the person should know */
-async function waitSent(say,n){if(!KQ||!KQ.ok)return;const left=()=>[...KQ.q.keys()].filter(p=>p.startsWith('pic:')).length;if(!left())return;if(onLine())for(let i=0;i<75&&left()&&KQ.net;i++)await new Promise(r=>setTimeout(r,200));
-  if(left())say(n>1?'The photos are kept on this device and are sent when there is internet.':'The photo is kept on this device and is sent when there is internet.');}
+async function waitSent(say,n,of){if(!KQ||!KQ.ok)return;const left=()=>[...KQ.q.keys()].filter(p=>p.startsWith('pic:')).length;if(!left())return;if(onLine())for(let i=0;i<75&&left()&&KQ.net;i++)await new Promise(r=>setTimeout(r,200));
+  if(left())say((n>1?'The photos':'The photo')+(of?' of '+of:'')+(n>1?' are kept on this device and are':' is kept on this device and is')+' sent when there is internet.');}
 for(const f of[$('phf'),$('phf2')])f.addEventListener('change',()=>hold(phAdd(f)));
 function applyPhotos(snap){setTimeout(signPhotos,0);phAll=snap.docs.map(d=>String((d.data()||{}).a||''));setTimeout(phMoveOffer,1500);photos=snap.docs.map(d=>{const v=d.data();return{k:d.id,id:canon(String(v.id||'')),d:String(v.d||''),a:String(v.a||''),c:String(v.c||''),at:+v.at||0};}).filter(p=>p.a&&byKey[key(p.id)]).sort((a,b)=>a.at-b.at);if(popIt)drawPh();if(repOn)drawRep();}
 function applyDays(snap){days=snap.docs.map(d=>{const v=d.data();return{id:canon(String(v.id||'')),d:String(v.d||''),s:Array.isArray(v.s)?v.s.map(x=>String(x??'')):[],p:Array.isArray(v.p)?v.p.map(x=>String(x??'')):null,at:+v.at||0,sq:v.sq};}).filter(x=>byKey[key(x.id)]);for(const x of days){const q=byKey[key(x.id)];if(q.sq!=null){const L=recL(q,x);x.s=onList(q,x.s,L);if(x.p)x.p=onList(q,x.p,L);}const rp=stg(q).indexOf(RP),h=repIn(q,x.s),raw=x.s.length,cu=cuIn(q,x.s),fr=frIn(q,x.s),s2=fromStore(q,x.s);/* a day record written before the repair stage existed shows no change of that stage */if(x.p)x.p=fromStore(q,x.p,rp>=0&&!h?s2[rp]:undefined);/* the same for an extra stage the record does not carry */if(x.p&&hasX(q)){const L=stg(q),bl=stgB(q).length-q.xn.length;q.xn.forEach((n,j)=>{if(raw<=bl+j){const i=L.indexOf(n);x.p[i]=s2[i];}});}/* and for the curing stages */if(x.p&&!cu)stg(q).forEach((n,i)=>{if(isCu(n))x.p[i]=s2[i];});/* and for the formwork removal stages */if(x.p&&!fr)stg(q).forEach((n,i)=>{if(isFr(n))x.p[i]=s2[i];});x.s=s2;}if(repOn)drawRep();popPaint();}
@@ -2569,10 +2573,10 @@ function repNote(mine){const c=[...new Set(mine.filter(p=>p.c).map(p=>p.c.trim()
 /* exported reports list the elements with a photo on the day plus every element that has an ongoing stage on that day (Ammar, 22 Dec) */
 function repShown(d,rows,ph){const out=rows.filter(it=>ph.some(q=>q.id===it.id)),have=new Set(out);for(const it of items)if(!it.top&&!have.has(it)&&stateOn(it,d).some(v=>s3(String(v??'').trim())===1))out.push(it);return out;}
 function prevState(id,d){let best=null;for(const x of days)if(x.id===id&&x.d<d&&(!best||x.d>best.d))best=x;return best?(d>RESET0?offOng(best.s):best.s):[];}
-function upPro(E,src){const pics=E.mine.length?`<div class="pics${E.mine.length>1?' n2':''}">`+E.mine.map(p=>`<img src="${esc(src(p))}" alt="">`).join('')+'</div>':'<div class="nopic">No photo</div>';
+function upPro(E,src){const pics=E.mine.length?`<div class="pics${E.mine.length>1?' n2':''}">`+E.mine.map(p=>`<img src="${esc(src(p)||NOPH)}" alt="">`).join('')+'</div>':'<div class="nopic">No photo</div>';
   return`<div class="up">${pics}<div class="tx"><p class="ds"><b>${esc(E.subj)}:</b> ${esc(E.txt)} <b style="color:${col(E.p)}">${Math.round(E.p*100)}%</b></p></div></div>`;}
 function upHtml(it,d,touched,ph,src){const x=touched.get(it.id),s=x?x.s:stateOn(it,d),p0=x&&x.p?x.p:prevState(it.id,d),names=stg(it),mine=ph.filter(p=>p.id===it.id),pc=v=>Math.round(v*100)+'%';
-  const pics=mine.length?`<div class="pics${mine.length>1?' n2':''}">`+mine.map(p=>`<img src="${esc(src(p))}" alt="${esc(p.c||it.id)}" data-u="${esc(src(p))}">`).join('')+'</div>':'<div class="nopic">No photo</div>';
+  const pics=mine.length?`<div class="pics${mine.length>1?' n2':''}">`+mine.map(p=>`<img src="${esc(src(p)||NOPH)}" alt="${esc(p.c||it.id)}" data-u="${esc(src(p))}">`).join('')+'</div>':'<div class="nopic">No photo</div>';
   const caps=mine.filter(p=>p.c).map(p=>`<div class="cap">${esc(new Date(p.at).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}))} · ${esc(p.c)}</div>`).join('');
   let chg='';if(x){const li=names.map((n,i)=>{const a=String(p0[i]??'').trim(),b=String(s[i]??'').trim();return s3(a)!==s3(b)?`<li>${esc(sn(it,n))}: ${lab(a)} → <b>${lab(b)}</b></li>`:'';}).filter(Boolean).join('');chg=li?`<ul class="chg">${li}</ul>`:'<ul class="chg"><li>No stage change</li></ul>';}
   else chg=`<ul class="chg"><li>${esc(ongText(it,s)||'Photo only, no stage change')}</li></ul>`;
@@ -2585,7 +2589,7 @@ $('rd').value=today();
 $('rd').addEventListener('change',drawRep);
 const shiftDay=n=>{const v=($('rd').value||today()).split('-').map(Number),dt=new Date(v[0],v[1]-1,v[2]+n);$('rd').value=dt.getFullYear()+'-'+String(dt.getMonth()+1).padStart(2,'0')+'-'+String(dt.getDate()).padStart(2,'0');drawRep();};
 $('rprev').addEventListener('click',()=>shiftDay(-1));$('rnext').addEventListener('click',()=>shiftDay(1));
-$('rbody').addEventListener('click',e=>{const im=e.target.closest('img');if(im)window.open(im.dataset.u,'_blank');});
+$('rbody').addEventListener('click',e=>{const im=e.target.closest('img');if(im&&im.dataset.u)window.open(im.dataset.u,'_blank');});
 $('rdl').addEventListener('click',async()=>{const d=$('rd').value||today();$('rmsg').textContent='Preparing report…';
   try{const{ph}=repData(d),map=new Map();
     for(const p of ph){try{const b=await (await fetch(blobUrl(p))).blob();map.set(p.k,await new Promise(r=>{const fr=new FileReader();fr.onload=()=>r(fr.result);fr.readAsDataURL(b);}));}catch(_){map.set(p.k,'');}}

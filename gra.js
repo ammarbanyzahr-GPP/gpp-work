@@ -1,17 +1,17 @@
 // GPP Work · perimeter of the GRA (ditch, berm and T walls), for information only.
 // Ammar 24 Dec: "model the GRA ditch, berm and T walls".
-// The items come with the equipment (eq.enc, type EQP, All tab) and are made from drawing 230003 rev 05 by project files gra-perimeter/gragen.py.
+// The items come with the equipment (eq.enc, type EQP, All tab) and are made by project files gra-perimeter/gragen.py from drawing 230003 rev 05 and the Early Works drawings of the perimeter (layout 230054 rev 04, T wall unit 230070 rev 02).
+// The ground of the perimeter (graded strip, natural ground, the open band in the flat ground sheet) is in roads.enc and drawn by m3d.js and m3dreal.js.
 // Ditch and berm are ordinary solids of m3d.js. This file, loaded with them, adds what the solids alone cannot do:
-//   cut   (item)  areas where the ground is open: the ground sheet of the progress look and the sand of the realistic look are left out there
 //   site  (item)  its upper faces are ground: the walker goes down into the ditch and over the berm, and the site lines of the plan inside its outline follow it
-//   tw    (item)  rows of T wall units: {z: level of the underside, r: [[E, N, angle, number of units, length factor], ...]}, one unit every 1.36 m to the north (0) or east (90).
+//   tw    (item)  rows of T wall units: {r: [[E, N, angle, number of units, length factor, level of the underside, 1 = no razor wire], ...]}, one unit every 1.36 m to the north (0) or east (90).
 //                 The solids of these items with pk are plain bodies for taps and outlines only; the units are drawn here as instances of one shape,
 //                 with their joints and the razor wire near the camera and as plain rows further away.
 
 const PITCH = 1.36, UNIT = 1.35, ROW = 16;                                   // m; units per row piece
-const HB = 0.5475, HS = 0.16, H1 = 0.32, H2 = 0.641, H3 = 3.659;             // half base, half wall, top of the base edge, foot of the wall, top (section 1 of 230003, sheet 2)
+const HB = 0.5, HS = 0.15, H1 = 0.2, H2 = 0.45, H3 = 3.6;                    // half base, half wall, top of the base edge, foot of the wall, top (230070 rev 02)
 const LA = 0.725, SA = 0.625, LB = 0.55, SB = 0.45, CH = 0.02;               // ends of the two halves of a unit (they interlock by 100 mm), of the base edge, and the bevel of the joint
-const WIRE = { y: 4.104, r: 0.295, arm: [0.345, 4.014] };                    // centre and radius of the razor wire coil, tip of the Y post, above the underside of the unit
+const WIRE = { y: 4.04, r: 0.3, arm: [0.431, 4.031] };                       // centre and radius of the razor wire coil, tip of the Y post, above the underside of the unit
 const NEAR = 160, NEARW = 90, CAP = 900, CAPW = 220, TURNS = 4, SEG = 12;    // m, m, most units drawn in detail, most with wire; turns of the coil per unit and lines per turn
 const LOOK = { c: ['#a9a8a4', 'SCREED', 1], j: ['#6e6c67', 'SCREED', 0.55], g: ['#9ba1a7', 'GALV', 0.8] };   // concrete, joint, galvanised steel: [realistic colour, surface, shade in the progress look]
 
@@ -42,7 +42,7 @@ function postShape() { const g = new Shape(), t = 0.02; for (const s of [1, -1])
 const coil = (() => { const o = [], at = i => { const t = i / SEG * 2 * Math.PI; return [Math.cos(t) * WIRE.r, (i / (SEG * TURNS) - 0.5) * PITCH, WIRE.y + Math.sin(t) * WIRE.r]; }; for (let i = 0; i < SEG * TURNS; i++) o.push(at(i), at(i + 1)); return o; })();
 
 export function create({ THREE, scene, camera, E0, N0, FGL, shade, colour, gridOf, levelAt, LVL }) {
-  let RL = null, shown = false, last = null, grid = null, lid = null, lines = null, edges = null, wire = null; const U = [], C = [], mesh = [], region = [];   // U: units, C: row pieces [x, y, z, angle, length factor, units from, to]
+  let RL = null, shown = false, last = null, grid = null, lines = null, edges = null, wire = null; const U = [], C = [], mesh = [], region = [];   // U: units, C: row pieces [x, y, z, angle, length factor, units from, to]
   const dir = a => { const t = a * Math.PI / 180; return [Math.cos(t), Math.sin(t)]; };
   const own = new THREE.MeshBasicMaterial({ vertexColors: true }), none = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false }), wireM = new THREE.LineBasicMaterial({ transparent: true, opacity: 0.8 });
 
@@ -57,18 +57,15 @@ export function create({ THREE, scene, camera, E0, N0, FGL, shade, colour, gridO
 
   function load(L) {
     for (const it of L) { if (it.site) for (const g of it.g) region.push(g.p); if (!it.tw) continue;
-      for (const [e, n, a, c, f = 1] of it.tw.r) { const [cs, sn] = dir(a), dx = a === 90 ? 1 : -sn, dn = a === 90 ? 0 : cs;   // the row runs east for 90, else along the unit
-        for (let i = 0; i < c; i += ROW) { const k = Math.min(ROW, c - i), u0 = U.length; for (let j = i; j < i + k; j++) U.push([e + dx * PITCH * j - E0, it.tw.z - FGL, N0 - n - dn * PITCH * j, a, f]); const m = (U[u0][0] + U[U.length - 1][0]) / 2, z = (U[u0][2] + U[U.length - 1][2]) / 2; C.push([m, it.tw.z - FGL, z, a, c === 1 ? f : (k * PITCH + (i + k < c ? 0 : UNIT - PITCH)) / UNIT, u0, U.length]); } } }
+      for (const [e, n, a, c, f = 1, lv = FGL, bare = 0] of it.tw.r) { const [cs, sn] = dir(a), dx = a === 90 ? 1 : -sn, dn = a === 90 ? 0 : cs;   // the row runs east for 90, else along the unit
+        for (let i = 0; i < c; i += ROW) { const k = Math.min(ROW, c - i), u0 = U.length; for (let j = i; j < i + k; j++) U.push([e + dx * PITCH * j - E0, lv - FGL, N0 - n - dn * PITCH * j, a, f, bare]); const m = (U[u0][0] + U[U.length - 1][0]) / 2, z = (U[u0][2] + U[U.length - 1][2]) / 2; C.push([m, lv - FGL, z, a, c === 1 ? f : (k * PITCH + (i + k < c ? 0 : UNIT - PITCH)) / UNIT, u0, U.length]); } } }
     // instances per direction of the wall, because the shade of a face is part of the shape
     const S = { unit: unitShape(), row: rowShape(), post: postShape() }, add = (kind, a, n, mat) => { const g = geometry(S[kind], a), m = new THREE.InstancedMesh(g, mat || own, Math.max(1, n)); m.frustumCulled = false; m.renderOrder = 1; m.visible = false; m.count = 0; scene.add(m); const q = { m, g, kind, a, cap: n, mat }; mesh.push(q); return q; };
     for (const a of new Set(U.map(u => u[3]))) { const nu = U.filter(u => u[3] === a).length, rows = C.filter(c => c[3] === a); add('unit', a, Math.min(CAP, nu)); add('row', a, rows.length); add('post', a, Math.min(CAPW, nu));
       const s = add('row', a, rows.length, none); s.cast = true; rows.forEach((c, i) => put(s.m, i, c[0], c[1], c[2], a, c[4])); s.m.count = rows.length; }   // the shadow of the walls: always all rows, never seen themselves, so it does not change when the detail moves with the camera
     const wg = new THREE.BufferGeometry(); wg.setAttribute('position', new THREE.BufferAttribute(new Float32Array(CAPW * coil.length * 3), 3).setUsage(THREE.DynamicDrawUsage)); wg.setDrawRange(0, 0); wire = new THREE.LineSegments(wg, wireM); wire.frustumCulled = false; wire.renderOrder = 1; wire.visible = false; scene.add(wire);
-    // the lid over ditch and berm: not drawn itself, it marks its pixels, and the ground is left out where the mark is
-    const P = []; for (const it of L) for (const q of it.cut || []) { const v = q.map(p => [p[0] - E0, 0.004, N0 - p[1]]), up = (v[1][2] - v[0][2]) * (v[2][0] - v[0][0]) - (v[1][0] - v[0][0]) * (v[2][2] - v[0][2]) > 0; for (const [a, b, c] of [[0, 1, 2], [0, 2, 3]]) P.push(...v[a], ...(up ? [...v[b], ...v[c]] : [...v[c], ...v[b]])); }
-    const lg = new THREE.BufferGeometry(); lg.setAttribute('position', new THREE.BufferAttribute(new Float32Array(P), 3)); lid = new THREE.Mesh(lg, new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false, stencilWrite: true, stencilRef: 1, stencilFunc: THREE.AlwaysStencilFunc, stencilZPass: THREE.ReplaceStencilOp })); lid.frustumCulled = false; lid.visible = false; scene.add(lid);
-    // where the walker stands: the upper faces of ditch, berm and gravel bed
-    const T = []; for (const it of L) if (it.site || it.tw) for (const s of (LVL.get(it) || { P: [] }).P) { if (s.k !== 'm' || s.pk) continue; const v = new Float32Array(s.m.length); for (let i = 0; i < v.length; i += 3) { v[i] = s.w[0] + s.m[i] / 1000 - E0; v[i + 1] = s.w[2] + s.m[i + 2] / 1000 - FGL; v[i + 2] = N0 - s.w[1] - s.m[i + 1] / 1000; }
+    // where the walker stands: the upper faces of ditch and berm
+    const T = []; for (const it of L) if (it.site) for (const s of (LVL.get(it) || { P: [] }).P) { if (s.k !== 'm' || s.pk) continue; const v = new Float32Array(s.m.length); for (let i = 0; i < v.length; i += 3) { v[i] = s.w[0] + s.m[i] / 1000 - E0; v[i + 1] = s.w[2] + s.m[i + 2] / 1000 - FGL; v[i + 2] = N0 - s.w[1] - s.m[i + 1] / 1000; }
       for (let i = 0; i < s.i.length; i += 3) { const [a, b, c] = [s.i[i] * 3, s.i[i + 1] * 3, s.i[i + 2] * 3]; if ((v[b + 2] - v[a + 2]) * (v[c] - v[a]) - (v[b] - v[a]) * (v[c + 2] - v[a + 2]) > 0.01) T.push([v, a, b, c]); } }
     grid = gridOf(T); theme(); }
 
@@ -77,24 +74,24 @@ export function create({ THREE, scene, camera, E0, N0, FGL, shade, colour, gridO
     const N = {}, D = C.map(c => [Math.hypot(Math.max(0, Math.abs(p.x - c[0]) - (c[3] === 90 ? 10.9 : 0)), p.y - c[1], Math.max(0, Math.abs(p.z - c[2]) - (c[3] === 0 ? 10.9 : 0))), c]).sort((a, b) => a[0] - b[0]);
     for (const q of mesh) if (!q.cast) { q.m.count = 0; N[q.kind + q.a] = q; } const w = wire.geometry.attributes.position.array; let nw = 0;
     for (const [d, c] of D) { const u = N['unit' + c[3]], o = N['post' + c[3]]; if (d < NEAR && u.m.count + c[6] - c[5] <= u.cap) { for (let i = c[5]; i < c[6]; i++) { const v = U[i]; put(u.m, u.m.count++, v[0], v[1], v[2], v[3], v[4]);
-          if (d < NEARW && nw < CAPW && o.m.count < o.cap) { put(o.m, o.m.count++, v[0], v[1], v[2], v[3], 1); const [cs, sn] = dir(v[3]); let k = nw++ * coil.length * 3; for (const q of coil) { const y = q[1] * v[4]; w[k++] = v[0] + q[0] * cs - y * sn; w[k++] = v[1] + q[2]; w[k++] = v[2] - q[0] * sn - y * cs; } } } }
+          if (!v[5] && d < NEARW && nw < CAPW && o.m.count < o.cap) { put(o.m, o.m.count++, v[0], v[1], v[2], v[3], 1); const [cs, sn] = dir(v[3]); let k = nw++ * coil.length * 3; for (const q of coil) { const y = q[1] * v[4]; w[k++] = v[0] + q[0] * cs - y * sn; w[k++] = v[1] + q[2]; w[k++] = v[2] - q[0] * sn - y * cs; } } } }
       else { const r = N['row' + c[3]]; put(r.m, r.m.count++, c[0], c[1], c[2], c[3], c[4]); } }
     for (const k in N) { const a = N[k].m.instanceMatrix; a.clearUpdateRanges(); if (N[k].m.count) { a.addUpdateRange(0, N[k].m.count * 16); a.needsUpdate = true; } }
     const a = wire.geometry.attributes.position; a.clearUpdateRanges(); if (nw) { a.addUpdateRange(0, nw * coil.length * 3); a.needsUpdate = true; } wire.geometry.setDrawRange(0, nw * coil.length); }
 
   // vis: the items are on the shown tab
-  function show(vis) { if (vis && !shown) last = null; shown = vis; for (const q of mesh) q.m.visible = vis && (!q.cast || !!RL); wire.visible = vis; lid.visible = vis; lid.renderOrder = RL ? -3.5 : 2; if (lines) { lines.visible = !vis; edges.visible = vis && !RL; } }
+  function show(vis) { if (vis && !shown) last = null; shown = vis; for (const q of mesh) q.m.visible = vis && (!q.cast || !!RL); wire.visible = vis; if (lines) { lines.visible = !vis; edges.visible = vis && !RL; } }
   function look(r) { RL = r || null; for (const q of mesh) { if (RL) { dress(q.g); if (q.cast) RL.cast(q.m); } if (!q.cast) q.m.material = RL ? RL.mat : own; } theme(); show(shown); }
   function theme() { own.color.copy(colour()); wireM.color.set(RL ? '#8b9196' : own.color); if (edges) edges.material.color.copy(own.color).multiplyScalar(0.45); }
 
   const inside = (P, x, z, t) => { let s = 0; for (let i = 0; i < P.length; i++) { const a = P[i], b = P[(i + 1) % P.length], ex = b[0] - a[0], ey = b[1] - a[1], d = (ex * (N0 - z - a[1]) - ey * (x + E0 - a[0])) / Math.hypot(ex, ey); if (Math.abs(d) <= t) continue; if (s && Math.sign(d) !== s) return false; s = Math.sign(d); } return true; };   // P: convex, plan coordinates
   const open = (x, z, t = 0) => region.some(P => inside(P, x, z, t));
-  // the site lines of the plan that run inside ditch and berm: a drawing of their own, flat while the solids are not shown and on their edges while they are
+  // the site lines of the plan that run inside ditch and berm: a drawing of their own, on the natural ground while the solids are not shown and on their edges while they are. Called when both the lines and the ground levels are there
   function split(roads) { if (lines || !region.length || !roads) return; const p = roads.geometry.attributes.position.array, a = [], b = []; for (let i = 0; i < p.length; i += 6) (open(p[i], p[i + 2], 0.05) && open(p[i + 3], p[i + 5], 0.05) ? b : a).push(...p.subarray(i, i + 6));
     const geo = q => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(q), 3)); return g; }; roads.geometry.dispose(); roads.geometry = geo(a); lines = new THREE.LineSegments(geo(b), roads.material); lines.frustumCulled = false; lines.renderOrder = roads.renderOrder; scene.add(lines);
-    const e = [], y = (x, z) => (levelAt(grid, x, z, 0.06) || 0) + 0.03;   // in short pieces: a line of a kilometre loses its depth, and one across the corner has to follow the slopes
-    for (let i = 0; i < b.length; i += 6) { const dx = b[i + 3] - b[i], dz = b[i + 5] - b[i + 2], n = Math.ceil(Math.hypot(dx, dz) / (Math.min(Math.abs(dx), Math.abs(dz)) > 0.1 ? 0.5 : 5)); let q = null; for (let j = 0; j <= n; j++) { const x = b[i] + dx * j / n, z = b[i + 2] + dz * j / n, w = [x, y(x, z), z]; if (q) e.push(...q, ...w); q = w; } }
+    const e = [], y = (x, z, h) => (levelAt(grid, x, z, 0.06) ?? h) + 0.03;   // in short pieces: a line of a kilometre loses its depth, and one across the corner has to follow the slopes
+    for (let i = 0; i < b.length; i += 6) { const dx = b[i + 3] - b[i], dz = b[i + 5] - b[i + 2], n = Math.ceil(Math.hypot(dx, dz) / (Math.min(Math.abs(dx), Math.abs(dz)) > 0.1 ? 0.5 : 5)); let q = null; for (let j = 0; j <= n; j++) { const x = b[i] + dx * j / n, z = b[i + 2] + dz * j / n, w = [x, y(x, z, b[i + 1] + (b[i + 4] - b[i + 1]) * j / n), z]; if (q) e.push(...q, ...w); q = w; } }
     edges = new THREE.LineSegments(geo(e), new THREE.LineBasicMaterial()); edges.frustumCulled = false; edges.renderOrder = 1; scene.add(edges); theme(); show(shown); }
 
-  return { load, tick, show, look, theme, split, open, level: (x, z) => shown && grid ? levelAt(grid, x, z) : null, get count() { return U.length; }, dbg: { mesh, U, C, get lid() { return lid; }, get lines() { return lines; }, get edges() { return edges; }, get wire() { return wire; } } };
+  return { load, tick, show, look, theme, split, open, level: (x, z) => shown && grid ? levelAt(grid, x, z) : null, get count() { return U.length; }, dbg: { mesh, U, C, get lines() { return lines; }, get edges() { return edges; }, get wire() { return wire; } } };
 }

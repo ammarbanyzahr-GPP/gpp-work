@@ -33,7 +33,7 @@ h1{font:700 22px/1.1 "Red Hat Display",sans-serif;margin:0}
 .ramp{width:160px;height:10px;border-radius:5px;background:linear-gradient(90deg,hsl(0 80% 48%),hsl(57 80% 48%),hsl(115 70% 40%),hsl(172 75% 40%),hsl(230 80% 50%))}
 #sync{font-size:12px;opacity:.75}
 body.sumv main,body.repv main{display:none}#rep{flex:1;overflow:auto;padding:18px}#rep[hidden]{display:none}.rpt b{font-size:18px;margin-right:6px}.ru{margin:18px 0 0;padding:7px 10px;border-radius:8px;font-size:15px;text-transform:uppercase;letter-spacing:.03em;background:color-mix(in srgb,var(--ink) 10%,transparent)}.rb{margin:12px 0 0;padding-bottom:3px;font-size:14px;border-bottom:1px solid var(--line)}.ups{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:10px;margin-top:8px}.up{border:1px solid var(--line);border-radius:12px;background:var(--panel);overflow:hidden;display:flex;flex-direction:row;align-items:flex-start}.up .pics{display:grid;grid-template-columns:1fr;gap:2px;flex:0 0 104px}.up .pics.n2{flex-basis:168px}.up .nopic{flex:0 0 104px}.up .tx{flex:1;min-width:0}.up img{width:100%;aspect-ratio:4/3;object-fit:cover;display:block;cursor:zoom-in}.up .nopic{aspect-ratio:4/3;display:flex;align-items:center;justify-content:center;opacity:.5;font-size:13px;background:color-mix(in srgb,var(--ink) 6%,transparent)}.up .tx{padding:10px 12px;font-size:13px;line-height:1.45}.up .tx h4{margin:0 0 2px;font-size:15px;display:flex;justify-content:space-between;gap:8px}.up .cap{opacity:.8;font-style:italic}.up .chg{margin:6px 0 0;padding:0;list-style:none}.up .chg li{padding:2px 0;border-top:1px solid var(--line)}.up .chg s{opacity:.6}.tabs{display:flex;gap:4px}.tabs button{background:transparent;color:#fff;border:1px solid rgba(255,255,255,.35);border-radius:8px;padding:6px 14px;font:inherit;font-weight:600;cursor:pointer}.tabs button.on{background:#fff;color:var(--band)}
-#sum{flex:1;overflow:auto;padding:18px;display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:14px;align-content:start}#sum[hidden]{display:none}.sc{border:1px solid var(--line);border-radius:12px;padding:14px;background:var(--panel)}.sc h3{margin:0 0 4px;font-size:16px;display:flex;justify-content:space-between}.sc .big{font-size:30px;font-weight:800}.sc small{opacity:.75}.bar{height:10px;border-radius:5px;background:color-mix(in srgb,var(--ink) 12%,transparent);overflow:hidden;margin:8px 0}.bar i{display:block;height:100%}.st{display:grid;grid-template-columns:110px 1fr 44px;gap:4px 8px;align-items:center;font-size:13px;margin-top:8px}.st .bar{margin:0;height:8px}.sc.all{grid-column:1/-1}.st.uq{grid-template-columns:minmax(120px,260px) 1fr 44px minmax(110px,auto)}.st.uq small{text-align:right;white-space:nowrap}@media(max-width:600px){.st.uq{grid-template-columns:1fr 44px}.st.uq .bar{grid-column:1/-1;order:2}.st.uq small{grid-column:1/-1;text-align:left;margin-bottom:6px}}
+#sum{flex:1;overflow:auto;padding:18px;display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:14px;align-content:start}#sum[hidden]{display:none}.sc{border:1px solid var(--line);border-radius:12px;padding:14px;background:var(--panel)}.sc h3{margin:0 0 4px;font-size:16px;display:flex;justify-content:space-between}.sc .big{font-size:30px;font-weight:800}.sc small{opacity:.75}.bar{height:10px;border-radius:5px;background:color-mix(in srgb,var(--ink) 12%,transparent);overflow:hidden;margin:8px 0}.bar i{display:block;height:100%}.st{display:grid;grid-template-columns:110px 1fr 44px;gap:4px 8px;align-items:center;font-size:13px;margin-top:8px}.st .bar{margin:0;height:8px}.sc.all{grid-column:1/-1}.st.uq{grid-template-columns:minmax(120px,260px) 1fr 44px minmax(110px,auto)}.st.uq small{text-align:right;white-space:nowrap}@media(max-width:600px){.st.uq{grid-template-columns:1fr 44px;grid-auto-flow:row dense}.st.uq .bar{grid-column:1/-1}.st.uq small{grid-column:1/-1;text-align:left;margin-bottom:6px}}
 main{flex:1;display:grid;grid-template-columns:minmax(0,1fr) 520px;min-height:0}
 #mapwrap{position:relative;background:var(--map);border-inline-end:1px solid var(--line);overflow:hidden;touch-action:none}
 svg#map{width:100%;height:100%;display:block;cursor:grab;user-select:none}
@@ -218,7 +218,7 @@ body.archv #items .it:not(.t-FEX):not(.t-FND):not(.t-COL):not(.t-BM):not(.t-SLB)
 body.archv #items path.ln{fill:none!important}
 body.archv #items,body.archv #gtgf,body.archv #bld,body.archv #parts{pointer-events:none}
 body.archv #labs text:not(.t-FND),body.archv #eqn,body.archv #gtgf text,body.archv #bld text{opacity:.25}
-body.archv .maplegend{display:none}
+body.archv:not(.v3d) .maplegend{display:none}
 body.archv #bg,body.archv #bg2{opacity:.45}
 #units{pointer-events:none}#warns{pointer-events:none}#warns text{font-family:Arial,sans-serif;font-weight:700;font-size:1.3px;fill:#dc2626;paint-order:stroke;stroke:light-dark(#fff,#111);stroke-width:.25px}#warns circle{fill:#dc2626}body.archv #warns,body.fdnv #warns,body.strv #warns{display:none}#units .ur{fill:hsl(var(--uh) 70% 50%/.07);stroke:hsl(var(--uh) 60% 50%/.4);stroke-width:1px;stroke-dasharray:6 4;vector-effect:non-scaling-stroke}
 #units text{font-family:Arial,sans-serif;font-weight:700;text-anchor:middle;dominant-baseline:central;fill:light-dark(hsl(var(--uh) 55% 32%),hsl(var(--uh) 60% 75%))}
@@ -275,7 +275,7 @@ body.todov main{display:none}#todo{flex:1;overflow:auto;padding:18px}#todo[hidde
 .tabs button #tdn{font-style:normal;font-size:11px;font-weight:700;min-width:17px;height:17px;line-height:17px;border-radius:9px;background:#e5484d;color:#fff;text-align:center;padding:0 4px;box-sizing:border-box}.tabs button #tdn[hidden]{display:none}
 #ptd[data-n]::after{content:attr(data-n);position:absolute;top:-6px;right:-6px;min-width:16px;height:16px;line-height:16px;border-radius:8px;background:#e5484d;color:#fff;font-size:10.5px;font-weight:700;text-align:center;padding:0 3px;box-sizing:border-box}
 #ptdl{margin:0 0 8px}#ptdl .tdl{margin:0 0 6px}#ptdl .tdl li{padding:6px 0;gap:8px}#ptdl .tdx{font-size:13.5px}#ptdl .tdc{flex-basis:22px;width:22px;height:22px}#ptdl input{height:34px;flex:1 1 120px;font-size:13.5px}#ptdf button{height:34px;padding:0 12px;font-size:13.5px}#ptdl small{display:block;color:#e5484d;font-size:12.5px}
-@media(max-width:700px){#todo{padding:12px 12px 90px}.tabs button{position:relative}.tabs button #tdn{position:absolute;top:2px;left:calc(50% + 6px)}#tdf input[type=date]{flex:1}}
+@media(max-width:700px){#todo{padding:12px 12px 90px}.tabs button{position:relative}.tabs button #tdn{position:absolute;top:2px;left:calc(50% + 6px)}#tdf input[type=date]{flex:1 1 150px}#tdf #tdt{flex:1 1 100%}}
 body.histv main{display:none}#hist{flex:1;overflow:auto;padding:18px}#hist[hidden]{display:none}#hist h3{margin:18px 0 6px;font-size:15px}
 #hist .ht{width:100%;max-width:900px;border-collapse:collapse;font-size:14px}#hist .ht th,#hist .ht td{text-align:left;padding:7px 10px;border-bottom:1px solid var(--line)}#hist .ht th{color:var(--mute);font-weight:600;font-size:12px}
 #hist pre{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px;overflow:auto;font-size:12px;max-width:900px;user-select:all}#hist button{height:36px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink);font:inherit;padding:0 12px;cursor:pointer}#hist p{max-width:700px}
@@ -330,7 +330,7 @@ tbody tr:nth-child(even) td{background:color-mix(in srgb,var(--ink) 3%,transpare
 #sum{padding:16px;gap:12px}.sc{border-radius:14px;background:var(--panel);box-shadow:var(--sh);border-color:var(--line)}
 #rdl{display:none!important}
 #rep{padding:16px}.rpt{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:10px 12px;box-shadow:var(--sh)}
-.rpt button{height:40px}#rpdf{background:#e0115f}#rwa{background:#1faa59;color:#fff}
+.rpt button{height:40px}@media(max-width:600px){#rep .rpt>b{flex:1 1 100%}#rep .rpt>#rd{flex:1 1 130px;height:40px}#rep .rpt>#rpdf,#rep .rpt>#rwa{flex:1 1 130px}}#rpdf{background:#e0115f}#rwa{background:#1faa59;color:#fff}
 .up{border-radius:14px;box-shadow:var(--sh)}
 @media(max-width:900px){
   body{height:100dvh;overflow:hidden;padding-bottom:calc(62px + env(safe-area-inset-bottom))}
@@ -442,7 +442,7 @@ body.allv svg.near .lab.t-FND:not(.pb){display:inline!important;fill:light-dark(
   #pop #phe{order:8;font-size:12px}
   #pop #ppart{order:10}#pop #plv{order:11}#pop #pdb{order:12}#pop #phd{order:13;flex:0 0 auto;height:32px}#pop #phc{order:13;flex:1 1 0;height:32px;margin:0}
   #pop:not(.more) :is(#ppart,#plv,#pdb,#phd,#phc,#phs.z){display:none!important}
-  #pop:not(.more) #pnote{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}#pop:not(.more) #pnote:empty{display:none}
+  #pop:not(.more) #pnote{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;padding-bottom:0;border-bottom:5px solid transparent}#pop:not(.more) #pnote:empty{display:none}
   #bpop,#fpop{padding:10px 12px}#bpop .hd b,#fpop .hd b{font-size:15px}#bpop small,#fpop small{margin-top:2px}
   #bpop .bb,#fpop .bb{flex-direction:row;gap:6px;margin-top:8px}#bpop .bb button,#fpop .bb button{flex:1;padding:7px 8px;font-size:13px;text-align:center}
 }
@@ -743,7 +743,7 @@ function drawTable(){
     if(pf&&p.id!==pf) continue;
     const its=items.filter(i=>i.ty===p.id&&(!p.lk||lsK(i)===p.lk)&&!!i.fl===!!p.fl&&!!i.sf===!!p.sf&&!!i.bf===!!p.bf&&!!i.pb===!!p.pb&&!!i.stl===!!p.stl&&!!i.rw===!!p.rw&&(p.id!=='FND'||!!i.st||(!!i.u2f===!!p.u2&&!!i.bk===!!p.bk))&&(i.arc||(i.st?i.st.join('|'):'')===(p.tk||''))&&(p.id!=='FEX'||x4(i)===!!p.u2x)&&(p.id!=='PIPE'||wsK(i)===(p.wsk||0))&&(!q||i.id.toLowerCase().includes(q)||(i.tg||'').toLowerCase().includes(q))).sort((a,b)=>idT(a).localeCompare(idT(b),undefined,{numeric:true}));
     if(!its.length) continue;
-    const mix=!its[0].gs&&its.some(i=>i.st!==its[0].st),nc=(mix?Math.max(...its.map(i=>i.s.length)):stg(its[0]).length)+2;h+=`<table style="min-width:${144+(nc-2)*(nc>9?80:74)}px"><colgroup><col style="width:112px">${'<col>'.repeat(nc-2)}<col style="width:52px"></colgroup><thead><tr class="ph" data-p="${esc(p.id)}"><td colspan="${nc}">${esc(p.name)} <span data-pp="${esc(p.id)}"></span></td></tr><tr class="ch"><th>Item</th>${mix?`<th colspan="${nc-2}">Stages in order (each room follows its own row of the finishing schedule)</th>`:stg(its[0]).map(n=>`<th>${sn(its[0],n).replace(/^(Exca|Back|Pro|Sub)/,'$1&shy;')}</th>`).join('')}<th>%</th></tr></thead><tbody>`;
+    const mix=!its[0].gs&&its.some(i=>i.st!==its[0].st),nc=(mix?Math.max(...its.map(i=>i.s.length)):stg(its[0]).length)+2;h+=`<table style="min-width:${154+(nc-2)*(nc>9?80:74)}px"><colgroup><col style="width:122px">${'<col>'.repeat(nc-2)}<col style="width:52px"></colgroup><thead><tr class="ph" data-p="${esc(p.id)}"><td colspan="${nc}">${esc(p.name)} <span data-pp="${esc(p.id)}"></span></td></tr><tr class="ch"><th>Item</th>${mix?`<th colspan="${nc-2}">Stages in order (each room follows its own row of the finishing schedule)</th>`:stg(its[0]).map(n=>`<th>${sn(its[0],n).replace(/^(Exca|Back|Pro|Sub)/,'$1&shy;')}</th>`).join('')}<th>%</th></tr></thead><tbody>`;
     for(const it of its){
       h+=`<tr data-k="${key(it.id)}"><td class="nm" title="${it.g.length?'Show on plan':'Not drawn on the plan'}">${esc(idT(it))}${it.g.length?'':' *'}${it.arc&&(it.ty==='ARM'||it.ty==='LSC')?`<small class="rn">${esc(it.nm||'')}</small>`:it.m?`<small class="rn">${esc(it.info||'')}</small>`:''}</td>`+
         it.s.map((_,i)=>`<td>${mix?`<small class="sn">${esc(sn(it,stg(it)[i]))}</small>`:''}${tri(`data-i="${i}"`,it.s[i],idT(it)+' '+sn(it,stg(it)[i]))}</td>`).join('')+(mix?'<td></td>'.repeat(nc-2-it.s.length):'')+`<td><span class="pc"></span></td></tr>`;
@@ -950,9 +950,10 @@ function hidePop(){if(!popIt)return;popIt=null;$('pop').classList.remove('on');b
 function popPaint(){if(!popIt)return;$('pf').querySelectorAll('.sd').forEach(e=>{e.textContent=pourTxt(popIt,+e.dataset.pd);});const p=prog(popIt.s),pc=$('ppc');pc.textContent=Math.round(p*100)+'%';pc.style.background=col(p);}
 /* Saved progress arrives after the plan (on a slow line a good while after). Until it is there the plan shows no progress, and a mark made then would be saved over the real record: so marks wait for it. stNote shows / hides the notice */
 let stReady=false;
-function stNote(t){let m=$('stn');if(t==null){if(m)m.remove();return;}if(!m){m=document.createElement('div');m.id='stn';m.setAttribute('role','status');m.style.cssText='position:fixed;left:50%;top:64px;transform:translateX(-50%);z-index:45;background:#b45309;color:#fff;border-radius:10px;padding:9px 14px;font-size:14px;font-weight:600;text-align:center;max-width:92%;box-shadow:0 6px 24px rgba(0,0,0,.35);pointer-events:none';document.body.appendChild(m);}m.textContent=t;}
+function stNote(t){let m=$('stn');if(t==null){if(m)m.remove();return;}if(!m){m=document.createElement('div');m.id='stn';m.setAttribute('role','status');m.style.cssText='position:fixed;left:50%;top:64px;transform:translateX(-50%);z-index:45;background:#b45309;color:#fff;border-radius:10px;padding:9px 14px;font-size:14px;font-weight:600;text-align:center;width:max-content;max-width:92%;box-shadow:0 6px 24px rgba(0,0,0,.35);pointer-events:none';document.body.appendChild(m);}m.textContent=t;}
 function stOk(){if(!db||stReady)return true;stNote('Saved progress is still loading. Marks can be made once it has arrived.');return false;}
-function setStage(it,i,v,commit){if(!isOwn||locked(it)||!stOk())return;dayBase(it);it.s[i]=v;paint(it);totals();popPaint();
+let totQ=0;const totSoon=()=>{if(!totQ)totQ=setTimeout(()=>{totQ=0;totals();},0);};
+function setStage(it,i,v,commit){if(!isOwn||locked(it)||!stOk())return;dayBase(it);it.s[i]=v;paint(it);totSoon();popPaint();
   if(it.row)triSet(it.row.querySelector(`.tri[data-i="${i}"]`),v);
   if(popIt===it)triSet($('pf').querySelector(`.tri[data-pi="${i}"]`),v);
   if(commit)save(it);}
@@ -972,16 +973,18 @@ $('preset').addEventListener('click',()=>{if(!popIt)return;const it=popIt;it.tag
 addEventListener('keydown',e=>{if(e.key==='Escape'&&dv.hidden&&!$('wap'))hidePop();});
 document.addEventListener('pointerdown',e=>{if(!e.target.closest('#pop,#map,#m3,.zb,#dview,#wap'))hidePop();});/* shared saving */
 const pend=new Map();let busy=false;
-function save(it){if(db&&!stReady)return;it.sat=Date.now();const k=key(it.id),v={id:it.id,s:toStore(it,it.s),at:Date.now(),...(it.sq!=null?{sq:it.sq}:{})};pend.set('status/'+k,v);pend.set('day/'+today()+'_'+k,{...v,d:today(),p:toStore(it,dayBase(it))});flush();}
+function save(it){if(db&&!stReady)return;it.sat=Date.now();const k=key(it.id),v={id:it.id,s:toStore(it,it.s),at:Date.now(),...(it.sq!=null?{sq:it.sq}:{})};it.own=v.at;pend.set('status/'+k,v);pend.set('day/'+today()+'_'+k,{...v,d:today(),p:toStore(it,dayBase(it))});flush();}
 async function flush(){
   if(busy||!db)return;busy=true;
   /* an update that could not be sent stays in the queue and is sent again (every 20 s, when the line comes back, with the next save): before 22 Dec it was dropped, so a mark made on a bad line showed only on that device */
   let k,v;
-  try{while(pend.size){[k,v]=pend.entries().next().value;$('sync').textContent='saving…';await db.doc(k).set(v);if(pend.get(k)===v)pend.delete(k);}$('sync').textContent='saved';}
-  catch(err){if(pend.get(k)===v){pend.delete(k);pend.set(k,v);}/* to the end of the queue, so one refused update does not hold up the others */$('sync').textContent='not saved yet, trying again: '+(err&&err.message||'error');clearTimeout(flushT);flushT=setTimeout(flush,20000);}
+  let one=false;
+  try{while(pend.size){$('sync').textContent='saving…';const L=one?[]:[...pend.entries()].slice(0,40);if(L.length>1){try{await db.setMany(L);for(const[a,b]of L)if(pend.get(a)===b)pend.delete(a);continue;}catch(_){one=true;}}
+    [k,v]=pend.entries().next().value;await db.doc(k).set(v);if(pend.get(k)===v)pend.delete(k);}$('sync').textContent='saved';if(saveBad){saveBad=false;stNote(null);}}
+  catch(err){if(pend.get(k)===v){pend.delete(k);pend.set(k,v);}/* to the end of the queue, so one refused update does not hold up the others */$('sync').textContent='not saved yet, trying again: '+(err&&err.message||'error');saveBad=true;stNote('Not saved yet, trying again. Keep the app open.');clearTimeout(flushT);flushT=setTimeout(flush,20000);}
   busy=false;
 }
-let flushT=null;window.addEventListener('online',()=>flush());
+let flushT=null,saveBad=false;window.addEventListener('online',()=>flush());window.addEventListener('beforeunload',e=>{if(pend.size&&db){e.preventDefault();e.returnValue='';}});
 let editOn=false,isOwn=false,myRole='viewer',myEmail='';
 async function saveTag(it){if(!db||!isOwn)return;const k=key(it.id);try{$('sync').textContent='saving…';if(!it.tagT&&!it.fix)await db.doc('tags/'+k).delete();else await db.doc('tags/'+k).set({id:it.id,t:it.tagT||'',fix:it.fix||null,at:Date.now()});$('sync').textContent='saved';}catch(err){$('sync').textContent='tag not saved: '+(err&&err.message||'error');}}
 function applyTags(snap){const seen=new Set();const docs=[...snap.docs].sort((a,b)=>(byKey[a.id]?1:0)-(byKey[b.id]?1:0));for(const d of docs){const v=d.data(),it=look(d.id)||memK[d.id];if(!it)continue;seen.add(it);it.tagT=typeof v.t==='string'&&v.t?v.t.slice(0,40):null;const fx=v.fix;it.fix=fx&&isFinite(fx.x)&&isFinite(fx.y)?{x:+fx.x,y:+fx.y,j:[0,1,4].includes(fx.j)?fx.j:1,r:+fx.r||0}:null;}for(const it of items.concat(mems))if(!seen.has(it)){it.tagT=null;it.fix=null;}if(!drag)drawLabs();}
@@ -1004,6 +1007,8 @@ function applyRemote(snap){
     for(const d of snap.docs){const x=d.data();if(!Array.isArray(x.s)||(p?look(d.id)!==p:d.id!==fk)||!ok(x)||(p&&p.sa&&(+x.at||0)<p.sa))continue;if(!v||(+x.at||0)>=(+v.at||0))v=x;}
     if(v&&(!cur||(+v.at||0)>=(+cur.at||0)))newest.set(it,{s:p&&p.sq!=null?onList(it,[...v.s],v.dsp?p.st:recL(p,v)):[...v.s],at:v.at,dsp:v.dsp,...(p&&p.sq!=null&&it.sq!=null?{sq:it.sq}:{})});}
   for(const[it,v]of newest){
+    /* own = time of the last mark made here. Until the database has sent that mark back, an older record (the echo of the mark before it, or a reload) must not replace what is on the screen: the next mark would then be saved without it */
+    if(it.own){if((+v.at||0)<it.own&&(pend.has('status/'+key(it.id))||Date.now()-it.own<20000))continue;it.own=0;}
     it.sat=+v.at||0;it.s=dayEnd(ck(v.dsp?stg(it).map((_,i)=>String(v.s[i]??'')):fromStore(it,onList(it,v.s,recL(it,v)))),it.sat);
     /* a status written into the data from a site report (it.ma, it.s0) adds to a saved status older than it: each stage keeps the further of the two, so nothing entered in the app is lost; a newer saved status wins as it is */
     if(it.s0&&it.sat<it.ma)it.s=it.s.map((x,i)=>sv(x)>=sv(it.s0[i]||'')?x:it.s0[i]);
@@ -1032,6 +1037,8 @@ function mkDb(){
   }
   document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')for(const c in watchers)refresh(c);});
   return{
+    /* L = [[path, value], ...] in one request: all of them are saved, or none */
+    async setMany(L){const t=new Date().toISOString(),{error}=await sb.from('docs').upsert(L.map(([p,v])=>{const i=p.indexOf('/');return{coll:p.slice(0,i),id:p.slice(i+1),data:v,updated_at:t};}));if(error)throw error;},
     doc(path){const i=path.indexOf('/'),c=path.slice(0,i),id=path.slice(i+1);return{
       async set(v){const{error}=await sb.from('docs').upsert({coll:c,id,data:v,updated_at:new Date().toISOString()});if(error)throw error;},
       async delete(){const{error}=await sb.from('docs').delete().eq('coll',c).eq('id',id);if(error)throw error;}};},
@@ -1500,8 +1507,8 @@ function setLasso(on){lassoOn=on;$('lso').classList.toggle('on',on);svg.classLis
 function lsClear(){for(const it of lsSel)it.el&&it.el.classList.remove('ls');lsSel.clear();}
 function lsBar(){if(g3)g3.ls();const bar=$('lsbar'),act=lassoOn||lsSel.size>0;bar.hidden=!act;bar.querySelector('.lsmode').hidden=!lassoOn;if(!act)return;const n=lsSel.size;
   $('lsn').textContent=n?n+' selected':lsRect?'Drag a box over items, or tap them':'Draw a loop around items, or tap them';
-  const names=[],shown={};for(const it of lsSel)for(const s of stg(it))if(!names.includes(s)){names.push(s);shown[s]=sn(it,s);}
-  const cur=$('lss').value;$('lss').innerHTML=names.map(s=>`<option value="${esc(s)}">${esc(shown[s])}</option>`).join('');if(names.includes(cur))$('lss').value=cur;
+  const names=[];for(const it of lsSel)for(const s of stg(it)){const w=sn(it,s);if(!names.includes(w))names.push(w);}/* by the name shown */
+  const cur=$('lss').value;$('lss').innerHTML=names.map(s=>`<option value="${esc(s)}">${esc(s)}</option>`).join('');if(names.includes(cur))$('lss').value=cur;
   $('lss').hidden=bar.querySelector('.lsv').hidden=$('lsc').hidden=!n;if(!n&&!lsUndo)$('lsm').textContent='';}
 function lassoMove(e){const w=toW(e.clientX,e.clientY);if(!lassoPts)lassoPts=[];if(lsRect&&lassoPts.length){const a=lassoPts[0];lassoPts=[a,[w[0],a[1]],[w[0],w[1]],[a[0],w[1]]];}else lassoPts.push([w[0],w[1]]);
   $('lsp').setAttribute('d','M'+lassoPts.map(q=>q[0].toFixed(2)+' '+q[1].toFixed(2)).join('L')+'z');}
@@ -1515,7 +1522,7 @@ function lassoEnd(e,was){const pts=lassoPts;lassoPts=null;$('lsp').setAttribute(
   for(const it of items){if(!it.el||!it.g.length)continue;const c=lsCentre(it);if(!inPoly(c[0],c[1],poly))continue;
     if(lsEligible(it)){lsSel.add(it);it.el.classList.add('ls');}else if(locked(it)&&(document.body.classList.contains('fdnv')||allOn()))lk++;}
   lsBar();$('lsm').textContent=lk?lk+' locked footings skipped (Structural Fill not complete yet).':'';}
-function lsApply(name,v){const c=[];let n=0;for(const it of lsSel){const i=stg(it).indexOf(name);if(i<0)continue;const old=it.s[i];if(s3(old)===s3(v))continue;const m=markStage(it,i,v);if(m.length){n++;c.push(...m);}}
+function lsApply(name,v){const c=[];let n=0;for(const it of lsSel){const i=stg(it).findIndex(s=>sn(it,s)===name);if(i<0)continue;const old=it.s[i];if(s3(old)===s3(v))continue;const m=markStage(it,i,v);if(m.length){n++;c.push(...m);}}
   lsUndo=c.length?{c,n}:null;$('lsu').hidden=!lsUndo;$('lsm').textContent=n?name+' set to '+lab(v)+' on '+n+' items.'+(c.length>n?' Earlier stages were completed too.':''):'Nothing to change.';}
 
 /* ---- who else has the app open (Office-style circles, top right) ---- */
@@ -1612,7 +1619,7 @@ const partTxt=it=>/^(?:Unit|Zone) 00$/.test(String(it.part||''))?(unitOf(it).n==
 let gtgList=[];
 function cen(pts){let e=0,n=0;for(const q of pts){e+=q[0];n+=q[1];}return[e/pts.length,n/pts.length];}
 /* building name; Unit 02 underground items go with the nearest GTG; elsewhere straight under the unit */
-function locOf(it,un){if(it.bn)return String(it.bn);if(un!=='02')return'';const pts=(it.g||[]).flatMap(g=>g.p||[]);let best=null,bd=1e18;if(pts.length){const[e,n]=cen(pts);for(const g of gtgList){if(g.k!=='fdn'||!g.no)continue;const[ge,gn]=cen(g.p),dd=(e-ge)**2+(n-gn)**2;if(dd<bd){bd=dd;best=g;}}}
+function locOf(it,un){if(it.bn)return String(it.bn);if(it.ty==='LSC')return'Car park and landscaping';if(un!=='02')return'';const pts=(it.g||[]).flatMap(g=>g.p||[]);let best=null,bd=1e18;if(pts.length){const[e,n]=cen(pts);for(const g of gtgList){if(g.k!=='fdn'||!g.no)continue;const[ge,gn]=cen(g.p),dd=(e-ge)**2+(n-gn)**2;if(dd<bd){bd=dd;best=g;}}}
   return best?best.no.replace('-',' ')+' · Underground works':'Underground works';}
 function repGroups(rows){const U=new Map();for(const it of rows){const u=unitOf(it);if(!U.has(u.n))U.set(u.n,{n:u.n,t:u.t,m:new Map()});const m=U.get(u.n).m,l=locOf(it,u.n);if(!m.has(l))m.set(l,[]);m.get(l).push(it);}
   const ord=t=>{const i=GRP.findIndex(g=>g[0]===t);return i<0?99:i;},cmp=(a,b)=>a.localeCompare(b,undefined,{numeric:true});
@@ -1637,7 +1644,7 @@ async function makePdf(d){
   const UGT=['MH','CB','PIPE','VAP','EDB','IDB','CT','ICT','PPS'],all=new Map();for(const it of items){const u=unitOf(it);if(!all.has(u.n))all.set(u.n,{n:u.n,t:u.t,a:new Set(),ug:false,ugp:false,on:new Set()});const A=all.get(u.n);if(UGT.includes(it.ty))A.ug=true;else A.a.add(locOf(it,u.n)||'Other works');}
   for(const it of shown){const u=unitOf(it),A=all.get(u.n);if(!A)continue;if(UGT.includes(it.ty))A.ugp=true;else A.on.add(locOf(it,u.n)||'Other works');}
   const act=new Map(repGroups(shown).map(U=>[U.t,U]));
-  const band=(t,r)=>{doc.setFillColor(222,228,238);doc.setDrawColor(0);doc.setLineWidth(.2);doc.rect(L,y,CW,7,'FD');doc.setFont('helvetica','bold');doc.setFontSize(11);doc.setTextColor(0);doc.text(t.toUpperCase(),L+2,y+4.9);if(r){doc.setFont('helvetica','normal');doc.setFontSize(8.5);doc.text(r,R-2,y+4.7,{align:'right'});}y+=11;};
+  const band=(t,r)=>{doc.setFillColor(222,228,238);doc.setDrawColor(0);doc.setLineWidth(.2);doc.rect(L,y,CW,7,'FD');doc.setFont('helvetica','bold');doc.setFontSize(11);for(let f=11;f>7&&doc.getTextWidth(t.toUpperCase())>CW-4-(r?24:0);){f-=.5;doc.setFontSize(f);}doc.setTextColor(0);doc.text(t.toUpperCase(),L+2,y+4.9);if(r){doc.setFont('helvetica','normal');doc.setFontSize(8.5);doc.text(r,R-2,y+4.7,{align:'right'});}y+=11;};
   const nowork=(label,list)=>{doc.setFont('helvetica','bold');doc.setFontSize(8.5);const lw=doc.getTextWidth(label)+2;doc.setFont('helvetica','normal');const ln=doc.splitTextToSize(list,CW-lw);need(ln.length*3.8+3);doc.setTextColor(0);doc.setFont('helvetica','bold');doc.text(label,L,y+3);doc.setFont('helvetica','normal');doc.text(ln,L+lw,y+3);y+=ln.length*3.8+3;};
   /* Unit 02: the buildings without work are named by GTG train so the line stays short */
   const offList=A=>{const off=[...A.a].filter(a=>!A.on.has(a)).sort(cmpN);if(A.n!=='02')return off;const out=[],tr=new Map();
@@ -1890,7 +1897,7 @@ function ongText(it,s){const o=stg(it).filter((n,i)=>s3(String(s[i]??'').trim())
 /* aprons, ramps and entrance steps around the buildings: grade slab items with ext (23 Dec); concrete paving around the GTG trains: grade slab items with pav */
 /* Element type in plain words, one element (Ammar, 23 Dec: "I do not see the type of this element only its building and tag"): shown in the pop-up under the tag and in the hover label */
 function elType(it){const t=it.ty,g=!!it.m||/^\d+ /.test(it.info||'');
-  if(t==='FND')return it.ext?it.nm||({apron:'Concrete apron',ramp:'Ramp',step:'Entrance steps'})[it.ext]:it.gs?'Grade slab':it.pb?(g?'Plinth beams':'Plinth beam'):it.sf?(g?'Strip footings':'Strip footing'):it.bf?'Foundation backfill':/ring wall/i.test(it.info||'')?'Tank ring wall':it.bk||it.st||it.inf?'Equipment foundation':it.u2f?(/pipe support/i.test(it.eq||'')?'Pipe support footing':'Equipment footing'):g?'Footings':'Footing';
+  if(t==='FND')return it.ext?it.nm||({apron:'Concrete apron',ramp:'Ramp',step:'Entrance steps'})[it.ext]:it.pav?'Concrete paving':it.gs?'Grade slab':it.pb?(g?'Plinth beams':'Plinth beam'):it.sf?(g?'Strip footings':'Strip footing'):it.bf?'Foundation backfill':/ring wall/i.test(it.info||'')?'Tank ring wall':it.bk||it.st||it.inf?'Equipment foundation':it.u2f?(/pipe support/i.test(it.eq||'')?'Pipe support footing':'Equipment footing'):g?'Footings':'Footing';
   if(t==='BM')return it.rw?(g?'Reinforced concrete walls':'Reinforced concrete wall'):g?'Beams':'Beam';if(t==='COL')return it.inf?'Steel structure':it.frm?'Columns and beams':g?'Columns':'Column';
   if(t==='PIPE')return it.ws?repType(it):it.slv?'Pipe sleeve':'Underground pipe';
   return({MH:'Manhole',CB:'Catch basin',VAP:'Valve pit',EDB:it.tel?'Telecom duct bank':'Electrical duct bank',IDB:'Instrument duct bank',CT:'Concrete cable trench',ICT:'Instrument concrete trench',PPS:'Pipe protection slab',FEX:'Foundation excavation',SLB:'Roof slab',PAR:it.nm||'Parapet wall',RPD:'Roof equipment foundation',ARM:'Room',AWL:it.fn?'Chain link fence':it.sol&&it.nm?'Partition':'Wall',ADR:it.dk==='mg'?'Mesh gate':it.dk==='sh'?'Rolling shutter':it.dk==='cu'?'Cubicle door':it.dk==='fr'?'Door frame':'Door',AWN:it.fw&&it.nm?it.nm:'Window',ARF:'Roof finishes',AEX:'External wall finishes',AXT:it.nm||'Canopy',LSC:({interlock:'Interlock paving',grass:'Grass area',tree:'Eucalyptus trees',shrub:'Bougainvillea',walkway:'Shaded walkway',barrier:'Crash barrier'})[it.xk]||'Landscaping'})[t]||tn(t);}

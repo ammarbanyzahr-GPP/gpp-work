@@ -114,6 +114,9 @@ float shd(vec3 p){ if(uSO<.5) return 1.; vec3 q=(uSM*vec4(p,1.)).xyz; if(q.x<.00
   vec2 e=min(q.xy,1.-q.xy); return mix(1.,s*.125,smoothstep(.002,.04,min(e.x,e.y))); }
 void main(){
   vec3 N=normalize(vN), V=normalize(cameraPosition-vP), c=vC; int k=vK, m=vM&15; bool inn=(vM&16)!=0; float dist=length(cameraPosition-vP), y=vP.y;
+#ifdef TWO
+  if(!gl_FrontFacing) N=-N;
+#endif
   vec2 u; if(abs(N.y)>.6) u=vP.xz; else { vec2 t=normalize(vec2(-N.z,N.x)); u=vec2(dot(vP.xz,t),y); }
   vec2 f=fwidth(u); vec4 n0=texture2D(uNo,u*1.7), n1=texture2D(uNo,u*.23), n2=texture2D(uNo,u*.031);
   float ao=1., gl=0.;
@@ -240,8 +243,8 @@ export function createReal(H) {
   /* ----- materials ----- */
   const SUN = new THREE.Vector3(0.5, 0.8, 0.33).normalize(), full = A.full;
   const U = { uNo: { value: noise() }, uMap: { value: tex(AT, AW, AH, THREE.RGFormat, 1) }, uPal: { value: tex(PT, 256, 6, THREE.RGBAFormat) }, uMR: { value: uMR }, uMS: { value: uMS }, uSh: { value: null }, uSM: { value: new THREE.Matrix4() }, uSO: { value: 0 }, uSt: { value: 1 / 2048 }, uS: { value: SUN }, uBare: { value: 0 }, uHz: { value: 0 }, uR: { value: 180 }, uAH: { value: AH } };
-  function mat(o = {}) { const m = new THREE.ShaderMaterial({ ...(o.leaf ? { defines: { LEAVES: 1 } } : {}) /* the see-through gaps of leaves are cut in a shader of their own, so the other surfaces keep their early depth test */, vertexShader: VERT, fragmentShader: FRAG, uniforms: { ...U, uA: { value: o.a || 1 }, uGl: { value: o.glass ? 1 : 0 } }, transparent: !!(o.a || o.glass), depthWrite: !(o.a || o.glass), side: o.a || o.glass ? THREE.DoubleSide : THREE.FrontSide }); if (o.po) { m.polygonOffset = true; m.polygonOffsetFactor = Math.max(0, o.po); m.polygonOffsetUnits = o.po * 8; } /* in front: a fixed step only; a slope factor would pull the sides of beams seen from above through the slab over them */ return m; }
-  const base = mat(), glassM = mat({ glass: 1 }), RM = {}; for (const k in M) RM[k] = k === 'fx' || k === 'fb' ? mat({ a: 0.35 }) : k === 'sc' ? mat({ po: -3 }) : k === 'sw' ? mat({ po: -1 }) : k === 'lt' ? mat({ leaf: 1 }) : k === 'ls' ? Object.assign(mat(), { depthTest: false }) /* landscaping ground: painted straight over the sand after the road, for the reason given at roads() */ : k === 'sr' || k === 'at' ? mat({ po: -5 }) /* roofs in front of the beams and steel that end flush with them */ : base;
+  function mat(o = {}) { const m = new THREE.ShaderMaterial({ ...(o.leaf ? { defines: { LEAVES: 1 } } : o.two ? { defines: { TWO: 1 } } : {}) /* the see-through gaps of leaves are cut in a shader of their own, so the other surfaces keep their early depth test */, vertexShader: VERT, fragmentShader: FRAG, uniforms: { ...U, uA: { value: o.a || 1 }, uGl: { value: o.glass ? 1 : 0 } }, transparent: !!(o.a || o.glass), depthWrite: !(o.a || o.glass), side: o.a || o.glass ? THREE.DoubleSide : THREE.FrontSide }); if (o.po) { m.polygonOffset = true; m.polygonOffsetFactor = Math.max(0, o.po); m.polygonOffsetUnits = o.po * 8; } /* in front: a fixed step only; a slope factor would pull the sides of beams seen from above through the slab over them */ return m; }
+  const base = mat(), glassM = mat({ glass: 1 }), RM = {}; for (const k in M) RM[k] = k === 'fx' || k === 'fb' ? mat({ a: 0.35 }) : k === 'sc' ? mat({ po: -3 }) : k === 'sw' ? mat({ po: -1 }) : k === 'lt' ? mat({ leaf: 1 }) : k === 'eq' ? mat({ two: 1 }) /* equipment is also seen from the inside while walking (eqSide in m3d.js) */ : k === 'ls' ? Object.assign(mat(), { depthTest: false }) /* landscaping ground: painted straight over the sand after the road, for the reason given at roads() */ : k === 'sr' || k === 'at' ? mat({ po: -5 }) /* roofs in front of the beams and steel that end flush with them */ : base;
 
   /* ----- what each item is made of ----- */
   const spc = new Map(); function sp(k, c, m = 15, inn = 0) { const q = k + c + m + '/' + inn; let s = spc.get(q); if (!s) { const [r, g, b] = hex(c); s = { k, r, g, b, w: m | (inn ? 16 : 0) }; spc.set(q, s); } return s; }

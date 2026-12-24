@@ -275,7 +275,7 @@ export function createReal(H) {
         case 'partition': return sp(K.ROOM, RAL[9010], IX.has('MW2') ? IX.get('MW2') : m);
         case 'room': return /LOG/.test(it.id) ? sp(K.EPOXY, RAL[7035], 15, 1) : fc(pair((finishOf('MW', it.nm) || ROOMS.MW[4][1]).fl, 15, 1), null, sp(K.CONC, CONCRETE, 15, 1));
         case 'door': return metalDoor(9002); case 'window': return sp(K.STEEL, RAL[9002]);
-        case 'stair': return s.tn === 1 ? sp(K.EPOXY, GREY, 15, 1) : fc(sp(K.CONC, CONCRETE, 15, 1), sp(K.TILE, RAL[1001], 15, 1)); case 'hatch': return s.tn === 1 ? sp(K.GALV, GALV) : sp(K.CONC, CONCRETE);
+        case 'stair': return s.tn === 1 ? (/^LOG/.test(it.id) ? sp(K.EPOXY, GREY, 15, 1) : sp(K.STEEL, RAL[7040], 15, 1)) : sp(K.CONC, CONCRETE, 15, 1); /* steel stairs: epoxy floor finish on the Logistics one, painted steel assumed on the Maintenance one; their pads are concrete */ case 'hatch': return s.tn === 1 ? sp(K.GALV, GALV) : sp(K.CONC, CONCRETE);
         default: return sp(K.STEEL, RAL[7040]); }
       // landscaping (234699): colours of tiles, kerbs, leaves and the walkway cover are not on the drawing, so assumed; barrier posts RAL 1003 / 9005 (220024)
       case 'LSC': switch (it.xk) {
@@ -283,7 +283,7 @@ export function createReal(H) {
         case 'tree': case 'shrub': return s.lf ? sp(K.LEAF, s.fw ? '#b8437f' : it.xk === 'shrub' ? '#58773f' : '#86966c') : s.pit ? fc(sp(K.HIDE, '#ffffff'), sp(K.EARTH, '#86705a'), sp(K.HIDE, '#ffffff')) : sp(K.WOOD, it.xk === 'shrub' ? '#8a6d50' : '#b5a68f');
         case 'walkway': return s.f === 1.1 ? sp(K.RIB, '#e6e2d6') : sp(K.STEEL, RAL[7047]); case 'barrier': return s.k === 't' ? sp(K.BANDS, '#f2a900') : fc(sp(K.HIDE, '#ffffff'), sp(K.CONC, CONCRETE), sp(K.HIDE, '#ffffff')); }
         return sp(K.CONC, CONCRETE);
-      case 'SLB': if (!o) return sp(K.CONC, CONCRETE); return o.rf ? fc(sp(K.CONC, CONCRETE, 15, 1)) : fc(pair(o.w), sp(K.PAVER, '#bdb8ad'), sp(K.SOFFIT, CONCRETE, m, 1));
+      case 'SLB': if (it.dck) return fc(sp(K.CONC, CONCRETE), sp(K.CONC, CONCRETE), sp(K.CORR, GALV, 15, 1)); /* slab on steel deck: the deck is its underside */ if (!o) return sp(K.CONC, CONCRETE); return o.rf ? fc(sp(K.CONC, CONCRETE, 15, 1)) : fc(pair(o.w), sp(K.PAVER, '#bdb8ad'), sp(K.SOFFIT, CONCRETE, m, 1));
       case 'PAR': return o ? fc(pair(o.w), sp(K.STEEL, '#c4c7c9')) : sp(K.CONC, CONCRETE);
       case 'COL': case 'BM': return o ? sp(K.ROOM, CONCRETE, m) : sp(K.CONC, CONCRETE);
       case 'FEX': return sp(K.EARTH, EARTH);

@@ -100,7 +100,7 @@ export function create(A) {
         if (best) { if (!peds.has(best.i)) peds.set(best.i, []); peds.get(best.i).push(r); } else loose.push({ r, f }); } } }
   const bld = it => LB[it.bn] || null;
   const T = it => (it && it.top) || it;      // an element of a group item answers for its group (A.items holds the elements, the app selects and updates the group)
-  const roofs = new Map(); function roofOf(bn) { if (!bn) return null; if (!roofs.has(bn)) { const sl = A.items.find(i => i.ty === 'SLB' && i.bn === bn); roofs.set(bn, sl ? elOf(sl.info || '') : null); } return roofs.get(bn); }
+  const roofs = new Map(); function roofOf(bn) { if (!bn) return null; if (!roofs.has(bn)) { const sl = A.items.find(i => i.ty === 'SLB' && !i.dck /* a slab on steel deck inside a steel building is no roof level */ && i.bn === bn); roofs.set(bn, sl ? elOf(sl.info || '') : null); } return roofs.get(bn); }
   function fthk(b, ring) { if (!b || !b.ft) return null; const q = box(ring), w = q[2] - q[0], h = q[3] - q[1], a = Math.min(w, h), c = Math.max(w, h); let best = null, bd = 0.08;
     for (const [x, y, t] of b.ft) { const d = Math.max(Math.abs(Math.min(x, y) - a), Math.abs(Math.max(x, y) - c)); if (d < bd) { bd = d; best = t; } } return best; }
   const tabD = (tab, mk, id) => { const e = tab && mk ? tab[mk] : null; if (e == null) return null; if (typeof e === 'number') return e; const m = /\/([^/]+)$/.exec(id || ''), v = m && e.s ? e.s[m[1]] : null; return v != null ? v : e.d != null ? e.d : null; };
@@ -364,6 +364,7 @@ export function create(A) {
         if (!(q > 0)) { q = (num(d.w) || 800) / 1000 * 0.8 * len; add('duct bank depth of 0.8 m taken for the quantity'); }
         else if (n && dia) q = Math.max(q * 0.3, q - n * Math.PI * dia * dia / 4 * len); }
       const d = deductions().get(it); if (d > 0) q = Math.max(q * 0.1, q - d); }
+    if (it.dck) q *= 0.1745 / 0.2;   // slab on steel deck: 200 mm less the ribs of the deck (51 mm), 174.5 mm of concrete on average
     return q > 0 ? { q, as, k: 'c' } : null;
   }
   // Pipes: invert levels come from the manholes they join (their schedule lists each pipe by side and invert level)
@@ -604,7 +605,7 @@ export function create(A) {
   function flat(buf, ring, z) { const r = ccw(clean(ring), true); if (r.length < 3) return; const T = tris([r]); for (const [i, j, k] of T.f) buf.tri(W(T.v[i][0], T.v[i][1], z), W(T.v[j][0], T.v[j][1], z), W(T.v[k][0], T.v[k][1], z), 0, 1, 0); }
   const names = [];                 // watermark names shown over the view: {t, s, p:[x,y,z], w (metres across), cls, show()}
   const bH = new Map();             // building -> {ffl, top}
-  function bldLevels(b) { const t = LB[b.name] || {}, ffl = t.ffl != null ? t.ffl : 100.3; let top = t.wt != null ? t.wt : null; if (top == null) { let roof = t.roof; if (roof == null) for (const it of A.items) if (it.ty === 'SLB' && it.bn === b.name) { const L = LVL.get(it); if (L && (roof == null || L.z0 < roof)) roof = L.z0; /* the lowest slab: a higher slab over one block (Admin HVAC stack room) must not lift every wall */ } top = roof != null ? roof : ffl + 4; } return { ffl, top, etop: t.wte != null ? Math.min(t.wte, top) : top, wsrc: t.wsrc || '' }; }
+  function bldLevels(b) { const t = LB[b.name] || {}, ffl = t.ffl != null ? t.ffl : 100.3; let top = t.wt != null ? t.wt : null; if (top == null) { let roof = t.roof; if (roof == null) for (const it of A.items) if (it.ty === 'SLB' && !it.dck && it.bn === b.name) { const L = LVL.get(it); if (L && (roof == null || L.z0 < roof)) roof = L.z0; /* the lowest slab: a higher slab over one block (Admin HVAC stack room) must not lift every wall */ } top = roof != null ? roof : ffl + 4; } return { ffl, top, etop: t.wte != null ? Math.min(t.wte, top) : top, wsrc: t.wsrc || '' }; }
   // a standing quad over the plan line p-q, from level z0 to z1
   function quadV(buf, p, q, z0, z1) { const l = Math.hypot(q[0] - p[0], q[1] - p[1]); if (l < 0.05) return; const nx = (q[1] - p[1]) / l, nz = (q[0] - p[0]) / l, a = W(p[0], p[1], z0), c = W(q[0], q[1], z0), e = W(q[0], q[1], z1), f = W(p[0], p[1], z1); buf.tri(a, c, e, nx, 0, nz); buf.tri(a, e, f, nx, 0, nz); }
   // window openings of a plan: the parallel lines (or the frame rectangle) of one window joined into one rectangle {r:[e0,n0,e1,n1], h: runs east-west}; lines off the plant axes come back as {p,q}

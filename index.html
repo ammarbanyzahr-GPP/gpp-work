@@ -281,6 +281,8 @@ body.histv main{display:none}#hist{flex:1;overflow:auto;padding:18px}#hist[hidde
 #hist h2{margin:22px 0 6px;font-size:17px}#hist .tw{overflow-x:auto;max-width:900px}#hist .hint{color:var(--mute);font-size:13px;margin:14px 0 8px}#hist .stabs{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}#hist .stabs button{border:0;border-radius:0;height:36px;padding:0 16px;background:transparent;color:var(--ink);font-weight:600}#hist .stabs button.on{background:#2f6fed;color:#fff}#hist #ubody[hidden],#hist #hbody[hidden],#hist #bbody[hidden]{display:none}#hist .bkw{max-width:700px;border:1px solid #d9822b;border-radius:12px;padding:10px 14px;margin:14px 0}#hist .bkw button{margin-top:8px}#hist #bnow{border:0;background:#2f6fed;color:#fff;font-weight:700;margin-top:12px}#hist #bmsg{display:block;margin:10px 0 0;font-size:14px;max-width:900px;min-height:1.2em}#hist .setup{margin-top:14px}#hist #hbody>table:first-child,#hist #hbody>p:first-child{margin-top:14px}#hist select,#hist input{height:36px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink);font:inherit;padding:0 10px;box-sizing:border-box;max-width:100%}
 #hist .ua{white-space:nowrap;text-align:right}#hist .ua button{margin-left:6px}#hist .upr td{border-bottom:1px solid var(--line);padding-top:0}#hist .upr[hidden]{display:none}#hist form{display:flex;flex-wrap:wrap;gap:8px;max-width:900px;align-items:center}#hist form input{flex:1 1 220px;min-width:0}
 #hist form button{border:0;background:#2f6fed;color:#fff;font-weight:700}#hist button.warn{border-color:#d33;background:#d33;color:#fff}#hist #umsg{display:block;margin:10px 0 0;font-size:14px;max-width:900px;min-height:1.2em}#hist .bad{color:#e5484d}
+/* history: one fold per date */
+#hist .hd{max-width:900px;border-bottom:1px solid var(--line)}#hist .ht+.hd{margin-top:18px}#hist .hd summary{display:flex;align-items:center;gap:8px;min-height:44px;padding:0 10px;cursor:pointer;list-style:none;font-size:15px;font-weight:700;-webkit-user-select:none;user-select:none}#hist .hd summary::-webkit-details-marker{display:none}#hist .hd summary::before{content:"";flex:none;width:7px;height:7px;margin:0 4px 0 2px;border:solid var(--mute);border-width:0 2px 2px 0;transform:rotate(-45deg)}#hist .hd[open] summary::before{transform:rotate(45deg)}#hist .hd summary small{margin-left:auto;color:var(--mute);font-size:13px;font-weight:400}#hist .hd .ht{margin-bottom:12px}#hbody td{overflow-wrap:anywhere}#hist .hd .ht tr:last-child td{border-bottom:0}
 #hist .setup{max-width:700px;border:1px solid var(--line);border-radius:12px;background:var(--panel);padding:12px 14px}#hist .setup ol{margin:8px 0;padding-left:20px}#hist .setup li{margin:8px 0}#hist a{color:#5b9bff}
 @media(max-width:700px){#hist{padding:12px}#hist .ht th,#hist .ht td{padding:7px 6px}
 #ubody .ht,#ubody .ht tbody{display:block}#ubody .ht thead{display:none}#ubody .ht tr{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;padding:10px 0;border-bottom:1px solid var(--line)}#ubody .ht tr.upr{padding:0 0 10px}#ubody .ht tr[hidden]{display:none}#ubody .ht td{border:0;padding:0}
@@ -1521,6 +1523,7 @@ function initSettings(){
   $('rep').after(s);setSt(st);
   document.querySelector('.tabs').addEventListener('click',e=>{const x=e.target.closest('button');if(!x)return;const h=x.dataset.tab==='hist';document.body.classList.toggle('histv',h);s.hidden=!h;if(h)drawSet();});
   $('hre').addEventListener('click',()=>drawSet());
+  $('hbody').addEventListener('click',e=>{const x=e.target.closest('.hd summary');if(x)histOpen.set(x.parentNode.dataset.d,!x.parentNode.open);});
   initBk();
   const ub=$('ubody');
   ub.addEventListener('submit',async e=>{e.preventDefault();const f=e.target;
@@ -1580,6 +1583,8 @@ async function drawUsers(note){const box=$('ubody');if(!box)return;let data,erro
     h+=`<tr><td>${nm}</td><td>${adm?'<b>Admin</b>'+(u.me?' (you)':''):`<select class="uro" data-e="${e}" aria-label="Role of ${nm}"><option value="editor"${u.role==='editor'?' selected':''}>Editor</option><option value="viewer"${u.role==='viewer'?' selected':''}>Viewer</option></select>`}</td><td>${u.last_sign_in_at?esc(dt.format(new Date(u.last_sign_in_at))):'Never'}</td><td class="ua"><button type="button" class="upb" data-e="${e}">Set password</button>${adm?'':`<button type="button" class="urm" data-e="${e}">Remove</button>`}</td></tr><tr class="upr" hidden><td colspan="4"><form class="upw" data-e="${e}"><input type="text" required minlength="6" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="New password for ${nm}"><button>Save password</button></form></td></tr>`;}
   h+='</tbody></table></div><small id="umsg" role="status"></small><h3>Add a user</h3><form id="uadd"><input id="uae" type="text" required maxlength="80" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="User name"><input id="uap" type="text" required minlength="6" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Password (6 or more characters)"><select id="uar" aria-label="Role"><option value="viewer">Viewer</option><option value="editor">Editor</option></select><button>Add user</button></form>';
   box.innerHTML=h;uMsg(note);}
+/* the latest date is open and the older ones are folded; a date the admin opened or folded stays that way when the list is read again */
+const histOpen=new Map();
 async function drawHist(){const m=$('hmsg'),box=$('hbody');m.textContent='Loading…';
   const{data,error}=await sb.from('logins').select('email,at,kind,ua').order('at',{ascending:false}).limit(1000);
   if(error){m.textContent='';box.innerHTML='<p>The login history could not be read ('+esc(error.message)+'). The setup step on the Users tab switches it on.</p>';return;}
@@ -1589,10 +1594,12 @@ async function drawHist(){const m=$('hmsg'),box=$('hbody');m.textContent='Loadin
   const per=new Map();for(const r of data){r.email=uName(r.email);const p=per.get(r.email)||{n:0,last:r.at,ua:r.ua};p.n++;per.set(r.email,p);}
   let h='<table class="ht"><thead><tr><th>User</th><th>Last seen</th><th>Visits</th><th>Last device</th></tr></thead><tbody>';
   for(const[e,p]of per)h+=`<tr><td>${esc(e)}</td><td>${esc(df.format(new Date(p.last)))} ${esc(tf.format(new Date(p.last)))}</td><td>${p.n}</td><td>${esc(p.ua||'')}</td></tr>`;
-  h+='</tbody></table>';let day='';
-  for(const r of data){const t=new Date(r.at),dn=df.format(t);if(dn!==day){if(day)h+='</tbody></table>';day=dn;h+=`<h3>${esc(dn)}</h3><table class="ht"><thead><tr><th>Time</th><th>User</th><th>What</th><th>Device</th></tr></thead><tbody>`;}
-    h+=`<tr><td>${esc(tf.format(t))}</td><td>${esc(r.email)}</td><td>${r.kind==='sign-in'?'Signed in':'Opened the app'}</td><td>${esc(r.ua||'')}</td></tr>`;}
-  box.innerHTML=h+'</tbody></table>';}
+  h+='</tbody></table>';
+  const days=new Map();for(const r of data){const t=new Date(r.at),dn=df.format(t);if(!days.has(dn))days.set(dn,[]);days.get(dn).push(`<tr><td>${esc(tf.format(t))}</td><td>${esc(r.email)}</td><td>${r.kind==='sign-in'?'Signed in':'Opened the app'}</td><td>${esc(r.ua||'')}</td></tr>`);}
+  let first=true;
+  for(const[dn,rows]of days){const on=histOpen.has(dn)?histOpen.get(dn):first;first=false;
+    h+=`<details class="hd" data-d="${esc(dn)}"${on?' open':''}><summary>${esc(dn)}<small>${rows.length} visit${rows.length===1?'':'s'}</small></summary><table class="ht"><thead><tr><th>Time</th><th>User</th><th>What</th><th>Device</th></tr></thead><tbody>${rows.join('')}</tbody></table></details>`;}
+  box.innerHTML=h;}
 
 /* ---- photos are taken with the phone's own camera app (Ammar 23 Dec: no camera inside the app); shrink() reduces every picture before it is saved ---- */
 

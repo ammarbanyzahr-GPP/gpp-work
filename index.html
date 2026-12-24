@@ -1621,7 +1621,7 @@ let unitList=[];
 function unitOf(it){const p=String(it.part||'');let m=/^(?:Unit|Zone) (\d\d)$/.exec(p)||/^(\d\d)-\d\d$/.exec(p),n=m?m[1]:p==='OSA'?'01':'';if(n==='00')n='';
   if(!n){if(it.un0===undefined&&unitList.length){it.un0='';let e=0,nn=0,c=0;for(const g of it.g||[])for(const q of g.p||[]){e+=q[0];nn+=q[1];c++;}if(c&&unitList.length){e/=c;nn/=c;let bd=1e18;for(const u of unitList){const dx=Math.max(u.r[0]-e,0,e-u.r[2]),dy=Math.max(u.r[1]-nn,0,nn-u.r[3]),dd=dx*dx+dy*dy;if(dd<bd){bd=dd;it.un0=u.n;}}}}n=it.un0||'';}
   if(!n)return{n:'zz',t:'Other areas'};const u=unitList.find(u=>u.n===n);return{n,t:'Unit '+n+(u&&u.name?' · '+u.name:'')};}
-const partTxt=it=>/^(?:Unit|Zone) 00$/.test(String(it.part||''))?(unitOf(it).n==='zz'?'between units':'Unit '+unitOf(it).n):/^Zone /.test(it.part)?it.part.replace(/^Zone /,'Unit '):'part '+it.part;
+const partTxt=it=>it.loc?it.loc:/^(?:Unit|Zone) 00$/.test(String(it.part||''))?(unitOf(it).n==='zz'?'between units':'Unit '+unitOf(it).n):/^Zone /.test(it.part)?it.part.replace(/^Zone /,'Unit '):'part '+it.part;
 let gtgList=[];
 function cen(pts){let e=0,n=0;for(const q of pts){e+=q[0];n+=q[1];}return[e/pts.length,n/pts.length];}
 /* building name; Unit 02 underground items go with the nearest GTG; elsewhere straight under the unit */
@@ -1919,7 +1919,7 @@ function ongText(it,s){const o=stg(it).filter((n,i)=>s3(String(s[i]??'').trim())
 /* ---- report wording (Ammar, 22 Dec): no element tags; each entry names the building or area, the kind of element and the work carried out, built only from what the data holds ---- */
 /* aprons, ramps and entrance steps around the buildings: grade slab items with ext (23 Dec); concrete paving around the GTG trains: grade slab items with pav */
 /* Element type in plain words, one element (Ammar, 23 Dec: "I do not see the type of this element only its building and tag"): shown in the pop-up under the tag and in the hover label */
-function elType(it){if(it.ty==='EQP')return'Equipment';/* tanks, turbines, vessels: grey, for information, All tab only */const t=it.ty,g=!!it.m||/^\d+ /.test(it.info||'');
+function elType(it){if(it.ty==='EQP')return it.kn||'Equipment';/* tanks, turbines, vessels: grey, for information, All tab only; kn = other works of the same kind (ditch, berm, T wall) */const t=it.ty,g=!!it.m||/^\d+ /.test(it.info||'');
   if(t==='FND')return it.ext?it.nm||({apron:'Concrete apron',ramp:'Ramp',step:'Entrance steps'})[it.ext]:it.pav?'Concrete paving':it.gs?'Grade slab':it.pb?(g?'Plinth beams':'Plinth beam'):it.sf?(g?'Strip footings':'Strip footing'):it.bf?'Foundation backfill':/ring wall/i.test(it.info||'')?'Tank ring wall':it.bk||it.st||it.inf?'Equipment foundation':it.u2f?(/pipe support/i.test(it.eq||'')?'Pipe support footing':'Equipment footing'):g?'Footings':'Footing';
   if(t==='BM')return it.rw?(g?'Reinforced concrete walls':'Reinforced concrete wall'):g?'Beams':'Beam';if(t==='COL')return it.inf?'Steel structure':it.frm?'Columns and beams':g?'Columns':'Column';
   if(t==='PIPE')return it.ws?repType(it):it.slv?'Pipe sleeve':'Underground pipe';

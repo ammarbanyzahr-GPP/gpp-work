@@ -52,6 +52,7 @@ function nest(rings) { const R = rings.map(r => ccw(clean(r), true)).filter(r =>
 /* ---------- triangle buffers with baked directional shading ---------- */
 const LX = 0.5, LY = 0.8, LZ = 0.33;
 const shade = (x, y, z) => 0.34 + 0.66 * clamp((x * LX + y * LY + z * LZ) / 0.8, 0, 1);
+const faceShade = shade;   // the same under a name that nothing inside create() hides
 class Buf { constructor() { this.p = []; this.s = []; }
   get n() { return this.p.length / 3; }
   tri(a, b, c, nx, ny, nz) { const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], vx = c[0] - a[0], vy = c[1] - a[1], vz = c[2] - a[2];
@@ -300,7 +301,7 @@ export function create(A) {
     // is built from all of these kinds; its solids name a level only when n is given.
     // And tr = 'tree' | 'shrub': one tree at every point of p, standing on level z, H high with a crown of diameter D (landscaping, see treeParts).
     if (Array.isArray(it.sol) && it.sol.length) { const P = [], rows = []; let lo = 1e9, hi = -1e9; const seen = new Set();
-      it.sol.forEach((s, i) => { let a, c; const o = { ...(s.f ? { f: s.f } : {}), ...(s.tn ? { tn: s.tn } : {}), ...(s.gl ? { gl: 1 } : {}), ...(i ? { part: 1 } : {}) };
+      it.sol.forEach((s, i) => { let a, c; const o = { ...(s.f ? { f: s.f } : {}), ...(s.tn ? { tn: s.tn } : {}), ...(s.gl ? { gl: 1 } : {}), ...(s.mt ? { mt: s.mt } : {}) /* surface in the realistic look, see m3dreal.js */, ...(s.pk ? { pk: 1 } : {}) /* for taps and outlines only, drawn by gra.js */, ...(i ? { part: 1 } : {}) };
         if (s.tr) { for (const q of s.p) P.push(...treeParts(s, q)); a = +s.z; c = a + (+s.H || 6); }
         else if (s.h) { a = 1e9; c = -1e9; for (const v of s.h) { a = Math.min(a, v[2]); c = Math.max(c, v[3]); } P.push({ k: 'h', p: s.h, rings: [s.h.map(v => [v[0], v[1]])], z0: a, z1: c, ...o }); }
         else if (s.t) { if (s.t.length < 2) return; const r = +s.d || 0.025; a = 1e9; c = -1e9; for (const v of s.t) { a = Math.min(a, v[2] - r); c = Math.max(c, v[2] + r); } P.push({ k: 't', p: s.t, r, S: s.S || 6, z0: a, z1: c, ...o }); }
@@ -495,7 +496,7 @@ export function create(A) {
   function inval() { dirty = true; if (on && !raf) raf = requestAnimationFrame(frame); }
   let hlD = 0;
   function eqSide() { const m = M.eq && M.eq.material, v = wk.on ? THREE.DoubleSide : THREE.FrontSide; if (m && m.side !== v) { m.side = v; m.needsUpdate = true; } }   // walking: equipment keeps its walls, floor and roof when one steps inside it
-  function frame(t) { raf = 0; if (!on || !dirty) return; dirty = false; place(); eqSide(); if (FUR) FUR.tick(cam, wk.on); if (hl.n && Math.abs(Math.log(cam.dist / hlD)) > 0.22) drawHl(); frLod(); if (RL) RL.frame(); renderer.render(scene, camera); drawOv(); compass(); if (wk.on) drawMini(); }
+  function frame(t) { raf = 0; if (!on || !dirty) return; dirty = false; place(); eqSide(); if (FUR) FUR.tick(cam, wk.on); if (hl.n && Math.abs(Math.log(cam.dist / hlD)) > 0.22) drawHl(); frLod(); if (GRA) GRA.tick(); if (RL) RL.frame(); renderer.render(scene, camera); drawOv(); compass(); if (wk.on) drawMini(); }
   const rc = new THREE.Raycaster(), v2 = new THREE.Vector2(), v3 = new THREE.Vector3();
   function ray(cx, cy) { const r = canvas.getBoundingClientRect(); v2.set((cx - r.left) / r.width * 2 - 1, -((cy - r.top) / r.height * 2 - 1)); rc.setFromCamera(v2, camera); return rc.ray; }
   function ground(cx, cy, y = 0) { const q = ray(cx, cy); if (q.direction.y > -1e-4) return null; const t = (y - q.origin.y) / q.direction.y; if (t <= 0 || t > 60000) return null; return [q.origin.x + q.direction.x * t, q.origin.z + q.direction.z * t]; }
@@ -686,8 +687,13 @@ export function create(A) {
   let eqP = null;
   function eqLoad() { if (eqP) return; eqP = A.loadEnc('eq').then(t => { const L = JSON.parse(t), ID = new Map(L.map(i => [i.id, i])); for (const i of L) if (i.as) { const o = ID.get(i.as[0]); i.sol = o && o.sol ? o.sol.map(s => shifted(s, i.as.slice(1))) : []; } for (const i of L) if (i.sol && i.sol.some(s => s.q)) i.sol = i.sol.flatMap(copies);
       A.addInf(L); B.eq = new Buf(); for (const it of L) { try { const v = levels(it); if (v) record(it, v); } catch (e) { console.warn('3D equipment', it.id, e); } }
-      const g = geoOf('eq'); M.eq.geometry.dispose(); M.eq.geometry = g; for (const r of REC.values()) if (r.k === 'eq') paintRec(r); if (RL) RL.renew('eq'); tab(); })
+      const g = geoOf('eq'); M.eq.geometry.dispose(); M.eq.geometry = g; for (const r of REC.values()) if (r.k === 'eq') paintRec(r); if (RL) RL.renew('eq'); graLoad(L, g); tab(); })
     .catch(e => { console.warn('equipment', e); setTimeout(() => { eqP = null; }, 60000); }); }
+  // The perimeter of the GRA (ditch, berm, T walls; Ammar 24 Dec) comes in the same file; gra.js draws the T wall units and opens the ground over the ditch.
+  let GRA = null;
+  function graLoad(L, g) { const S = L.filter(i => i.tw || i.site || i.cut); if (!S.length) return;
+    const p = B.eq.pos.slice(); let any = false; for (const it of S) { const r = REC.get(it); if (r) r.P.forEach((s, i) => { if (!s.pk) return; any = true; const a = (i ? r.pv[i - 1] : r.v0) * 3; for (let j = a; j < r.pv[i] * 3; j += 3) { p[j] = p[a]; p[j + 1] = p[a + 1]; p[j + 2] = p[a + 2]; } }); } if (any) g.setAttribute('position', new THREE.BufferAttribute(p, 3));   // bodies with pk stay in B.eq.pos for the taps, and are shrunk to nothing in the drawn copy
+    import('./gra.js' + new URL(import.meta.url).search).then(m => { const q = m.create({ THREE, scene, camera, E0, N0, FGL, shade: faceShade, colour: () => colour({ inf: 1 }), gridOf, levelAt, LVL }); q.load(S); GRA = q; ctx.gnd.material.stencilWrite = true; ctx.gnd.material.stencilRef = 1; ctx.gnd.material.stencilFunc = THREE.NotEqualStencilFunc; if (real()) q.look(RL); q.split(ctx.roads); tab(); }).catch(e => console.warn('perimeter', e)); }
   // a solid of it.sol moved by d = [dE, dN, dZ]
   function shifted(s, d) { const [x, y, z = 0] = d, p = v => [v[0] + x, v[1] + y, ...(v.length > 2 ? [v[2] + z] : []), ...v.slice(3)], o = { ...s }; if (s.r) o.r = s.r.map(r => r.map(p)); if (Array.isArray(s.z)) o.z = s.z.map(v => v + z); if (s.h) o.h = s.h.map(v => [v[0] + x, v[1] + y, v[2] + z, v[3] + z]); if (s.t) o.t = s.t.map(p); if (s.v) o.v = s.v.map(p); if (s.o) o.o = p(s.o); if (s.q) o.q = p(s.q.slice(0, 2)).concat(s.q.slice(2)); return o; }
   // q = [E, N, n, a, dz] on a solid: n copies in all, each turned by a degrees clockwise (seen from above) about the point E, N and raised by dz from the one before: anchor chairs, roof rafters, stair treads, ladder rungs
@@ -784,7 +790,7 @@ export function create(A) {
     const dg = new THREE.CircleGeometry(1, 64); dg.rotateX(-Math.PI / 2); ctx.acc = new THREE.Mesh(dg, new THREE.MeshBasicMaterial({ color: 0x2f6fed, transparent: true, opacity: 0.16, depthWrite: false, depthTest: false })); ctx.acc.renderOrder = 8; ctx.acc.visible = false; scene.add(ctx.acc);
     const rg = new THREE.RingGeometry(0.985, 1, 64); rg.rotateX(-Math.PI / 2); ctx.accr = new THREE.Mesh(rg, new THREE.MeshBasicMaterial({ color: 0x2f6fed, transparent: true, opacity: 0.6, depthWrite: false, depthTest: false })); ctx.accr.renderOrder = 8; ctx.accr.visible = false; scene.add(ctx.accr);
   }
-  function buildCtxRoads() { if (ctx.roads) return; const d = ($('bg') && $('bg').getAttribute('d')) || ''; if (!d) { setTimeout(buildCtxRoads, 1500); return; } const a = []; let px = 0, py = 0; for (const m of d.matchAll(/([ML])\s*(-?[\d.]+)[ ,](-?[\d.]+)/g)) { const x = +m[2], y = +m[3]; if (m[1] === 'L') a.push(px - E0, 0, py + N0, x - E0, 0, y + N0); px = x; py = y; } ctx.roads = lineSeg(a, 0x808080, 1); scene.add(ctx.roads); if (RD.v) liftRoads(); buildCtxRoadFill(); if (ctx.blk) theme(); }
+  function buildCtxRoads() { if (ctx.roads) return; const d = ($('bg') && $('bg').getAttribute('d')) || ''; if (!d) { setTimeout(buildCtxRoads, 1500); return; } const a = []; let px = 0, py = 0; for (const m of d.matchAll(/([ML])\s*(-?[\d.]+)[ ,](-?[\d.]+)/g)) { const x = +m[2], y = +m[3]; if (m[1] === 'L') a.push(px - E0, 0, py + N0, x - E0, 0, y + N0); px = x; py = y; } ctx.roads = lineSeg(a, 0x808080, 1); scene.add(ctx.roads); if (RD.v) liftRoads(); buildCtxRoadFill(); if (GRA) GRA.split(ctx.roads); if (ctx.blk) theme(); }
   /* Road surfaces at their levels: roads.enc, made from the printed top of road levels (TOR) of the road layout 230006 and the falls of the road standard 230011 (project files, roads3/tools/levels.py).
      o = [E, N, level] of the origin; v = the corner points as steps from one to the next, in cm east, cm north, mm up; asphalt, gravel, concrete, side (shoulders and side slopes) = three corner numbers per triangle, as steps */
   const RD = { v: null, t: {} };
@@ -795,8 +801,8 @@ export function create(A) {
   function levelAt(G, x, z, tol = 0) { let y = null; for (const i of G.g.get(Math.floor(x / 10) * 100003 + Math.floor(z / 10)) || []) { const [v, a, b, c] = G.T[i], ux = v[b] - v[a], uz = v[b + 2] - v[a + 2], wx = v[c] - v[a], wz = v[c + 2] - v[a + 2], d = ux * wz - uz * wx; if (Math.abs(d) < 1e-6) continue; const px = x - v[a], pz = z - v[a + 2], s = (px * wz - pz * wx) / d, t = (ux * pz - uz * px) / d, l = tol ? tol * Math.max(Math.hypot(ux, uz), Math.hypot(wx, wz), Math.hypot(wx - ux, wz - uz)) / Math.abs(d) : 0;
       if (s < -l || t < -l || s + t > 1 + l) continue; const h = v[a + 1] + s * (v[b + 1] - v[a + 1]) + t * (v[c + 1] - v[a + 1]); if (y == null || h > y) y = h; } return y; }
   const roadTris = ks => ks.flatMap(k => { const f = RD.t[k], o = []; for (let i = 0; i < f.length; i += 3) o.push([RD.v, f[i] * 3, f[i + 1] * 3, f[i + 2] * 3]); return o; });
-  // where the walker stands: on a road, its shoulder, a paving or the grass, otherwise on the finished grade
-  let standG = null; function standY(x, z) { if (!RD.v) return 0; if (!standG) { const T = roadTris(Object.keys(RD.t)), p = B.ls.pos; for (let i = 0; i < p.length; i += 9) { const ux = p[i + 3] - p[i], uz = p[i + 5] - p[i + 2], wx = p[i + 6] - p[i], wz = p[i + 8] - p[i + 2]; if (uz * wx - ux * wz > 1e-6) T.push([p, i, i + 3, i + 6]); } standG = gridOf(T); } return levelAt(standG, x, z) || 0; }
+  // where the walker stands: on a road, its shoulder, a paving, the grass, in the ditch or on the berm (All tab), otherwise on the finished grade
+  let standG = null; function standY(x, z) { if (!RD.v) return 0; if (!standG) { const T = roadTris(Object.keys(RD.t)), p = B.ls.pos; for (let i = 0; i < p.length; i += 9) { const ux = p[i + 3] - p[i], uz = p[i + 5] - p[i + 2], wx = p[i + 6] - p[i], wz = p[i + 8] - p[i + 2]; if (uz * wx - ux * wz > 1e-6) T.push([p, i, i + 3, i + 6]); } standG = gridOf(T); } const y = levelAt(standG, x, z), q = GRA ? GRA.level(x, z) : null; /* in the ditch, on the berm */ return y == null ? q || 0 : q == null ? y : Math.max(y, q); }
   // the road outlines follow the surface: cut into pieces of at most 10 m, each point at the level there
   function liftRoads() { const G = gridOf(roadTris(['asphalt', 'gravel', 'concrete', 'side'])), p = ctx.roads.geometry.attributes.position.array, a = [], y = (x, z) => { const h = levelAt(G, x, z, 0.06); return h == null ? 0 : h + 0.008; }; for (let i = 0; i < p.length; i += 6) { const dx = p[i + 3] - p[i], dz = p[i + 5] - p[i + 2], n = Math.max(1, Math.ceil(Math.hypot(dx, dz) / 10)); let x0 = p[i], z0 = p[i + 2], y0 = y(x0, z0); for (let j = 1; j <= n; j++) { const x = p[i] + dx * j / n, z = p[i + 2] + dz * j / n, h = y(x, z); a.push(x0, y0, z0, x, h, z); x0 = x; y0 = h; z0 = z; } }
     ctx.roads.geometry.setAttribute('position', new THREE.BufferAttribute(new Float32Array(a), 3)); }
@@ -815,7 +821,7 @@ export function create(A) {
     set(ctx.wall, dk ? '#a9b6c9' : '#7c8aa0'); set(ctx.colm, dk ? '#f1f5f9' : '#1e293b'); set(ctx.par, dk ? '#a9b6c9' : '#94a3b8'); set(ctx.ol, dk ? '#cbd5e1' : '#475569', 0.7); set(ctx.dl, dk ? '#fbbf24' : '#b45309'); set(ctx.glass, dk ? '#60a5fa' : '#3b82f6'); set(ctx.leaf, dk ? '#fbbf24' : '#b45309');
     set(ctx.gtg, dk ? '#2a3c6c' : '#c9d1e2', 0.24); set(ctx.gtge, dk ? '#9aa4bb' : '#5a6275', 0.32);   // GTG foundation outlines: a faint watermark, only drawn in the Underground tab set(ctx.lp, dk ? '#9fb0c8' : '#64748b'); set(ctx.sf, dk ? '#94a3b8' : '#64748b', 0.8);
     if (ghost) { ghost.material.color.set(dk ? '#9fb4d6' : '#5b6b86'); ghost.material.opacity = dk ? 0.22 : 0.26; }
-    frTheme(); mm.col = null; if (RL) RL.look(); if (FUR) FUR.theme(); for (const r of REC.values()) if (A.locked(r.it)) paintRec(r); inval(); }
+    frTheme(); mm.col = null; if (RL) RL.look(); if (FUR) FUR.theme(); if (GRA) GRA.theme(); for (const r of REC.values()) if (A.locked(r.it)) paintRec(r); inval(); }
   // Underground and Foundation tabs: no ground surface over the items (Ammar 23 Dec: "when activating underground or foundation tab, hide the site floor"). The ground sheet, the road fill and the unit tint go; the road and unit outlines stay to show where one is.
   let nofl = false;
   function floor() { for (const k of ['gnd', 'rfill']) if (ctx[k]) ctx[k].visible = !nofl && !real(); /* the realistic look has a ground of its own; this also runs when the road file arrives late, on a slow line */ if (ctx.units) for (const o of ctx.units.children) if (o.isMesh) o.visible = !nofl; }
@@ -825,7 +831,7 @@ export function create(A) {
     ctx.blk.visible = false; ctx.gtg.visible = ctx.gtge.visible = !bt && !all; ctx.foot.visible = ctx.edge.visible = bt || all; ctx.wall.visible = ctx.glass.visible = ctx.leaf.visible = !hasA && (ar || all); ctx.wsl.visible = false; /* the wall under and over a window is a wall piece of the walls item now */ ctx.ol.visible = ctx.dl.visible = hasA ? apl : (ar || all); ctx.colm.visible = !all && ctx.ol.visible; /* All tab: the Structural column items stand there, so no grey architectural columns */ ctx.par.visible = M.ar.visible; ctx.lp.visible = all || fdn; ctx.sf.visible = all || (str && !rfv);
     for (const k of ['sr', 'fg', 'at', 'ls']) { const sr = M[k].userData.pm; if (sr.transparent !== all) { sr.transparent = all; sr.opacity = all ? (k === 'ls' ? 0.16 /* the underground items stay readable under the paving and the grass */ : 0.4) : 1; sr.depthWrite = !all; sr.side = all ? THREE.DoubleSide : THREE.FrontSide; sr.needsUpdate = true; } M[k].renderOrder = all && !real() ? 5 : k === 'ls' && real() ? -2.5 : 1; }
     nofl = !all && (!bt || fdn); floor(); root.classList.toggle('nofl', nofl);
-    if (real()) RL.tab({ all, fdn, str, bt, ar, arv, auv, alv, nofl }); frLook(); if ((ar && !arv && !alv) || (all && wk.on)) furLoad(); drawHl(); inval(); }
+    if (GRA) GRA.show(M.eq.visible); if (real()) RL.tab({ all, fdn, str, bt, ar, arv, auv, alv, nofl }); frLook(); if ((ar && !arv && !alv) || (all && wk.on)) furLoad(); drawHl(); inval(); }
   /* furniture of the architectural plans (fur.js + fur.enc, Ammar 23 Dec: "start bringing in furnitrue, place it in the floor plan tab"): for information only, loaded the first time a view needs it */
   let FUR = null, furP = null;
   function furLoad() { if (furP) return; const q = new URL(import.meta.url).search; furP = Promise.all([import('./fur.js' + q), A.loadEnc('fur')]).then(([m, d]) => { const f = m.create({ THREE, scene, A, E0, N0, FGL, dark, inval, body, wrap }); f.load(JSON.parse(d)); FUR = f; if (real()) f.look(RL); inval(); }).catch(e => { console.warn('furniture', e); setTimeout(() => { furP = null; }, 60000); }); }
@@ -835,7 +841,7 @@ export function create(A) {
   async function look(v) { v = !!v; want = v; if (v === real()) return v;
     if (v && !RL) { msg.textContent = 'Loading the materials…'; msg.hidden = false; try { const m = await import('./m3dreal.js' + new URL(import.meta.url).search); await new Promise(r => setTimeout(r, 40)); if (!RL) RL = m.createReal({ THREE, A, D, B, M, REC, ctx, scene, renderer, cam, camera, wk, bldLevels, Buf, emit, box, E0, N0, inval }); } finally { msg.hidden = true; } if (!want) return false; }
     let bad = ''; renderer.debug.onShaderError = v ? (gl, pr) => { bad = bad || gl.getProgramInfoLog(pr) || 'shader'; } : null;
-    RL.set(v); if (FUR) FUR.look(v ? RL : null); root.classList.toggle('real', v); if (!v) RL.leave(); theme(); tab();
+    RL.set(v); if (FUR) FUR.look(v ? RL : null); if (GRA) GRA.look(v ? RL : null); root.classList.toggle('real', v); if (!v) RL.leave(); theme(); tab();
     if (v && on) { await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))); if (bad) throw new Error('materials: ' + bad); }   // a graphics chip that cannot run the materials: index.html goes back to the progress look and says so
     return v; }
 
@@ -857,7 +863,8 @@ export function create(A) {
   function hitBox(o, d, b) { let t0 = 0, t1 = 1e9; const O = [o.x, o.y, o.z], Dr = [d.x, d.y, d.z]; for (let k = 0; k < 3; k++) { if (Math.abs(Dr[k]) < 1e-12) { if (O[k] < b[k] || O[k] > b[k + 3]) return false; continue; } let a = (b[k] - O[k]) / Dr[k], c = (b[k + 3] - O[k]) / Dr[k]; if (a > c) { const t = a; a = c; c = t; } if (a > t0) t0 = a; if (c < t1) t1 = c; if (t0 > t1) return false; } return true; }
   // the item under a screen point: nearest surface along the view ray; thin items also answer within 16 px
   function pick(cx, cy, ok) { const q = ray(cx, cy), o = q.origin, d = q.direction, thru = !real() && body.classList.contains('allv'), low = real() && RL.solid && o.y > 0 ? -0.03 : -1e9; /* realistic look: the roof is not see-through, and what the ground hides is not tapped through it */ let best = null, bt = 1e12, flat = null, ft = 1e12, vt = 1e12, roof = null, rt = 1e12;   // All tab: the see-through roof slab is picked last, after the rooms and anything else under it
-    for (const r of REC.values()) { if (!M[r.k].visible || r.bb[4] < low || !ok(r.it) || !hitBox(o, d, r.bb)) continue; if (r.fr) { const t = frHit(o, d, r); if (t < bt && o.y + d.y * t > low) { bt = t; best = r.it; } continue; } const p = B[r.k].pos; for (let i = r.v0 * 3, e = (r.v0 + r.vn) * 3; i < e; i += 9) { const t = hitTri(o, d, p, i); if (t > 0 && o.y + d.y * t > low) { if (thru && r.flat && (r.k === 'sr' || r.k === 'fg' || r.k === 'at' || r.k === 'ls')) { if (t < rt) { rt = t; roof = r.it; } } else if (r.flat) { if (t < ft) { ft = t; flat = r.it; } if (t < vt && ((p[i + 5] - p[i + 2]) * (p[i + 6] - p[i]) - (p[i + 3] - p[i]) * (p[i + 8] - p[i + 2])) * d.y <= 0) vt = t; /* the nearest floor or ceiling that is drawn towards the viewer: a false ceiling is not seen from above */ } else if (t < bt) { bt = t; best = r.it; } } } }
+    const pit = GRA && low > -1 && d.y < 0 && GRA.open(o.x - d.x * o.y / d.y, o.z - d.z * o.y / d.y);   // the ray meets the ground where it is open: the ditch is seen, and tapped
+    for (const r of REC.values()) { const lw = pit && r.it.site ? -1e9 : low; if (!M[r.k].visible || r.bb[4] < low || !ok(r.it) || !hitBox(o, d, r.bb)) continue; if (r.fr) { const t = frHit(o, d, r); if (t < bt && o.y + d.y * t > low) { bt = t; best = r.it; } continue; } const p = B[r.k].pos; for (let i = r.v0 * 3, e = (r.v0 + r.vn) * 3; i < e; i += 9) { const t = hitTri(o, d, p, i); if (t > 0 && o.y + d.y * t > lw) { if (thru && r.flat && (r.k === 'sr' || r.k === 'fg' || r.k === 'at' || r.k === 'ls')) { if (t < rt) { rt = t; roof = r.it; } } else if (r.flat) { if (t < ft) { ft = t; flat = r.it; } if (t < vt && ((p[i + 5] - p[i + 2]) * (p[i + 6] - p[i]) - (p[i + 3] - p[i]) * (p[i + 8] - p[i + 2])) * d.y <= 0) vt = t; /* the nearest floor or ceiling that is drawn towards the viewer: a false ceiling is not seen from above */ } else if (t < bt) { bt = t; best = r.it; } } } }
     if (real() && flat && ft <= bt + 0.02 && body.classList.contains('allv')) return flat;   // realistic, All tab: the slab or floor that is seen, not what is under it
     pick.t = Math.min(bt, vt); if (best) return best;
     const R = canvas.getBoundingClientRect(), x = cx - R.left, y = cy - R.top; let nb = null, nd = 16;
@@ -1079,7 +1086,7 @@ export function create(A) {
     paint(it) { for (const x of it.m || [it]) { const r = REC.get(x); if (r) paintRec(r); } inval(); },
     lock() { for (const r of REC.values()) if (r.it.ty === 'FND') paintRec(r); inval(); },
     sel() { drawHl(); }, ls() { root.classList.toggle('lasso', !!A.lassoOn); drawHl(); }, labs() { inval(); },
-    _dbg: { A, REC, LVL, M, B, ctx, names, pick, proj, place, scene, camera, renderer, get FUR() { return FUR; }, furAt, get RL() { return RL; } }
+    _dbg: { A, REC, LVL, M, B, ctx, names, pick, proj, place, scene, camera, renderer, get FUR() { return FUR; }, furAt, get RL() { return RL; }, get GRA() { return GRA; } }
   };
   window.__g3 = api;                                           // handle for checks from the console
   return api;

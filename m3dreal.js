@@ -260,7 +260,7 @@ export function createReal(H) {
   // one spec per solid s of an item: {k,...} for every face, {side, top, bot}, or a function of the face normal and centre
   function specOf(it, s, X) { const { code, o, m } = X, ty = it.ty;
     if (ty === 'EQP') return sp(K.PAINT, mul('#a9adb2', s.f || 1));   // equipment is for information only: grey in this look too (Ammar 24 Dec: "keep it gray for information"), f = lighter or darker
-    if (it.hold || (it.ho && s.f === 0.55 && s.tn === 1)) return sp(K.HOLD, '#8a9099');
+    if (it.hold || (it.ho && s.f === 0.55 && s.tn === 1)) return sp(K.HOLD, s.jt ? '#5b6067' : '#8a9099');
     if (it.inf) return it.stl || ty === 'COL' || ty === 'BM' ? sp(K.STEEL, '#9ba1a7') : ty === 'FND' ? sp(K.CONC, '#a9a8a4') : sp(K.PAINT, '#a9adb2');
     if (s.gl) return sp(K.GLASS, '#8fb0ba');
     const metalDoor = c => s.f === 0.45 ? sp(K.STEEL, SSTEEL) : s.f === 0.62 ? sp(K.SCREED, '#b3aa9b', 15, 1) : s.f && s.f < 0.75 ? sp(K.STEEL, mul(RAL[c] || c, 0.93)) : sp(s.tn === 2 ? K.PAINT : K.STEEL, s.f && s.tn === 1 && s.f !== 1.05 ? mul(RAL[c] || c, s.f) : RAL[c] || c);
@@ -296,6 +296,8 @@ export function createReal(H) {
       case 'SLB': if (it.dck) return fc(sp(K.CONC, CONCRETE), sp(K.CONC, CONCRETE), sp(K.CORR, GALV, 15, 1)); /* slab on steel deck: the deck is its underside */ if (!o) return sp(K.CONC, CONCRETE); return o.rf ? fc(sp(K.CONC, CONCRETE, 15, 1)) : fc(pair(o.w), sp(K.PAVER, '#bdb8ad'), sp(K.SOFFIT, CONCRETE, m, 1));
       case 'PAR': return o ? fc(pair(o.w), sp(K.STEEL, '#c4c7c9')) : sp(K.CONC, CONCRETE);
       case 'COL': case 'BM': return o ? sp(K.ROOM, CONCRETE, m) : sp(K.CONC, CONCRETE);
+      // concrete trenches: precast covers with the colour marking of standard 230007 sheet 5 (red electrical, green instrument and telecom; the drawing gives no RAL number, so the shades are assumed), seal in the joints; steel cover plates in buildings
+      case 'CT': case 'ICT': if (s.jt) return sp(K.SCREED, '#3a3936'); if (s.pt) return sp(K.CONC, /^ICT/.test(it.id) || ty === 'ICT' ? '#4f8a5b' : '#a8443a'); if (s.cv) return it.cv ? sp(K.GALV, '#8f9699') : sp(K.CONC, '#c0bcb2'); return sp(K.CONC, CONCRETE);
       case 'FEX': return sp(K.EARTH, EARTH);
       case 'FND': if (it.ext === 'drain' && s.tn === 1) return sp(K.GALV, '#8e9496'); if (it.ext === 'step' && /ranite/.test(it.info || '')) return fc(sp(K.CONC, CONCRETE), sp(K.TILE, '#a19d97')); return it.bf ? sp(K.EARTH, '#bfa67c') : sp(it.gs && !it.pav ? K.SCREED : K.CONC, it.pav ? '#bab6ad' : CONCRETE);
       case 'PIPE': { const t = (it.pp && it.pp.mat) || ''; return sp(K.PAINT, /PVC/.test(t) ? '#a9adb0' : /^PP-R/.test(t) ? '#8fb49a' : /GRE|GRP/.test(t) ? '#c9b98c' : '#6f7780'); }   // pipe colours are not on the drawings: assumed

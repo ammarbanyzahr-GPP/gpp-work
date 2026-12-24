@@ -254,38 +254,46 @@ body.archv #items .it:not(.t-FEX):not(.t-FND):not(.t-COL):not(.t-BM):not(.t-SLB)
 .phd{flex-wrap:wrap}@media(max-width:600px){.phd b{flex:1 0 100%}}
 #phe{display:block;margin-top:4px;font-weight:600;color:light-dark(#166534,#86efac)}#phe:empty{display:none}#phe.bad{color:light-dark(#b91c1c,#fca5a5)}
 /* To do tab (admin only) and the follow-up panel of the item pop-up */
-/* Table tab: a workbook (Ammar 24 Dec: "arrange the table tab as an excel sheet style tab"), in the look of the Materials sheet. One sheet per element type at the bottom, the first one with everything.
-   Row numbers, the item column, the group line and the column names stay in sight. Every row has the same height (--rh), because rows are only built when they come near the screen (tabBuild). */
+/* Table tab: a workbook (Ammar 24 Dec: "arrange the table tab as an excel sheet style tab", "per area first, then per building/location, then per item type"), in the look of the Materials sheet. One sheet per unit at the bottom, the first one with everything.
+   On a sheet the lines fold: .tl = unit (.v0), building or location (.v1), item type (.v2); an open item type is a table whose heading holds the stage names. The column names (.th0), the location and the heading stay in sight, and so do the row numbers and the item column.
+   Every row has the same height (--rh), because rows are only built when they come near the screen (tabBuild). */
 aside{--gl:light-dark(#d3d9e4,#26345c);--sh:light-dark(#ffffff,#0b1531);--shh:light-dark(#e9edf5,#152248);--na:light-dark(#d5dbe6,#233056);--lk:light-dark(#1d4ed8,#8ab4ff);
-  --rh:23px;--gh:24px;--hh:46px;--c0:38px;--ci:136px;--cu:62px;--cl:clamp(240px,20vw,360px);--cp:64px;--cg:78px;--fx:calc(var(--c0) + var(--ci) + var(--cu) + var(--cl) + var(--cp));gap:8px;padding:8px 10px 10px}
+  --rh:23px;--gh:26px;--lh:26px;--hh:34px;--in:14px;--c0:38px;--ci:148px;--cl:clamp(240px,22vw,380px);--cp:64px;--cg:78px;--fx:calc(var(--c0) + var(--ci) + var(--cl) + var(--cp));gap:8px;padding:8px 10px 10px}
 aside button{font:inherit;color:inherit;cursor:pointer}
-#tbar{display:flex;align-items:center;gap:8px;font-size:13px}#tbf{display:flex;flex:none;border:1px solid var(--gl);border-radius:7px;overflow:hidden;background:var(--sh)}
-#tbf button{display:flex;align-items:center;gap:5px;height:28px;padding:0 10px;border:0;border-right:1px solid var(--gl);background:none;white-space:nowrap}#tbf button:last-child{border-right:0}#tbf button.on{background:var(--acc);color:#fff}
+#tbar{display:flex;align-items:center;gap:8px;font-size:13px}#tbf,#tbg{display:flex;flex:none;border:1px solid var(--gl);border-radius:7px;overflow:hidden;background:var(--sh)}
+#tbf button{display:flex;align-items:center;gap:5px;height:28px;padding:0 10px;border:0;border-right:1px solid var(--gl);background:none;white-space:nowrap}:is(#tbf,#tbg) button:last-child{border-right:0}:is(#tbf .on,#tbg [aria-pressed=true]){background:var(--acc)!important;color:#fff}
 #tbf b{font-weight:700}#tbf .s1 b{color:light-dark(#92600a,#fcd34d)}#tbf .s2 b{color:light-dark(#166534,#86efac)}#tbf .on b{color:#fff}
 #q{flex:0 1 300px;min-width:0;height:30px;border:1px solid var(--gl);border-radius:7px;background:var(--sh);color:var(--ink);font:inherit;padding:0 8px}
-#tbg{flex:0 0 30px;height:30px;padding:0;border:1px solid var(--gl);border-radius:7px;background:var(--sh);font-size:16px;line-height:1}
-#tbn{flex:none;color:var(--mute);white-space:nowrap}#tbx{flex:none;white-space:nowrap;height:28px;padding:0 10px;border:1px solid var(--gl);border-radius:7px;background:var(--sh)}#tbx[hidden],#tbg[hidden],#tbn:empty{display:none}
+#tbg button{width:27px;height:28px;padding:0;border:0;border-right:1px solid var(--gl);background:none;font-weight:600}#tbg button:hover{background:color-mix(in srgb,var(--acc) 14%,transparent)}
+#tbn{flex:none;color:var(--mute);white-space:nowrap}#tbx{flex:none;white-space:nowrap;height:28px;padding:0 10px;border:1px solid var(--gl);border-radius:7px;background:var(--sh)}#tbx[hidden],#tbn:empty{display:none}
 #partinfo{margin-left:auto;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #tbk{flex:1;min-height:0;display:flex;flex-direction:column;border:1px solid var(--gl);background:var(--sh)}
-#tw{flex:1;min-height:0;overflow:auto;outline:0;scroll-padding:calc(var(--gh) + var(--hh)) 0 0 calc(var(--c0) + var(--ci))}#tb .none{padding:14px 12px;font-size:13px}#tb .none button{margin-left:6px;border:0;padding:0;background:none;color:var(--lk);text-decoration:underline}
-.tsec{width:max(100%,calc(var(--fx) + var(--n)*var(--cg)))}#tb table{border-collapse:separate;border-spacing:0;font-size:12.5px;line-height:16px}
-#tb col.c0{width:var(--c0)}#tb col.ci{width:var(--ci)}#tb col.cu{width:var(--cu)}#tb col.cl{width:var(--cl)}#tb col.cp{width:var(--cp)}#tb col.cg{width:var(--cg)}
-#tb .tgr{position:sticky;top:0;z-index:3;height:var(--gh);background:var(--shh);border-bottom:1px solid var(--gl)}#tb .tgr button{position:sticky;left:0;display:flex;align-items:center;gap:7px;height:100%;max-width:calc(100vw - 24px);padding:0 6px 0 12px;border:0;background:none;font-size:12.5px;font-weight:700;white-space:nowrap}
-.tgr button::before{content:"\2212";flex:none;width:12px;height:12px;border:1px solid var(--mute);line-height:10px;font-size:12px;font-weight:400;text-align:center;border-radius:2px}.tgr button[aria-expanded=false]::before{content:"+"}.tgr span{overflow:hidden;text-overflow:ellipsis}.tgr i{font-style:normal;font-weight:400;color:var(--mute)}
-#tb thead{top:var(--gh)}#tb th{height:var(--hh);padding:0;border:0;border-right:1px solid var(--gl);border-bottom:1px solid var(--gl);background:var(--shh);color:var(--ink);font-weight:700;font-size:inherit;vertical-align:top}
-#tb th.cf,#tb td.cf{border-right:0}#tb th>div{display:flex;height:100%}#tb th button{border:0;background:none;padding:0;text-align:left}#tb .so{flex:1;min-width:0;padding:0 0 0 6px;white-space:nowrap;overflow:hidden}
-#tb th i{font-style:normal;font-size:9px;margin-left:4px;color:var(--lk)}#tb th i:empty{display:none}#tb .fi{align-self:center;flex:0 0 22px;height:20px;margin-right:3px;display:grid;place-items:center;border:1px solid var(--gl);border-radius:4px;background:var(--sh)}#tb .fi::before,#tb .gf::before{content:"";border:4px solid transparent;border-top-color:var(--mute);border-bottom:0}
-#tb .fi.on{background:var(--acc);border-color:var(--acc)}#tb .fi.on::before,#tb .gf.on::before{border-top-color:#fff}#tb .hp{display:none}
-#tb .gf{position:relative;width:100%;height:100%;padding:3px 4px 0 5px;font-size:11px;line-height:13px;font-weight:600;overflow:hidden}#tb .gf::before{position:absolute;right:3px;bottom:3px}#tb .gf.on{background:var(--acc);color:#fff}#tb .gf.on i{color:#fff}#tb .gf:hover:not(.on),#tb .so:hover{background:color-mix(in srgb,var(--acc) 10%,transparent)}
+#tw{flex:1;min-height:0;overflow:auto;container-type:inline-size;outline:0;scroll-padding:calc(var(--gh) + var(--lh) + 46px) 0 0 calc(var(--c0) + var(--ci))}#tb .none{padding:14px 12px;font-size:13px}#tb .none button{margin-left:6px;border:0;padding:0;background:none;color:var(--lk);text-decoration:underline}
+#tb{width:max(100%,calc(var(--fx) + var(--n)*var(--cg)))}#tb table{border-collapse:separate;border-spacing:0;font-size:12.5px;line-height:16px}
+#tb col.c0{width:var(--c0)}#tb col.ci{width:var(--ci)}#tb col.cl{width:var(--cl)}#tb col.cp{width:var(--cp)}#tb col.cg{width:var(--cg)}
+/* column names */
+.th0{position:sticky;top:0;z-index:6;display:flex;height:var(--gh);background:var(--shh);border-bottom:1px solid var(--gl);font-size:12.5px;font-weight:700}.th0>div{flex:none;display:flex;align-items:center;border-right:1px solid var(--gl);background:var(--shh)}.th0 .ci{width:var(--ci)}.th0 .cl{width:var(--cl)}.th0 .cp{width:var(--cp)}.th0 .cf{border:0;padding:0 8px;font-weight:400;color:var(--mute);white-space:nowrap}
+.th0 button{border:0;padding:0;text-align:left}.th0 .so{flex:1;height:100%;min-width:0;padding:0 0 0 6px;background:none;white-space:nowrap;overflow:hidden}.th0 .so:hover,#tb .gh:hover{background-color:color-mix(in srgb,var(--acc) 12%,var(--shh))}#tb :is(.so,.gf) i{font-style:normal;font-size:9px;margin-left:4px;color:var(--lk)}#tb :is(.so,.gf) i:empty{display:none}
+.th0 .fi{flex:0 0 22px;height:20px;margin-right:3px;display:grid;place-items:center;border:1px solid var(--gl);border-radius:4px;background:var(--sh)}.fi::before,.gf::before{content:"";border:4px solid transparent;border-top-color:var(--mute);border-bottom:0}.th0 .fi.on{background:var(--acc);border-color:var(--acc)}.fi.on::before,.gf.on::before{border-top-color:#fff}
+/* unit, location and folded item type */
+.tl{height:var(--lh);background:var(--bk);border-bottom:1px solid var(--gl);font-size:12.5px}.tl.v0{--bk:light-dark(#d5dff2,#1c2c5e);border-bottom-color:light-dark(#b9c7e2,#33457c)}.tl.v1{--bk:light-dark(#e3e9f5,#182852);position:sticky;top:var(--gh);z-index:4}.tl.v2{--bk:light-dark(#f4f6fb,#0f1c3f)}
+.tl button{position:sticky;left:0;display:flex;height:100%;max-width:100cqw;padding:0;border:0;background:none;text-align:left;white-space:nowrap}.tl:hover{background:color-mix(in srgb,var(--acc) 14%,var(--bk))}
+.tn{flex:none;display:flex;align-items:center;gap:7px;width:calc(var(--c0) + var(--ci) + var(--cl));padding:0 8px 0 calc(12px + var(--d)*var(--in));border-right:1px solid var(--gl);overflow:hidden}.tn b{overflow:hidden;text-overflow:ellipsis}.v2 .tn b{font-weight:600}.tn small{flex:none;font-size:inherit;color:var(--mute)}.tn i,.ct i{flex:none;font-style:normal;font-weight:400;color:var(--mute)}
+.tn::before,.ct button::before{content:"\2212";flex:none;width:12px;height:12px;border:1px solid var(--mute);line-height:10px;font-size:12px;font-weight:400;text-align:center;border-radius:2px}.tl [aria-expanded=false] .tn::before{content:"+"}.tl [aria-expanded=false] small{display:none}
+.tp{flex:none;width:var(--cp);padding:0 6px;line-height:calc(var(--lh) - 1px);text-align:right;border-right:1px solid var(--gl)}.tp,#tb th.cp{font-variant-numeric:tabular-nums;background:linear-gradient(90deg,color-mix(in srgb,var(--c,transparent) 42%,var(--bk)) var(--p,0%),var(--bk) 0)}.tx{align-self:center;padding:0 8px}:is(.tx,th.cl) .s1{margin-right:8px}#tb :is(.tx,th.cl) .s1{color:light-dark(#92600a,#fcd34d)}#tb :is(.tx,th.cl) .s2{color:light-dark(#166534,#86efac)}
+/* heading of an open item type */
+#tb thead{top:calc(var(--gh) + var(--lh));z-index:3}#tb th{--bk:var(--shh);height:var(--hh);padding:0;border:0;border-right:1px solid var(--gl);border-bottom:1px solid var(--gl);background:var(--bk);color:var(--ink);font-weight:700;font-size:inherit;vertical-align:middle}
+#tb th.cf,#tb td.cf{border-right:0}#tb th button{border:0;background:none;padding:0;text-align:left}#tb th.ct{position:sticky;left:0;z-index:2}.ct button{display:flex;align-items:center;gap:7px;width:100%;min-height:var(--hh);padding:2px 6px 2px calc(12px + var(--d)*var(--in))!important;line-height:14px}#tb th.cl{font-weight:400;padding:0 6px;white-space:nowrap;overflow:hidden}#tb th.cp{padding:0 6px;text-align:right;font-weight:600}
+#tb .gh{position:relative;vertical-align:top}#tb .gf{display:block;width:100%;padding:3px 4px 4px 5px;font-size:11px;line-height:13px;font-weight:600;overflow:hidden}#tb .gf::after{content:"";position:absolute;inset:0}#tb .gf::before{position:absolute;right:3px;bottom:3px}#tb .gh:has(.on){background:var(--acc);color:#fff}#tb .gf.on i{color:#fff}
 #tb td{height:var(--rh);padding:0 6px;border:0;border-right:1px solid var(--gl);border-bottom:1px solid var(--gl);background:var(--sh);color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:default;outline:0}
-#tb .c0{position:sticky;left:0;z-index:1;padding:0;background:var(--shh);color:var(--mute);font-size:11px;font-weight:400;text-align:center}#tb th.c0{z-index:2}
-#tb .ci{position:sticky;left:var(--c0);z-index:1}#tb th.ci{z-index:2}#tb td.nm{font-weight:600;line-height:inherit;color:var(--ink)}#tb td.nm.ln{color:var(--lk);cursor:pointer}#tb td.nm.ln:hover b{text-decoration:underline}.nm b{font-weight:inherit}.nm small{display:none}#tb .cu{text-align:center}
+#tb .c0{position:sticky;left:0;z-index:1;width:var(--c0);padding:0;background:var(--shh);color:var(--mute);font-size:11px;font-weight:400;text-align:center}
+#tb .ci{position:sticky;left:var(--c0);z-index:1}#tb td.nm{font-weight:600;line-height:inherit;color:var(--ink)}#tb td.nm.ln{color:var(--lk);cursor:pointer}#tb td.nm.ln:hover b{text-decoration:underline}.nm b{font-weight:inherit}.nm small{display:none}
 #tb td.cp{text-align:right;font-variant-numeric:tabular-nums;background:linear-gradient(90deg,color-mix(in srgb,var(--c) 42%,var(--sh)) var(--p),var(--sh) 0)}
 #tb td.g{padding:0 5px;cursor:pointer}#tb td.g[data-s="1"]{background:light-dark(#fdf0cd,#42330d);color:light-dark(#8a5a00,#fcd34d)}#tb td.g[data-s="2"]{background:light-dark(#d9f3e0,#0f3a26);color:light-dark(#166534,#86efac)}#tb td.na{background:repeating-linear-gradient(135deg,var(--sh) 0 5px,var(--na) 5px 6px)}
-#tb tr.hd td:is(.nm,.cl,.cu,.cp){color:var(--mute)}
-#tb tr[data-k]:hover td:is(.ci,.cu,.cl,.cf,.g[data-s="0"]),#tb tr.sel td:is(.ci,.cu,.cl,.cf,.g[data-s="0"]){background:color-mix(in srgb,var(--acc) 8%,var(--sh))}#tb tr:is(.sel,[data-k]:hover) .c0{background:color-mix(in srgb,var(--acc) 30%,var(--shh));color:var(--ink)}
+#tb tr.hd td:is(.nm,.cl,.cp){color:var(--mute)}
+#tb tr[data-k]:hover td:is(.ci,.cl,.cf,.g[data-s="0"]),#tb tr.sel td:is(.ci,.cl,.cf,.g[data-s="0"]){background:color-mix(in srgb,var(--acc) 8%,var(--sh))}#tb tr:is(.sel,[data-k]:hover) .c0{background:color-mix(in srgb,var(--acc) 30%,var(--shh));color:var(--ink)}
 #tb td.ac{box-shadow:inset 0 0 0 2px var(--acc)}
-.tnote{position:sticky;left:0;max-width:min(900px,100vw - 24px);margin:0;padding:8px 12px;font-size:12px;line-height:1.4;color:var(--mute)}
+.tnote{position:sticky;left:0;max-width:min(900px,100cqw);margin:0;padding:8px 12px;font-size:12px;line-height:1.4;color:var(--mute)}
 /* the sheet tabs */
 #tbs{flex:none;display:flex;height:30px;border-top:1px solid var(--gl);background:var(--shh)}#tbl{position:relative;flex:0 0 34px;display:grid;place-items:center;border-right:1px solid var(--gl)}#tbl svg{width:16px;height:16px;stroke:var(--mute);stroke-width:2;stroke-linecap:round}#tbl select{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;font-size:16px}#tbl:focus-within{outline:2px solid var(--acc);outline-offset:-2px}
 #tbt{flex:1;display:flex;overflow:auto hidden;scrollbar-width:none}#tbt::-webkit-scrollbar{display:none}#tbt button{flex:none;border:0;border-right:1px solid var(--gl);background:none;padding:0 13px;font-size:12.5px;white-space:nowrap}#tbt button.on{background:var(--sh);color:var(--lk);font-weight:700;box-shadow:inset 0 -3px var(--acc)}#tbt button:hover:not(.on){background:color-mix(in srgb,var(--acc) 10%,transparent)}
@@ -566,10 +574,11 @@ body.allv svg.near .lab.t-FND:not(.pb){display:inline!important;fill:light-dark(
   body.wlk .zb{max-height:calc(100% - 142px)}
   #m3 #wkj{left:12px;bottom:12px;width:116px;height:116px}#m3 #wkv{right:12px;bottom:12px}
   /* the other pages: less padding, controls share a row */
-  /* Table: one line of controls, the item cell has the place under the tag, the unit and place columns are left out (their filter is on the Item column) */
-  aside{padding:4px;gap:4px;--rh:34px;--gh:28px;--hh:44px;--c0:27px;--ci:128px;--cp:46px;--cg:70px;--fx:calc(var(--c0) + var(--ci) + var(--cp))}#tbf,#partinfo{display:none}#q{flex:1 1 120px;height:36px;font-size:16px}#tbx{height:36px}#tbg{flex-basis:36px;height:36px}#tbn{font-size:12px}
-  #tb table{font-size:12px}#tb :is(.cu,.cl){display:none}#tb .c0{font-size:10px}#tb td{padding:0 5px}#tb td.cp{padding:0 4px}#tb .gf{font-size:10.5px;padding:3px 2px 0 4px}#tb .so{padding-left:5px}#tb .fi{height:28px}#tb .hp{display:grid}#tb .cp .fi{flex-basis:18px;margin-right:2px}#tb .cp .so{padding-left:4px}#tb .cp i{margin-left:1px}
-  #tb td.nm{padding:2px 5px 0;line-height:14px;vertical-align:top}.nm :is(b,small){display:block;overflow:hidden;text-overflow:ellipsis}.nm small{font-size:10px;font-weight:400;line-height:13px;color:var(--mute)}
+  /* Table: one line of controls, the item cell has the details under the tag; on a line the % stands at the right edge of the screen */
+  aside{padding:4px;gap:4px;--rh:34px;--gh:28px;--lh:34px;--hh:36px;--in:9px;--c0:27px;--ci:128px;--cp:46px;--cg:70px;--fx:calc(var(--c0) + var(--ci) + var(--cp))}#tbf,#partinfo,.tx,.th0 .cf{display:none!important}#q{flex:1 1 100px;height:36px;font-size:16px}#tbx{height:36px}#tbg button{width:28px;height:34px}#tbn{display:none}
+  #tb table{font-size:12px}#tb .cl{display:none}#tb .c0{font-size:10px}#tb td{padding:0 5px}#tb :is(td,th).cp{padding:0 4px}#tb .gf{font-size:10.5px;padding:3px 2px 4px 4px}.th0 .so{padding-left:5px}.th0 .fi{height:24px}.th0 .cp .fi{flex-basis:18px;margin-right:2px}.th0 .cp .so{padding-left:4px}.th0 .cp i{margin-left:1px!important}
+  .tl button{width:100cqw}.tn{flex:1;width:auto;padding-left:calc(8px + var(--d)*var(--in))}.tp{padding:0 4px;border-left:0}.ct button{gap:5px;padding:2px 4px 2px calc(8px + var(--d)*var(--in))!important;line-height:13px}
+  #tb td.nm{padding:2px 5px 0;line-height:14px;vertical-align:top}#tb td.nm.nx{padding-top:0;vertical-align:middle}.nm :is(b,small){display:block;overflow:hidden;text-overflow:ellipsis}.nm.nx small{display:none}.nm small{font-size:10px;font-weight:400;line-height:13px;color:var(--mute)}
   #tbs{height:34px}#tbl{flex-basis:38px}#tbm{font-size:15px}#tbm button{min-height:42px}
   #sum,#rep,#mat,#todo,#hist{padding:8px}#sum{gap:8px}.sc{padding:10px 12px}.sc.how{padding:0 12px}
   .rpt{margin-top:0;padding:8px;gap:6px}#rep .rpt>#rd{flex:1 1 calc(100% - 100px)}#rep .rpt>b,#hist .rpt>b,#todo .rpt>b{display:none}#rep .rpt small:empty,#hist .rpt small:empty,#hist .rpt small[hidden]{display:none}
@@ -597,6 +606,7 @@ body.allv svg.near .lab.t-FND:not(.pb){display:inline!important;fill:light-dark(
   body{--btn:38px;padding-bottom:0;padding-left:50px}
   .tabs{left:0;right:auto;top:0;bottom:0;width:50px;height:auto;flex-direction:column;padding:0;border-top:0;border-right:1px solid var(--line)}.tabs button{width:100%;font-size:9px;padding:0;min-height:0}.tabs button svg{width:18px;height:18px}
   header{min-height:38px;padding:2px 8px}
+  /* Table: little height, so only the column names and the heading of the item type stay in sight */.tl.v1{position:static}#tb thead{top:var(--gh)}#tw{scroll-padding-top:calc(var(--gh) + 46px)}
   body.v3d header{left:56px}#lpan{max-width:calc(100vw - 58px)}
   body.wlk .zb{max-height:calc(100% - 76px)}
   #pop{position:absolute;left:4px!important;right:auto;top:auto!important;bottom:4px!important;width:min(380px,calc(100% - 52px));max-height:calc(100% - 42px)}
@@ -623,9 +633,9 @@ body.allv svg.near .lab.t-FND:not(.pb){display:inline!important;fill:light-dark(
     <div id="pop" role="dialog" aria-label="Item status"><div class="hd"><b id="pid"></b><small id="peq" hidden></small><span class="pc" id="ppc"></span><button class="x" id="px" aria-label="Close">×</button></div><div id="pib"><button id="pdw" type="button" hidden aria-expanded="false" aria-label="Drawings" title="Drawings"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path fill="currentColor" fill-opacity=".24" d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M8.5 17.5l3-4 2 2.5 2-2.5"/><path d="M8.5 11h3"/></svg></button><button id="phb" type="button" hidden aria-label="Take photo" title="Take photo"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path fill="currentColor" fill-opacity=".24" d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13.2" r="3.4"/><circle cx="12" cy="13.2" r="1" fill="currentColor" stroke="none"/></svg></button><button id="phg" type="button" hidden aria-label="Choose photos from the gallery" title="Choose photos from the gallery"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4h12a2 2 0 0 1 2 2v10"/><rect fill="currentColor" fill-opacity=".24" x="3" y="7.5" width="15" height="12.5" rx="2"/><circle cx="7.6" cy="11.6" r="1.3" fill="currentColor" stroke="none"/><path d="M3.5 18l4.2-3.8 2.8 2.3 3-3.2 4 4.2"/></svg></button><button id="pinf" type="button" hidden aria-expanded="false" aria-label="Information" title="Information"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle fill="currentColor" fill-opacity=".24" cx="12" cy="12" r="9"/><path d="M12 11v6"/><circle cx="12" cy="7.6" r="1.1" fill="currentColor" stroke="none"/></svg></button><button id="ptd" type="button" hidden aria-expanded="false" aria-label="Follow-up" title="Follow-up (only you see this)"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 21V4"/><path fill="currentColor" fill-opacity=".24" d="M5 4h12l-2.500 4 2.500 4H5z"/></svg></button></div><div id="psl" hidden></div><div id="ptdl" hidden></div><small id="ppart"></small><small id="plv"></small><div id="pnote"></div><div id="pdb"></div><div id="pedit"><label for="ptag">Tag</label><input id="ptag" autocomplete="off"><button id="preset" title="Back to the drawing's tag text and place">Reset</button></div><div id="pf"></div><div id="pph" hidden><div class="phd"><b>Photos</b><input type="date" id="phd" aria-label="Photo date"><input type="file" id="phf" accept="image/*" capture="environment" hidden><input type="file" id="phf2" accept="image/*" multiple hidden></div><input id="phc" placeholder="Caption for the next photo (optional)" autocomplete="off"><div id="phl"></div><small id="phs"></small><small id="phe"></small></div><div class="q leg" id="pleg"></div></div>
   </div>
   <aside>
-    <div id="tbar"><button id="tbg" type="button" hidden></button><div id="tbf"></div><input id="q" type="search" placeholder="Find item, name or place" autocomplete="off" aria-label="Find item, name or place"><span id="tbn" role="status"></span><button id="tbx" type="button" hidden></button><span id="partinfo"></span></div>
+    <div id="tbar"><div id="tbg" role="group" aria-label="Open the sheet down to"></div><div id="tbf"></div><input id="q" type="search" placeholder="Find item, name or place" autocomplete="off" aria-label="Find item, name or place"><span id="tbn" role="status"></span><button id="tbx" type="button" hidden></button><span id="partinfo"></span></div>
     <div id="tbk"><div id="tw" tabindex="0" aria-label="Items and their stages"><div id="tb"></div></div>
-    <div id="tbs"><label id="tbl" title="All sheets"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg><select id="part" aria-label="Sheet"><option value="">All</option></select></label><div id="tbt" role="tablist" aria-label="Sheets"></div></div></div>
+    <div id="tbs"><label id="tbl" title="All sheets"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg><select id="part" aria-label="Sheet"><option value="">All units</option></select></label><div id="tbt" role="tablist" aria-label="Sheets"></div></div></div>
     <div id="tbm" role="menu" hidden></div>
   </aside>
 </main>
@@ -872,61 +882,99 @@ function paint(it){if(it.ty==='FEX')lockSoon();if(g3)g3.paint(it);
 }
 function drawParts(){
   if(0)$('parts').innerHTML=parts.map(p=>`<g class="part"><rect x="${p.e0}" y="${-p.n1}" width="${(p.e1-p.e0).toFixed(2)}" height="${(p.n1-p.n0).toFixed(2)}"/><text x="${p.e0+1.5}" y="${-p.n1+11}">${esc(p.id)}</text></g>`).join('');
-  const n=parts.map(p=>[p.id,TABN[p.id]||p.name]);$('part').insertAdjacentHTML('beforeend',n.map(([i,l])=>`<option value="${esc(i)}">${esc(l)}</option>`).join(''));$('tbt').innerHTML=[['','All'],...n].map(([i,l])=>`<button type="button" role="tab" data-p="${esc(i)}">${esc(l)}</button>`).join('');
+  tabSheets();
 }
-/* ---- Table tab: a workbook (Ammar 24 Dec: "arrange the table tab as an excel sheet style tab"). One sheet per element type (#part holds the open one, '' = all), on a sheet one group per kind of element, each with its own stage columns.
+/* ---- Table tab: a workbook (Ammar 24 Dec: "arrange the table tab as an excel sheet style tab", then "arrange the table tab per area first, then per building/location, then per item type", area = unit).
+   One sheet per unit (#part holds the open one, '' = all units). On a sheet the rows stand in levels that fold: unit (only on the sheet with all units) > building or location > item type > items. The heading of an open item type holds its own stage columns.
    A tap on a stage cell opens a list with the three states, a tap on the tag opens the item in 3D, a tap on a column name sorts, and the arrow (or a stage's name) filters.
    A row is built when it comes near the screen: it.row = the row of an item, null while it is not built. All rows have the same height, so the empty places of the others are exact. ---- */
-const TABN={EDB:'Electrical duct banks',CT:'Cable trenches',ICT:'Instrument trenches',PPS:'Pipe protection slabs',FEX:'Earthwork',BM:'Beams and walls',SLB:'Slabs',PAR:'Parapets',ARM:'Rooms',AEX:'External finishes',AXT:'Canopies, stairs, rails'};
-/* order of the groups inside a type; a group that is not named here comes after them, in the order of its first item */
-const TABO=['Foundations','Strip footings + walls','Foundation backfill','Plinth beams','Unit 02 equipment footings','Unit 02 equipment foundation blocks','Equipment foundation blocks in buildings','Pipes','Building drainage pipes','Building water supply pipes · buried','Beams','Roof slab','Canopies','Ladders','Handrails and railings','Roof shafts and hatches','Panel walls, kerbs and shutter boxes','Upper floors · rooms','Upper floors · walls and partitions','Upper floors · doors','Upper floors · windows','Upper floors · stairs and railings'];
-const tabN=n=>n.toLocaleString('en-US'),TABK=20/* rows built in one go */,TABST=['No work','In progress','Complete'];
-let tabOld=true,tabAll=null,tabSec=[],tabCh=[],tabIO=null,tabAc=null,tabM=null;
-const tabF={st:'',u:'',l:'',g:new Map()}/* filters: status, unit, place, stage name -> state */,tabS={k:'',d:1}/* sort: i tag, u unit, l place, p progress, g:<stage name> */,tabC=new Set()/* folded groups */;
+/* order of the item types inside an element type; one that is not named here comes after them, in the order of its first item */
+const TABO=['Foundations','Strip footings and walls','Foundation backfill','Plinth beams','Equipment footings','Equipment foundation blocks','Pipes','Drainage pipes','Water supply pipes · buried','Beams','Roof slab','Canopies','Ladders','Handrails and railings','Roof shafts and hatches','Panel walls, kerbs and shutter boxes','Upper floors · rooms','Upper floors · walls and partitions','Upper floors · doors','Upper floors · windows','Upper floors · stairs and railings'];
+const tabN=n=>n.toLocaleString('en-US'),TABK=20/* rows built in one go */,TABST=['No work','In progress','Complete'],TABL=['Units','Buildings and locations','Item types','Items'];
+let tabOld=true,tabAll=null,tabSec=[]/* the lines on the sheet: units, locations and item types */,tabCh=[],tabIO=null,tabAc=null,tabM=null;
+const tabF={st:'',y:'',g:new Map()}/* filters: status, item type, stage name -> state */,tabS={k:'',d:1}/* sort: i tag, l details, p progress, g:<stage name> */;
+/* what is folded: how many levels show (1 = the first level only), and the lines opened or folded one by one. A filter or search has its own set and starts with everything open, so that no match stays hidden */
+const tabLv={a:1,u:0/* 0 = the locations, or the item types where the unit has one location */,f:9},tabX=new Map(),tabXf=new Map();
 const listOn=()=>document.body.classList.contains('listv');
 const tabStat=it=>{const p=prog(it.s);return p<=0?0:p>=.999?2:1;};
-/* names of an item's stages, and its unit, place, text of the place column and search text: read once */
+/* names of an item's stages, read once */
 const tabLM=new WeakMap(),tabLab=it=>{let l=tabLM.get(it);if(!l)tabLM.set(it,l=stg(it).map(n=>sn(it,n)));return l;};
-const tabPM=new WeakMap(),tabPl=it=>{let p=tabPM.get(it);if(!p){const u=unitOf(it),l=locOf(it,u.n),t=u.t.replace(/^Unit \d\d( · )?/,''),nm=it.nm&&!l.includes(it.nm)?it.nm:'';p={n:u.n==='zz'?'':u.n,t:u.t,l,x:[nm,l||t].filter(Boolean).join(' · ')};p.q=(it.id+' '+(it.tg||'')+' '+nm+' '+l).toLowerCase();tabPM.set(it,p);}return p;};
+/* building or location: the building of the data; in Unit 02 everything of a GTG train is one location, and so is the piperack; what has no building is the underground work of the unit */
+function tabLoc(it,un){const l=locOf(it,un);if(!l)return['MH','CB','PIPE','VAP','EDB','IDB','CT','ICT','PPS'].includes(it.ty)?'Underground works':'Other works';if(un!=='02')return l;const m=/^GTG ([A-Z])\b/.exec(l)||/ ([A-Z])$/.exec(l);return m?'GTG '+m[1]:l.replace(/^(Piperack PR\d+)-M\d+$/,'$1');}
+/* the details column: the item's own name or equipment, or the size the drawings give for an underground item */
+function tabDet(it,l){const I=String(it.info||'').split(' · '),b=String(it.bn||''),m=v=>(v/1000).toFixed(2),j=a=>a.filter(Boolean).join(' · ');let x;
+  if(it.mh&&it.ty==='MH')x=j([/^TYPE/.test(it.mh.type||'')&&it.mh.type.replace('TYPE-','Type '),it.mh.w&&it.mh.w+' × '+it.mh.l+' mm',it.mh.h&&m(it.mh.h)+' m deep']);
+  else if(it.cb)x=j([/^TYPE/.test(it.cb.type||'')&&it.cb.type.replace('TYPE-','Type '),it.cb.h&&m(it.cb.h)+' m deep']);
+  else if(it.pp&&!it.ws)x=j([it.pp.dia&&it.pp.dia+'"',it.pp.len&&num3(it.pp.len)+' m long']);
+  else if(it.db)x=j([it.db.r>0&&it.db.c>0&&it.db.r+' × '+it.db.c+' ducts'+(it.db.dia?' of '+it.db.dia+' mm':''),it.db.l&&num3(it.db.l)+' m long']);
+  else if(it.ty==='CT'&&!it.info){const n=/(\d+) ?W × (\d+) ?D/.exec(it.note||'');x=n?n[1]+' × '+n[2]+' mm':'';}
+  else if(it.ty==='PPS'){const n=/(TYPE-\w+), (\d+) x (\d+) mm/.exec(it.note||'');x=n?n[1].replace('TYPE-','Type ')+' · '+n[2]+' × '+n[3]+' mm':'';}
+  else if(it.nm)x=/^(grids|whole)/.test(it.nm)?j([I[0],it.nm]):it.nm;
+  else if(it.eq){const E=it.eq.split(' · ').filter(e=>e!==l),f=I[0]||'',z=E[E.length-1]||'';if(E.length>1&&f.toLowerCase().startsWith(z.toLowerCase())||f.startsWith(z+' '))E.pop();x=j([...E,f.length<60&&!it.eq.includes(f)&&it.ty!=='FEX'&&f]);}
+  else x=String(it.info||'').slice(0,160);
+  /* what a GTG train or the piperack gathers keeps its own name in front */const t=b.replace(/ [A-Z]$/,'').replace(/^Piperack /,'');return b&&b!==l&&t&&!x.toLowerCase().includes(t.toLowerCase().replace(/^gtg |s$/g,''))?j([t,x]):x;}
 function tabName(it){const t=it.ty,nm=it.nm||'';
   if(t==='FND'){if(it.gs)return it.ext||it.pav?extName(it):'Grade slabs';if(it.st){const k=it.st.join('|');return'Tank foundations · '+(k.includes('Ring Wall')?'ring wall':k.includes('Wall Concrete')?'dyke wall':k.includes('Pedestal Concrete')?'crossover footings':k.includes('|Concrete|')?'pads and steps':'block');}
-    return it.sf?'Strip footings + walls':it.bf?'Foundation backfill':it.pb?'Plinth beams':it.u2f?'Unit 02 equipment f'+(it.bk?'oundation blocks':'ootings'):it.bk?'Equipment foundation blocks in buildings':'Foundations';}
-  if(t==='FEX')return'Foundation earthwork '+(x4(it)?'with backfilling':'(backfilling by zone)');if(t==='SLB'&&it.dck)return'Concrete slabs on steel deck';if(t==='BM'&&it.rw)return'Concrete walls';if(t==='LSC')return'Landscaping · '+(LSN[lsK(it)]||'other').toLowerCase();
-  if(t==='PIPE')return['Pipes','Building drainage pipes','Building water supply pipes · buried','Building water supply pipes · above the floor'][wsK(it)];
+    return it.sf?'Strip footings and walls':it.bf?'Foundation backfill':it.pb?'Plinth beams':it.bk?'Equipment foundation blocks':it.u2f?'Equipment footings':'Foundations';}
+  if(t==='FEX')return'Foundation earthwork';if(t==='ARM')return'Rooms';if(t==='SLB'&&it.dck)return'Concrete slabs on steel deck';if(t==='BM'&&it.rw)return'Concrete walls';if(t==='LSC')return'Landscaping · '+(LSN[lsK(it)]||'other').toLowerCase();
+  if(t==='PIPE')return['Pipes','Drainage pipes','Water supply pipes · buried','Water supply pipes · above the floor'][wsK(it)];
   if(t==='AXT')return it.fl?'Upper floors · '+(/^(steel )?stair|railing/i.test(nm)?'stairs and railings':/^window/i.test(nm)?'windows':/^(door|rolling)/i.test(nm)?'doors':/wall|^partition/i.test(nm)?'walls and partitions':'rooms'):/canopy/i.test(nm)||!nm?'Canopies':/ladder/i.test(nm)?'Ladders':/handrail|railing/i.test(nm)?'Handrails and railings':/shaft|hatch/i.test(nm)?'Roof shafts and hatches':'Panel walls, kerbs and shutter boxes';
   return t==='PPS'?'Pipe protection slabs':tn(t);}
-/* all groups with their items in the order of the tags, made once */
-function tabBase(){if(tabAll&&tabAll.src===items&&tabAll.n===items.length)return tabAll;const C=new Intl.Collator(undefined,{numeric:true}),M=new Map(),o=n=>{const i=TABO.indexOf(n);return i<0?99:i;};
-  for(const it of [...items].sort((a,b)=>C.compare(idT(a),idT(b)))){const n=tabName(it),k=it.ty+'|'+n;if(!M.has(k))M.set(k,{k,ty:it.ty,name:n,all:[]});M.get(k).all.push(it);}
-  tabAll=parts.flatMap(p=>[...M.values()].filter(S=>S.ty===p.id).sort((a,b)=>o(a.name)-o(b.name)));tabAll.src=items;tabAll.n=items.length;return tabAll;}
-/* the stage columns of a group: the stages of all its items in one order that keeps the order of each item (rooms, walls and others have their own lists); an item without the stage has a hatched cell */
+/* unit (n number, t title), l location, y item type, x details and q search text of an item: read once */
+const tabPM=new WeakMap(),tabPl=it=>{let p=tabPM.get(it);if(!p){const u=unitOf(it),l=tabLoc(it,u.n),x=tabDet(it,l),y=tabName(it);p={n:u.n,t:u.t,l,x,y,q:[it.id,it.tg,it.nm,it.eq,it.bn,l,y,x].filter(Boolean).join(' ').toLowerCase()};tabPM.set(it,p);}return p;};
+/* the tree of all items, made once: units > locations > item types, the items in the order of their tags */
+function tabBase(){if(tabAll&&tabAll.src===items&&tabAll.n===items.length)return tabAll;const C=new Intl.Collator(undefined,{numeric:true}),T=new Map(),U=[],o=n=>{const i=TABO.indexOf(n);return i<0?99:i;},py=new Map(parts.map((p,i)=>[p.id,i])),
+    get=(k,lv,name,L,e)=>{let S=T.get(k);if(!S){T.set(k,S={k,lv,name,all:[],kids:[],...e});L.push(S);}return S;},rk=n=>/^GTG /.test(n)?0:n==='Underground works'?4:n==='Other works'?3:/^(Site |Car park)/.test(n)?2:1;
+  for(const it of [...items].sort((a,b)=>C.compare(idT(a),idT(b)))){const p=tabPl(it),u=get(p.n,0,p.t,U,{n:p.n}),l=get(p.n+'|'+p.l,1,p.l,u.kids,{un:p.n==='zz'?'':'Unit '+p.n}),y=get(l.k+'|'+it.ty+'|'+p.y,2,p.y,l.kids,{ty:it.ty});for(const S of[u,l,y])S.all.push(it);}
+  U.sort((a,b)=>C.compare(a.n,b.n));for(const u of U){u.kids.sort((a,b)=>rk(a.name)-rk(b.name)||C.compare(a.name,b.name));for(const l of u.kids)l.kids.sort((a,b)=>py.get(a.ty)-py.get(b.ty)||o(a.name)-o(b.name));}
+  tabAll=U;tabAll.src=items;tabAll.n=items.length;return tabAll;}
+/* the sheet tabs: every unit that has items */
+function tabSheets(){const M=new Map();for(const i of items){const u=unitOf(i);M.set(u.n,u.t);}const L=[...M].sort((a,b)=>a[0].localeCompare(b[0]));
+  $('part').insertAdjacentHTML('beforeend',L.map(([n,t])=>`<option value="${esc(n)}">${esc(t)}</option>`).join(''));$('tbt').innerHTML=[['','All units','All'],...L.map(([n,t])=>[n,t,n==='zz'?t:'Unit '+n])].map(([n,t,l])=>`<button type="button" role="tab" data-p="${esc(n)}" title="${esc(t)}">${esc(l)}</button>`).join('');}
+/* the stage columns of an item type: the stages of all its items in one order that keeps the order of each item (rooms, walls and others have their own lists); an item without the stage has a hatched cell */
 function tabCols(its){const L=new Map();for(const it of its){const l=tabLab(it),k=l.join('|');if(!L.has(k))L.set(k,[...l]);}const R=[...L.values()].sort((a,b)=>b.length-a.length);if(R.length<2)return R[0]||[];
   const out=[];for(let A;(A=R.filter(l=>l.length)).length;){const h=A.map(l=>l[0]),n=h.find(x=>!A.some(l=>l.indexOf(x)>0))||h[0];out.push(n);for(const l of A){const i=l.indexOf(n);if(i>=0)l.splice(i,1);}}return out;}
 /* does the item pass the sheet, the search and the filters? any = on whichever sheet */
-function tabTest(any){const pf=any?'':$('part').value,q=$('q').value.trim().toLowerCase(),{st,u,l,g}=tabF;
-  return it=>(!pf||it.ty===pf)&&(!q||tabPl(it).q.includes(q))&&(!u||tabPl(it).n===u)&&(!l||tabPl(it).l===l)&&(!st||(st==='o'?it.s.some(x=>s3(x)===1):tabStat(it)===+st))&&[...g].every(([n,v])=>{const i=tabLab(it).indexOf(n);return i>=0&&s3(it.s[i])===v;});}
-const tabOn=()=>!!($('q').value.trim()||tabF.st||tabF.u||tabF.l||tabF.g.size);
+function tabTest(any){const pf=any?'':$('part').value,q=$('q').value.trim().toLowerCase(),{st,y,g}=tabF;
+  return it=>(!pf||tabPl(it).n===pf)&&(!q||tabPl(it).q.includes(q))&&(!y||tabPl(it).y===y)&&(!st||(st==='o'?it.s.some(x=>s3(x)===1):tabStat(it)===+st))&&[...g].every(([n,v])=>{const i=tabLab(it).indexOf(n);return i>=0&&s3(it.s[i])===v;});}
+const tabOn=()=>!!($('q').value.trim()||tabF.st||tabF.y||tabF.g.size);
 const tabCell=k=>`data-s="${k}">${k?SL[k]:''}`,tabPct=it=>{const p=prog(it.s);return`style="--p:${(p*100).toFixed(1)}%;--c:${it.hold?'#8a9099':col(p)}">${Math.round(p*100)}%`;};
 function tabRow(it,C){const L=tabLab(it),P=tabPl(it),d=!!it.g.length;
-  return`<tr data-k="${key(it.id)}" class="${it===sel?'sel':''}${it.hold?' hd':''}"><td class="c0">${it.tn}</td><td class="ci nm${d?' ln':''}" title="${esc(idT(it))}${it.hold?' · on hold':''} · ${d?'show in 3D':'not drawn on the plan'}"><b>${esc(idT(it))}${d?'':' *'}</b><small>${esc(P.l||it.nm?P.x:P.t)}</small></td><td class="cu">${P.n}</td><td class="cl" title="${esc(P.x)}">${esc(P.x)}</td><td class="cp" ${tabPct(it)}</td>`+
+  return`<tr data-k="${key(it.id)}" class="${it===sel?'sel':''}${it.hold?' hd':''}"><td class="c0">${it.tn}</td><td class="ci nm${d?' ln':''}${P.x?'':' nx'}" title="${esc(idT(it))}${it.hold?' · on hold':''} · ${d?'show in 3D':'not drawn on the plan'}"><b>${esc(idT(it))}${d?'':' *'}</b><small>${esc(P.x)}</small></td><td class="cl" title="${esc(P.x)}">${esc(P.x)}</td><td class="cp" ${tabPct(it)}</td>`+
     C.map(n=>{const i=L.indexOf(n);return i<0?'<td class="na"></td>':`<td class="g" data-i="${i}" ${tabCell(s3(it.s[i]))}</td>`;}).join('')+'<td class="cf"></td></tr>';}
-function tabHead(S,i){const so=(k,l)=>`<button type="button" class="so" data-so="${k}" title="Sort">${l}<i></i></button>`,fi=(f,l,c)=>`<button type="button" class="fi${c||''}" data-fi="${f}" title="${l}" aria-label="${l}"></button>`;
-  return`<div class="tgr"><button type="button" data-g="${i}" aria-expanded="${!tabC.has(S.k)}"><span>${esc(S.name)}</span><i>${S.its.length}</i><i data-p="${i}"></i></button></div>`+(tabC.has(S.k)?'':`<table><colgroup><col class="c0"><col class="ci"><col class="cu"><col class="cl"><col class="cp">${'<col class="cg">'.repeat(S.cols.length)}<col></colgroup><thead><tr><th class="c0"></th><th class="ci"><div>${so('i','Item')}${fi('ul','Filter by unit or place',' hp')}</div></th><th class="cu"><div>${so('u','Unit')}${fi('u','Filter by unit')}</div></th><th class="cl"><div>${so('l','Place')}${fi('l','Filter by place')}</div></th><th class="cp"><div>${so('p','%')}${fi('st','Filter by status')}</div></th>`+
-    S.cols.map(n=>`<th><button type="button" class="gf" data-fg="${esc(n)}" title="${esc(n)}: sort and filter">${esc(n).replace(/Compaction/,'Compac&shy;tion').replace(/Installation/,'Instal&shy;lation').replace(/Waterproofing/,'Water&shy;proofing').replace(/Ironmongery/,'Ironmon&shy;gery')}<i></i></button></th>`).join('')+'<th class="cf"></th></tr></thead>'+S.ch.map(c=>`<tbody data-c="${c}"><tr style="height:calc(var(--rh)*${tabCh[c].b-tabCh[c].a})"></tr></tbody>`).join('')+'</table>');}
+/* a line of the sheet (unit, location, folded item type), and an open item type: its heading with the stage names, and its rows */
+const tabCnt=S=>S.its.length<S.all.length?tabN(S.its.length)+' of '+tabN(S.all.length):tabN(S.all.length);
+function tabLine(S,i){return`<div class="tl v${S.lv}" style="--d:${S.dp}"><button type="button" data-g="${i}" aria-expanded="${S.o}" title="${esc(S.name)}"><span class="tn">${S.lv===1&&!S.dp0?`<small>${S.un}</small>`:''}<b>${esc(S.name)}</b><i>${tabCnt(S)}</i></span><span class="tp" data-pc="${i}"></span><span class="tx" data-tx="${i}"></span></button></div>`;}
+function tabHead(S,i){return`<table><colgroup><col class="c0"><col class="ci"><col class="cl"><col class="cp">${'<col class="cg">'.repeat(S.cols.length)}<col></colgroup><thead><tr><th class="ct" colspan="2"><button type="button" data-g="${i}" aria-expanded="true" title="${esc(S.name)}" style="--d:${S.dp}"><span><b>${esc(S.name)}</b> <i>${tabCnt(S)}</i></span></button></th><th class="cl"><span data-tx="${i}"></span></th><th class="cp"><span data-pc="${i}"></span></th>`+
+    S.cols.map(n=>`<th class="gh"><button type="button" class="gf" data-fg="${esc(n)}" title="${esc(n)}: sort and filter">${esc(n).replace(/Compaction/,'Compac&shy;tion').replace(/Installation/,'Instal&shy;lation').replace(/Waterproofing/,'Water&shy;proofing').replace(/Ironmongery/,'Ironmon&shy;gery')}<i></i></button></th>`).join('')+'<th class="cf"></th></tr></thead>'+S.ch.map(c=>`<tbody data-c="${c}"><tr style="height:calc(var(--rh)*${tabCh[c].b-tabCh[c].a})"></tr></tbody>`).join('')+'</table>';}
+/* the column names above everything */
+function tabTop(){const so=(k,l)=>`<button type="button" class="so" data-so="${k}" title="Sort">${l}<i></i></button>`,fi=(f,l)=>`<button type="button" class="fi" data-fi="${f}" title="${l}" aria-label="${l}"></button>`,c=(k,h)=>`<div class="${k}" role="columnheader">${h}</div>`;
+  return`<div class="th0" role="row">${c('c0','')}${c('ci',so('i','Item')+fi('y','Filter by item type'))}${c('cl',so('l','Details'))}${c('cp',so('p','%')+fi('st','Filter by status'))}${c('cf','Status and stages')}</div>`;}
 function drawTable(){tabOld=true;if(listOn())tabOpen();totals();}
 function tabOpen(){if(!items.length)return;if(!tabOld){tabSums();return;}tabOld=false;tabMenuX();tabAc=null;for(const i of items)i.row=null;
-  const pf=$('part').value,ok=tabTest(),k=tabS.k,v=it=>k==='u'?tabPl(it).n:k==='l'?tabPl(it).l||tabPl(it).x:k==='p'?prog(it.s):(i=>i<0?-1:s3(it.s[i]))(tabLab(it).indexOf(k.slice(2)));
-  let no=0,n=0;tabCh=[];tabSec=[];for(const S of tabBase()){if(pf&&S.ty!==pf)continue;for(const it of S.all)it.tn=++no;const its=S.all.filter(ok);if(!its.length)continue;n+=its.length;
-    if(k==='i'){if(tabS.d<0)its.reverse();}else if(k){const V=new Map(its.map(i=>[i,v(i)]));its.sort((a,b)=>{const x=V.get(a),y=V.get(b);return x===y?0:x===''||x===-1?1:y===''||y===-1?-1:(typeof x==='string'?x.localeCompare(y,undefined,{numeric:true}):x-y)*tabS.d;});}
-    const T={...S,its,cols:tabCols(its),ch:[]};if(!tabC.has(S.k))for(let a=0;a<its.length;a+=TABK){T.ch.push(tabCh.length);tabCh.push({S:T,a,b:Math.min(its.length,a+TABK)});}tabSec.push(T);}
-  const tb=$('tb'),other=!tabSec.length&&pf?items.filter(tabTest(true)).length:0;tb.style.setProperty('--n',Math.max(0,...tabSec.map(S=>tabC.has(S.k)?0:S.cols.length)));
-  tb.innerHTML=tabSec.map((S,i)=>'<div class="tsec">'+tabHead(S,i)+'</div>').join('')+(tabSec.length?`<p class="tnote">${isOwn?'Tap a stage to set it to No work, Ongoing or Complete. Complete also completes the stages before it. ':''}Tap a tag to see the item in 3D. Hatched cells: the item does not have that stage. Ongoing counts as half in the progress figures, and any backfill counts the protective coating as done.</p>`:`<div class="none">Nothing on this sheet matches.${other?`<button type="button" id="tba">Show ${other} on the other sheets</button>`:''}</div>`);
-  const on=tabOn();$('tbn').textContent=on?tabN(n)+' of '+tabN(no):'';$('tbx').hidden=!on&&!k;$('tbx').textContent=on?'Clear filters':'Clear sort';
-  for(const b of tb.querySelectorAll('[data-so],[data-fg]')){const o=k&&k===(b.dataset.so||'g:'+b.dataset.fg);b.lastElementChild.textContent=o?(tabS.d>0?'▲':'▼'):'';if(o)b.closest('th').setAttribute('aria-sort',tabS.d>0?'ascending':'descending');if(b.dataset.fg)b.classList.toggle('on',tabF.g.has(b.dataset.fg));}
-  for(const b of tb.querySelectorAll('.fi')){const f=b.dataset.fi;b.classList.toggle('on',!!(f==='ul'?tabF.u||tabF.l:tabF[f]));}
-  {const b=$('tbg'),open=tabSec.some(S=>!tabC.has(S.k));b.hidden=tabSec.length<2;b.textContent=open?'−':'+';b.title=open?'Fold all groups':'Open all groups';b.setAttribute('aria-label',b.title);}
+  const pf=$('part').value,on=tabOn(),ok=tabTest(),k=tabS.k,d=tabS.d,v=it=>k==='l'?tabPl(it).x:k==='p'?prog(it.s):(i=>i<0?-1:s3(it.s[i]))(tabLab(it).indexOf(k.slice(2)));
+  const B=tabBase(),top=pf?B.filter(u=>u.n===pf).flatMap(u=>u.kids):B,X=on?tabXf:tabX,lv=on?tabLv.f:pf?tabLv.u||(top.length===1?2:1):tabLv.a,sortN=L=>k==='p'?L.map(S=>[S,wavg(S.all)]).sort((a,b)=>(a[1]-b[1])*d).map(x=>x[0]):k==='i'&&d<0?[...L].reverse():L;
+  let no=0,n=0,H='',cg=0;{const num=L=>{for(const S of L)if(S.kids.length)num(S.kids);else for(const it of S.all)it.tn=++no;};num(top);}
+  tabCh=[];tabSec=[];
+  const draw=(L,dp,by)=>{for(const N of sortN(L)){const its=on?N.all.filter(ok):N.all;if(!its.length)continue;if(!dp)n+=its.length;const S={...N,its,dp,dp0:!!pf},i=tabSec.push(S)-1;
+      /* by: the line above was opened by hand; when it holds only one line, that one opens with it */
+      S.o=X.has(S.k)?X.get(S.k):dp<lv-1||!!by&&L.length===1;
+      if(S.lv<2){H+=`<section class="tv" data-v="${i}">`+tabLine(S,i);if(S.o)draw(S.kids,dp+1,X.get(S.k)||by&&L.length===1);H+='</section>';continue;}
+      if(!S.o){H+=`<section class="tv" data-v="${i}">`+tabLine(S,i)+'</section>';continue;}
+      let R=[...its];if(k==='i'){if(d<0)R.reverse();}else if(k){const V=new Map(R.map(i=>[i,v(i)]));R.sort((a,b)=>{const x=V.get(a),y=V.get(b);return x===y?0:x===''||x===-1?1:y===''||y===-1?-1:(typeof x==='string'?x.localeCompare(y,undefined,{numeric:true}):x-y)*d;});}
+      S.its=R;S.cols=tabCols(R);S.ch=[];cg=Math.max(cg,S.cols.length);for(let a=0;a<R.length;a+=TABK){S.ch.push(tabCh.length);tabCh.push({S,a,b:Math.min(R.length,a+TABK)});}
+      H+=`<section class="tv" data-v="${i}">`+tabHead(S,i)+'</section>';}};draw(top,0);
+  const tb=$('tb'),other=!n&&pf?items.filter(tabTest(true)).length:0;tb.style.setProperty('--n',cg);
+  tb.innerHTML=tabTop()+(n?H+`<p class="tnote">${isOwn?'Tap a stage to set it to No work, Ongoing or Complete. Complete also completes the stages before it. ':''}Tap a tag to see the item in 3D. The numbers at the top left open the sheet level by level. Hatched cells: the item does not have that stage. Ongoing counts as half in the progress figures, and any backfill counts the protective coating as done.</p>`:`<div class="none">Nothing on this sheet matches.${other?`<button type="button" id="tba">Show ${tabN(other)} on the other sheets</button>`:''}</div>`);
+  $('tbn').textContent=on?tabN(n)+' of '+tabN(no):'';$('tbx').hidden=!on&&!k;$('tbx').textContent=on?'Clear filters':'Clear sort';
+  for(const b of tb.querySelectorAll('[data-so],[data-fg]')){const o=k&&k===(b.dataset.so||'g:'+b.dataset.fg);b.lastElementChild.textContent=o?(d>0?'▲':'▼'):'';if(o)b.closest('th,[role=columnheader]').setAttribute('aria-sort',d>0?'ascending':'descending');if(b.dataset.fg)b.classList.toggle('on',tabF.g.has(b.dataset.fg));}
+  for(const b of tb.querySelectorAll('.fi'))b.classList.toggle('on',!!tabF[b.dataset.fi]);
+  {const N=pf?3:4,cur=X.size?0:Math.min(N,lv);$('tbg').innerHTML=TABL.slice(4-N).map((l,i)=>`<button type="button" data-lv="${i+1}" aria-pressed="${cur===i+1}" title="${i?'Open down to: ':'Only: '}${l.toLowerCase()}" aria-label="${l}">${i+1}</button>`).join('');}
   for(const b of $('tbt').children){const o=b.dataset.p===pf;b.classList.toggle('on',o);b.setAttribute('aria-selected',o);if(o){const s=$('tbt'),x=b.offsetLeft-s.offsetLeft;if(x<s.scrollLeft)s.scrollLeft=x-60;else if(x+b.offsetWidth>s.scrollLeft+s.clientWidth)s.scrollLeft=x+b.offsetWidth-s.clientWidth+30;}}
   tabSums();tabNear();}
+/* fold or open one line; it stays where it is on the screen */
+function tabFold(i){const S=tabSec[i],w=$('tw'),at=()=>$('tb').querySelector(`[data-g="${tabSec.findIndex(x=>x.k===S.k)}"]`),y=at().getBoundingClientRect().top;(tabOn()?tabXf:tabX).set(S.k,!S.o);drawTable();
+  const b=at();if(!b)return;w.scrollTop+=b.closest('.tv').getBoundingClientRect().top-y;tabNear();b.focus({preventScroll:true});}
 /* the rows in sight at once, the others when they come within 1,200 px */
 function tabNear(){const tw=$('tw'),T=[...$('tb').querySelectorAll('tbody')],b=tw.getBoundingClientRect().bottom+300,t=tw.getBoundingClientRect().top-300;if(tabIO)tabIO.disconnect();
   const N=[];for(const x of T){const r=x.getBoundingClientRect();if(r.top>b)break;if(r.bottom>t)N.push(x);}N.forEach(tabBuild);
@@ -934,14 +982,15 @@ function tabNear(){const tw=$('tw'),T=[...$('tb').querySelectorAll('tbody')],b=t
 function tabBuild(x){const c=tabCh[+x.dataset.c];if(!c||c.on)return;c.on=true;const I=c.S.its.slice(c.a,c.b);x.innerHTML=I.map(it=>tabRow(it,c.S.cols)).join('');I.forEach((it,i)=>{it.row=x.rows[i];});}
 function rowPaint(it){const p=prog(it.s),c=it.row.querySelector('.cp');c.textContent=Math.round(p*100)+'%';c.style.setProperty('--p',(p*100).toFixed(1)+'%');c.style.setProperty('--c',it.hold?'#8a9099':col(p));
   for(const g of it.row.querySelectorAll('.g')){const k=s3(it.s[+g.dataset.i]);if(+g.dataset.s!==k){g.dataset.s=k;g.textContent=k?SL[k]:'';}}}
-/* figures of the open sheet that change with a mark: items per status, progress of each group, line at the top right */
-function tabSums(){if(tabOld||!listOn())return;const pf=$('part').value,a=pf?items.filter(i=>i.ty===pf):items,n=[0,0,0];for(const i of a)n[tabStat(i)]++;
+/* figures of the open sheet that change with a mark: items per status, progress and status of each line, text at the top right */
+function tabSums(){if(tabOld||!listOn())return;const pf=$('part').value,a=pf?items.filter(i=>tabPl(i).n===pf):items,cnt=a=>{const n=[0,0,0];for(const i of a)n[tabStat(i)]++;return n;},n=cnt(a);
   const b=(v,l,c)=>`<button type="button" data-st="${v}" aria-pressed="${tabF.st===v}" class="s${v}${tabF.st===v?' on':''}"><b>${tabN(c)}</b>${l}</button>`;$('tbf').innerHTML=b('','All',a.length)+TABST.map((l,i)=>b(String(i),l,n[i])).join('');
-  for(const e of $('tb').querySelectorAll('.tgr [data-p]'))e.textContent=Math.round(wavg(tabSec[+e.dataset.p].all)*100)+'%';
-  const Q=qSum(a),E=sumBy(a,eOf),l=sumBy(a,lOf);$('partinfo').textContent=pf?`${tn(pf)}: ${Math.round(wavg(a)*100)}%${Q>0?' · '+m3(Q)+' of concrete':E>0?' · '+m3(E)+' of earthwork':l>0?' · '+num3(l)+' m of pipe':''}`:'';}
-/* a new filter, sort or sheet: draw again from the top; a filter opens the folded groups, so that no match stays hidden */
-function tabGo(){if(tabOn())tabC.clear();drawTable();$('tw').scrollTop=0;hotSave();}
-function tabClear(){$('q').value='';tabF.st=tabF.u=tabF.l='';tabF.g.clear();}
+  for(const e of $('tb').querySelectorAll('[data-pc]')){const p=wavg(tabSec[+e.dataset.pc].all);e.textContent=Math.round(p*100)+'%';const c=e.closest('.tp,th');c.style.setProperty('--p',(p*100).toFixed(1)+'%');c.style.setProperty('--c',col(p));}
+  for(const e of $('tb').querySelectorAll('[data-tx]')){const m=cnt(tabSec[+e.dataset.tx].all);e.innerHTML=[m[1]?`<span class="s1">${tabN(m[1])} in progress</span>`:'',m[2]?`<span class="s2">${tabN(m[2])} complete</span>`:''].filter(Boolean).join(' ');}
+  const Q=qSum(a),E=sumBy(a,eOf),l=sumBy(a,lOf);$('partinfo').textContent=pf&&a.length?`${tabPl(a[0]).t}: ${Math.round(wavg(a)*100)}%${Q>0?' · '+m3(Q)+' of concrete':E>0?' · '+m3(E)+' of earthwork':l>0?' · '+num3(l)+' m of pipe':''}`:'';}
+/* a new filter, sort or sheet: draw again from the top; a new filter opens everything it finds */
+function tabGo(){tabXf.clear();tabLv.f=9;drawTable();$('tw').scrollTop=0;hotSave();}
+function tabClear(){$('q').value='';tabF.st=tabF.y='';tabF.g.clear();}
 /* the list on a cell or a column name: L = [value, label, options], '-' = a line, a text = the heading */
 function tabMenu(a,L,pick){tabMenuX();const m=$('tbm');m.innerHTML=L.map(o=>o==='-'?'<hr>':typeof o==='string'?`<p>${esc(o)}</p>`:`<button type="button" role="menuitemradio" aria-checked="${!!o[2]?.on}" class="${o[2]?.c||''}">${o[2]?.ic||''}<span>${esc(o[1])}${o[2]?.sm?`<small>${esc(o[2].sm)}</small>`:''}</span>${o[2]?.n!=null?`<i>${tabN(o[2].n)}</i>`:''}</button>`).join('');
   const V=L.filter(Array.isArray);[...m.querySelectorAll('button')].forEach((b,i)=>{b.onclick=()=>{tabMenuX(true);pick(V[i][0]);};});m.hidden=false;m.scrollTop=0;tabM={a};
@@ -953,14 +1002,12 @@ function tabMark(td){const it=byKey[td.parentNode.dataset.k],i=+td.dataset.i,L=s
   if(locked(it))return tabMenu(td,[h,'Locked until Structural Fill is complete for this building.'],()=>{});
   let n=0;for(let j=0;j<i;j++)if(s3(it.s[j])<2&&implies(it,i,j))n++;
   tabMenu(td,[h,...SL.map((l,j)=>[j,l,{on:j===k,ic:ICO[j],c:'k'+j,sm:j===2&&n?'and the '+(n>1?n+' stages':'stage')+' before it':''}])],j=>markStage(it,i,SVV[j]));}
-function tabFilter(b){const f=b.dataset.fi,pf=$('part').value,a=pf?items.filter(i=>i.ty===pf):items,cnt=g=>{const m=new Map();for(const i of a){const k=g(i);if(k)m.set(k,(m.get(k)||0)+1);}return[...m].sort((x,y)=>x[0].localeCompare(y[0],undefined,{numeric:true}));},ut=new Map(a.map(i=>[tabPl(i).n,tabPl(i).t]));
+function tabFilter(b){const f=b.dataset.fi,pf=$('part').value,a=pf?items.filter(i=>tabPl(i).n===pf):items;
   if(f==='st')return tabMenu(b,[['','All',{on:!tabF.st}],...[['0',0],['1',1],['2',2]].map(([v,i])=>[v,TABST[i],{on:tabF.st===v,n:a.filter(x=>tabStat(x)===i).length}]),['o','Ongoing today',{on:tabF.st==='o',n:a.filter(x=>x.s.some(y=>s3(y)===1)).length}]],v=>{tabF.st=v;tabGo();});
-  const un=cnt(i=>tabPl(i).n),go=v=>{tabF.u=v[0];tabF.l=v[1];tabGo();};
-  if(f==='u')return tabMenu(b,[[['',''],'All units',{on:!tabF.u}],...un.map(([k,n])=>[[k,''],ut.get(k),{on:tabF.u===k,n}])],go);
-  if(f==='l')return tabMenu(b,[[[tabF.u,''],'All places',{on:!tabF.l}],...cnt(i=>!tabF.u||tabPl(i).n===tabF.u?tabPl(i).l:'').map(([k,n])=>[[tabF.u,k],k,{on:tabF.l===k,n}])],go);
-  tabMenu(b,[[['',''],'All units and places',{on:!tabF.u&&!tabF.l}],...un.flatMap(([k,n])=>[[[k,''],ut.get(k),{on:tabF.u===k&&!tabF.l,n}],...cnt(i=>tabPl(i).n===k?tabPl(i).l:'').map(([p,m])=>[[k,p],p,{on:tabF.l===p&&tabF.u===k,n:m,c:'in'}])])],go);}
+  const M=new Map();for(const i of a){const y=tabPl(i).y,m=M.get(y);if(m)m[1]++;else M.set(y,[parts.findIndex(p=>p.id===i.ty)*100+(TABO.indexOf(y)+100)%100,1]);}
+  tabMenu(b,[['','All item types',{on:!tabF.y}],...[...M].sort((x,y)=>x[1][0]-y[1][0]).map(([y,[,n]])=>[y,y,{on:tabF.y===y,n}])],v=>{tabF.y=v;tabGo();});}
 function tabStage(b){const n=b.dataset.fg,v=tabF.g.get(n),k='g:'+n;tabMenu(b,[n,['s1','Sort: complete last',{on:tabS.k===k&&tabS.d>0}],['s-1','Sort: complete first',{on:tabS.k===k&&tabS.d<0}],'-',['','All',{on:v===undefined}],...SL.map((l,j)=>[j,l,{on:v===j,ic:ICO[j],c:'k'+j}])],
-  x=>{if(typeof x==='string'&&x[0]==='s'){const d=+x.slice(1);if(tabS.k===k&&tabS.d===d)tabS.k='';else{tabS.k=k;tabS.d=d;}}else if(x==='')tabF.g.delete(n);else tabF.g.set(n,x);tabGo();});}
+  x=>{if(typeof x==='string'&&x[0]==='s'){const d=+x.slice(1);if(tabS.k===k&&tabS.d===d)tabS.k='';else{tabS.k=k;tabS.d=d;}drawTable();$('tw').scrollTop=0;return;}if(x==='')tabF.g.delete(n);else tabF.g.set(n,x);tabGo();});}
 /* the cell next to td: dx columns, dy rows (into the next group, building its rows when needed) */
 function tabStep(td,dx,dy){if(dx){let c=td;do c=dx>0?c.nextElementSibling:c.previousElementSibling;while(c&&!c.offsetWidth);return c&&!c.matches('.cf,.c0')?c:null;}
   const tr=td.parentNode,ci=td.cellIndex;let r=dy>0?tr.nextElementSibling:tr.previousElementSibling;if(!r){const T=[...$('tb').querySelectorAll('tbody')],x=T[T.indexOf(tr.parentNode)+dy];if(!x)return null;tabBuild(x);r=dy>0?x.firstElementChild:x.lastElementChild;}return r.cells[Math.min(ci,r.cells.length-2)];}
@@ -1065,7 +1112,7 @@ function showOnPlan(it){if(!it)return;select(it,false,false);if(!(it.g.length||i
   const p=bboxOf(it);for(const[a,c]of[['e0','e1'],['n0','n1']]){const d=24-(p[c]-p[a]);if(d>0){p[a]-=d/2;p[c]+=d/2;}}
   planTo=p;document.querySelector('.tabs button[data-tab="'+(document.body.classList.contains('no3d')?'map':'3d')+'"]').click();}
 $('tb').addEventListener('click',e=>{const t=e.target,b=t.closest('button'),td=t.closest('tr[data-k]>td');
-  if(b){const d=b.dataset;if(d.g){const k=tabSec[+d.g].k,w=$('tw'),y=w.scrollTop;tabC.has(k)?tabC.delete(k):tabC.add(k);drawTable();w.scrollTop=Math.min(y,Math.ceil($('tb').children[+d.g].getBoundingClientRect().top-w.getBoundingClientRect().top+w.scrollTop));tabNear();$('tb').querySelector('[data-g="'+d.g+'"]').focus({preventScroll:true});}
+  if(b){const d=b.dataset;if(d.g)tabFold(+d.g);
     else if(d.so){if(tabS.k!==d.so){tabS.k=d.so;tabS.d=1;}else if(tabS.d>0)tabS.d=-1;else tabS.k='';drawTable();$('tw').scrollTop=0;}
     else if(d.fi)tabFilter(b);else if(d.fg)tabStage(b);else if(b.id==='tba'){$('part').value='';tabGo();}return;}
   if(!td||String(getSelection()))return;if(td.matches('.ln')){showOnPlan(byKey[td.parentNode.dataset.k]);return;}tabActive(td);if(td.matches('.g'))tabMark(td);
@@ -1077,12 +1124,13 @@ $('tw').addEventListener('keydown',e=>{const t=e.target,td=t.closest('tr[data-k]
   else if(td&&(e.key==='Enter'||e.key===' '||e.key==='F2')){e.preventDefault();if(td.matches('.g'))tabMark(td);else if(td.matches('.ln'))showOnPlan(byKey[td.parentNode.dataset.k]);}});
 $('tbm').addEventListener('keydown',e=>{const B=[...$('tbm').querySelectorAll('button')],i=B.indexOf(document.activeElement);if(e.key==='Escape'||e.key==='Tab'){e.preventDefault();tabMenuX(true);}else if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();const n=B[(i+(e.key==='ArrowDown'?1:-1)+B.length)%B.length];if(n)n.focus();}});
 document.addEventListener('pointerdown',e=>{if(tabM&&!$('tbm').contains(e.target))tabMenuX();},true);$('tw').addEventListener('scroll',()=>tabMenuX(),{passive:true});addEventListener('resize',()=>tabMenuX());
-$('tbg').addEventListener('click',()=>{const f=tabSec.some(S=>!tabC.has(S.k));for(const S of tabSec)f?tabC.add(S.k):tabC.delete(S.k);drawTable();$('tw').scrollTop=0;});
+/* the numbers at the top left, as in an Excel outline: how many levels are open */
+$('tbg').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const n=+b.dataset.lv,on=tabOn();(on?tabXf:tabX).clear();tabLv[on?'f':$('part').value?'u':'a']=n;drawTable();$('tw').scrollTop=0;$('tbg').querySelector('[data-lv="'+n+'"]').focus({preventScroll:true});});
 $('tbf').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;tabF.st=b.dataset.st;tabGo();});
 $('tbx').addEventListener('click',()=>{if(tabOn())tabClear();else tabS.k='';tabGo();});
 $('tbt').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;$('part').value=b.dataset.p;$('part').dispatchEvent(new Event('change'));});
-/* another sheet has other stages: their filters and sort do not go with it; search, unit, place and status do */
-$('part').addEventListener('change',()=>{tabF.g.clear();if(tabS.k.startsWith('g:'))tabS.k='';tabGo();$('tw').scrollLeft=0;});
+/* the search and the filters go with the user to the next sheet */
+$('part').addEventListener('change',()=>{tabGo();$('tw').scrollLeft=0;});
 $('q').addEventListener('input',tabGo);
 
 /* pop-up card for one item */

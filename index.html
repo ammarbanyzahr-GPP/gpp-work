@@ -27,7 +27,6 @@ header{background:var(--band);color:#fff;padding:10px 16px;display:flex;flex-wra
 h1{font:700 22px/1.1 "Red Hat Display",sans-serif;margin:0}
 .kpi{display:flex;align-items:baseline;gap:8px}
 .kpi b{font:700 26px/1 "Red Hat Display",sans-serif}
-.kpi span{font-size:13px;opacity:.8}
 .legend{display:flex;align-items:center;gap:8px;font-size:13px;margin-inline-start:auto}
 .ramp{width:160px;height:10px;border-radius:5px;background:linear-gradient(90deg,hsl(0 80% 48%),hsl(57 80% 48%),hsl(115 70% 40%),hsl(172 75% 40%),hsl(230 80% 50%))}
 #sync{font-size:12px;opacity:.75}
@@ -162,13 +161,13 @@ body.strv:not(.wlv) #items .it.t-BM.rw,body.strv.wlv #items .it.t-COL,body.strv.
 :root[data-theme=dark]{--bg:#081129;--panel:#0e1a38;--map:#0a1430;--line:#1f2c50;--ink:#e8ecf5;--mute:#93a0bd}
 :root[data-theme=light]{--bg:#f4f6fa;--panel:#ffffff;--map:#ffffff;--line:#e1e6ef;--ink:#121725;--mute:#5d667a}
 body{font-family:"Red Hat Text",system-ui,sans-serif;-webkit-tap-highlight-color:transparent}
-header{background:linear-gradient(180deg,#0d2457,#0a1c45);padding:8px 14px;gap:10px 18px;flex-wrap:nowrap;box-shadow:0 1px 0 rgba(255,255,255,.06)}
+header{background:linear-gradient(180deg,#0d2457,#0a1c45);padding:5px 14px;gap:10px 18px;flex-wrap:nowrap;box-shadow:0 1px 0 rgba(255,255,255,.06)}
 .brand{display:flex;align-items:center;gap:10px;min-width:0}
-.brand .logo{width:34px;height:34px;border-radius:10px;background:#e0115f;display:grid;place-items:center;flex:none}
+.brand .logo{width:30px;height:30px;border-radius:9px;background:#e0115f;display:grid;place-items:center;flex:none}
 .brand .logo svg{width:20px;height:20px;stroke:#fff;fill:none;stroke-width:2}
 .brand h1{font-size:18px;letter-spacing:.2px}.brand small{display:block;font-size:11.5px;opacity:.7;white-space:nowrap}
-.tabs{background:rgba(255,255,255,.08);padding:4px;border-radius:12px;gap:2px}
-.tabs button{display:flex;align-items:center;gap:6px;border:0;border-radius:9px;padding:7px 12px;font-size:14px;color:rgba(255,255,255,.8)}
+.tabs{background:rgba(255,255,255,.08);padding:3px;border-radius:12px;gap:2px}
+.tabs button{display:flex;align-items:center;gap:6px;border:0;border-radius:9px;padding:6px 12px;font-size:14px;color:rgba(255,255,255,.8)}
 .tabs button svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .tabs button.on{background:#fff;color:var(--band);box-shadow:0 1px 4px rgba(0,0,0,.2)}
 .tabs .mob{display:flex}
@@ -177,18 +176,17 @@ header{background:linear-gradient(180deg,#0d2457,#0a1c45);padding:8px 14px;gap:1
 #n3d{position:absolute;left:50%;bottom:56px;transform:translateX(-50%);z-index:6;width:max-content;max-width:min(92%,440px);background:var(--panel);color:var(--ink);border:1px solid var(--line);box-shadow:var(--sh);border-radius:12px;padding:8px 14px;font-size:12.5px;line-height:1.35;text-align:center;cursor:pointer}#n3d[hidden]{display:none}
 main{grid-template-columns:minmax(0,1fr)!important}aside{display:none!important}body.listv #mapwrap{display:none!important}body.listv aside{display:flex!important;height:auto}
 body.listv #tw{max-width:1200px;width:100%;margin:0 auto}
-.kpi{gap:10px;align-items:center;margin-inline-start:auto}
-.ring{--p:0;--c:#888;width:38px;height:38px;border-radius:50%;background:conic-gradient(var(--c) calc(var(--p)*1%),rgba(255,255,255,.15) 0);display:grid;place-items:center;flex:none}
-.ring::after{content:"";width:28px;height:28px;border-radius:50%;background:#0b1f4b}
-.kt{display:flex;flex-direction:column;line-height:1.1}.kpi b{font-size:20px}.kpi span{font-size:11.5px}
+.kpi{gap:8px;align-items:center;margin-inline-start:auto}
+.ring{--p:0;--c:#888;width:32px;height:32px;border-radius:50%;background:conic-gradient(var(--c) calc(var(--p)*1%),rgba(255,255,255,.15) 0);display:grid;place-items:center;flex:none}
+.ring::after{content:"";width:23px;height:23px;border-radius:50%;background:#0b1f4b}
+.kt{display:flex;flex-direction:column;line-height:1.1}.kpi b{font-size:18px}
 .acts{display:flex;align-items:center;gap:6px}
 #sync{font-size:11.5px;opacity:.7;white-space:nowrap;max-width:190px;overflow:hidden;text-overflow:ellipsis}.acts{flex:none}
 /* narrow computer windows and laptops: the tab names stay on one line and nothing in the header stands behind something else */
-@media(min-width:901px){.tabs button{white-space:nowrap;flex:none}.tabs button svg{flex:none}.brand h1{white-space:nowrap}#totn{max-width:215px}}@media(min-width:1500px){#totn{max-width:none}}
-@media(min-width:901px) and (max-width:1300px){#totn{display:none}}
+@media(min-width:901px){.tabs button{white-space:nowrap;flex:none}.tabs button svg{flex:none}.brand h1{white-space:nowrap}}
 @media(min-width:901px) and (max-width:1120px){.tabs button svg{display:none}}
 @media(min-width:901px) and (max-width:950px){.brand h1{display:none}}
-.ib,#thm,#who{width:36px;height:36px;min-width:36px;border-radius:10px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.06);color:#fff;display:grid;place-items:center;padding:0;cursor:pointer}
+.ib,#thm,#who{width:34px;height:34px;min-width:34px;border-radius:10px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.06);color:#fff;display:grid;place-items:center;padding:0;cursor:pointer}
 .ib svg,#thm svg{width:18px;height:18px;fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 /* all buttons of the view stand in one small panel (Ammar 24 Dec: "combine all button on the same tool panel to reduce their footprint"), the same on the computer and the phone; a new button gets a place in the order line. Where the view is too low for it, the panel scrolls */
 .zb{right:12px;top:12px;gap:0;max-height:calc(100% - 24px);background:var(--panel);border:1px solid var(--line);border-radius:10px;box-shadow:var(--sh);overflow:hidden auto;scrollbar-width:none}.zb .grp{display:contents}
@@ -357,8 +355,8 @@ tbody tr:nth-child(even) td{background:color-mix(in srgb,var(--ink) 3%,transpare
 .up{border-radius:14px;box-shadow:var(--sh)}
 @media(max-width:900px),(max-width:1000px) and (max-height:480px) and (pointer:coarse){
   body{height:100dvh;overflow:hidden;padding-bottom:calc(62px + env(safe-area-inset-bottom))}
-  header{padding:8px 12px;gap:8px}
-  .brand small,#sync,#totn{display:none}
+  header{padding:5px 12px;gap:8px}
+  .brand small,#sync{display:none}
   .tabs{position:fixed;left:0;right:0;bottom:0;z-index:30;border-radius:0;background:var(--panel);border-top:1px solid var(--line);padding:6px 6px calc(6px + env(safe-area-inset-bottom));justify-content:space-around;box-shadow:0 -4px 16px rgba(0,0,0,.15)}
   .tabs button{flex:1;flex-direction:column;gap:2px;font-size:11px;color:var(--mute);padding:6px 0;background:transparent}
   .tabs button.on{background:transparent;color:var(--acc);box-shadow:none}
@@ -574,7 +572,7 @@ body.allv svg.near .lab.t-FND:not(.pb){display:inline!important;fill:light-dark(
 <header>
   <div class="brand"><span class="logo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-6.2-7-12a7 7 0 0 1 14 0c0 5.8-7 12-7 12zM12 11.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z"/></svg></span><div><h1>GPP Work</h1></div></div>
   <nav class="tabs" role="tablist"><button role="tab" data-tab="map"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2zM9 4v14M15 6v14"/></svg><span>Map</span></button><button role="tab" data-tab="3d" class="on"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 3.5 7.5v9L12 21l8.500-4.500v-9zM3.500 7.500 12 12l8.500-4.500M12 12v9"/></svg><span>3D</span></button><button role="tab" data-tab="list" class="mob"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01"/></svg><span>Table</span></button><button role="tab" data-tab="sum"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><span>Summary</span></button><button role="tab" data-tab="rep"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9zM14 3v6h6M8 13h8M8 17h5"/></svg><span>Report</span></button></nav>
-  <div class="kpi"><div class="ring" id="ring"></div><div class="kt"><b id="tot">–</b><span id="totn">loading plan…</span></div></div>
+  <div class="kpi" title="Overall progress"><div class="ring" id="ring"></div><div class="kt"><b id="tot">–</b></div></div>
   <div class="acts"><span id="sync"></span><button id="thm" type="button" class="ib" title="Switch light / dark mode" aria-label="Switch light or dark mode"></button><button id="who" type="button" class="ib" title="Sign out" aria-label="Sign out" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 16l-4-4 4-4M6 12h10"/></svg></button></div>
 </header>
 <main>
@@ -895,8 +893,7 @@ $('sumc').addEventListener('toggle',e=>{const d=e.target,k=d.dataset&&d.dataset.
 document.querySelector('.tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const tb=b.dataset.tab,s=tb==='sum',r=tb==='rep';document.querySelectorAll('.tabs button').forEach(x=>x.classList.toggle('on',x===b));document.body.classList.toggle('sumv',s);document.body.classList.toggle('repv',r);$('sum').hidden=!s;$('rep').hidden=!r;repOn=r;if(s)drawSum();if(r){drawRep();pdfLib().catch(()=>{});}});
 function totals(){if(!$('sum').hidden)drawSum();
   const avg=wavg;
-  const all=avg(items); $('tot').textContent=Math.round(all*100)+'%';{const Q=qSum(items);
-  $('totn').textContent=Q>0?`overall by quantity · ${m3(qPour(items))} of ${m3(Q)} concrete poured`:`overall, ${items.length} items, ${items.filter(i=>prog(i.s)>=.999).length} complete`;$('tot').parentNode.title=Q>0?'Overall progress of every element in our scope, weighted by quantity. The weights are listed in the Summary.':'';}
+  const all=avg(items); $('tot').textContent=Math.round(all*100)+'%';/* only the figure in the title bar (Ammar 24 Dec: "just show the percentage without information"); the concrete quantities are in the Summary */
   if(!tabOld)ppPaint($('tb'));
   const pf=$('part').value;
   $('partinfo').classList.toggle('dflt',!editOn&&!pf);

@@ -657,7 +657,7 @@ export function create(A) {
   const frb = f => { const q = frBase(f); return { pa: new THREE.BufferAttribute(q.p, 3), na: new THREE.BufferAttribute(q.n, 3), ix: new THREE.BufferAttribute(new Uint16Array(q.x), 1) }; };
   function recordFr(it) { const ms = frMembers(it.fr); if (!ms.length) return; let lo = 1e9, hi = -1e9; const bb = [1e9, 1e9, 1e9, -1e9, -1e9, -1e9], sk = new Float32Array(ms.length * 6);
     ms.forEach((m, i) => { const g = Math.max(m.s.h, m.s.b, m.h0 || 0, m.h1 || 0) / 2 * (m.top ? 2 : 1), v = m.up ? 0 : 1; lo = Math.min(lo, m.p[2] - (v && m.top ? m.h0 : 0), m.q[2] - (v && m.top ? m.h1 : 0)); hi = Math.max(hi, m.p[2], m.q[2]); m.a = W(...m.p); m.b = W(...m.q); m.g = g; sk.set(m.a, i * 6); sk.set(m.b, i * 6 + 3); for (const w of [m.a, m.b]) for (let k = 0; k < 3; k++) { bb[k] = Math.min(bb[k], w[k] - g); bb[k + 3] = Math.max(bb[k + 3], w[k] + g); } });
-    LVL.set(it, { P: [], z0: lo, z1: hi, as: it.zn ? String(it.zn) : '', rows: [['top of steel', hi], ['underside of base plate', lo]], rm: it.zr ? String(it.zr) : '' });
+    LVL.set(it, { P: [], z0: lo, z1: hi, as: it.zn ? String(it.zn) : '', rows: it.fr.lv || [['top of steel', hi], ['underside of base plate', lo]], rm: it.zr ? String(it.zr) : '' });
     const q = [(bb[0] + bb[3]) / 2, bb[4], (bb[2] + bb[5]) / 2]; REC.set(it, { it, k: 'sc', v0: 0, vn: 0, P: [], pv: [], bb, sk, c: q, flat: false, fr: ms }); FR.items.push(it); }
   // frames within the same 60 m square are drawn together
   function buildFr() { if (!FR.items.length) return; FR.box = frb(false); FR.flat = frb(true); FR.near = frMat({ side: THREE.FrontSide }); FR.far = frMat({ side: THREE.DoubleSide }, null, { FLAT: 1 });

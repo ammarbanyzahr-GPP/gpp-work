@@ -58,7 +58,8 @@
     cam:!!(back&&back.cam&&Object.values(back.cam).every(Number.isFinite)),
     /* puts the kept view back, once; false = there is none */
     view(g){if(!this.cam||!back)return false;Object.assign(g.cam,back.cam);back=null;g.redraw();return true;},
-    tab(){const b=back&&back.tab&&back.tab!=='3d'&&document.querySelector('.tabs button[data-tab="'+back.tab+'"]');if(b&&b.dataset.tab!=='map')b.click();}};
+    tab(){let t=back&&back.tab;/* pressed in a version that still had the tabs Table and Materials: they are the two parts of Data now */if(t==='list'||t==='mat'){try{localStorage.setItem('gpp-data',t==='mat'?'mat':'prog');}catch(_){}t='data';}
+      const b=t&&t!=='3d'&&document.querySelector('.tabs button[data-tab="'+t+'"]');if(b&&b.dataset.tab!=='map')b.click();}};
 
   function start(){for(const b of document.querySelectorAll('.rfb'))b.addEventListener('click',press);show();}
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start);else start();

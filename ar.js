@@ -5,7 +5,7 @@
 //
 // How it works
 //  - WebXR (immersive-ar) of Chrome on Android. The phone (Google Play Services for AR) follows its own movement and finds the ground; the page gets positions only, never the
-//    camera picture, and nothing is recorded. The installed Android app is a web view, where WebXR does not exist, so the button opens this page in Chrome there (?ar in the address).
+//    camera picture, and nothing is recorded. The installed Android app is a web view, where WebXR does not exist: it gets its own camera part (version 3 of the app).
 //  - Lining up: the ring is put on a point that can be found on the drawing (corner of a manhole, valve pit, pedestal, trench...), then the same point is tapped on the plan.
 //    Two points give the place and the direction. Both worlds have "up" in common, so only a turn about the vertical and a shift are unknown: solve().
 //  - Every point has an expected error (aim, and 1 % of the way walked since it was taken); from these comes the figure shown on the screen: errAt(). It is an estimate.
@@ -103,8 +103,9 @@ export function create(A) {
   const canAr = async () => { if (!navigator.xr || !navigator.xr.isSessionSupported) return false; try { return await navigator.xr.isSessionSupported('immersive-ar'); } catch (_) { return false; } };
 
   async function open() { A.backOpen('ar', close);
-    if (native()) { page(`<p>The live camera picture with the duct banks, trenches, pipes and manholes of the model at their real place and depth.</p><div class="ar-w">It needs Chrome, which can follow the phone's movement. The first time, sign in there once.</div><button class="ar-b" type="button" id="ar-c">Open in Chrome</button><p class="ar-n">${NOT}</p>`);
-      q('#ar-c').addEventListener('click', () => native().openUrl(chromeUrl())); return; }
+    if (native()) { const v = window.GPPNewApp && window.GPPNewApp(); // inside the installed Android app (Ammar 24 Dec: "I do not want that [opening the browser], I want it to be activated on the app"): from version 3 of the app on, never through a browser
+      page(`<p>The live camera picture with the duct banks, trenches, pipes and manholes of the model at their real place and depth.</p><div class="ar-w">${v ? 'The camera view needs the new version of the app. Update it, then press the button again.' : 'The camera view will open here, inside the app, from the next version of the app on. That version is being made. When it is ready, the app shows an Update button.'}</div>${v ? '<button class="ar-b" type="button" id="ar-c">Update the app</button>' : ''}<p class="ar-n">${NOT}</p>`);
+      const b = q('#ar-c'); if (b) b.addEventListener('click', v); return; }
     page('<p>Checking this phone…</p>'); const ok = await canAr(); if (root.hidden) return;
     if (!ok) { const ua = navigator.userAgent, ios = /iPhone|iPad/.test(ua), an = /Android/.test(ua), cr = an && /Chrome\//.test(ua) && !/SamsungBrowser|EdgA|OPR|Firefox/.test(ua);
       page(`<div class="ar-w">${ios ? 'iPhones and iPads do not offer the camera view to web pages. Please use an Android phone.' : !an ? 'This works on an Android phone with Chrome, not on a computer.' : cr ? 'Chrome says this phone cannot do it. It needs a phone that supports Google Play Services for AR, and Chrome up to date.' : 'This browser cannot do it. Please open the page in Chrome.'}</div>${an && !cr ? '<button class="ar-b" type="button" id="ar-c">Open in Chrome</button>' : ''}`);

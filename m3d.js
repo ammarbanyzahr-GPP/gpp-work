@@ -53,15 +53,19 @@ function nest(rings) { const R = rings.map(r => ccw(clean(r), true)).filter(r =>
 const LX = 0.5, LY = 0.8, LZ = 0.33;
 const shade = (x, y, z) => 0.34 + 0.66 * clamp((x * LX + y * LY + z * LZ) / 0.8, 0, 1);
 const faceShade = shade;   // the same under a name that nothing inside create() hides
-class Buf { constructor() { this.p = []; this.s = []; }
-  get n() { return this.p.length / 3; }
+// P = positions, S = shade, n = vertices so far: arrays that grow by half when they are full (plain arrays took three times as long and left as much again to clean up). p and s are views of the filled part.
+class Buf { constructor() { this.P = new Float32Array(1152); this.S = new Float32Array(384); this.n = 0; }
+  get p() { return this.P.subarray(0, this.n * 3); }
+  get s() { return this.S.subarray(0, this.n); }
+  put(a, b, c, r, s, t) { const n = this.n; if (n + 3 > this.S.length) { const m = Math.ceil(this.S.length / 2) * 3, P = new Float32Array(m * 3), S = new Float32Array(m); P.set(this.P); S.set(this.S); this.P = P; this.S = S; }
+    const P = this.P, S = this.S; let i = n * 3; P[i++] = a[0]; P[i++] = a[1]; P[i++] = a[2]; P[i++] = b[0]; P[i++] = b[1]; P[i++] = b[2]; P[i++] = c[0]; P[i++] = c[1]; P[i] = c[2]; S[n] = r; S[n + 1] = s; S[n + 2] = t; this.n = n + 3; }
   tri(a, b, c, nx, ny, nz) { const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], vx = c[0] - a[0], vy = c[1] - a[1], vz = c[2] - a[2];
     if ((uy * vz - uz * vy) * nx + (uz * vx - ux * vz) * ny + (ux * vy - uy * vx) * nz < 0) { const t = b; b = c; c = t; }
-    const s = shade(nx, ny, nz); this.p.push(a[0], a[1], a[2], b[0], b[1], b[2], c[0], c[1], c[2]); this.s.push(s, s, s); }
+    const s = shade(nx, ny, nz); this.put(a, b, c, s, s, s); }
   // the same with a normal per corner (round surfaces look round)
   tri3(a, b, c, m, n, o) { const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], vx = c[0] - a[0], vy = c[1] - a[1], vz = c[2] - a[2], x = m[0] + n[0] + o[0], y = m[1] + n[1] + o[1], z = m[2] + n[2] + o[2];
     if ((uy * vz - uz * vy) * x + (uz * vx - ux * vz) * y + (ux * vy - uy * vx) * z < 0) { let t = b; b = c; c = t; t = n; n = o; o = t; }
-    this.p.push(a[0], a[1], a[2], b[0], b[1], b[2], c[0], c[1], c[2]); this.s.push(shade(...m), shade(...n), shade(...o)); } }
+    this.put(a, b, c, shade(m[0], m[1], m[2]), shade(n[0], n[1], n[2]), shade(o[0], o[1], o[2])); } }
 
 /* ---------- steel frames with their real sections (Ammar 23 Dec: "for the steel structure, draw them following their design shape") ----------
    An item's frame is it.fr:
@@ -546,9 +550,9 @@ export function create(A) {
   let BALL = null; function ball(buf, s, grow) { if (!BALL) { const g = new THREE.IcosahedronGeometry(1, 1), p = g.attributes.position.array; BALL = []; for (let i = 0; i < p.length; i += 3) BALL.push([p[i], p[i + 1], p[i + 2]]); g.dispose(); }
     const c = W(...s.c), V = BALL.map(v => { const h = Math.sin(Math.round(v[0] * 50) * 12.9898 + Math.round(v[1] * 50) * 78.233 + Math.round(v[2] * 50) * 37.719 + s.sd) * 43758.5453, k = 0.8 + 0.34 * (h - Math.floor(h)); return [c[0] + v[0] * (s.r * k + grow), c[1] + v[1] * (s.q * k + grow), c[2] + v[2] * (s.r * k + grow)]; });
     for (let i = 0; i < V.length; i += 3) { const a = V[i], b = V[i + 1], d = V[i + 2], ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], vx = d[0] - a[0], vy = d[1] - a[1], vz = d[2] - a[2]; let x = uy * vz - uz * vy, y = uz * vx - ux * vz, z = ux * vy - uy * vx; const l = Math.hypot(x, y, z) || 1, o = x * (a[0] - c[0]) + y * (a[1] - c[1]) + z * (a[2] - c[2]) < 0 ? -l : l; buf.tri(a, b, d, x / o, y / o, z / o); } }
-  const shade = (buf, n0, s) => { if (s.f || s.gl || s.tn) for (let i = n0; i < buf.s.length; i++) buf.s[i] = s.gl ? -buf.s[i] : Math.min(9, buf.s[i] * (s.f || 1)) + 10 * (s.tn || 0); };   // f = lighter or darker, tn = material tint, gl = glass
-  function emit(buf, P, grow = 0) { for (const s of P) { if (grow && s.under) continue; if (s.k === 't' || s.k === 'h' || s.k === 'b' || s.k === 'v' || s.k === 'm') { const n0 = buf.s.length; if (s.k === 't') tube(buf, s.p, s.r + grow, s.S); else if (s.k === 'v') lathe(buf, s, grow); else if (s.k === 'm') solidM(buf, s, grow); else if (s.k === 'b') ball(buf, s, grow); else hull(buf, s.p); if (!grow) shade(buf, n0, s); continue; }
-      const polys = s.eo ? nest(s.rings) : [s.rings]; for (let rr of polys) { if (grow) { const o = ccw(clean(rr[0]), true), g = offset(o, -grow); rr = [g || o]; } const n0 = buf.s.length; prism(buf, rr, s.z0 - grow, s.z1 + grow, grow ? null : s); if (!grow) shade(buf, n0, s); } } }
+  const shade = (buf, n0, s) => { if (s.f || s.gl || s.tn) for (let i = n0, S = buf.S; i < buf.n; i++) S[i] = s.gl ? -S[i] : Math.min(9, S[i] * (s.f || 1)) + 10 * (s.tn || 0); };   // f = lighter or darker, tn = material tint, gl = glass
+  function emit(buf, P, grow = 0) { for (const s of P) { if (grow && s.under) continue; if (s.k === 't' || s.k === 'h' || s.k === 'b' || s.k === 'v' || s.k === 'm') { const n0 = buf.n; if (s.k === 't') tube(buf, s.p, s.r + grow, s.S); else if (s.k === 'v') lathe(buf, s, grow); else if (s.k === 'm') solidM(buf, s, grow); else if (s.k === 'b') ball(buf, s, grow); else hull(buf, s.p); if (!grow) shade(buf, n0, s); continue; }
+      const polys = s.eo ? nest(s.rings) : [s.rings]; for (let rr of polys) { if (grow) { const o = ccw(clean(rr[0]), true), g = offset(o, -grow); rr = [g || o]; } const n0 = buf.n; prism(buf, rr, s.z0 - grow, s.z1 + grow, grow ? null : s); if (!grow) shade(buf, n0, s); } } }
   // Door and window openings in concrete walls (Ammar 23 Dec, accuracy of all walls): the wall solid is drawn with the openings of the architectural doors and windows
   // that sit in it cut out. Drawing only: the item's levels and concrete quantity are untouched (openings are not deducted from the quantity, as its note says).
   // a wall between a0 and a1 cut at the sides of its openings: [from, to, openings over that strip from low to high], so openings above each other (a door under a louvre) are all cut
@@ -595,8 +599,8 @@ export function create(A) {
   // a band (outline R, inside H) with one gap a0 to a1 on side e: one ring that goes round the outside and back along the inside
   function notch(R, H, e, { i, a0, a1 }) { const n = R.length, m = H.length, sc = q => [(q[0] - e.a[0]) * e.ux + (q[1] - e.a[1]) * e.uy, (q[1] - e.a[1]) * e.ux - (q[0] - e.a[0]) * e.uy], at = (s, c) => [e.a[0] + e.ux * s - e.uy * c, e.a[1] + e.uy * s + e.ux * c];
     for (let j = 0; j < m; j++) { const [s0, c0] = sc(H[j]), [s1, c1] = sc(H[(j + 1) % m]); if (Math.abs(c1 - c0) > 0.05 || c0 < 0.02 || c0 > 2 || s0 > a0 || s1 < a1) continue; const o = [at(a1, 0)]; for (let k = 1; k <= n; k++) o.push(R[(i + k) % n]); o.push(at(a0, 0), at(a0, c0)); for (let k = 0; k < m; k++) o.push(H[(j - k + m) % m]); o.push(at(a1, c0)); return o; } return null; }
-  function record(it, L) { const k = grpOf(it), buf = B[k], v0 = buf.n, FP = holdP(it, it.rw ? cutRW(it, L.P) : it.ty === 'AEX' ? (it.sh ? cutSH(it, L.P) : it.sol ? L.P : cutEO(it, L.P)) : L.P), pv = []; for (const s of FP) { emit(buf, [s]); pv.push(buf.n); } /* P, pv: the drawn solids and the vertex where each one ends, for the realistic look (m3dreal.js) */ const vn = buf.n - v0; if (!vn) return; LVL.set(it, L);
-    const bb = [1e9, 1e9, 1e9, -1e9, -1e9, -1e9], p = buf.p; for (let i = v0 * 3; i < (v0 + vn) * 3; i += 3) { if (p[i] < bb[0]) bb[0] = p[i]; if (p[i] > bb[3]) bb[3] = p[i]; if (p[i + 1] < bb[1]) bb[1] = p[i + 1]; if (p[i + 1] > bb[4]) bb[4] = p[i + 1]; if (p[i + 2] < bb[2]) bb[2] = p[i + 2]; if (p[i + 2] > bb[5]) bb[5] = p[i + 2]; }
+  function record(it, L) { const k = grpOf(it), buf = B[k], v0 = buf.n, FP = holdP(it, it.rw ? cutRW(it, L.P) : it.ty === 'AEX' ? (it.sh ? cutSH(it, L.P) : it.sol ? L.P : cutEO(it, L.P)) : L.P), pv = []; for (const s of FP) { emit(buf, [s]); pv.push(buf.n); } /* P, pv: the drawn solids and the vertex where each one ends, for the realistic look (m3dreal.js) */ const vn = buf.n - v0; if (!vn) return; LVL.set(it, L); if (it.ty === 'SLB') BLV.clear();
+    const bb = [1e9, 1e9, 1e9, -1e9, -1e9, -1e9], p = buf.P; for (let i = v0 * 3; i < (v0 + vn) * 3; i += 3) { if (p[i] < bb[0]) bb[0] = p[i]; if (p[i] > bb[3]) bb[3] = p[i]; if (p[i + 1] < bb[1]) bb[1] = p[i + 1]; if (p[i + 1] > bb[4]) bb[4] = p[i + 1]; if (p[i + 2] < bb[2]) bb[2] = p[i + 2]; if (p[i + 2] > bb[5]) bb[5] = p[i + 2]; }
     // skeleton for near-miss taps and the label anchor
     const sk = []; let c;
     for (const s of L.P) { if (k === 'eq' && s.part) continue; /* equipment can have hundreds of small parts: only its body answers a near miss */ if (s.k === 'v') { const a = s.p[0], b = s.p[s.p.length - 1]; sk.push(...W(a[0], a[1], a[2]), ...W(b[0], b[1], b[2])); } else if (s.k === 'm') continue; else if (s.k === 't') { for (let i = 1; i < s.p.length; i++) sk.push(...W(...s.p[i - 1]), ...W(...s.p[i])); const m = s.p[Math.floor((s.p.length - 1) / 2)], n = s.p[Math.ceil((s.p.length - 1) / 2)]; if (!s.part) c = W((m[0] + n[0]) / 2, (m[1] + n[1]) / 2, (m[2] + n[2]) / 2 + s.r); }
@@ -687,7 +691,7 @@ export function create(A) {
       const x = wx + d.x * t - ux * s, y = wy + d.y * t - uy * s, z = wz + d.z * t - uz * s; if (x * x + y * y + z * z < R * R * 0.64 && t < best) best = t; } return best; }
 
   // the geometry of a mesh group from its buffer: positions, baked shade, and a colour that paintRec fills in
-  function geoOf(k) { const b = B[k], g = new THREE.BufferGeometry(); b.pos = new Float32Array(b.p); b.sh = new Float32Array(b.s); b.col = new Float32Array(b.pos.length); b.p = b.s = null;
+  function geoOf(k) { const b = B[k], g = new THREE.BufferGeometry(); b.pos = b.P.slice(0, b.n * 3); b.sh = b.S.slice(0, b.n); b.col = new Float32Array(b.pos.length); b.P = b.S = null;
     g.setAttribute('position', new THREE.BufferAttribute(b.pos, 3)); g.setAttribute('color', new THREE.BufferAttribute(b.col, 3)); g.computeBoundingSphere(); return g; }
   // Equipment is in a file of its own (eq.enc: a list of EQP items), loaded the first time the All tab is shown, so the plan does not wait for it.
   // it.as = [id, dE, dN, dZ]: the same shape as that item, moved (the five GTG trains are alike).
@@ -723,7 +727,7 @@ export function create(A) {
        (Ammar 23 Dec asked first for ghost foundations, then: "I didnt really like it, lets try adding a 1.2meter portion of the walls and the columns instead".)
        Built from the plan shapes of the blockwork walls, concrete walls and columns, from the building's floor level up 1.2 m. It is not in REC, so taps, hover and box selection pass through it, and it never writes depth, so pipes inside or behind it stay visible. */
     { const gb = new Buf(); for (const it of A.items) { if (!/^(OSA|Unit 01)$/.test(it.part || '') || !it.g || !it.g.length || !((it.ty === 'COL' && !it.fg) || (it.ty === 'AWL' && !it.fn) || (it.ty === 'BM' && it.rw))) continue; const L = bld(it), f = L && L.ffl != null ? +L.ffl : FGL + 0.3; for (const q of it.g) if (q.k === 'p' && q.p.length >= 3) { try { prism(gb, [q.p], f, f + 1.2); } catch (e) { } } }
-      const g = new THREE.BufferGeometry(), n = gb.p.length / 3, gc = new Float32Array(n * 3); for (let v = 0; v < n; v++) { const q = Math.min(1, Math.abs(gb.s[v]) || 1); gc[v * 3] = gc[v * 3 + 1] = gc[v * 3 + 2] = q; }
+      const g = new THREE.BufferGeometry(), n = gb.p.length / 3, gc = new Float32Array(n * 3), gs = gb.s; for (let v = 0; v < n; v++) { const q = Math.min(1, Math.abs(gs[v]) || 1); gc[v * 3] = gc[v * 3 + 1] = gc[v * 3 + 2] = q; }
       g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(gb.p), 3)); g.setAttribute('color', new THREE.BufferAttribute(gc, 3));
       ghost = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.22, depthWrite: false, side: THREE.DoubleSide })); ghost.renderOrder = 4; ghost.frustumCulled = false; ghost.visible = false; scene.add(ghost); }
   }
@@ -740,7 +744,9 @@ export function create(A) {
   function flat(buf, ring, z) { const r = ccw(clean(ring), true); if (r.length < 3) return; const T = tris([r]); for (const [i, j, k] of T.f) buf.tri(W(T.v[i][0], T.v[i][1], z), W(T.v[j][0], T.v[j][1], z), W(T.v[k][0], T.v[k][1], z), 0, 1, 0); }
   const names = [];                 // watermark names shown over the view: {t, s, p:[x,y,z], w (metres across), cls, show()}
   const bH = new Map();             // building -> {ffl, top}
-  function bldLevels(b) { const t = LB[b.name] || {}, ffl = t.ffl != null ? t.ffl : 100.3; let top = t.wt != null ? t.wt : null; if (top == null) { let roof = t.roof; if (roof == null) for (const it of A.items) if (it.ty === 'SLB' && !it.dck && it.bn === b.name) { const L = LVL.get(it); if (L && (roof == null || L.z0 < roof)) roof = L.z0; /* the lowest slab: a higher slab over one block (Admin HVAC stack room) must not lift every wall */ } top = roof != null ? roof : ffl + 4; } return { ffl, top, etop: t.wte != null ? Math.min(t.wte, top) : top, wsrc: t.wsrc || '' }; }
+  const BLV = new Map();            // kept answers of bldLevels: they only change when another roof slab gets its levels (record)
+  function bldLevels(b) { let v = BLV.get(b.name); if (!v) BLV.set(b.name, v = bldLv(b)); return { ...v }; }
+  function bldLv(b) { const t = LB[b.name] || {}, ffl = t.ffl != null ? t.ffl : 100.3; let top = t.wt != null ? t.wt : null; if (top == null) { let roof = t.roof; if (roof == null) for (const it of A.items) if (it.ty === 'SLB' && !it.dck && it.bn === b.name) { const L = LVL.get(it); if (L && (roof == null || L.z0 < roof)) roof = L.z0; /* the lowest slab: a higher slab over one block (Admin HVAC stack room) must not lift every wall */ } top = roof != null ? roof : ffl + 4; } return { ffl, top, etop: t.wte != null ? Math.min(t.wte, top) : top, wsrc: t.wsrc || '' }; }
   // a standing quad over the plan line p-q, from level z0 to z1
   function quadV(buf, p, q, z0, z1) { const l = Math.hypot(q[0] - p[0], q[1] - p[1]); if (l < 0.05) return; const nx = (q[1] - p[1]) / l, nz = (q[0] - p[0]) / l, a = W(p[0], p[1], z0), c = W(q[0], q[1], z0), e = W(q[0], q[1], z1), f = W(p[0], p[1], z1); buf.tri(a, c, e, nx, 0, nz); buf.tri(a, e, f, nx, 0, nz); }
   // window openings of a plan: the parallel lines (or the frame rectangle) of one window joined into one rectangle {r:[e0,n0,e1,n1], h: runs east-west}; lines off the plant axes come back as {p,q}

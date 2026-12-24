@@ -14,7 +14,6 @@
 <script src="vendor/supabase.js"></script>
 <script src="config.js"></script>
 <script src="native.js"></script>
-<script src="vendor/jspdf.umd.min.js" defer></script>
 <meta name="description" content="An interactive plan of underground works in one plant unit, where each manhole, catch basin, pipe, duct bank, cable trench and valve pit is coloured from red at 0% to blue at 100% complete. Pan and zoom the plan like a CAD viewer and edit the five construction stages of each item in a status table beside it; the colours update as you type. A construction progress tracker and colour-coded site map.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@700&family=Red+Hat+Text:wght@400;500;700&display=swap" rel="stylesheet">
@@ -61,7 +60,7 @@ aside{display:flex;flex-direction:column;min-height:0;background:var(--panel)}
 .tools input{flex:1;min-width:120px}
 #partinfo{padding:8px 12px;font-size:13px;color:var(--mute);border-bottom:1px solid var(--line)}
 #tw{flex:1;overflow:auto}
-table{border-collapse:collapse;width:100%;font-size:13px;table-layout:fixed}#tb .none{padding:12px}
+table{border-collapse:collapse;width:100%;font-size:13px;table-layout:fixed}#tb .none{padding:12px}.tsec{content-visibility:auto}
 thead{position:sticky;top:0;z-index:2}th{background:var(--panel);text-align:start;font-weight:700;padding:6px 4px;border-bottom:1px solid var(--line);font-size:12px;line-height:1.2;z-index:1}
 td{padding:3px 4px;border-bottom:1px solid var(--line)}
 tr.ph td{background:var(--band);color:#fff;font-weight:700;padding:6px 8px;cursor:pointer}
@@ -804,7 +803,10 @@ function placeLabels(){
     it.L=best;placed.push(lbox(best,w));
   }
 }
-function drawLabs(){if(g3)g3.labs();placeLabels();let b='';for(const it of items3){if(it.L){const L=it.L,y=-L.y;b+=`<text class="lab t-${it.ty}${it.pb?' pb':''}${it.rw?' rw':''}${it.ty==='PIPE'?' pt':''}${it.fix||it.tagT?' fx':''}" data-k="${key(it.id)}" x="${L.x}" y="${y}" font-size="${L.h}" text-anchor="${L.j===1?'middle':'start'}" dominant-baseline="${L.j===0?'alphabetic':'central'}"${L.r?` transform="rotate(${-L.r} ${L.x} ${y})"`:''}>${esc(txtOf(it))}</text>`;}}$('labs').innerHTML=b;}
+/* The flat map is only shown where 3D cannot start, so its items and tags (19,000 elements, and a second or more to place the tags) are drawn the first time the Map tab opens. Until then an item has no it.el. */
+let mapDrawn=false;
+function drawMap(){if(mapDrawn||!items.length)return;mapDrawn=true;drawItems();if(sel&&sel.el){sel.el.classList.add('sel');sel.el.parentNode.appendChild(sel.el);}for(const it of lsSel)if(it.el)it.el.classList.add('ls');lockUpd();}
+function drawLabs(){if(g3)g3.labs();if(!mapDrawn)return;placeLabels();let b='';for(const it of items3){if(it.L){const L=it.L,y=-L.y;b+=`<text class="lab t-${it.ty}${it.pb?' pb':''}${it.rw?' rw':''}${it.ty==='PIPE'?' pt':''}${it.fix||it.tagT?' fx':''}" data-k="${key(it.id)}" x="${L.x}" y="${y}" font-size="${L.h}" text-anchor="${L.j===1?'middle':'start'}" dominant-baseline="${L.j===0?'alphabetic':'central'}"${L.r?` transform="rotate(${-L.r} ${L.x} ${y})"`:''}>${esc(txtOf(it))}</text>`;}}$('labs').innerHTML=b;}
 function drawItems(){
   const gi=$('items'),gl=$('labs');let a='',b='';
   for(const it of items){
@@ -820,29 +822,40 @@ function drawItems(){
 function paint(it){if(it.ty==='FEX')lockSoon();if(g3)g3.paint(it);
   const p=prog(it.s),c=it.hold?'#8a9099':col(p);
   if(it.el) for(const e of it.el.children){ if(e.tagName==='circle') e.style.stroke=c; else if(e.classList.contains('ln')) e.style.stroke=c; else e.style.fill=c; }
-  if(it.row){const pc=it.row.querySelector('.pc'); pc.textContent=Math.round(p*100)+'%'; pc.style.background=c;}
+  if(it.row)rowPaint(it);
 }
 function drawParts(){
   if(0)$('parts').innerHTML=parts.map(p=>`<g class="part"><rect x="${p.e0}" y="${-p.n1}" width="${(p.e1-p.e0).toFixed(2)}" height="${(p.n1-p.n0).toFixed(2)}"/><text x="${p.e0+1.5}" y="${-p.n1+11}">${esc(p.id)}</text></g>`).join('');
   $('part').insertAdjacentHTML('beforeend',parts.map(p=>`<option value="${esc(p.id)}">${esc(p.name)}</option>`).join(''));
 }
-function drawTable(){
-  const pf=$('part').value,q=$('q').value.trim().toLowerCase();let h='';
+/* The Table holds some 320,000 elements, so it is built when its tab is opened and not at the start: the first rows at once, the rest in short steps that leave the page free in between (they stop while another tab is open).
+   it.row = the row of an item, null while it is not built. tabHas = the filter and the search leave the item in the Table */
+let tabJob=null,tabOld=true;
+const listOn=()=>document.body.classList.contains('listv');
+const tabHas=it=>{const pf=$('part').value,q=$('q').value.trim().toLowerCase();return(!pf||pf===it.ty)&&(!q||it.id.toLowerCase().includes(q)||(it.tg||'').toLowerCase().includes(q));};
+function drawTable(){tabOld=true;tabJob=null;for(const i of items)i.row=null;$('tb').textContent='';if(listOn())tabOpen();totals();}
+function tabOpen(){if(!items.length)return;if(!tabOld){if(tabJob)tabStep(tabJob);return;}tabOld=false;const J=tabJob={secs:tabSecs(),i:0,k:0,b:null};if(!J.secs.length){tabJob=null;$('tb').innerHTML='<div class="none">No items match.</div>';return;}tabStep(J);}
+function tabStep(J){clearTimeout(J.t);if(tabJob!==J||!listOn())return;const t0=performance.now();
+  do{const S=J.secs[J.i],{its,mix,nc}=S;
+    if(!J.b){$('tb').insertAdjacentHTML('beforeend',`<div class="tsec" style="min-width:${S.w}px;contain-intrinsic-height:auto ${64+its.length*37}px">${S.head}</div>`);J.b=$('tb').lastElementChild.querySelector('tbody');ppPaint(J.b.parentNode);}
+    let h='';const n0=J.b.rows.length;for(const it of its.slice(J.k,J.k+=12))h+=`<tr data-k="${key(it.id)}"><td class="nm" title="${it.g.length?'Show on plan':'Not drawn on the plan'}">${esc(idT(it))}${it.g.length?'':' *'}${it.arc&&(it.ty==='ARM'||it.ty==='LSC')?`<small class="rn">${esc(it.nm||'')}</small>`:it.m?`<small class="rn">${esc(it.info||'')}</small>`:''}</td>`+it.s.map((_,i)=>`<td>${mix?`<small class="sn">${esc(sn(it,stg(it)[i]))}</small>`:''}${tri(`data-i="${i}"`,it.s[i],idT(it)+' '+sn(it,stg(it)[i]))}</td>`).join('')+(mix?'<td></td>'.repeat(nc-2-it.s.length):'')+`<td><span class="pc"></span></td></tr>`;
+    J.b.insertAdjacentHTML('beforeend',h);
+    for(let i=n0,R=J.b.rows;i<R.length;i++){const it=byKey[R[i].dataset.k];it.row=R[i];rowPaint(it);if(it===sel)R[i].classList.add('sel');}
+    if(J.k>=its.length){J.i++;J.k=0;J.b=null;}
+  }while(J.i<J.secs.length&&performance.now()-t0<40);
+  if(J.i<J.secs.length)J.t=setTimeout(tabStep,0,J);else tabJob=null;}
+function rowPaint(it){const p=prog(it.s),pc=it.row.querySelector('.pc');pc.textContent=Math.round(p*100)+'%';pc.style.background=it.hold?'#8a9099':col(p);}
+function ppPaint(box){for(const el of box.querySelectorAll('[data-pp]'))el.textContent='· '+Math.round(wavg(items.filter(i=>i.ty===el.dataset.pp))*100)+'%';}
+/* the sections of the Table: heading, items in order, number of columns (mix = every row has its own list of stages) */
+function tabSecs(){
+  const pf=$('part').value,out=[];
   for(const p of parts.flatMap(p=>p.id==='FND'?[p,{...p,name:'Strip footings + walls',sf:1},{...p,name:'Foundation backfill',bf:1},{...p,name:'Plinth beams',pb:1},{...p,name:'Unit 02 equipment footings',u2:1},{...p,name:'Unit 02 equipment foundation blocks',u2:1,bk:1},{...p,name:'Equipment foundation blocks in buildings',bk:1},...[...new Set(items.filter(i=>i.st&&!i.arc&&!i.dck).map(i=>i.st.join('|')))].map(k=>({...p,name:items.some(i=>i.gs&&i.st&&i.st.join('|')===k)?(x=>x?extName(x):'Grade slabs')(items.find(i=>(i.ext||i.pav)&&i.st&&i.st.join('|')===k)):'Tank foundations · '+(k.includes('Ring Wall')?'ring wall':k.includes('Wall Concrete')?'dyke wall':k.includes('Pedestal Concrete')?'crossover footings':k.includes('|Concrete|')?'pads and steps':'block'),tk:k}))]:p.id==='FEX'?[{...p,name:'Foundation earthwork (backfilling by zone)'},{...p,name:'Foundation earthwork with backfilling',u2x:1}]:p.id==='SLB'?[p,...[...new Set(items.filter(i=>i.dck).map(i=>i.st.join('|')))].map(k=>({...p,name:'Concrete slabs on steel deck',tk:k}))]:p.id==='BM'?[p,{...p,name:'Concrete walls',rw:1}]:p.id==='AXT'?[p,{...p,name:'Upper floors (rooms, partitions, doors, windows, stairs and railings)',fl:1}]:p.id==='LSC'?Object.keys(LSN).map(k=>({...p,name:'Landscaping · '+LSN[k].toLowerCase(),lk:k})):p.id==='PIPE'?[p,{...p,name:'Building drainage pipes',wsk:1},{...p,name:'Building water supply pipes · buried',wsk:2},{...p,name:'Building water supply pipes · above the floor',wsk:3}]:[p])){
     if(pf&&p.id!==pf) continue;
-    const its=items.filter(i=>i.ty===p.id&&(!p.lk||lsK(i)===p.lk)&&!!i.fl===!!p.fl&&!!i.sf===!!p.sf&&!!i.bf===!!p.bf&&!!i.pb===!!p.pb&&!!i.stl===!!p.stl&&!!i.rw===!!p.rw&&(p.id!=='FND'||!!i.st||(!!i.u2f===!!p.u2&&!!i.bk===!!p.bk))&&(i.arc||(i.st?i.st.join('|'):'')===(p.tk||''))&&(p.id!=='FEX'||x4(i)===!!p.u2x)&&(p.id!=='PIPE'||wsK(i)===(p.wsk||0))&&(!q||i.id.toLowerCase().includes(q)||(i.tg||'').toLowerCase().includes(q))).sort((a,b)=>idT(a).localeCompare(idT(b),undefined,{numeric:true}));
+    const its=items.filter(i=>i.ty===p.id&&(!p.lk||lsK(i)===p.lk)&&!!i.fl===!!p.fl&&!!i.sf===!!p.sf&&!!i.bf===!!p.bf&&!!i.pb===!!p.pb&&!!i.stl===!!p.stl&&!!i.rw===!!p.rw&&(p.id!=='FND'||!!i.st||(!!i.u2f===!!p.u2&&!!i.bk===!!p.bk))&&(i.arc||(i.st?i.st.join('|'):'')===(p.tk||''))&&(p.id!=='FEX'||x4(i)===!!p.u2x)&&(p.id!=='PIPE'||wsK(i)===(p.wsk||0))&&tabHas(i)).sort((a,b)=>idT(a).localeCompare(idT(b),undefined,{numeric:true}));
     if(!its.length) continue;
-    const mix=!its[0].gs&&!its[0].dck&&its.some(i=>i.st!==its[0].st),nc=(mix?Math.max(...its.map(i=>i.s.length)):stg(its[0]).length)+2;h+=`<table style="min-width:${154+(nc-2)*(nc>9?80:74)}px"><colgroup><col style="width:122px">${'<col>'.repeat(nc-2)}<col style="width:52px"></colgroup><thead><tr class="ph" data-p="${esc(p.id)}"><td colspan="${nc}">${esc(p.name)} <span data-pp="${esc(p.id)}"></span></td></tr><tr class="ch"><th>Item</th>${mix?`<th colspan="${nc-2}">Stages in order (each room follows its own row of the finishing schedule)</th>`:stg(its[0]).map(n=>`<th>${sn(its[0],n).replace(/^(Exca|Back|Pro|Sub)/,'$1&shy;')}</th>`).join('')}<th>%</th></tr></thead><tbody>`;
-    for(const it of its){
-      h+=`<tr data-k="${key(it.id)}"><td class="nm" title="${it.g.length?'Show on plan':'Not drawn on the plan'}">${esc(idT(it))}${it.g.length?'':' *'}${it.arc&&(it.ty==='ARM'||it.ty==='LSC')?`<small class="rn">${esc(it.nm||'')}</small>`:it.m?`<small class="rn">${esc(it.info||'')}</small>`:''}</td>`+
-        it.s.map((_,i)=>`<td>${mix?`<small class="sn">${esc(sn(it,stg(it)[i]))}</small>`:''}${tri(`data-i="${i}"`,it.s[i],idT(it)+' '+sn(it,stg(it)[i]))}</td>`).join('')+(mix?'<td></td>'.repeat(nc-2-it.s.length):'')+`<td><span class="pc"></span></td></tr>`;
-    }
-    h+='</tbody></table>';
+    const mix=!its[0].gs&&!its[0].dck&&its.some(i=>i.st!==its[0].st),nc=(mix?Math.max(...its.map(i=>i.s.length)):stg(its[0]).length)+2;const w=154+(nc-2)*(nc>9?80:74);out.push({its,mix,nc,w,head:`<table style="min-width:${w}px"><colgroup><col style="width:122px">${'<col>'.repeat(nc-2)}<col style="width:52px"></colgroup><thead><tr class="ph" data-p="${esc(p.id)}"><td colspan="${nc}">${esc(p.name)} <span data-pp="${esc(p.id)}"></span></td></tr><tr class="ch"><th>Item</th>${mix?`<th colspan="${nc-2}">Stages in order (each room follows its own row of the finishing schedule)</th>`:stg(its[0]).map(n=>`<th>${sn(its[0],n).replace(/^(Exca|Back|Pro|Sub)/,'$1&shy;')}</th>`).join('')}<th>%</th></tr></thead><tbody></tbody></table>`});
   }
-  $('tb').innerHTML=h||'<div class="none">No items match.</div>';
-  items.forEach(i=>i.row=null);
-  for(const tr of $('tb').querySelectorAll('tr[data-k]')){const it=byKey[tr.dataset.k];it.row=tr;paint(it);if(it===sel)tr.classList.add('sel');}
-  totals();
+  return out;
 }
 function drawSum(){const box=$('sumc');if(!box)return;const pc=v=>Math.round(v*100)+'%',bar=(v)=>`<div class="bar"><i style="width:${(v*100).toFixed(1)}%;background:${col(v)}"></i></div>`;
   const card=(name,a,cls,note)=>{if(!a.length)return'';const p=wavg(a),done=a.filter(i=>prog(i.s)>=.999).length,none=a.filter(i=>prog(i.s)<=0).length,Q=qSum(a),E=sumBy(a,eOf),Lm=sumBy(a,lOf),W=sumBy(a,wOf);
@@ -856,12 +869,12 @@ function drawSum(){const box=$('sumc');if(!box)return;const pc=v=>Math.round(v*1
   const W=sumBy(wtd,wOf),dk=new Map();for(const i of wtd){const k=kOf(i);if(!dk.has(k))dk.set(k,[]);dk.get(k).push(i);}
   const db=`<div class="sc all"><h3><span>Progress by kind of work</span></h3><div class="st uq">${Object.keys(WKN).filter(k=>dk.has(k)).map(k=>{const a=dk.get(k),v=wavg(a);return`<span>${WKN[k]}</span>${bar(v)}<b>${pc(v)}</b><small>${W>0?(sumBy(a,wOf)/W*100).toFixed(1):0}% of the total</small>`;}).join('')}</div><small>Every element in our scope counts, each by its quantity. Weights, with 1 m³ of concrete = 1: earthwork ${WQ.earth} per m³ · pipe ${WQ.pipe} per m at 12" (in proportion to diameter) · blockwork ${WQ.wall} per m³ of wall · fence ${WQ.fence} per m² · room finishes ${WQ.room} per m² of floor · doors ${WQ.door} and windows ${WQ.win} per m² · roof finishes ${WQ.roof} per m² · external finishes ${WQ.ext} per m² · canopies, ladders and handrails ${WQ.misc} each · interlock paving ${WQ.ls.interlock} and grass ${WQ.ls.grass} per m² · trees ${WQ.ls.tree}, bougainvillea ${WQ.ls.shrub} and crash barrier posts ${WQ.ls.barrier} each · shaded walkways ${WQ.ls.walkway} per m². Concrete is structural concrete only, with no blinding and junctions counted once. Room finishes leave out Subgrade Compaction and Ground Slab, which the grade slabs carry. Items on hold are counted; items shown for information only are not.</small></div>`;
   box.innerHTML=card('Overall progress',wtd,'all')+db+ub+G.map(([n,a])=>card(n,a)).join('');}
-document.querySelector('.tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const tb=b.dataset.tab,s=tb==='sum',r=tb==='rep';document.querySelectorAll('.tabs button').forEach(x=>x.classList.toggle('on',x===b));document.body.classList.toggle('sumv',s);document.body.classList.toggle('repv',r);$('sum').hidden=!s;$('rep').hidden=!r;repOn=r;if(s)drawSum();if(r)drawRep();});
-function totals(){drawSum();
+document.querySelector('.tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const tb=b.dataset.tab,s=tb==='sum',r=tb==='rep';document.querySelectorAll('.tabs button').forEach(x=>x.classList.toggle('on',x===b));document.body.classList.toggle('sumv',s);document.body.classList.toggle('repv',r);$('sum').hidden=!s;$('rep').hidden=!r;repOn=r;if(s)drawSum();if(r){drawRep();pdfLib().catch(()=>{});}});
+function totals(){if(!$('sum').hidden)drawSum();
   const avg=wavg;
   const all=avg(items); $('tot').textContent=Math.round(all*100)+'%';{const Q=qSum(items);
   $('totn').textContent=Q>0?`overall by quantity · ${m3(qPour(items))} of ${m3(Q)} concrete poured`:`overall, ${items.length} items, ${items.filter(i=>prog(i.s)>=.999).length} complete`;$('tot').parentNode.title=Q>0?'Overall progress of every element in our scope, weighted by quantity. The weights are listed in the Summary.':'';}
-  for(const el of document.querySelectorAll('[data-pp]')){el.textContent='· '+Math.round(avg(items.filter(i=>i.ty===el.dataset.pp))*100)+'%';}
+  if(!tabOld)ppPaint($('tb'));
   const pf=$('part').value;
   $('partinfo').classList.toggle('dflt',!editOn&&!pf);
   if(editOn)$('partinfo').textContent='Tag edit mode: drag a tag to move it, or tap it to change its text. Turn off with ✎.';else if(pf){const a=items.filter(i=>i.ty===pf);$('partinfo').textContent=`${parts.find(p=>p.id===pf)?.name||pf}: ${Math.round(avg(a)*100)}% across ${a.length} items${qSum(a)>0?', '+m3(qSum(a))+' of concrete':sumBy(a,eOf)>0?', '+m3(sumBy(a,eOf))+' of earthwork':sumBy(a,lOf)>0?', '+num3(sumBy(a,lOf))+' m of pipe':''}`;}
@@ -926,7 +939,7 @@ function select(it,zoom,scroll){
   if(sel?.el)sel.el.classList.remove('sel');if(sel?.row)sel.row.classList.remove('sel');
   sel=it;if(g3)g3.sel();if(!it)return;
   if(it.el){it.el.classList.add('sel');it.el.parentNode.appendChild(it.el);}
-  if(!it.row&&!it.inf&&($('part').value&&$('part').value!==it.ty||$('q').value)){$('part').value='';$('q').value='';drawTable();}
+  if(!it.inf&&!tabHas(it)){$('part').value='';$('q').value='';drawTable();}
   if(it.row){it.row.classList.add('sel');if(scroll){const tw=$('tw');tw.scrollTop+=it.row.getBoundingClientRect().top-tw.getBoundingClientRect().top-tw.clientHeight/2;}}
   if(zoom&&(it.g.length||it.lab))fit(bboxOf(it),1);
 }
@@ -1186,18 +1199,34 @@ async function connect(){
 }
 const unhex=s=>new Uint8Array(s.match(/../g).map(x=>parseInt(x,16)));
 /* A data file is AES-GCM encrypted; since 22 Dec its content may be gzip-compressed before the encryption (the plan is about 9 times smaller that way, which matters on a slow line). Both forms are read: a compressed one starts with the gzip mark 1f 8b. onP(received, total) reports the download for the loading message */
-async function loadEnc(name,onP){const r=await fetch(name+'.enc?v='+(CFG.dataVersion||1),{cache:'no-cache'});if(!r.ok)throw new Error('missing '+name);let b;
-  if(onP&&r.body&&r.body.getReader){const tot=+r.headers.get('content-length')||0,rd=r.body.getReader(),ch=[];let n=0;for(;;){const{done,value}=await rd.read();if(done)break;ch.push(value);n+=value.length;try{onP(n,tot);}catch(_){}}
-    b=new Uint8Array(n);let o=0;for(const c of ch){b.set(c,o);o+=c.length;}}else b=new Uint8Array(await r.arrayBuffer());
-  let pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:b.slice(0,12)},cryptoKey,b.slice(12));const h=new Uint8Array(pt,0,Math.min(2,pt.byteLength));
+async function loadEnc(name,onP){let f;const e=early&&name==='data'?early:null;if(e){early=null;e.onP=onP;f=await e.p.catch(()=>null);}if(!f)f=await encGet(name,onP);
+  let pt;try{pt=await decEnc(f.b);}catch(err){if(!f.kept)throw err;/* the kept copy is damaged */f=await encGet(name,onP,true);pt=await decEnc(f.b);}
+  if(!f.kept)encKeep(name,f.b);const h=new Uint8Array(pt,0,Math.min(2,pt.byteLength));
   if(h[0]===0x1f&&h[1]===0x8b)pt=await new Response(new Blob([pt]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
   return new TextDecoder().decode(pt);}
+const decEnc=b=>crypto.subtle.decrypt({name:'AES-GCM',iv:b.subarray(0,12)},cryptoKey,b.subarray(12));
+/* Kept copies (24 Dec, "can we optimize the app"): every publish makes the browser forget all files of the site, so the whole plan (over 1 MB) was downloaded again after each small change. The data files are therefore kept on the device
+   (Cache storage gpp-enc, still encrypted; the key is only given out after the sign-in). A file starts with 12 random bytes that are new each time it is written: only those are asked for, and the file is downloaded when they or its size differ from the kept copy. */
+const ENCC='gpp-enc';
+async function encKeep(name,b){try{await(await caches.open(ENCC)).put(name+'.enc',new Response(b));}catch(_){}}
+async function encGet(name,onP,fresh){const u=name+'.enc?v='+(CFG.dataVersion||1);let r=null;
+  if(!fresh)try{const k=await(await caches.open(ENCC)).match(name+'.enc');if(k){const b=new Uint8Array(await k.arrayBuffer());if(b.length>28){r=await fetch(u,{cache:'no-store',headers:{Range:'bytes=0-11'}});
+    if(r.status===206){const h=new Uint8Array(await r.arrayBuffer()),n=+(/\/(\d+)$/.exec(r.headers.get('content-range')||'')||[])[1];r=null;if(h.length===12&&n===b.length&&h.every((x,i)=>x===b[i]))return{b,kept:true};}else if(!r.ok)r=null;/* 200: the server sent the whole file, it is read below */}}}catch(_){r=null;}
+  if(!r)r=await fetch(u,{cache:'no-cache'});if(!r.ok)throw new Error('missing '+name);let b;
+  if(onP&&r.body&&r.body.getReader){const tot=+r.headers.get('content-length')||0,rd=r.body.getReader(),ch=[];let n=0;for(;;){const{done,value}=await rd.read();if(done)break;ch.push(value);n+=value.length;try{onP(n,tot);}catch(_){}}
+    b=new Uint8Array(n);let o=0;for(const c of ch){b.set(c,o);o+=c.length;}}else b=new Uint8Array(await r.arrayBuffer());
+  return{b,kept:false};}
+/* On a device that is signed in, the plan and the 3D code start to download while the sign-in is checked, instead of after it */
+let early=null;
+function loadEarly(){try{if(!Object.keys(localStorage).some(k=>/^sb-.+-auth-token$/.test(k)))return;}catch(_){return;}
+  const e=early={onP:null};e.p=encGet('data',(n,t)=>{if(e.onP)e.onP(n,t);});e.p.catch(()=>{});import('./m3d.js?v='+(CFG.dataVersion||1)).catch(()=>{});}
 /* while the plan downloads: a message in the middle of the map with how much has arrived, so a slow line does not look like a dead page */
 function loadMsg(t){let m=$('ldm');if(t==null){if(m)m.remove();return;}if(!m){m=document.createElement('div');m.id='ldm';m.style.cssText='position:absolute;left:50%;top:45%;transform:translate(-50%,-50%);z-index:5;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:14px 18px;font-size:15px;text-align:center;max-width:80%;box-shadow:0 6px 24px rgba(0,0,0,.3)';($('mapwrap')||document.body).appendChild(m);}m.textContent=t;}
 /* A user added in Settings has a user name, not an email. The sign-in service only knows emails, so a user name is stored as name@gpp.invalid (an address that can never receive mail) and shown everywhere without that ending. Accounts with a real email keep signing in with it */
 const UDOM='@gpp.invalid',uEmail=v=>{v=String(v||'').trim();return v.includes('@')?v:v.toLowerCase()+UDOM;},uName=e=>{e=String(e||'');return e.toLowerCase().endsWith(UDOM)?e.slice(0,-UDOM.length):e;};
 async function boot(){
   if(!window.supabase||!CFG.url||!CFG.anonKey){document.body.innerHTML='<p style="padding:20px">The app is not configured yet.</p>';return;}
+  loadEarly();
   sb=window.supabase.createClient(CFG.url,CFG.anonKey,{auth:{persistSession:true,autoRefreshToken:true}});
   let{data:{session}}=await sb.auth.getSession();const fresh=!session;
   if(!session){$('login').hidden=false;session=await new Promise(res=>{$('lf').addEventListener('submit',async e=>{e.preventDefault();$('lm').textContent='Signing in…';
@@ -1205,9 +1234,10 @@ async function boot(){
   $('login').hidden=true;$('who').title=uName(session.user.email);$('who').hidden=false;
   $('who').addEventListener('click',async()=>{if(!confirm('Sign out of GPP Work?'))return;await sb.auth.signOut();location.reload();});
   /* role: admin (everything, Settings tab), editor (updates items), viewer (looks only). The database enforces it; here it only decides what is shown. Until the roles are set up in the database (roles.sql), whoever could edit before is treated as the admin, so nothing changes for anyone */
+  const keyQ=sb.from('docs').select('data').eq('coll','app').eq('id','key').maybeSingle().then(x=>x);
   try{const{data,error}=await sb.rpc('my_role');if(!error&&data)myRole=data;else{const r=await sb.rpc('is_editor');if(!r.error&&r.data)myRole='admin';}}catch(_){}
   isOwn=myRole!=='viewer';myEmail=session.user.email||'';$('who').title=uName(session.user.email)+' · '+myRole;
-  const{data:k,error:ke}=await sb.from('docs').select('data').eq('coll','app').eq('id','key').maybeSingle();
+  const{data:k,error:ke}=await keyQ;
   if(ke||!k){document.querySelector('main').innerHTML='<p style="padding:20px">Your account has no access to the map yet. Ask Ammar to add you.</p>';return;}
   cryptoKey=await crypto.subtle.importKey('raw',unhex(k.data.k),'AES-GCM',false,['decrypt']);
   open3();start(hot.data||{});startPresence(session.user);logVisit(fresh);/* daily backup, second line of defence: the database takes it itself when its newest copy is older than a day (backups.sql) */if(isOwn)setTimeout(()=>{try{sb.rpc('backup_due').then(()=>{},()=>{});}catch(_){}},15000);if(isOwn)initLasso();initMat();if(myRole==='admin'){initTodo();initSettings();}
@@ -1572,7 +1602,7 @@ const NUG=new Set(['FEX','FND','COL','BM','SLB','PAR','RPD','EQP',...AT]);
 /* Structural sub-tabs: Columns & beams | Walls (concrete walls, BM items with rw) | Roof */
 function strOk(it){const c=document.body.classList;return c.contains('rfv')?['SLB','PAR','RPD'].includes(it.ty):c.contains('wlv')?it.ty==='BM'&&!!it.rw:it.ty==='COL'||it.ty==='BM'&&!it.rw;}
 function inTab(it){const c=document.body.classList;if(c.contains('allv'))return true;if(c.contains('strv'))return strOk(it);if(c.contains('fdnv'))return c.contains('gsv')||it.gs?c.contains('gsv')&&!!it.gs:c.contains('v3d')?it.ty==='FEX'||it.ty==='FND':it.ty==='FEX'?!c.contains('plv'):it.ty==='FND'&&!!it.pb===c.contains('plv');if(c.contains('archv'))return archOk(it);return!NUG.has(it.ty);}
-function lsEligible(it){if(!it.el||!it.g.length)return false;if(document.body.classList.contains('allv'))return!locked(it);const f=document.body.classList.contains('fdnv');
+function lsEligible(it){if(!it.trk||!it.g.length)return false;/* trk = a tracked item */if(document.body.classList.contains('allv'))return!locked(it);const f=document.body.classList.contains('fdnv');
   if(document.body.classList.contains('strv'))return strOk(it);if(document.body.classList.contains('archv')&&!f)return archOk(it);
   return f?(it.ty==='FND'&&!locked(it)&&(document.body.classList.contains('gsv')||it.gs?document.body.classList.contains('gsv')&&!!it.gs:document.body.classList.contains('v3d')||!!it.pb===document.body.classList.contains('plv'))):!NUG.has(it.ty);}
 function lsCentre(it){const b=bboxOf(it);return[(b.e0+b.e1)/2,(b.n0+b.n1)/2];}
@@ -1716,8 +1746,10 @@ function repGroups(rows){const U=new Map();for(const it of rows){const u=unitOf(
   return[...U.values()].sort((a,b)=>cmp(a.n,b.n)).map(u=>({t:u.t,g:[...u.m].sort((a,b)=>cmp(a[0],b[0])).map(([t,r])=>({t,rows:r.sort((a,b)=>ord(a.ty)-ord(b.ty)||cmp(a.id,b.id))}))}));}
 /* Daily report PDF on the project document template (IQ-GMP-00-GMP1-900001): header box with both logos on every page, numbered sections, property footer. No cover, contents or revision tables (Ammar, 21 Dec). */
 let rptLogo=null;
+/* the PDF library (130 KB) is fetched when the Report tab is opened, not at the start */
+let pdfP=null;const pdfLib=()=>window.jspdf?Promise.resolve():pdfP||(pdfP=new Promise((ok,no)=>{const e=document.createElement('script');e.src='vendor/jspdf.umd.min.js';e.onload=ok;e.onerror=()=>{pdfP=null;e.remove();no(new Error('the PDF library could not be loaded, check the connection'));};document.head.appendChild(e);}));
 async function makePdf(d){
-  const{jsPDF}=window.jspdf;const doc=new jsPDF({unit:'mm',format:'a4'});const L=17.5,R=192.5,CW=R-L,TOP=42,BOT=283;let y=TOP;
+  await pdfLib();const{jsPDF}=window.jspdf;const doc=new jsPDF({unit:'mm',format:'a4'});const L=17.5,R=192.5,CW=R-L,TOP=42,BOT=283;let y=TOP;
   if(!rptLogo){try{rptLogo=JSON.parse(await loadEnc('rpt'));}catch(_){rptLogo={};}}
   const{rows,touched,ph}=repData(d);
   const dt=new Date(d+'T00:00'),mon=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'],rd=String(dt.getDate()).padStart(2,'0')+'-'+mon[dt.getMonth()]+'-'+dt.getFullYear();
@@ -2180,7 +2212,8 @@ async function start(state){
   drawParts();
   if(state?.part)$('part').value=state.part; if(state?.q)$('q').value=state.q;
   fit(parts.find(p=>p.id===$('part').value)||full);
-  drawItems();drawTable();
+  for(const it of items)it.trk=1;
+  $('items').innerHTML='<g class="it"></g>';/* stands for the items until the flat map is needed (drawMap); the test tools wait for it */if(document.querySelector('.tabs button[data-tab="map"]').classList.contains('on'))drawMap();drawTable();
   new ResizeObserver(()=>vb&&setVB(vb)).observe(svg);
   connect();
   loadEnc('bg').then(t=>$('bg').setAttribute('d',t)).catch(()=>{});loadEnc('bg2').then(t=>$('bg2').setAttribute('d',t)).catch(()=>{});
@@ -2219,7 +2252,7 @@ document.querySelector('.tabs').addEventListener('click',async e=>{const b=e.tar
   if(v3())return;document.body.classList.add('v3d');hidePop();hideBPop();$('tip').style.display='none';if(!g3)$('m3msg').textContent='Loading the 3D view…';
   try{await load3();const first=auto3;auto3=false;document.body.classList.remove('no3d');$('n3d').hidden=true;if(v3()){g3.show();if(lookKept()&&!g3.real)setLook(true);if(planTo){g3.fit(planTo,1);planTo=null;}else if(first&&full)g3.fit(full,1.25);}}catch(err){g3p=null;auto3=false;no3d(err);}});
 boot();
-document.querySelector('.tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;document.body.classList.toggle('listv',b.dataset.tab==='list');if(b.dataset.tab==='map'&&vb)setTimeout(()=>setVB(vb),0);
+document.querySelector('.tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;document.body.classList.toggle('listv',b.dataset.tab==='list');if(b.dataset.tab==='list')tabOpen();if(b.dataset.tab==='map'){drawMap();if(vb)setTimeout(()=>setVB(vb),0);}
   /* Show on plan from the Table: go to the item once every tab handler has run and the plan is on screen */
   if(planTo&&(b.dataset.tab==='3d'||b.dataset.tab==='map'))setTimeout(()=>{const p=planTo;if(!p)return;if(g3||!v3())planTo=null;fit(p,1);},0);});
 let fitted=0;new MutationObserver(()=>{if(!fitted&&full){fitted=1;setTimeout(()=>fit(parts.find(q=>q.id===$('part').value)||full),250);}const v=parseInt($('tot').textContent)||0;$('ring').style.setProperty('--p',v);$('ring').style.setProperty('--c',col(v/100));}).observe($('tot'),{childList:true,characterData:true,subtree:true});

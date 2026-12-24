@@ -15,7 +15,7 @@
   async function check(){
     if(fresh||going||document.hidden||Date.now()-asked<30000)return;asked=Date.now();
     try{const R=await Promise.all([PAGE,'config.js'].map(u=>fetch(u,{method:'HEAD',cache:'no-store'})));
-      if(R.every(r=>r.ok)&&Math.min(...R.map(time))>await mine+5000){fresh=true;show();}}catch(_){asked=0;/* no connection: ask again at the next chance */}}
+      if(R.every(r=>r.ok)&&Math.min(...R.map(time))>await mine+15000){/* the files of one publish are up to a few seconds apart (2 s measured on 24 Dec); two publishes are at least half a minute apart */fresh=true;show();}}catch(_){asked=0;/* no connection: ask again at the next chance */}}
   setTimeout(check,15000);setInterval(check,300000);
   document.addEventListener('visibilitychange',check);addEventListener('online',check);
 

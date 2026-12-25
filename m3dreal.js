@@ -436,7 +436,7 @@ gl_Position=projectionMatrix*viewMatrix*p; if(k==${K.GLASS}||k==${K.HIDE}) gl_Po
 
   /* ----- on / off ----- */
   let on = false, ver = 0, casters = [], solid = false, roadC = '#8d877c'; const guests = []; const OFF = ['foot', 'edge', 'ol', 'dl', 'gnd', 'units', 'wall', 'glass', 'leaf', 'rfill', 'mark', 'myel', 'cmark'];
-  // walking: sun, clouds and the light of the hour (sky.js), loaded with the first walk in this look
+  // walking: sun, clouds and the light of the hour (sky.js), loaded with the first picture in this look
   let SKY = null, skyP = null; function skyLoad() { skyP = skyP || import('./sky.js' + new URL(import.meta.url).search).then(m => { SKY = m.create({ THREE, renderer, scene, camera, cam, wk, U, toPlant: A.toPlant, centre: [E0, N0], inval, say, root }); inval(); }).catch(e => { console.warn('sky', e); setTimeout(() => { skyP = null; }, 60000); }); }
   // the light of the fixtures (lamps.js), loaded the first time the All layer is drawn in this look; dis: the fixtures (dis.js)
   let LMP = null, lmpP = null, all = false; function lampLoad() { lmpP = lmpP || import('./lamps.js' + new URL(import.meta.url).search).then(m => { LMP = m.create({ THREE, renderer, scene, camera, cam, wk, U, MAPS, IX, FIN, codeOf, finishOf, bldLevels, D, A, E0, N0, FGL: 100, inval }); inval(); }).catch(e => { console.warn('lamps', e); setTimeout(() => { lmpP = null; }, 60000); }); }
@@ -460,7 +460,7 @@ gl_Position=projectionMatrix*viewMatrix*p; if(k==${K.GLASS}||k==${K.HIDE}) gl_Po
     // colours that m3d.js theme() has just set for the progress look
     look() { if (ctx.roads) { roadC = '#' + ctx.roads.material.color.getHexString(); if (on && solid) ctx.roads.material.color.set('#8d877c'); } },
     // before every picture
-    frame(dis) { const sk = on && solid && wk.on; if (SKY) SKY.tick(sk); else if (sk) skyLoad(); const li = on && solid && all && !!(dis && dis.D); if (LMP) LMP.tick(li ? dis.D : null, li); else if (li) lampLoad(); if (!on) return; if (!road.length) roads(); U.uHz.value = wk.on && solid ? 2.2e-6 : 0; if (casters.length || steel) shadow(guests.length ? casters.concat(guests.filter(m => m.visible)) : casters, ver); else U.uSO.value = 0; },
+    frame(dis) { const sk = on && solid; if (SKY) SKY.tick(sk); else if (sk) skyLoad(); const li = on && solid && all && !!(dis && dis.D); if (LMP) LMP.tick(li ? dis.D : null, li); else if (li) lampLoad(); if (!on) return; if (!road.length) roads(); U.uHz.value = wk.on && solid ? 2.2e-6 : 0; if (casters.length || steel) shadow(guests.length ? casters.concat(guests.filter(m => m.visible)) : casters, ver); else U.uSO.value = 0; },
     // for other modules of the 3D view (furniture): dress() gives a geometry (also of an InstancedMesh) the two vertex attributes, mat is the shared material, cast() lets a mesh throw a shadow.
     // kind: a name of K; hex: colour; inside: lamp light of a room instead of daylight
     // for the steel shader of m3d.js: gl goes before its main(), lit after its light L (N: normal, su: sun) is known

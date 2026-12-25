@@ -3,10 +3,11 @@
 //
 //  - Default place: the light direction the realistic look has always had. The light, shadows and colours of the model are then exactly as before.
 //  - Place at this moment: worked out from the date, the time and the position of the site, half a minute after half a minute. No internet is needed. Light, shadows, sky and haze follow it.
+//  - Night (Ammar 25 Dec: "add a third switch to the sun button to make it night time"): midnight on the site, at any hour of the day.
 //  - At night the sun is under the horizon and the light is a dim blue one from the default place, strong enough to read the model. Rooms keep their lamp light.
 //  - m3dreal.js loads this file with the first walk in the realistic look and calls tick() before every picture. Outside the walk nothing of it is used.
 
-const R = Math.PI / 180, KEEP = 'gpp-sun';     // the choice stays on the device: 'now' = the sun of this moment
+const R = Math.PI / 180, KEEP = 'gpp-sun';     // the choice stays on the device: 'now' = the sun of this moment, 'night' = night
 const IDLE = 20, STEP = 70;                    // somebody who stands still sees the clouds move for IDLE more seconds, one picture every STEP milliseconds, then no more pictures are drawn (battery)
 const WIND = [-0.0105, 0.0065];                // kilometres a second at the height of the clouds
 
@@ -91,7 +92,7 @@ void main() { vec3 d = normalize(vD); float mu = dot(d, uS), m = max(mu, 0.), y 
 /* H: {THREE, renderer, scene, camera, cam, wk, U: the shared light of m3dreal.js (uS direction, uSc sunlight, uAm sky light, uHc haze), toPlant, centre: [E, N] of the site, inval, say: a short word beside a button, root: the 3D view} */
 export function create({ THREE, renderer, scene, camera, cam, wk, U, toPlant, centre, inval, say, root }) {
   const DEF = U.uS.value.clone(), HAZE = U.uHc.value.clone(), v3 = () => new THREE.Vector3(), lin = (v, a) => v.set(...a.map(x => Math.pow(x, 2.2)));
-  let on = false, now = false, pos = null, el = 90, offs = [0, 0], last = 0, timer = 0, idle = 0, moved = 0, slow = false, hold = false, was = '', night = false; try { now = localStorage.getItem(KEEP) === 'now'; } catch (_) { }
+  let on = false, mode = 0 /* of the button: 0 default place, 1 sun of this moment, 2 night */, pos = null, el = 90, offs = [0, 0], last = 0, timer = 0, idle = 0, moved = 0, slow = false, hold = false, was = '', night = false; try { mode = Math.max(0, ['', 'now', 'night'].indexOf(localStorage.getItem(KEEP))); } catch (_) { }
   const site = whereIs(toPlant, centre[0], centre[1]), dir = v3().copy(DEF);
 
   /* ----- the picture of the noise, drawn once by the graphics chip ----- */
@@ -112,7 +113,8 @@ export function create({ THREE, renderer, scene, camera, cam, wk, U, toPlant, ce
   /* ----- light ----- */
   // the direction to the sun in the 3D view: x = plant east, y = up, z = plant south. Plant north is turned 44 degrees from true north: toPlant() knows how much
   function sunNow(t) { const s = sunAt(t, site.lat, site.lon), k = 1e-4, a = s.az * R, p = toPlant(site.lat, site.lon), q = toPlant(site.lat + k * Math.cos(a), site.lon + k * Math.sin(a) / Math.cos(site.lat * R)), l = Math.hypot(q[0] - p[0], q[1] - p[1]), c = Math.cos(s.el * R); return { el: s.el, az: s.az, d: v3().set((q[0] - p[0]) / l * c, Math.sin(s.el * R), -(q[1] - p[1]) / l * c) }; }
-  function light() { pos = now && site ? sunNow(api.time()) : null; el = pos ? pos.el : 90; const K = lightAt(el); dir.copy(pos ? pos.d : DEF);
+  const midnight = t => Math.floor((t + 108e5) / 864e5) * 864e5 - 108e5;       // the night of the button: midnight on the site (3 hours before UTC)
+  function light() { pos = mode && site ? sunNow(mode === 2 ? midnight(api.time()) : api.time()) : null; el = pos ? pos.el : 90; const K = lightAt(el); dir.copy(pos ? pos.d : DEF);
     // the light on the model: the sun, never lower than 4 degrees (else the shadows get endless and ragged), and under the horizon the dim light of the night
     const s = U.uS.value; if (!pos || el < -3.5) s.copy(DEF); else { const e = Math.max(el, 4) * R, h = Math.hypot(pos.d.x, pos.d.z) || 1; s.set(pos.d.x / h * Math.cos(e), Math.sin(e), pos.d.z / h * Math.cos(e)); }
     U.uSc.value.set(...K.sc); U.uAm.value.set(...K.am); if (pos) lin(U.uHc.value, K.hz); else U.uHc.value.copy(HAZE);
@@ -121,10 +123,12 @@ export function create({ THREE, renderer, scene, camera, cam, wk, U, toPlant, ce
   function plain() { U.uS.value.copy(DEF); U.uSc.value.set(1, 1, 1); U.uAm.value.set(1, 1, 1); U.uHc.value.copy(HAZE); if (night) { night = false; root.classList.remove('dusk'); } }
 
   /* ----- the button ----- */
-  const btn = document.createElement('button'); btn.id = 'g3sun'; btn.type = 'button'; btn.hidden = true; btn.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 3v2.200M12 18.800V21M3 12h2.200M18.800 12H21M5.640 5.640l1.550 1.550M16.810 16.810l1.550 1.550M5.640 18.360l1.550-1.550M16.810 7.190l1.550-1.550"/></svg>';
-  const face = () => { const t = now ? 'Put the sun back in its default place' : 'Put the sun where it is now, by the time of day'; btn.classList.toggle('on', now); btn.setAttribute('aria-pressed', now); btn.title = t; btn.setAttribute('aria-label', t); }; face();
+  // one press after the other: the default place, the sun of this moment, night
+  const SUNI = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 3v2.200M12 18.800V21M3 12h2.200M18.800 12H21M5.640 5.640l1.550 1.550M16.810 16.810l1.550 1.550M5.640 18.360l1.550-1.550M16.810 7.190l1.550-1.550"/></svg>', MOON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.500A8.300 8.300 0 0 1 9.500 4a8.300 8.300 0 1 0 10.500 10.500z"/></svg>';
+  const btn = document.createElement('button'); btn.id = 'g3sun'; btn.type = 'button'; btn.hidden = true;
+  const face = () => { const t = ['Put the sun where it is now, by the time of day', 'Make it night', 'Put the sun back in its default place'][mode]; btn.innerHTML = mode === 2 ? MOON : SUNI; btn.classList.toggle('on', mode > 0); btn.setAttribute('aria-pressed', mode > 0); btn.title = t; btn.setAttribute('aria-label', t); }; face();
   const clock = t => { try { return new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Baghdad' }).format(t); } catch (_) { return new Date(t + 108e5).toISOString().slice(11, 16); } };
-  btn.addEventListener('click', () => { btn.blur(); now = !now; try { localStorage.setItem(KEEP, now ? 'now' : ''); } catch (_) { } face(); light(); say(btn, now ? 'Sun now, ' + clock(api.time()) + (el < -0.8 ? ' (below the horizon)' : '') : 'Sun in its default place', 2600); inval(); });
+  btn.addEventListener('click', () => { btn.blur(); mode = (mode + 1) % 3; try { localStorage.setItem(KEEP, ['', 'now', 'night'][mode]); } catch (_) { } face(); light(); say(btn, mode === 2 ? 'Night' : mode ? 'Sun now, ' + clock(api.time()) + (el < -0.8 ? ' (below the horizon)' : '') : 'Sun in its default place', 2600); inval(); });
   if (site) { const g = document.querySelector('.zb .grp') || document.querySelector('.zb'); g.append(btn); }
 
   /* ----- before every picture ----- */
@@ -133,11 +137,11 @@ export function create({ THREE, renderer, scene, camera, cam, wk, U, toPlant, ce
   const api = {
     time: () => Date.now(),
     tick(v) { if (!v) { if (on) { on = false; sky.visible = false; btn.hidden = true; clearInterval(timer); clearTimeout(idle); idle = 0; plain(); } return; }
-      const t = performance.now(); if (!on) { on = true; sky.visible = true; btn.hidden = false; last = t; moved = t; slow = false; light(); timer = setInterval(() => { if (now && on && !document.hidden) { light(); inval(); } }, 30000); } if (!baked) bake();
+      const t = performance.now(); if (!on) { on = true; sky.visible = true; btn.hidden = false; last = t; moved = t; slow = false; light(); timer = setInterval(() => { if (mode === 1 && on && !document.hidden) { light(); inval(); } }, 30000); } if (!baked) bake();
       const s = cam.x.toFixed(2) + '|' + cam.z.toFixed(2) + '|' + cam.az.toFixed(3) + '|' + wk.pitch.toFixed(3) + '|' + wk.h.toFixed(2); if (s !== was) { was = s; moved = t; }
       const dt = Math.min(0.25, Math.max(0, (t - last) / 1000)); last = t; offs[0] += WIND[0] * dt; offs[1] += WIND[1] * dt; u.uO.value.set(cam.x / 1000 - offs[0], cam.z / 1000 - offs[1]); clouds();
       if (!idle) idle = setTimeout(drift, STEP); },
-    get dbg() { return { site, pos, el, now, on, slow, dir, u, sunNow, light, btn, set still(v) { hold = v; }, set quick(v) { slow = !v; } }; }
+    get dbg() { return { set(m) { mode = m; face(); light(); inval(); }, site, pos, el, mode, on, slow, dir, u, sunNow, light, btn, set still(v) { hold = v; }, set quick(v) { slow = !v; } }; }
   };
   return api;
 }

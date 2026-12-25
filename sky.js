@@ -5,7 +5,8 @@
 //  - Place at this moment: worked out from the date, the time and the position of the site, half a minute after half a minute. No internet is needed. Light, shadows, sky and haze follow it.
 //  - Night (Ammar 25 Dec: "add a third switch to the sun button to make it night time"): midnight on the site, at any hour of the day.
 //  - At night the sun is under the horizon and the light is a dim blue one from the default place, strong enough to read the model. Rooms keep their lamp light.
-//  - m3dreal.js loads this file with the first walk in the realistic look and calls tick() before every picture. Outside the walk nothing of it is used.
+//  - m3dreal.js loads this file with the first picture in the realistic look and calls tick() before every picture. Since 25 Dec it is also in the normal 3D view (Ammar: "in realistic mode, add the lighting simulation button to the 3d view as well,
+//    not just the walkthrough"), where the clouds stand still.
 
 const R = Math.PI / 180, KEEP = 'gpp-sun';     // the choice stays on the device: 'now' = the sun of this moment, 'night' = night
 const IDLE = 20, STEP = 70;                    // somebody who stands still sees the clouds move for IDLE more seconds, one picture every STEP milliseconds, then no more pictures are drawn (battery)
@@ -132,15 +133,17 @@ export function create({ THREE, renderer, scene, camera, cam, wk, U, toPlant, ce
   if (site) { const g = document.querySelector('.zb .grp') || document.querySelector('.zb'); g.append(btn); }
 
   /* ----- before every picture ----- */
+  // is any sky in the picture: the upper edge of it looks over the horizon
+  const ray = v3(); function skyward() { for (const x of [-1, 0, 1]) { ray.set(x, 1, 0.5).applyMatrix4(camera.projectionMatrixInverse).transformDirection(camera.matrixWorld); if (ray.y > -0.01) return true; } return false; }
   // clouds keep moving for a while in front of somebody who stands still. A device that needs long for a picture leaves them where they are and gets them in a third of the points
-  function drift() { idle = 0; if (!on || slow || hold || document.hidden || performance.now() - moved > IDLE * 1000) return; requestAnimationFrame(() => { if (!on) return; const t = performance.now(); inval(1); requestAnimationFrame(() => requestAnimationFrame(() => { if (on && !document.hidden && performance.now() - t > 90) slow = true; })); }); }
+  function drift() { idle = 0; if (!on || !wk.on /* the normal 3D view stands still between two gestures: the whole site is a lot to draw */ || slow || hold || document.hidden || performance.now() - moved > IDLE * 1000) return; requestAnimationFrame(() => { if (!on) return; const t = performance.now(); inval(1); requestAnimationFrame(() => requestAnimationFrame(() => { if (on && !document.hidden && performance.now() - t > 90) slow = true; })); }); }
   const api = {
     time: () => Date.now(),
     tick(v) { if (!v) { if (on) { on = false; sky.visible = false; btn.hidden = true; clearInterval(timer); clearTimeout(idle); idle = 0; plain(); } return; }
       const t = performance.now(); if (!on) { on = true; sky.visible = true; btn.hidden = false; last = t; moved = t; slow = false; light(); timer = setInterval(() => { if (mode === 1 && on && !document.hidden) { light(); inval(); } }, 30000); } if (!baked) bake();
       const s = cam.x.toFixed(2) + '|' + cam.z.toFixed(2) + '|' + cam.az.toFixed(3) + '|' + wk.pitch.toFixed(3) + '|' + wk.h.toFixed(2); if (s !== was) { was = s; moved = t; }
-      const dt = Math.min(0.25, Math.max(0, (t - last) / 1000)); last = t; offs[0] += WIND[0] * dt; offs[1] += WIND[1] * dt; u.uO.value.set(cam.x / 1000 - offs[0], cam.z / 1000 - offs[1]); clouds();
-      if (!idle) idle = setTimeout(drift, STEP); },
+      const dt = Math.min(0.25, Math.max(0, (t - last) / 1000)); last = t; offs[0] += WIND[0] * dt; offs[1] += WIND[1] * dt; u.uO.value.set(cam.x / 1000 - offs[0], cam.z / 1000 - offs[1]); if (skyward()) clouds();
+      if (!idle && wk.on) idle = setTimeout(drift, STEP); },
     get dbg() { return { set(m) { mode = m; face(); light(); inval(); }, site, pos, el, mode, on, slow, dir, u, sunNow, light, btn, set still(v) { hold = v; }, set quick(v) { slow = !v; } }; }
   };
   return api;

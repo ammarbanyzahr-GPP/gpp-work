@@ -91,14 +91,26 @@ function secOf(name) { let q = SECS.get(name); if (q) return q; const m = /^(2L|
   else if (f === 'B' || f === 'R') { if (n.length < 3) n.splice(1, 0, n[0]); b = n[1]; const t = n[2] || 0.008; pl.push([0, b / 2, h / 2 - t / 2, t / 2, 0], [0, b / 2, -h / 2 + t / 2, t / 2, 0], [-b / 2 + t / 2, t / 2, 0, h / 2 - t, 0], [b / 2 - t / 2, t / 2, 0, h / 2 - t, 0]); }
   else if (f === 'P') { b = h; const t = Math.min(n[1] || 0.006, h / 4), a = h / 2 * Math.tan(Math.PI / 8); for (let i = 0; i < 8; i++) pl.push([0, a, h / 2 - t / 2, t / 2, i * Math.PI / 4]); }
   else pl.push([0, b / 2, 0, h / 2, 0]);
-  SECS.set(name, q = { h, b, pl }); return q; }
+  SECS.set(name, q = { h, b, pl, f }); return q; }
 // the members of a frame in plan coordinates: {p, q (axis ends [e, n, z] at mid depth), s: section, r: turn, up: depth direction for a column [e, n], h0, h1: depths of a tapered member}
 function frMembers(f) { const M = []; if (!f.k) { /* a frame without section names: c = [E, N, bottom, top], b = [E0, N0, E1, N1, top of steel, depth, (top at the far end)], w = column width: plain bars */ const w = Math.round((f.w || 0.3) * 1000), k = ['F' + w + 'x' + w], ix = d => { const n = 'F' + Math.round(d * 1000) + 'x200'; let i = k.indexOf(n); if (i < 0) i = k.push(n) - 1; return i; }; f = { k, c: (f.c || []).map(c => [...c.slice(0, 4), 0, 0]), b: (f.b || []).map(b => [...b.slice(0, 5), ix(b[5] || 0.3), ...(b.length > 6 ? [b[6]] : [])]), x: [] }; }
   const K = f.k;
-  for (const [e, n, a, c, k, g] of f.c || []) { const t = (g || 0) * Math.PI / 180; M.push({ p: [e, n, a], q: [e, n, c], s: secOf(K[k]), r: 0, up: [Math.cos(t), Math.sin(t)] }); }
-  const nb = (f.b || []).length; for (const [j, [e0, n0, e1, n1, z, k, z1, d0, d1]] of [...(f.b || []), ...(f.s || [])].entries()) { const s = secOf(K[k]), t = z1 == null ? z : z1; if (Math.hypot(e1 - e0, n1 - n0) < 0.02) continue; M.push({ p: [e0, n0, z], q: [e1, n1, t], s, r: 0, top: 1, h0: d0 || s.h, h1: d1 || d0 || s.h, ...(j < nb ? {} : { st: 1 }) /* stair beam: not in the levels of the item */ }); }
-  for (const [e0, n0, z0, e1, n1, z1, k, g] of f.x || []) M.push({ p: [e0, n0, z0], q: [e1, n1, z1], s: secOf(K[k]), r: (g || 0) * Math.PI / 180 });
+  for (const [i, [e, n, a, c, k, g]] of (f.c || []).entries()) { const t = (g || 0) * Math.PI / 180; M.push({ p: [e, n, a], q: [e, n, c], s: secOf(K[k]), r: 0, up: [Math.cos(t), Math.sin(t)], w: 'c', i, k: K[k] }); }
+  const nb = (f.b || []).length; for (const [j, [e0, n0, e1, n1, z, k, z1, d0, d1]] of [...(f.b || []), ...(f.s || [])].entries()) { const s = secOf(K[k]), t = z1 == null ? z : z1; if (Math.hypot(e1 - e0, n1 - n0) < 0.02) continue; M.push({ p: [e0, n0, z], q: [e1, n1, t], s, r: 0, top: 1, h0: d0 || s.h, h1: d1 || d0 || s.h, w: 'b', i: j, k: K[k], ...(j < nb ? {} : { st: 1 }) /* stair beam: not in the levels of the item */ }); }
+  for (const [i, [e0, n0, z0, e1, n1, z1, k, g]] of (f.x || []).entries()) M.push({ p: [e0, n0, z0], q: [e1, n1, z1], s: secOf(K[k]), r: (g || 0) * Math.PI / 180, w: 'x', i, k: K[k] });
   return M; }
+/* What the members are finished with in the realistic look (Ammar 25 Dec: "give steel structure its realistic material rather than just gray, the material as per the design"). The Progress look does not use it.
+   Colour schedule of specification 310008 rev 03, appendix 4: structural steel RAL 9006 (0), fireproofed steel RAL 7016 (1), ladders, stairways, handrails, kick plates, platforms, bridges and monorails RAL 1003 (3).
+   Hot dip galvanized (2): purlins and side rails (220001 rev 03), overhead line towers and gantry (224340, 224342, 224343). Steel buildings: only their purlins are channels.
+   Fireproofing (230059 rev 04, 310014): lightweight cementitious, 35 mm, as marked member by member on the structure drawings. f.f = {b: one digit for each beam, x: for each brace, c: for each column 0, the digit or [digit, level up to which it goes]}:
+   0 no, 1 following the profile (FP1), 2 the same with the top flange left free (FPX1), 3 a box around it (FP2), 4 a box with the top flange free (FPX2); made by project files steel-info/fireproof. LPG mound (231044 rev 02): intumescent paint, drawn 8 mm thick (5, or 6 with the top flange free). */
+function frFinish(it, M) { const id = it.id, ff = it.fr.f, lpg = /^LPG-PLATFORM/.test(id), acc = /-(CO|PLTF)-\d|^LPG-|-VZ-|^LER-/.test(id), ohl = /^OHTL/.test(id), shed = /^(MW|LOG|CHEM|WST|TEL|FPS|ADM-TR|FS-GR)-STL$|^SHED-/.test(id);
+  for (const m of M) { const F = m.s.f; m.fin = ohl ? 2 : m.st ? 3 : F === 'I' && /^I/i.test(m.k) ? 3 : F === 'C' && shed ? 2 : acc && (F === 'C' && !/SUPPORTS/.test(id) || F === 'P' || /^(F50x5|F150x5|F40x5|F80x10|F20x20|L60x60x6)$/.test(m.k)) ? 3 : 0;
+    if (ff && !m.st) { const c = m.w === 'c' ? ff.c[m.i] : +ff[m.w][m.i]; if (c && c.length) { m.fp = c[0]; m.sp = c[1]; } else m.fp = c || 0; } else if (lpg && F === 'H') m.fp = /^HN4/.test(m.k) ? 6 : /^HW/.test(m.k) ? 5 : 0; } }
+// one plate of a member in the realistic look: [finish, wider by, moved up by, higher by] with the fireproofing around it, c = its digit
+const PFP = 0.035;
+function frPlate(m, pl, c) { if (!c) return [m.fin || 0, 0, 0, 0]; const s = m.s, [, hx, cy, hy, r] = pl, HT = !r && (s.f === 'H' || s.f === 'I' || s.f === 'T'), flat = hx > hy; if (m.top && !(c % 2) && flat && cy + hy > s.h / 2 - 1e-4) return [0, 0, 0, 0]; const t = c > 4 ? 0.008 : PFP;
+  if (!HT || flat) return [1, t, 0, t]; const w = (c === 3 || c === 4 ? s.b / 2 - hx : 0) + t; return s.f === 'T' ? [1, w, -t / 2, t / 2] : [1, w, 0, 0]; }
 // the gratings of a frame as flat solids with the key gt (grate.js): f.g = floors [[top, bar direction 0 = E-W / 90 = N-S, outline, holes ...], ...] (a hole of three numbers is a circle [E, N, radius]),
 // f.t = stair flights [[0 = runs E-W / 1 = runs N-S, middle of the lane, start at the upper landing, 1 / -1 = the side it climbs to, level of the upper landing, treads, going, rise, width], ...],
 // and the flat pieces F30 x width of the tank and LPG platforms, which are in f.b: those members get gr = 1 and are not drawn as plates. Bearing bars 30 x 5 at 30 mm, cross bars at 100 mm (standard 220018 rev 02).
@@ -325,7 +337,7 @@ export function create(A) {
     // is built from all of these kinds; its solids name a level only when n is given.
     // And tr = 'tree' | 'shrub': one tree at every point of p, standing on level z, H high with a crown of diameter D (landscaping, see treeParts).
     if (Array.isArray(it.sol) && it.sol.length) { const P = [], rows = []; let lo = 1e9, hi = -1e9; const seen = new Set();
-      it.sol.forEach((s, i) => { let a, c; const o = { ...(s.f ? { f: s.f } : {}), ...(s.tn ? { tn: s.tn } : {}), ...(s.gl ? { gl: 1 } : {}), ...(s.mt ? { mt: s.mt } : {}) /* surface in the realistic look, see m3dreal.js */, ...(s.pk ? { pk: 1 } : {}) /* for taps and outlines only, drawn by gra.js */, ...(s.gt || (it.ext === 'drain' && s.tn === 1 && s.z) ? { gt: s.gt || GRT0(s) } : {}) /* a grating: this body answers taps, grate.js draws it */, ...(it.ty === 'DCH' ? { vis: 1 } : {}), ...(i ? { part: 1 } : {}) };
+      it.sol.forEach((s, i) => { let a, c; const o = { ...(s.f ? { f: s.f } : {}), ...(s.tn ? { tn: s.tn } : {}), ...(s.gl ? { gl: 1 } : {}), ...(s.mt ? { mt: s.mt } : {}), ...(s.fi ? { fi: s.fi } : {}) /* surface and finish in the realistic look, see m3dreal.js */, ...(s.pk ? { pk: 1 } : {}) /* for taps and outlines only, drawn by gra.js */, ...(s.gt || (it.ext === 'drain' && s.tn === 1 && s.z) ? { gt: s.gt || GRT0(s) } : {}) /* a grating: this body answers taps, grate.js draws it */, ...(it.ty === 'DCH' ? { vis: 1 } : {}), ...(i ? { part: 1 } : {}) };
         if (s.tr) { for (const q of s.p) P.push(...treeParts(s, q)); if (it.ew) for (const q of P) delete q.tn; /* Early Works are grey in the Progress look: no timber colour on the trunks */ a = +s.z; c = a + (+s.H || 6); }
         else if (s.h) { a = 1e9; c = -1e9; for (const v of s.h) { a = Math.min(a, v[2]); c = Math.max(c, v[3]); } P.push({ k: 'h', p: s.h, rings: [s.h.map(v => [v[0], v[1]])], z0: a, z1: c, ...o }); }
         else if (s.t) { if (s.t.length < 2) return; const r = +s.d || 0.025; a = 1e9; c = -1e9; s.t.forEach((v, j) => { let e = r; if (it.ty === 'EQP') { const w = s.t[j ? j - 1 : 1], l = Math.hypot(v[0] - w[0], v[1] - w[1], v[2] - w[2]) || 1; e = r * Math.hypot(v[0] - w[0], v[1] - w[1]) / l; } /* an upright pipe ends at its end, not a radius further */ a = Math.min(a, v[2] - e); c = Math.max(c, v[2] + e); }); P.push({ k: 't', p: s.t, r, S: s.S || 6, z0: a, z1: c, ...(s.j ? { j: 1 } : {}) /* pipe with bends: no gaps at the corners */, ...o }); }
@@ -670,21 +682,22 @@ export function create(A) {
   /* ----- steel frames (it.fr): plates as instances, see the section notes at the top ----- */
   const FRV = `attribute vec3 iA; attribute vec3 iB; attribute vec4 iU; attribute vec4 iP; attribute vec2 iQ; uniform float uGrow;
     #ifdef REAL
-    varying vec3 vP; varying vec3 vN;
+    attribute vec4 iF; varying vec3 vP; varying vec3 vN; flat varying int vF;
     #else
+    const vec4 iF = vec4(0.0);
     varying float vS; varying float vT;
     #endif
     float sh(vec3 n) { return 0.34 + 0.66 * clamp(dot(n, vec3(${LX}, ${LY}, ${LZ})) / 0.8, 0.0, 1.0); }
     void main() { vec3 ax = iB - iA; float L = max(length(ax), 1e-4); ax /= L; vec3 X = abs(ax.y) > 0.98 ? normalize(cross(iU.xyz, ax)) : normalize(cross(ax, vec3(0.0, 1.0, 0.0))), Y = cross(X, ax);
-      float c = cos(iU.w), s = sin(iU.w); vec3 X2 = X * c + Y * s, Y2 = Y * c - X * s; float t = position.z, cy = mix(iP.z, iQ.x, t), hy = mix(iP.w, iQ.y, t);
+      float c = cos(iU.w), s = sin(iU.w); vec3 X2 = X * c + Y * s, Y2 = Y * c - X * s; float t = position.z, cy = mix(iP.z, iQ.x, t) + iF.z, hy = mix(iP.w, iQ.y, t) + iF.w, hx = iP.y + iF.y;
       #ifdef FLAT
-        bool th = iP.y < iP.w; float u = position.x, x = iP.x + (th ? 0.0 : u * iP.y), y = cy + (th ? u * hy : 0.0); vec3 N = th ? -X2 : Y2;
+        bool th = iP.y < iP.w; float u = position.x, x = iP.x + (th ? 0.0 : u * hx), y = cy + (th ? u * hy : 0.0); vec3 N = th ? -X2 : Y2;
       #else
-        float x = iP.x + position.x * (iP.y + uGrow), y = cy + position.y * (hy + uGrow); vec3 N = X2 * normal.x + Y2 * normal.y + ax * normal.z;
+        float x = iP.x + position.x * (hx + uGrow), y = cy + position.y * (hy + uGrow); vec3 N = X2 * normal.x + Y2 * normal.y + ax * normal.z;
       #endif
       vec3 P = mix(iA, iB, t) + ax * ((t * 2.0 - 1.0) * uGrow) + X2 * x + Y2 * y;
       #ifdef REAL
-        vP = P; vN = N;
+        vP = P; vN = N; vF = int(iF.x + 0.5);
       #else
         vS = sh(N); vT = sh(-N);
       #endif
@@ -693,11 +706,13 @@ export function create(A) {
     void main() { gl_FragColor = vec4(uColor * mix(1.0, gl_FrontFacing ? vS : vT, uSh), uOp);
       #include <colorspace_fragment>
     }`;
-  // realistic look: grey steel in the same sun, sky and shadows as m3dreal.js (its uniforms are shared, so the picture of the shadows is too)
-  const FRR = `precision highp float; precision highp sampler2DShadow; varying vec3 vP; varying vec3 vN; uniform vec3 uColor; uniform sampler2DShadow uSh; uniform mat4 uSM; uniform float uSO; uniform float uSt; uniform float uR; uniform vec3 uS; uniform float uHz; uniform vec3 uSc; uniform vec3 uAm; uniform vec3 uHc;
+  // realistic look: painted, fireproofed and galvanized steel (frFinish) in the same sun, sky and shadows as m3dreal.js (its uniforms are shared, so the picture of the shadows is too)
+  const FRR = `precision highp float; precision highp sampler2DShadow; varying vec3 vP; varying vec3 vN; flat varying int vF; uniform vec3 uFc[4]; uniform sampler2D uNo; uniform sampler2DShadow uSh; uniform mat4 uSM; uniform float uSO; uniform float uSt; uniform float uR; uniform vec3 uS; uniform float uHz; uniform vec3 uSc; uniform vec3 uAm; uniform vec3 uHc;
     float shd(vec3 p) { if (uSO < 0.5) return 1.0; vec3 q = (uSM * vec4(p, 1.0)).xyz; if (min(q.x, q.y) < 0.002 || max(q.x, q.y) > 0.998 || q.z > 1.0) return 1.0; return 0.25 * (textureLod(uSh, vec3(q.xy + uSt * vec2(-0.9, -0.4), q.z), 0.0) + textureLod(uSh, vec3(q.xy + uSt * vec2(0.4, -0.9), q.z), 0.0) + textureLod(uSh, vec3(q.xy + uSt * vec2(0.9, 0.4), q.z), 0.0) + textureLod(uSh, vec3(q.xy + uSt * vec2(-0.4, 0.9), q.z), 0.0)); }
     void main() { vec3 V = normalize(cameraPosition - vP), N = normalize(vN); if (dot(N, V) < 0.0) N = -N; float nl = dot(N, uS), su = nl > 0.0 ? nl * shd(vP + N * (0.05 + 0.35 * uSt * uR)) : 0.0, fr = pow(1.0 - max(dot(N, V), 0.0), 5.0), dist = length(cameraPosition - vP);
-      vec3 o = uColor * (mix(vec3(0.46, 0.43, 0.39), vec3(0.56, 0.61, 0.69), N.y * 0.5 + 0.5) * uAm + vec3(1.02, 0.95, 0.84) * 0.62 * su * uSc), r = reflect(-V, N); o += uAm * pow(mix(vec3(0.55, 0.52, 0.46), vec3(0.62, 0.72, 0.84), smoothstep(-0.1, 0.3, r.y)), vec3(2.2)) * 0.45 * (0.02 + 0.45 * fr) + uSc * 0.1 * pow(max(dot(r, uS), 0.0), 40.0) * step(0.01, su);
+      vec2 u = abs(N.y) > 0.6 ? vP.xz : vec2(dot(vP.xz, normalize(vec2(-N.z, N.x))), vP.y); vec4 n0 = texture2D(uNo, u * 1.7), n1 = texture2D(uNo, u * 0.23); float nr = 1.0 - smoothstep(0.004, 0.03, max(fwidth(u.x), fwidth(u.y)));
+      float gl = vF == 1 ? 0.06 : vF == 2 ? 0.4 : 0.22; vec3 c = uFc[vF] * (1.0 + (n1.r - 0.5) * (vF == 1 ? 0.16 : 0.07) + (n0.g - 0.5) * nr * (vF == 1 ? 0.3 : vF == 2 ? 0.16 : 0.03));   // the trowelled skin of the fireproofing, the zinc flowers
+      vec3 o = c * (mix(vec3(0.46, 0.43, 0.39), vec3(0.56, 0.61, 0.69), N.y * 0.5 + 0.5) * uAm + vec3(1.02, 0.95, 0.84) * 0.62 * su * uSc), r = reflect(-V, N); o += uAm * pow(mix(vec3(0.55, 0.52, 0.46), vec3(0.62, 0.72, 0.84), smoothstep(-0.1, 0.3, r.y)), vec3(2.2)) * gl * (0.02 + 0.45 * fr) + uSc * 0.22 * gl * pow(max(dot(r, uS), 0.0), 40.0) * step(0.01, su);
       if (uHz > 0.0) o = mix(o, uHc, (1.0 - exp(-dist * dist * uHz)) * 0.75);
       gl_FragColor = vec4(min(o, vec3(1.0)), 1.0);
       #include <colorspace_fragment>
@@ -708,18 +723,18 @@ export function create(A) {
     if (flatOne) quad([-1, 0, 0], [-1, 0, 1], [1, 0, 1], [1, 0, 0], [0, 1, 0]);
     else { quad([1, -1, 0], [1, 1, 0], [1, 1, 1], [1, -1, 1], [1, 0, 0]); quad([-1, -1, 0], [-1, -1, 1], [-1, 1, 1], [-1, 1, 0], [-1, 0, 0]); quad([-1, 1, 0], [-1, 1, 1], [1, 1, 1], [1, 1, 0], [0, 1, 0]); quad([-1, -1, 0], [1, -1, 0], [1, -1, 1], [-1, -1, 1], [0, -1, 0]); quad([-1, -1, 0], [-1, 1, 0], [1, 1, 0], [1, -1, 0], [0, 0, -1]); quad([-1, -1, 1], [1, -1, 1], [1, 1, 1], [-1, 1, 1], [0, 0, 1]); }
     return { p: new Float32Array(p), n: new Float32Array(n), x }; }
-  // instance data of a list of members: 16 numbers per plate, the plates that still show from far away first:
+  // instance data of a list of members: 20 numbers per plate (the last four: finish in the realistic look, see frPlate; a column that is fireproofed up to a level is two pieces), the plates that still show from far away first:
   // class 0 = one flange and the web of members 200 mm deep or more, class 1 = the main plate of the small members, class 2 = all other plates
   function frClass(m, pl) { const H = m.s.pl; let main; if (H.length > 2) main = !(pl[2] < -1e-6 && pl[1] > pl[3]); else main = pl === H.reduce((a, b) => Math.max(b[1], b[3]) > Math.max(a[1], a[3]) ? b : a); if (!main) return 3; if (m.s.h < 0.195) return 2;
     if (Math.hypot(m.q[0] - m.p[0], m.q[1] - m.p[1], m.q[2] - m.p[2]) < 3) return 1; return pl === (H.find(q => m.up ? q[3] >= q[1] : q[1] > q[3] && q[2] >= -1e-6) || H[0]) ? 0 : 1; }
-  function frInst(ms) { const N = [0, 0, 0, 0]; for (const m of ms) for (const pl of m.s.pl) N[frClass(m, pl)]++; let n = 0; const at = N.map(k => { const s = n * 16; n += k; return s; }), a = new Float32Array(n * 16);
-    for (const m of ms) { const A3 = W(...m.p), B3 = W(...m.q), up = m.up ? [m.up[0], 0, -m.up[1]] : [1, 0, 0], h = m.s.h;
-      for (const pl of m.s.pl) { const [cx, hx, cy, hy, r] = pl, cl = frClass(m, pl); let i = at[cl]; at[cl] += 16; const fit = H => { if (!m.top) return [cy, hy]; if (Math.abs(H - h) < 1e-4) return [cy - h / 2, hy]; /* tapered: flanges keep their thickness, the web takes the rest */ const web = Math.abs(cy) < 1e-6; return web ? [-H / 2, hy + (H - h) / 2] : [(cy > 0 ? cy - h / 2 : cy + h / 2 - H), hy]; };
-        const u = fit(m.h0), v = fit(m.h1); a.set(A3, i); a.set(B3, i + 3); a.set(up, i + 6); a[i + 9] = m.r + r; a[i + 10] = cx; a[i + 11] = hx; a[i + 12] = u[0]; a[i + 13] = u[1]; a[i + 14] = v[0]; a[i + 15] = v[1]; } }
+  function frInst(ms) { const N = [0, 0, 0, 0]; for (const m of ms) for (const pl of m.s.pl) N[frClass(m, pl)] += m.sp ? 2 : 1; let n = 0; const at = N.map(k => { const s = n * 20; n += k; return s; }), a = new Float32Array(n * 20);
+    for (const m of ms) for (const [P, Q, fp] of m.sp ? [[m.p, [m.q[0], m.q[1], m.sp], m.fp], [[m.p[0], m.p[1], m.sp], m.q, 0]] : [[m.p, m.q, m.fp]]) { const A3 = W(...P), B3 = W(...Q), up = m.up ? [m.up[0], 0, -m.up[1]] : [1, 0, 0], h = m.s.h;
+      for (const pl of m.s.pl) { const [cx, hx, cy, hy, r] = pl, cl = frClass(m, pl); let i = at[cl]; at[cl] += 20; const fit = H => { if (!m.top) return [cy, hy]; if (Math.abs(H - h) < 1e-4) return [cy - h / 2, hy]; /* tapered: flanges keep their thickness, the web takes the rest */ const web = Math.abs(cy) < 1e-6; return web ? [-H / 2, hy + (H - h) / 2] : [(cy > 0 ? cy - h / 2 : cy + h / 2 - H), hy]; };
+        const u = fit(m.h0), v = fit(m.h1); a.set(A3, i); a.set(B3, i + 3); a.set(up, i + 6); a[i + 9] = m.r + r; a[i + 10] = cx; a[i + 11] = hx; a[i + 12] = u[0]; a[i + 13] = u[1]; a[i + 14] = v[0]; a[i + 15] = v[1]; a.set(frPlate(m, pl, fp), i + 16); } }
     return { a, n, nl: [N[0], N[0] + N[1], N[0] + N[1] + N[2], n] }; }
-  function frGeom(base, inst, bs) { const g = new THREE.InstancedBufferGeometry(); g.setIndex(base.ix); g.setAttribute('position', base.pa); g.setAttribute('normal', base.na); const ib = inst.ib; g.setAttribute('iA', new THREE.InterleavedBufferAttribute(ib, 3, 0)); g.setAttribute('iB', new THREE.InterleavedBufferAttribute(ib, 3, 3)); g.setAttribute('iU', new THREE.InterleavedBufferAttribute(ib, 4, 6)); g.setAttribute('iP', new THREE.InterleavedBufferAttribute(ib, 4, 10)); g.setAttribute('iQ', new THREE.InterleavedBufferAttribute(ib, 2, 14)); g.instanceCount = inst.n; g.boundingSphere = bs; return g; }
+  function frGeom(base, inst, bs) { const g = new THREE.InstancedBufferGeometry(); g.setIndex(base.ix); g.setAttribute('position', base.pa); g.setAttribute('normal', base.na); const ib = inst.ib; g.setAttribute('iA', new THREE.InterleavedBufferAttribute(ib, 3, 0)); g.setAttribute('iB', new THREE.InterleavedBufferAttribute(ib, 3, 3)); g.setAttribute('iU', new THREE.InterleavedBufferAttribute(ib, 4, 6)); g.setAttribute('iP', new THREE.InterleavedBufferAttribute(ib, 4, 10)); g.setAttribute('iQ', new THREE.InterleavedBufferAttribute(ib, 2, 14)); g.setAttribute('iF', new THREE.InterleavedBufferAttribute(ib, 4, 16)); g.instanceCount = inst.n; g.boundingSphere = bs; return g; }
   const frb = f => { const q = frBase(f); return { pa: new THREE.BufferAttribute(q.p, 3), na: new THREE.BufferAttribute(q.n, 3), ix: new THREE.BufferAttribute(new Uint16Array(q.x), 1) }; };
-  function recordFr(it) { const ms = frMembers(it.fr); if (!ms.length) return; let lo = 1e9, hi = -1e9; const bb = [1e9, 1e9, 1e9, -1e9, -1e9, -1e9], sk = new Float32Array(ms.length * 6);
+  function recordFr(it) { const ms = frMembers(it.fr); if (!ms.length) return; frFinish(it, ms); let lo = 1e9, hi = -1e9; const bb = [1e9, 1e9, 1e9, -1e9, -1e9, -1e9], sk = new Float32Array(ms.length * 6);
     ms.forEach((m, i) => { const g = Math.max(m.s.h, m.s.b, m.h0 || 0, m.h1 || 0) / 2 * (m.top ? 2 : 1), v = m.up ? 0 : 1; if (!m.st) { lo = Math.min(lo, m.p[2] - (v && m.top ? m.h0 : 0), m.q[2] - (v && m.top ? m.h1 : 0)); hi = Math.max(hi, m.p[2], m.q[2]); } m.a = W(...m.p); m.b = W(...m.q); m.g = g; sk.set(m.a, i * 6); sk.set(m.b, i * 6 + 3); for (const w of [m.a, m.b]) for (let k = 0; k < 3; k++) { bb[k] = Math.min(bb[k], w[k] - g); bb[k + 3] = Math.max(bb[k + 3], w[k] + g); } });
     const gr = frGratings(it.fr, ms).map(s => { GL.push({ it, k: 'sc', s }); inG.add(it); const w = s.rings.map(r => r.map(p => W(p[0], p[1], s.z1))), b = [1e9, w[0][0][1] - 0.03, 1e9, -1e9, w[0][0][1], -1e9]; for (const v of w[0]) { b[0] = Math.min(b[0], v[0]); b[2] = Math.min(b[2], v[2]); b[3] = Math.max(b[3], v[0]); b[5] = Math.max(b[5], v[2]); } for (let k = 0; k < 3; k++) { bb[k] = Math.min(bb[k], b[k]); bb[k + 3] = Math.max(bb[k + 3], b[k + 3]); } return { b, r: w.map(r => r.map(v => [v[0], v[2]])) }; });   // gr: their outlines, for taps
     LVL.set(it, { P: [], z0: lo, z1: hi, as: it.zn ? String(it.zn) : '', rows: it.fr.lv || [['top of steel', hi], ['underside of base plate', lo]], rm: it.zr ? String(it.zr) : '' });
@@ -727,18 +742,18 @@ export function create(A) {
   // frames within the same 60 m square are drawn together
   function buildFr() { if (!FR.items.length) return; FR.box = frb(false); FR.flat = frb(true); FR.near = frMat({ side: THREE.FrontSide }); FR.far = frMat({ side: THREE.DoubleSide }, null, { FLAT: 1 });
     const G = new Map(); for (const it of FR.items) { const r = REC.get(it), k = Math.floor(r.c[0] / 60) + ',' + Math.floor(r.c[2] / 60); let g = G.get(k); if (!g) G.set(k, g = { ms: [], bb: r.bb.slice() }); g.ms.push(...r.fr.filter(m => !m.gr)); for (let i = 0; i < 3; i++) { g.bb[i] = Math.min(g.bb[i], r.bb[i]); g.bb[i + 3] = Math.max(g.bb[i + 3], r.bb[i + 3]); } }
-    for (const g of G.values()) { const q = frInst(g.ms), b = g.bb, inst = { n: q.n, ib: new THREE.InstancedInterleavedBuffer(q.a, 16, 1) }, bs = new THREE.Sphere(new THREE.Vector3((b[0] + b[3]) / 2, (b[1] + b[4]) / 2, (b[2] + b[5]) / 2), Math.hypot(b[3] - b[0], b[4] - b[1], b[5] - b[2]) / 2);
+    for (const g of G.values()) { const q = frInst(g.ms), b = g.bb, inst = { n: q.n, ib: new THREE.InstancedInterleavedBuffer(q.a, 20, 1) }, bs = new THREE.Sphere(new THREE.Vector3((b[0] + b[3]) / 2, (b[1] + b[4]) / 2, (b[2] + b[5]) / 2), Math.hypot(b[3] - b[0], b[4] - b[1], b[5] - b[2]) / 2);
       const nm = new THREE.Mesh(frGeom(FR.box, inst, bs), FR.near), fm = new THREE.Mesh(frGeom(FR.flat, inst, bs), FR.far); for (const m of [nm, fm]) { m.renderOrder = 1; m.visible = false; scene.add(m); } FR.ch.push({ nm, fm, bb: b, n: q.nl }); } }
   // Thin parts of equipment (handrails, ladder rungs, cages, small pipes): it.bar = {o: [E, N, level], l: [[half the thickness in mm, e, n, up, de, dn, dz, ...], ...]}, each a line of bars,
   // whole centimetres from the point o, every next corner counted from the one before. One instance for each bar, drawn like the plates of the steel frames, and only within about 200 m: from further away a rail is thinner than a pixel.
   function buildBars(L) { const ms = [], SE = new Map();
     for (const it of L) { if (!it.bar) continue; const o = it.bar.o; for (const b of it.bar.l) { const r = b[0] / 1000; let s = SE.get(r); if (!s) SE.set(r, s = { h: 2 * r, b: 2 * r, pl: [[0, r, 0, r, 0]] }); let p = [o[0] + b[1] / 100, o[1] + b[2] / 100, o[2] + b[3] / 100]; const at = p;
-        for (let i = 4; i < b.length; i += 3) { const q = [p[0] + b[i] / 100, p[1] + b[i + 1] / 100, p[2] + b[i + 2] / 100]; ms.push({ p, q, s, r: 0, at }); p = q; } } }
+        for (let i = 4; i < b.length; i += 3) { const q = [p[0] + b[i] / 100, p[1] + b[i + 1] / 100, p[2] + b[i + 2] / 100]; ms.push({ p, q, s, r: 0, at, fin: /^EQ-/.test(it.id) ? 3 : 2 }); p = q; } } }
     addBars(ms); }
   // members (see frInst), those that start in the same 60 m square are drawn together; at: the point that names the square, for bars that belong together
   function addBars(ms) { if (!ms.length) return; if (!FR.box) { FR.box = frb(false); FR.near = frMat({ side: THREE.FrontSide }); FR.far = frMat({ side: THREE.DoubleSide }, null, { FLAT: 1 }); frTheme(); } const G = new Map();
     for (const m of ms) { const w = W(...(m.at || m.p)), k = Math.floor(w[0] / 60) + ',' + Math.floor(w[2] / 60); let g = G.get(k); if (!g) G.set(k, g = { ms: [], bb: [1e9, 1e9, 1e9, -1e9, -1e9, -1e9] }); g.ms.push(m); for (const v of [W(...m.p), W(...m.q)]) for (let j = 0; j < 3; j++) { g.bb[j] = Math.min(g.bb[j], v[j]); g.bb[j + 3] = Math.max(g.bb[j + 3], v[j]); } }
-    for (const g of G.values()) { const q = frInst(g.ms), b = g.bb, inst = { n: q.n, ib: new THREE.InstancedInterleavedBuffer(q.a, 16, 1) }, m = new THREE.Mesh(frGeom(FR.box, inst, new THREE.Sphere(new THREE.Vector3((b[0] + b[3]) / 2, (b[1] + b[4]) / 2, (b[2] + b[5]) / 2), Math.hypot(b[3] - b[0], b[4] - b[1], b[5] - b[2]) / 2 + 0.1)), FR.near); m.renderOrder = 1; m.visible = false; scene.add(m); FR.bars.push({ nm: m, bb: b }); } }
+    for (const g of G.values()) { const q = frInst(g.ms), b = g.bb, inst = { n: q.n, ib: new THREE.InstancedInterleavedBuffer(q.a, 20, 1) }, m = new THREE.Mesh(frGeom(FR.box, inst, new THREE.Sphere(new THREE.Vector3((b[0] + b[3]) / 2, (b[1] + b[4]) / 2, (b[2] + b[5]) / 2), Math.hypot(b[3] - b[0], b[4] - b[1], b[5] - b[2]) / 2 + 0.1)), FR.near); m.renderOrder = 1; m.visible = false; scene.add(m); FR.bars.push({ nm: m, bb: b }); } }
   // near the camera the plates have their thickness, further away they are flat: the switch is where 12 mm is about a third of a screen pixel
   // from where 250 mm is about a pixel only one flange and the web are drawn, from where 150 mm is half a pixel the small members are left out as well,
   // and from where 400 mm is half a pixel (the whole plant on the screen) one plate stands for each long member
@@ -746,7 +761,7 @@ export function create(A) {
     for (const c of FR.ch) { const b = c.bb, d = Math.hypot(Math.max(b[0] - p.x, 0, p.x - b[3]), Math.max(b[1] - p.y, 0, p.y - b[4]), Math.max(b[2] - p.z, 0, p.z - b[5])), n = d < lim; c.nm.visible = vis && n; c.fm.visible = vis && !n; c.fm.geometry.instanceCount = c.n[d < l1 ? 3 : d < l2 ? 2 : d < l3 ? 1 : 0]; }
     const lb = clamp(px * 0.045 / 0.3, 70, 220); for (const c of FR.bars) { const b = c.bb; c.nm.visible = M.eq.visible && Math.hypot(Math.max(b[0] - p.x, 0, p.x - b[3]), Math.max(b[1] - p.y, 0, p.y - b[4]), Math.max(b[2] - p.z, 0, p.z - b[5])) < lb; } }
   // the materials and the shadow of the frames in the realistic look
-  function frLook() { if (!FR.near) return; const v = real(); if (v && !FR.rn) { const U = RL.dbg.U, col = { value: new THREE.Color('#9ba1a7') }, mk = (side, d) => new THREE.ShaderMaterial({ vertexShader: FRV, fragmentShader: FRR, side, defines: { REAL: 1, ...d }, uniforms: { uSh: U.uSh, uSM: U.uSM, uSO: U.uSO, uSt: U.uSt, uR: U.uR, uS: U.uS, uHz: U.uHz, uSc: U.uSc, uAm: U.uAm, uHc: U.uHc, uColor: col, uGrow: { value: 0 } } }); FR.rn = mk(THREE.FrontSide, {}); FR.rf = mk(THREE.DoubleSide, { FLAT: 1 }); FR.dm = frMat({ side: THREE.DoubleSide, colorWrite: false, polygonOffset: true, polygonOffsetFactor: 1.5, polygonOffsetUnits: 3 }, null, { FLAT: 1 }); }
+  function frLook() { if (!FR.near) return; const v = real(); if (v && !FR.rn) { const U = RL.dbg.U, col = { value: RL.steelC.map(c => new THREE.Color(c)) }, mk = (side, d) => new THREE.ShaderMaterial({ vertexShader: FRV, fragmentShader: FRR, side, defines: { REAL: 1, ...d }, uniforms: { uSh: U.uSh, uSM: U.uSM, uSO: U.uSO, uSt: U.uSt, uR: U.uR, uS: U.uS, uHz: U.uHz, uSc: U.uSc, uAm: U.uAm, uHc: U.uHc, uNo: U.uNo, uFc: col, uGrow: { value: 0 } } }); FR.rn = mk(THREE.FrontSide, {}); FR.rf = mk(THREE.DoubleSide, { FLAT: 1 }); FR.dm = frMat({ side: THREE.DoubleSide, colorWrite: false, polygonOffset: true, polygonOffsetFactor: 1.5, polygonOffsetUnits: 3 }, null, { FLAT: 1 }); }
     for (const c of FR.ch) { c.nm.material = v ? FR.rn : FR.near; c.fm.material = v ? FR.rf : FR.far; } for (const c of FR.bars) c.nm.material = v ? FR.rn : FR.near;
     if (v) RL.steel(M.sc.visible ? { m: FR.ch.map(c => c.fm), mat: FR.dm } : null); }
   function frTheme() { if (!FR.near) return; const c = colour({ inf: 1 }); FR.near.uniforms.uColor.value.copy(c); FR.far.uniforms.uColor.value.copy(c); }
@@ -1088,7 +1103,7 @@ export function create(A) {
   function drawHl() { for (const m of hl.m) { scene.remove(m); m.geometry.dispose(); m.material.dispose(); } hl.m = []; hl.n = 0; hlD = cam.dist; const grow = clamp(cam.dist * 0.0035, 0.03, 6);
     const add = (list, color) => { const buf = new Buf(), see = new Buf(), fr = []; /* see: chain link fences, only tinted, the mesh stays see-through */ for (const g of list) for (const it of g.m || [g]) { const L = LVL.get(it), r = REC.get(it); if (!L || !r || !M[r.k].visible) continue; hl.n++; if (r.fr) { fr.push(...r.fr); continue; } emit(it.fnc ? see : buf, L.H || L.P, it.fnc ? Math.min(grow, 0.3) : grow); }
       if (see.n) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(see.p), 3)); const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.3, depthWrite: false })); m.renderOrder = 5; m.frustumCulled = false; scene.add(m); hl.m.push(m); }
-      if (fr.length) { const q = frInst(fr), g = frGeom(frb(false), { n: q.n, ib: new THREE.InstancedInterleavedBuffer(q.a, 16, 1) }, null), u = () => ({ uColor: { value: new THREE.Color(color) }, uGrow: { value: clamp(grow, 0.03, 0.35) }, uSh: { value: 0 } });
+      if (fr.length) { const q = frInst(fr), g = frGeom(frb(false), { n: q.n, ib: new THREE.InstancedInterleavedBuffer(q.a, 20, 1) }, null), u = () => ({ uColor: { value: new THREE.Color(color) }, uGrow: { value: clamp(grow, real() ? 0.05 : 0.03, 0.35) }, uSh: { value: 0 } });
         const a = new THREE.Mesh(g, frMat({ side: THREE.BackSide }, u())); a.renderOrder = 2; const b = new THREE.Mesh(g, frMat({ side: THREE.BackSide, transparent: true, depthTest: false, depthWrite: false }, { ...u(), uOp: { value: 0.22 } })); b.renderOrder = 9; for (const m of [a, b]) { m.frustumCulled = false; scene.add(m); hl.m.push(m); } }
       if (!buf.n) return;
       const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(buf.p), 3));

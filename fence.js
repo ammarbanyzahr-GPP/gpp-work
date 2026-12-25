@@ -43,7 +43,7 @@ export function create({ THREE, scene, W, bars, colour }) {
 
   function load(L) { const pos = [], fu = [], fk = [], ln = [], ms = []; let posts = 0;
     const quad = (P, T, k, h) => { for (const i of [0, 1, 2, 0, 2, 3]) { pos.push(...W(...P[i])); fu.push(...T[i]); fk.push(k, h); } };
-    const bar = (p, q, s, up) => ms.push({ p, q, s, r: 0, up });
+    const bar = (p, q, s, up) => ms.push({ p, q, s, r: 0, up, fin: 2 });
     // a piece of fence between the points a and b, moved by off to the outside; u0: where the pattern stands at a
     const bay = (a, b, o, off, u0, z0, z1, k) => { const l = Math.hypot(b[0] - a[0], b[1] - a[1]), x = o[0] * off, y = o[1] * off, h = z1 - z0; quad([[a[0] + x, a[1] + y, a[2] + z0], [b[0] + x, b[1] + y, b[2] + z0], [b[0] + x, b[1] + y, b[2] + z1], [a[0] + x, a[1] + y, a[2] + z1]], [[u0, 0, 0, l], [u0 + l, 0, l, l], [u0 + l, h, l, l], [u0, h, 0, l]], k, h); return l; };
     for (const it of L) { const { t, r = [], g = [], x = [], s = [] } = it.fnc, h = H[t];

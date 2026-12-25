@@ -14,7 +14,7 @@ const MAT = {
   blk: ['#25282d', '#566072', '#39445a', 'PAINT'], scr: ['#0f141c', '#3c475c', '#1c2536', 'PAINT'], pnl: ['#cbb79d', '#dfe3ea', '#8f9bb0', 'PAINT'], cub: ['#d7d5cb', '#dfe3ea', '#8f9bb0', 'PAINT'] /* toilet and shower panels, the colour of their doors in m3dreal.js */, cur: ['#a3c7cb', '#bfd0db', '#7f93ab', 'FABRIC'],
   mat: ['#e9eef1', '#f3f6fa', '#b3bfd0', 'FABRIC'], top: ['#6f7780', '#a7b0be', '#6a7890', 'PAINT'], rack: ['#2f5f9e', '#93a5c1', '#5f7396', 'PAINT'], beam: ['#d9822b', '#b9bfca', '#8a93a5', 'PAINT'],
   glass: ['#c4dde4', '#d3e2ee', '#7f95b3', 'PAINT'], yel: ['#e2b21f', '#cfc7a8', '#a39a78', 'PAINT'], conc: ['#aeaba4', '#c6cad2', '#7f899b', 'PAINT'], grn: ['#3d9a5f', '#a9c3b4', '#6c8a7c', 'PAINT'], hold: ['#a7adb8', '#aeb5c2', '#6b768c', 'PAINT'], hold2: ['#6d7480', '#838c9b', '#465066', 'PAINT'] };
-const matOf = (k, hold) => MAT[!hold ? k : k === 'blk' || k === 'scr' || k === 'fab' ? 'hold2' : 'hold'];   // on hold on the drawing: grey, in every look
+const matOf = (k, hold) => MAT[!hold ? k : k === 'blk' || k === 'scr' || k === 'fab' ? 'hold2' : 'hold'];   // on hold on the drawing: grey in the Progress look; the Realistic look shows its material (Ammar 25 Dec)
 
 /* ---------- shape builder: triangles per material, plan axes x / y, z up ---------- */
 export class Shape {
@@ -220,7 +220,7 @@ export function create(X) {
     for (const [k, g] of s.m) { pos.set(g.p, o); nor.set(g.n, o); run.push([k, o / 3, g.p.length / 3]); o += g.p.length; } return { pos, nor, run }; }
   function paint(q) { const i = dark() ? 2 : 1, c = new THREE.Color(), a = q.geo.attributes.color.array, n = q.S.nor; for (const [k, v0, vn] of q.S.run) { c.set(matOf(k, q.hold)[i]); for (let v = v0; v < v0 + vn; v++) { const s = Math.min(1, lit([n[v * 3], n[v * 3 + 1], n[v * 3 + 2]])); a[v * 3] = c.r * s; a[v * 3 + 1] = c.g * s; a[v * 3 + 2] = c.b * s; } } q.geo.attributes.color.needsUpdate = true; }
   // the Realistic look (m3dreal.js, RL): its own attributes on the same vertices, one kind and colour per material
-  function dress(q, RL) { if (q.dressed) return; q.dressed = true; const parts = q.S.run.map(([k, v0, vn]) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(q.S.pos.slice(v0 * 3, (v0 + vn) * 3), 3)); g.setAttribute('normal', new THREE.BufferAttribute(q.S.nor.slice(v0 * 3, (v0 + vn) * 3), 3)); const m = matOf(k, q.hold); RL.dress(g, m[3], m[0], 1); return g; });
+  function dress(q, RL) { if (q.dressed) return; q.dressed = true; const parts = q.S.run.map(([k, v0, vn]) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(q.S.pos.slice(v0 * 3, (v0 + vn) * 3), 3)); g.setAttribute('normal', new THREE.BufferAttribute(q.S.nor.slice(v0 * 3, (v0 + vn) * 3), 3)); const m = matOf(k); RL.dress(g, m[3], m[0], 1); return g; });
     for (const name of Object.keys(parts[0].attributes)) { if (q.geo.attributes[name]) continue; const a0 = parts[0].attributes[name], out = new a0.array.constructor(q.S.pos.length / 3 * a0.itemSize); let o = 0; for (const g of parts) { out.set(g.attributes[name].array, o); o += g.attributes[name].array.length; } q.geo.setAttribute(name, new THREE.BufferAttribute(out, a0.itemSize, a0.normalized)); } for (const g of parts) g.dispose(); }
   const SH = new Map(), shape = i => { let s = SH.get(i); if (!s) SH.set(i, s = geometry(D.T[i])); return s; };
   let D = null;

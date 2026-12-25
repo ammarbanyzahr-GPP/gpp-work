@@ -110,6 +110,8 @@ function pieces(P, turn = 0) { const S = []; for (let i = 1; i < P.length; i++) 
   for (const s of S) { const at = (o, m, x, y) => { const q = s.w.map((v, j) => v * x + s.u[j] * y), k = -vdot(q, m) / vdot(s.t, m); return o.map((v, j) => v + q[j] + s.t[j] * k); }; s.A = (x, y) => at(s.a, s.m0, x, y); s.B = (x, y) => at(s.b, s.m1, x, y); s.strip = (g, k, x0, y0, x1, y1, n) => g.quad(k, s.A(x0, y0), s.B(x0, y0), s.B(x1, y1), s.A(x1, y1), s.w.map((v, j) => v * n[0] + s.u[j] * n[1])); s.on = (d, x, y) => s.a.map((v, j) => v + s.t[j] * d + s.w[j] * x + s.u[j] * y); }
   return S; }
 const RUN = {
+  // plain bar, closed at both ends: the arms, struts and posts under the trays
+  bar(g, S, w, h) { const a = w / 2; for (const s of S) { s.strip(g, 'stl', -a, 0, a, 0, [0, -1]); s.strip(g, 'stl', -a, h, a, h, [0, 1]); for (const q of [-1, 1]) s.strip(g, 'stl', q * a, 0, q * a, h, [q, 0]); g.quad('stl', s.A(-a, 0), s.A(a, 0), s.A(a, h), s.A(-a, h), s.t.map(v => -v)); g.quad('stl', s.B(-a, 0), s.B(a, 0), s.B(a, h), s.B(-a, h), s.t); } },
   // perforated tray, x[0]: with a cover
   tray(g, S, w, h, x) { const a = w / 2; let d = 0.05; for (const s of S) { s.strip(g, 'stl', -a, 0, a, 0, [0, -1]); for (const q of [-1, 1]) { s.strip(g, 'stl', q * a, 0, q * a, h, [q, 0]); s.strip(g, 'stl', q * a, h, q * (a - 0.018), h, [0, 1]); }
       if (!x[0]) { s.strip(g, 'stl', -a, 0.0005, a, 0.0005, [0, 1]); for (const q of [-1, 1]) s.strip(g, 'stl', q * (a - 0.002), 0, q * (a - 0.002), h, [-q, 0]); }

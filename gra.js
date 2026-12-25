@@ -13,7 +13,7 @@ const HB = 0.5, HS = 0.15, H1 = 0.2, H2 = 0.45, H3 = 3.6;                    // 
 const LA = 0.725, SA = 0.625, LB = 0.55, SB = 0.45, CH = 0.02;               // ends of the two halves of a unit (they interlock by 100 mm), of the base edge, and the bevel of the joint
 const WIRE = { y: 4.04, r: 0.3, arm: [0.431, 4.031] };                       // centre and radius of the razor wire coil, tip of the Y post, above the underside of the unit
 const NEAR = 160, NEARW = 90, CAP = 900, CAPW = 220, TURNS = 4, SEG = 12;    // m, m, most units drawn in detail, most with wire; turns of the coil per unit and lines per turn
-const LOOK = { c: ['#a9a8a4', 'SCREED', 1], j: ['#6e6c67', 'SCREED', 0.55], g: ['#9ba1a7', 'GALV', 0.8] };   // concrete, joint, galvanised steel: [realistic colour, surface, shade in the progress look]
+const LOOK = { c: ['#b3afa6', 'CONC', 1], j: ['#6e6c67', 'SCREED', 0.55], g: ['#b4babd', 'GALV', 0.8] };   // concrete, joint, galvanised steel: [realistic colour, surface, shade in the progress look]
 
 /* ---------- shapes: x across the wall, y along it, z up from the underside ---------- */
 class Shape {

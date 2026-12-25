@@ -16,12 +16,21 @@
 // Entries marked "assumed" have no material or colour on the drawings.
 
 /* ---------- colours: screen values of the RAL numbers printed on the drawings (approximate, as on any screen) ---------- */
-const RAL = { 1001: '#d0b084', 1014: '#ddc49a', 1015: '#e6d2b5', 6002: '#325928', 6005: '#114232', 7035: '#c5c7c4', 7040: '#9da3a6', 7047: '#c8c8c7', 9002: '#d7d5cb', 9003: '#ecece7', 9006: '#a1a1a0', 9010: '#f1ece1' };
+const RAL = { 1001: '#d0b084', 1014: '#ddc49a', 1015: '#e6d2b5', 6002: '#325928', 6005: '#114232', 7035: '#c5c7c4', 7040: '#9da3a6', 7047: '#c8c8c7', 9002: '#d7d5cb', 9003: '#ecece7', 9006: '#a1a1a0', 9010: '#f1ece1', 1003: '#f2a900', 3001: '#9b2423', 7016: '#383e42', 9007: '#878581', 1024: '#b8904d', 5009: '#2f5b78', 7032: '#b4afa0' };
 const GREY = '#a3a8aa';                                          // epoxy "GREY" with no RAL number (244603, 244605): assumed close to RAL 7040
 const CONCRETE = '#b3afa6', EARTH = '#a98a63', GALV = '#b4babd', SSTEEL = '#c3c6c8', CUT = '#a8a49b';
 
 /* ---------- surface kinds of the shader ---------- */
 const K = { PAINT: 1, TILE: 2, WTILE: 3, EPOXY: 4, VINYL: 5, RAISED: 6, CARPET: 7, MINERAL: 8, PERF: 9, STONE: 10, RIB: 11, PANEL: 12, CONC: 13, SCREED: 14, PAVER: 15, GRAVEL: 16, GALV: 17, STEEL: 18, GRES: 20, SAND: 22, ASPH: 23, CORR: 24, WOOD: 26, FABRIC: 27, FOOT: 28, DECK: 29, GLASS: 30, ROOM: 31, SOFFIT: 33, HOLD: 34, FLOOR: 32, EARTH: 35, GRASS: 36, LEAF: 37, BLOCK: 38, BANDS: 39, HIDE: 40, LAMP: 41 /* gives its own light: lamp faces, exit signs */ };
+
+/* ---------- finishes of equipment and Early Works: key fi of a solid, else of its item, set by project files equipment/finish/eqfin.py ----------
+   Ammar 25 Dec: "do that for all items in realistic only" (the material as per the design; grey stays in the Progress look). Colours: project colour schedule (painting specification 310008 rev 03, appendix 4) and the vendor drawings. */
+const EQF = {
+  s: [K.PAINT, RAL[9006]], d: [K.PAINT, RAL[9007]], w: [K.PAINT, RAL[9003]], p: [K.PAINT, RAL[7032]], l: [K.PAINT, RAL[7035]], b: [K.PAINT, RAL[5009]], r: [K.PAINT, RAL[3001]], y: [K.PAINT, RAL[1003]],   // equipment grey, hot parts, optic white, Siemens grey, cabinets, motors, fire red, rails and ladders
+  g: [K.GALV, GALV], a: [K.STEEL, '#c2c6c9'], i: [K.STEEL, SSTEEL], c: [K.CONC, CONCRETE], x: [K.PAINT, '#6f7780'], h: [K.STEEL, '#2b2d2f'],                                                                   // galvanized, aluminium, stainless, concrete, pipe, black HDPE
+  k: [K.PAINT, '#26282a'], K: [K.PAINT, '#4a4e51'], n: [K.STEEL, '#3c4a53'],                                                                                                                             // opening, dark grey parts, window pane
+  P: [K.PANEL, RAL[9002]], R: [K.RIB, '#c9cbc9'], u: [K.PAINT, RAL[9010]], t: [K.CORR, GALV], q: [K.STEEL, RAL[7040]] };                                                                                 // camp: sandwich panel, roof sheet, painted block wall, corrugated sheet, door
+const eqs = (f, a = 0.35) => 1 - (1 - (f || 1)) * a;                // f: the shade of a part in the grey look; painted in one colour the parts differ much less
 
 /* ---------- finishes: [kind, colour]; fl floor, w wall, d lower wall [kind, colour, top level], sk skirting colour, ce ceiling or painted soffit ---------- */
 const P = (c, k = K.PAINT) => [k, RAL[c] || c];
@@ -287,14 +296,22 @@ export function createReal(H) {
   const roofS = o => fc(sp(K.PAINT, RAL[o.rf]), sp(o.sg ? K.CORR : K.RIB, RAL[o.rf]), sp(o.sg ? K.CORR : K.PANEL, RAL[o.ri], 15, 1));
   // concrete kerb under the side sheeting of the Fire Station garage: grey RAL 7035 to the garage (244604 sheet 6, skirting), the paint of the building outside
   const kerbS = (o, m) => { const M0 = MAPS[m], a = sp(K.PAINT, RAL[7035], 15, 1); return !o || !M0 ? sp(K.CONC, CONCRETE) : (nx, ny, nz, x, y, z) => Math.abs(ny) < 0.7 && idAt(M0, x + E0 + nx * 0.45, -z + N0 - nz * 0.45) === M0.out ? pair(o.w) : a; };
+  // ITR-1: finishing schedule on 243921 rev 02 sheet 5; it is not one of the buildings with a room map, so its rooms are given here
+  function itr1(it, s, ty) { const ivory = sp(K.PAINT, RAL[1015], 15, 1), render = sp(K.PAINT, RAL[1014]), conc = sp(K.CONC, CONCRETE);
+    const wall = (nx, ny, nz, x, y, z) => { const e = x + E0 + nx * 0.2, n = -z + N0 - nz * 0.2; return e < 2046 || e > 2075 || n < 1853.4 || n > 1881.3 ? render : ivory; }; switch (ty) {   // outer faces of the building: E 2046.0 to 2075.0, N 1853.4 to 1881.3
+    case 'AEX': case 'PAR': return render;                                                                             // resin render, ivory RAL 1014
+    case 'AWL': case 'COL': case 'BM': return wall;                                                                    // cement plaster, emulsion paint, light ivory RAL 1015
+    case 'ADR': return sp(K.STEEL, mul(RAL[1024], s.f === 0.45 ? 0.5 : eqs(s.f)));                                     // steel, painted ochre yellow RAL 1024 (printed for the outside doors, the inner ones taken the same)
+    case 'ARM': return /Battery/.test(it.nm) ? sp(K.TILE, RAL[1001], 15, 1) : /Cylinder|HVAC/.test(it.nm) ? sp(K.EPOXY, RAL[7035], 15, 1) : sp(K.RAISED, RAL[1001], 15, 1);
+    case 'SLB': return fc(conc, sp(K.PAVER, '#bdb8ad'), ivory); case 'ARF': return fc(conc, sp(K.PAVER, '#bdb8ad')); } }
   // one spec per solid s of an item: {k,...} for every face, {side, top, bot}, or a function of the face normal and centre
   function specOf(it, s, X) { const { code, o, m } = X, ty = it.ty;
-    // perimeter of the GRA, Early Works and evaporation ponds: ground and concrete by the key mt, concrete grey as the foundations that are for information only. turf: artificial grass, court and line: playing fields of the camp
-    if (ty === 'EQP' && s.mt) { const g = { gravel: [K.GRAVEL, '#a29b90'], earth: [K.EARTH, EARTH], asph: [K.ASPH, '#6d6c69'], soil: [K.EARTH, '#928b7d'], sand: [K.SAND, '#cbb894'], tile: [K.BLOCK, '#b3aa9c'], grass: [K.GRASS, '#7a8f58'], turf: [K.GRASS, '#5f8a4e'], court: [K.SCREED, '#8f918d'], line: [K.PAINT, '#e6e4dd'] }[s.mt]; return g ? sp(...g) : sp(K.CONC, mul('#a9a8a4', s.f || 1)); }
+    // equipment, perimeter of the GRA, Early Works, evaporation ponds. mt: ground and concrete. turf: artificial grass, court and line: playing fields of the camp. fi: finish of the part, see EQF
+    if (ty === 'EQP' && s.mt) { const g = { gravel: [K.GRAVEL, '#a29b90'], earth: [K.EARTH, EARTH], asph: [K.ASPH, '#6d6c69'], soil: [K.EARTH, '#928b7d'], sand: [K.SAND, '#cbb894'], tile: [K.BLOCK, '#b3aa9c'], grass: [K.GRASS, '#7a8f58'], turf: [K.GRASS, '#5f8a4e'], court: [K.SCREED, '#8f918d'], line: [K.PAINT, '#e6e4dd'] }[s.mt]; return g ? sp(...g) : sp(K.CONC, mul(CONCRETE, s.f < 0.5 ? s.f * 2 : eqs(s.f))); }
     if (ty === 'EQP' && it.sol && it.sol[0].tr) return s.lf ? sp(K.LEAF, '#86966c') : s.pit ? fc(sp(K.HIDE, '#ffffff'), sp(K.EARTH, '#86705a'), sp(K.HIDE, '#ffffff')) : sp(K.WOOD, '#b5a68f');   // trees of the camp
-    if (ty === 'EQP') return sp(K.PAINT, mul('#a9adb2', s.f || 1));   // equipment is for information only: grey in this look too (Ammar 24 Dec: "keep it gray for information"), f = lighter or darker
-    if (it.hold || (it.ho && s.f === 0.55 && s.tn === 1)) return sp(K.HOLD, s.jt ? '#5b6067' : '#8a9099');
-    if (it.inf && ty !== 'LSC' && !s.gl) return it.stl ? sp(K.STEEL, '#9ba1a7') : /^(FND|COL|BM|SLB|PAR|AWL)$/.test(ty) ? sp(K.CONC, '#a9a8a4') : sp(K.PAINT, mul('#a9adb2', s.gl ? 0.6 : s.f || 1));   // steel, concrete and walls, and the doors, rooms and pipes of ITR-1; interlock tiles keep their pattern
+    if (ty === 'EQP') { const e = EQF[s.fi || it.fi] || EQF.s; return sp(e[0], mul(e[1], eqs(s.f))); }
+    if (it.stl && !s.gl) return sp(K.PAINT, RAL[9006]);   // steel frames built from solids
+    if (/^ITR-1/.test(it.id) && !s.gl) { const e = itr1(it, s, ty); if (e) return e; }
     if (s.gl) return sp(K.GLASS, '#8fb0ba');
     const metalDoor = c => s.f === 0.45 ? sp(K.STEEL, SSTEEL) : s.f === 0.62 ? sp(K.SCREED, '#b3aa9b', 15, 1) : s.f && s.f < 0.75 ? sp(K.STEEL, mul(RAL[c] || c, 0.93)) : sp(s.tn === 2 ? K.PAINT : K.STEEL, s.f && s.tn === 1 && s.f !== 1.05 ? mul(RAL[c] || c, s.f) : RAL[c] || c);
     switch (ty) {
@@ -417,7 +434,7 @@ gl_Position=projectionMatrix*viewMatrix*p; if(k==${K.GLASS}||k==${K.HIDE}) gl_Po
     K, mat: base, glassMat: glassM, dress(g, kind, hex, inside = 1) { const p = g.attributes.position, q = g.attributes.normal, n = p.count, s = sp(K[kind] || K.PAINT, hex, 15, inside), rn = new Int8Array(n * 4), rc = new Uint8Array(n * 4); if (!q) { if (g.index) throw new Error('dress: an indexed geometry needs normals'); paint(p.array, 0, n, s, rn, rc); } else for (let i = 0; i < n; i++) { rn.set([Math.round(q.getX(i) * 127), Math.round(q.getY(i) * 127), Math.round(q.getZ(i) * 127), s.k], i * 4); rc.set([s.r, s.g, s.b, s.w], i * 4); }
       g.setAttribute('rn', new THREE.BufferAttribute(rn, 4, true)); g.setAttribute('rc', new THREE.BufferAttribute(rc, 4, true)); return g; },
     cast(m) { if (!guests.includes(m)) guests.push(m); ver++; }, recast() { ver++; },
-    steel(s) { steel = solid ? s : null; ver++; },
+    steel(s) { steel = solid ? s : null; ver++; }, steelC: [RAL[9006], RAL[7016], GALV, RAL[1003]] /* finishes 0 to 3 of frFinish in m3d.js */,
     renew(k) { done.delete(k); byK[k] = []; for (const r of REC.values()) if (r.k === k) byK[k].push(r); ver++; },   // a mesh group whose items came later (equipment)
     leave() { if (ctx.units) ctx.units.visible = true; if (ctx.gnd) ctx.gnd.visible = true; if (ctx.rfill) ctx.rfill.visible = true; if (ctx.roads) ctx.roads.visible = true; },
     dbg: { K, FIN, MAPS, IX, U, glass, idAt, get extra() { return extra; }, get road() { return road; }, get SKY() { return SKY; }, get ver() { return ver; }, ms: Math.round(performance.now() - t0) }

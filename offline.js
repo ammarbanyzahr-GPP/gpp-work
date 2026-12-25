@@ -96,7 +96,7 @@
       return{key,changed:!!old&&(old.uid!==uid||old.role!==role||old.kh!==kh)};},
     /* the sign-in has ended: records and keys go. queue = also what waits to be sent (a sign-out by hand); otherwise it waits for the same person to sign in again */
     async forget(queue){live=false;keep.ok=false;const u=me&&me.uid;me=null;try{await tx(['me','snap','out','pic'],'readwrite',t=>{t.objectStore('me').delete('me');t.objectStore('snap').clear();
-      if(queue&&u){t.objectStore('me').delete('lk:'+u);t.objectStore('out').delete(span(u));t.objectStore('pic').delete(span(u));}});}catch(_){}if(queue)Q.clear();},
+      if(queue&&u){t.objectStore('me').delete('lk:'+u);t.objectStore('out').delete(span(u));t.objectStore('pic').delete(span(u));}});}catch(_){}if(queue)Q.clear();if(bc)bc.postMessage('out');/* closes the drawing windows (drawing.html) */},
 
     /* ---- the records as last seen ---- */
     async snap(c){if(!keep.ok)return null;try{const r=await rd('snap',c);if(!r||r.uid!==me.uid)return null;return{at:r.at,m:new Map(uJ(await zip(await unseal(r.e),true)))};}catch(_){return null;}},

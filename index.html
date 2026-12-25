@@ -2552,17 +2552,29 @@ function repWork(it,n){const t=it.ty,k=n.toLowerCase(),fnd=t==='FND'&&!it.bf,tr=
   return n.replace(/\b[A-Z][a-z]+/g,(w,i)=>i?w.toLowerCase():w)+' works';}
 const rList=a=>a.length<2?a.join(''):a.slice(0,-1).join(', ')+' and '+a[a.length-1];
 const rLow=a=>a.map((w,i)=>i?w.charAt(0).toLowerCase()+w.slice(1):w);
+const repSay=(done,cont)=>[done.length?rList(rLow(done))+(done.length>1?' were':' was')+' completed.':'',cont.length?rList(rLow(cont))+(cont.length>1?' are':' is')+' ongoing.':''].filter(Boolean).join(' ');
 /* what was carried out on the day */
 function repNarr(it,x,s,p0){const names=stg(it),st=names.map((n,i)=>s3(String(s[i]??'').trim())),pv=names.map((n,i)=>x?s3(String(p0[i]??'').trim()):st[i]);
   /* an activity is either ongoing or completed (Ammar, 22 Dec): nothing "commenced" or "started", no "on this day" */
   const done=[],cont=[];names.forEach((n,i)=>{const a=pv[i],b=st[i],w=repWork(it,n);if(b===2&&a<2)done.push(w);else if(b===1)cont.push(w);});
-  const out=[];if(done.length)out.push(rList(rLow(done))+(done.length>1?' were':' was')+' completed.');if(cont.length)out.push(rList(rLow(cont))+(cont.length>1?' are':' is')+' ongoing.');
-  if(out.length)return out.join(' ');
+  const t=repSay(done,cont);if(t)return t;
   const k=st.lastIndexOf(2);if(st.length&&st.every(v=>v===2))return'All works on these elements are completed.';
   return k>=0?repWork(it,names[k])+' was completed.':'Work is ongoing.';}
+/* from this day on the footings and the other foundations of a building are one entry (Ammar, 25 Dec: "combine foundation and footings"), also what was recorded on the former excavation and backfill areas; reports of earlier days are left as they were */
+const FNDJ='2026-12-25',isFdn=it=>it.ty==='FEX'||it.ty==='FND'&&!it.gs&&!it.pb;
+/* the text of that entry, full and short: every activity is named once, as ongoing when it is ongoing on any of the foundations; completed ones are those completed on the day (in the short text only the furthest of each foundation, see repShort), and with neither the latest activity */
+function repFdn(a){const A=new Map(),is=(s,i)=>s3(String((s||[])[i]??'').trim());let all=true;
+  for(const{it,x,s,p0}of a){const L=stg(it),H=it.hr?stg(it.hr):L;let f=-1,c=-1;
+    const put=(i,k)=>{const n=sn(it,L[i]),j=H.indexOf(L[i]);if(!A.has(n))A.set(n,{n:n.toLowerCase().replace(/\bhdpe\b/,'HDPE'),w:repWork(it,L[i]).replace(/\bthe (footings|foundation)\b(?! area)/g,'the foundations'),o:j<0?i/L.length:j/H.length});A.get(n)[k]=1;};
+    L.forEach((n,i)=>{const v=is(s,i);if(v===1)put(i,'on');if(v===2){c=i;if(x&&is(p0,i)<2){put(i,'dn');f=i;}}else all=false;});
+    if(f>=0)put(f,'far');if(c>=0)put(c,'last');}
+  const E=[...A.values()].sort((p,q)=>p.o-q.o),on=E.filter(e=>e.on),dn=E.filter(e=>e.dn&&!e.on),old=on.length||dn.length?[]:E.filter(e=>e.last),sh=[...on.map(e=>e.n+' ongoing'),...(old.length?old:dn.filter(e=>e.far)).map(e=>e.n+' completed')];
+  return{txt:old.length&&all?'All works on these elements are completed.':repSay((old.length?old:dn).map(e=>e.w),on.map(e=>e.w))||'Work is ongoing.',sh:sh.join(', ')||'ongoing'};}
 /* entries of one report group: elements of the same kind, at the same place, with the same work, become one entry with their photos together */
 function repEntries(rows,d,touched,ph){const m=new Map();for(const it of rows){const x=touched.get(it.id),s=x?x.s:stateOn(it,d),p0=x&&x.p?x.p:prevState(it.id,d),mine=ph.filter(p=>p.id===it.id);
+    if(d>=FNDJ&&isFdn(it)){const subj=repPlace(it)+' – Foundations';if(!m.has(subj))m.set(subj,{subj,mine:[],ps:[],fd:[]});const e=m.get(subj);e.fd.push({it,x,s,p0});e.mine.push(...mine);e.ps.push(prog(s));continue;}
     const subj=repPlace(it)+' – '+repType(it),txt=repNarr(it,x,s,p0),k=subj+'|'+txt;if(!m.has(k))m.set(k,{subj,txt,sh:repShort(it,x,s,p0),mine:[],ps:[]});const e=m.get(k);e.mine.push(...mine);e.ps.push(prog(s));}
+  for(const e of m.values())if(e.fd)Object.assign(e,repFdn(e.fd));
   return[...m.values()].map(e=>({...e,mine:e.mine.sort((a,b)=>a.at-b.at),p:e.ps.reduce((a,b)=>a+b,0)/e.ps.length,txt:e.txt+repNote(e.mine)}));}
 /* the same in a few words, for the WhatsApp message */
 function repShort(it,x,s,p0){const names=stg(it),st=names.map((n,i)=>s3(String(s[i]??'').trim())),w=n=>sn(it,n).toLowerCase().replace(/\bhdpe\b/,'HDPE');

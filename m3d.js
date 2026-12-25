@@ -1346,7 +1346,7 @@ export function create(A) {
   new MutationObserver(theme).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
   canvas.addEventListener('webglcontextlost', e => e.preventDefault()); canvas.addEventListener('webglcontextrestored', inval);
   const api = {
-    get on() { return on; }, cam, E0, N0, redraw: inval, lvText, vol, fit, centre, me,
+    get on() { return on; }, cam, E0, N0, redraw: inval, lvText /* only the check scripts read this one */, lvOf: it => LVL.get(it), vol, fit, centre, me,
     // the drawn shape of one item for the site camera view (ar.js), a foundation without the blinding and fill under it: its triangles (pos, sh from vertex v0, vn of them, pv = where each solid of P ends), box and levels. null for steel frames
     shape(it) { const r = REC.get(it); if (!r || r.fr) return null; const n = it.ly ? r.P.findIndex(s => s.ly) : -1; return { pos: B[r.k].pos, sh: B[r.k].sh, v0: r.v0, vn: n > 0 ? r.pv[n - 1] - r.v0 : r.vn, P: n > 0 ? r.P.slice(0, n) : r.P, pv: r.pv, bb: r.bb, L: LVL.get(it) }; },
     show() { on = true; wk.keys.clear(); const r = root.getBoundingClientRect(); if (r.width) { vw = r.width; vh = r.height; renderer.setSize(vw, vh, false); camera.aspect = vw / vh; ov.setAttribute('viewBox', `0 0 ${vw} ${vh}`); } if (!wk.on) fromMap(); /* a walker stays where it stood */ tab(); me(); inval(); },

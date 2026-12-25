@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<script>try{document.documentElement.dataset.theme=localStorage.getItem("gpp-theme")||"dark";}catch(_){}</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Drawing</title>
+<meta name="theme-color" content="#0b1f4b">
+<meta name="robots" content="noindex">
+<link rel="icon" type="image/png" sizes="32x32" href="icon-32.png">
+<script src="config.js"></script>
+<script src="offline.js"></script>
+<script src="viewer.js"></script>
+<!-- A drawing in a window of its own, on a computer (Ammar, 25 Dec). The app opens it with drawWin() in index.html; what to show stands behind the # of the address, so the window can also be reloaded, and works on when the app is closed. The viewer is viewer.js, the same as in the app. -->
+<style>
+@font-face{font-family:"Red Hat Display";font-weight:700;font-display:swap;src:url(vendor/fonts/red-hat-display-latin-ext.woff2) format("woff2");unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:"Red Hat Display";font-weight:700;font-display:swap;src:url(vendor/fonts/red-hat-display-latin.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:"Red Hat Text";font-weight:400;font-display:swap;src:url(vendor/fonts/red-hat-text-latin-ext.woff2) format("woff2");unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:"Red Hat Text";font-weight:400;font-display:swap;src:url(vendor/fonts/red-hat-text-latin.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:"Red Hat Text";font-weight:700;font-display:swap;src:url(vendor/fonts/red-hat-text-latin-ext.woff2) format("woff2");unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:"Red Hat Text";font-weight:700;font-display:swap;src:url(vendor/fonts/red-hat-text-latin.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+:root{--acc:#2f6fed}
+:root[data-theme=dark]{color-scheme:dark;--bg:#081129;--panel:#0e1a38;--line:#1f2c50;--ink:#e8ecf5;--mute:#93a0bd}
+:root[data-theme=light]{color-scheme:light;--bg:#f4f6fa;--panel:#ffffff;--line:#e1e6ef;--ink:#121725;--mute:#5d667a}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 "Red Hat Text",system-ui,sans-serif;overflow:hidden}
+</style>
+</head>
+<body>
+<script>
+(function(){
+  const CFG=window.GPP_CONFIG||{},KQ=window.GPPKeep||null;if(KQ)KQ.docs.init({base:CFG.drawBase});
+  const out='Open GPP Work, sign in, and open the drawing from there.';
+  /* the project key: as the device keeps it for the person who is signed in (offline.js), or from the app that opened this window where the browser keeps nothing */
+  let key=null;
+  async function getKey(){if(!key&&KQ)key=await KQ.me().then(m=>m&&m.key,()=>null);if(!key)try{key=window.opener&&window.opener.GPPKey&&window.opener.GPPKey();}catch(_){}
+    if(!key)throw Object.assign(new Error('nobody is signed in on this computer'),{help:out});return key;}
+  function save(blob,name){const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=name;a.style.display='none';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000);}
+  const V=GPPViewer({cfg:CFG,docs:KQ&&KQ.docs,key:getKey,save,own:true});
+  /* what the address asks for. The same drawing asked for again only comes to the front, with its zoom and measurements */
+  function show(){let b=null;try{b=JSON.parse(decodeURIComponent(location.hash.slice(1)));}catch(_){}const d=b&&b.dr,str=v=>v==null||typeof v==='string';
+    if(!d||typeof d.pdf!=='string'||![d.pdf,d.dwg].every(n=>n==null||/^[\w.-]+$/.test(n))||!str(d.file)||!str(d.ref)){document.body.textContent=out;return false;}
+    document.title=b.name=String(b.name||'Drawing');V.open(b);return true;}
+  if(!show())return;addEventListener('hashchange',show);
+
+  /* The app looks for a window with the name gpp-drawing and shows the next drawing in it. A kept window has another name, so the app opens a new one */
+  const NAME='gpp-drawing',k=document.getElementById('dvk'),kept=()=>window.name!==NAME,paint=()=>{k.setAttribute('aria-pressed',kept());};
+  k.addEventListener('click',()=>{window.name=kept()?NAME:NAME+'-'+Date.now().toString(36);paint();place();});paint();
+
+  /* size and place, for the next window. Looked at every second: a move has no event, and while the window closes the browser gives a wrong place (35 px lower) */
+  let was='';
+  function place(){if(outerWidth>=screen.availWidth-8&&outerHeight>=screen.availHeight-8||innerWidth<320||innerHeight<240||screenX<-30000)return;/* filling the screen, or minimised */
+    const o=kept()?32:0,l=screen.availLeft||0;/* the next window must not hide a kept one completely */
+    const v=JSON.stringify({x:screenX-o<l?screenX+o:screenX-o,y:screenY+o,w:innerWidth,h:innerHeight});if(v!==was)try{localStorage.setItem('gpp-dwg-win',was=v);}catch(_){}}
+  setInterval(()=>{if(document.hasFocus())place();},1000);
+
+  /* light or dark follows the app. Signing out closes the drawings too */
+  const bye=()=>{key=null;V.close();window.close();setTimeout(()=>{document.body.textContent=out;},300);};
+  addEventListener('storage',e=>{if(e.key==='gpp-theme'&&e.newValue)document.documentElement.dataset.theme=e.newValue==='light'?'light':'dark';else if(e.key&&/^sb-.+-auth-token$/.test(e.key)&&!e.newValue)bye();});
+  if(window.BroadcastChannel)new BroadcastChannel('gpp-keep').addEventListener('message',e=>{if(e.data==='out')bye();});
+})();
+</script>
+</body>
+</html>

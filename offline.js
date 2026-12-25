@@ -96,7 +96,7 @@
       return{key,changed:!!old&&(old.uid!==uid||old.role!==role||old.kh!==kh)};},
     /* the sign-in has ended: records and keys go. queue = also what waits to be sent (a sign-out by hand); otherwise it waits for the same person to sign in again */
     async forget(queue){live=false;keep.ok=false;const u=me&&me.uid;me=null;try{await tx(['me','snap','out','pic'],'readwrite',t=>{t.objectStore('me').delete('me');t.objectStore('snap').clear();
-      if(queue&&u){t.objectStore('me').delete('lk:'+u);t.objectStore('out').delete(span(u));t.objectStore('pic').delete(span(u));}});}catch(_){}if(queue)Q.clear();},
+      if(queue&&u){t.objectStore('me').delete('lk:'+u);t.objectStore('out').delete(span(u));t.objectStore('pic').delete(span(u));}});}catch(_){}if(queue)Q.clear();if(bc)bc.postMessage('out');/* closes the drawing windows (drawing.html) */},
 
     /* ---- the records as last seen ---- */
     async snap(c){if(!keep.ok)return null;try{const r=await rd('snap',c);if(!r||r.uid!==me.uid)return null;return{at:r.at,m:new Map(uJ(await zip(await unseal(r.e),true)))};}catch(_){return null;}},
@@ -192,7 +192,7 @@
       if(dRun==='load'){marks.push([t,size]);while(marks.length>2&&t-marks[0][0]>45000)marks.shift();const[a,b]=marks[0];if(t-a>8000&&size>b)left=(total-size)/((size-b)/(t-a))/1000;}
       const run=dAc?dRun:w.on&&w.stop?'stop':dRun==='other'&&!(all&&n>=all)?'other':w.on&&w.at&&(!all||n>=all)?'done':dRun==='full'||dRun==='err'?dRun:w.on?'wait':'';
       return{can:docs.can,run,why:dWhy,n,size,all,total,left,cell:cell(),phone:PH};},
-    /* ---- one document (encBytes in index.html) ---- */
+    /* ---- one document (encBytes in viewer.js) ---- */
     /* the kept copy, if there is one: {e: its version, bytes(): its content} */
     async find(name){if(!window.caches)return null;await dRead();if(!D.has(name)&&!dAc){D=null;await dRead();}/* another window may have fetched it */const m=D.get(name);if(!m)return null;const l=dL&&dL.get(name),L=[...m].filter(([,x])=>whole(x)),h=L.find(([e])=>l&&e===l[1])||L[L.length-1];if(!h)return null;const[e,x]=h;
       return{e,async bytes(){const c=await caches.open(DC),A=[];for(let p=0;p<x.n;p++){const r=await c.match(dUrl(name,e,p,x.n,x.t));if(!r){x.got.delete(p);throw new Error('not kept');}A.push(new Uint8Array(await r.arrayBuffer()));}if(A.length===1)return A[0];const b=new Uint8Array(x.t);let o=0;for(const a of A){b.set(a,o);o+=a.length;}return b;}};},

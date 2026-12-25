@@ -14,7 +14,7 @@ const ROOT=new URL('./',self.location).href,LOCAL=/^(localhost|127\.)/.test(self
 const SAME=15000;/* two times closer than this belong to one publish */
 const CHECK=1200,WAIT=4000;/* how long an opening waits for the answer whether there is a newer version, and for that version itself */
 /* the program: everything in the root of the site and in vendor/ that the page can ask for. The rest of the repository (drawings, database scripts, Android sources, the .apk) is not kept */
-const mine=p=>p==='index.html'||/^[^/]+\.(m?js|css|enc|webmanifest|woff2|png|svg)$/.test(p)&&p!=='sw.js'||/^vendor\/.+\.(m?js|css|woff2|wasm)$/.test(p);
+const mine=p=>p==='index.html'||p==='drawing.html'/* the window of a drawing on a computer */||/^[^/]+\.(m?js|css|enc|webmanifest|woff2|png|svg)$/.test(p)&&p!=='sw.js'||/^vendor\/.+\.(m?js|css|woff2|wasm)$/.test(p);
 const code=p=>/^[^/]+\.(html|m?js|css|webmanifest)$/.test(p),enc=p=>p.endsWith('.enc');
 const TYPE={html:'text/html; charset=utf-8',js:'text/javascript; charset=utf-8',mjs:'text/javascript; charset=utf-8',css:'text/css; charset=utf-8',webmanifest:'application/manifest+json',png:'image/png',svg:'image/svg+xml',woff2:'font/woff2',wasm:'application/wasm'};
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
@@ -50,7 +50,7 @@ async function renew(){for(let n=0;;n++){const x=await once();if(x!=='again')ret
 async function once(){
   const s=await load();let h;try{h=(await ask('index.html',{method:'HEAD',cache:'no-store'},15000)).r;}catch(_){throw new Error('offline');}
   const t=when(h);if(!h.ok||!t)throw new Error(h.ok?'offline':'answer '+h.status);/* a sign-in page of a public network has no such time */
-  asked=Date.now();if(s.cur&&t<=s.cur.t+SAME&&!s.cur.part)return{t:s.cur.t,fresh:false};
+  asked=Date.now();if(s.cur&&t<=s.cur.t+SAME&&!s.cur.part&&s.cur.files['drawing.html'])return{t:s.cur.t,fresh:false};
   found=true;const T=await tree(),was=s.cur?s.cur.files:{};if(!T&&!s.cur)throw new Error('the list of files is not available');if(!T&&t<=s.cur.t+SAME)return{t:s.cur.t,fresh:false};
   const C=await caches.open(FILES),here=new Set((await C.keys()).map(r=>r.url)),has=sha=>here.has(blobUrl(sha));
   const list=Object.keys({...(T||{}),...(T?{}:was)}),files={};let done=0,all=0,again=false;for(const p of list)all+=(T&&T[p]||was[p])[1];
@@ -99,6 +99,8 @@ async function openPage(e){const s=await load();
   if(navigator.onLine!==false&&Date.now()-asked>20000){const u=update();e.waitUntil(u.catch(()=>{}));if(!await within(u,CHECK)&&found)await within(u,WAIT-CHECK);}
   const v=s.cur,r=await kept(v,'index.html');if(!r)return fetch(e.request);
   s.tries++;if(e.resultingClientId)s.who[e.resultingClientId]=[v.t,Date.now()];e.waitUntil(store());return r;}
+/* the window of a drawing: the app that opens it has looked for a newer version already, so it comes at once */
+async function openWin(e){const s=await load(),v=s.cur,r=await kept(v,'drawing.html');if(!r)return fetch(e.request);if(e.resultingClientId){s.who[e.resultingClientId]=[v.t,Date.now()];e.waitUntil(store());}return r;}
 async function openFile(e,p){const s=await load(),w=s.who[e.clientId],v=w&&[s.cur,...s.old].find(x=>x&&x.t===w[0]);
   if(v){const r=await kept(v,p,e.request);if(r)return r;}
   /* a page that did not start from the kept copies (the very first visit) reads the site, and the kept copy when the site does not answer */
@@ -111,7 +113,7 @@ self.addEventListener('activate',e=>e.waitUntil((async()=>{
   if(ON){await self.clients.claim();return;}
   await caches.delete(FILES);await caches.delete(META);await self.registration.unregister();})()));
 if(ON)self.addEventListener('fetch',e=>{const q=e.request;if(q.method!=='GET'||!q.url.startsWith(ROOT))return;const p=q.url.slice(ROOT.length).replace(/[?#].*$/,'');
-  if(q.mode==='navigate'){if(p===''||p==='index.html')e.respondWith(openPage(e).catch(()=>fetch(q)));return;}
+  if(q.mode==='navigate'){if(p===''||p==='index.html')e.respondWith(openPage(e).catch(()=>fetch(q)));else if(p==='drawing.html')e.respondWith(openWin(e).catch(()=>fetch(q)));return;}
   if(q.cache==='reload')return;/* the page asks for the live file itself */
   const f=p===''?'index.html':p;if(mine(f))e.respondWith(openFile(e,f).catch(()=>fetch(q)));});
 

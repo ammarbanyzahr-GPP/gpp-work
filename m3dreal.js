@@ -292,7 +292,7 @@ export function createReal(H) {
         default: return sp(K.STEEL, RAL[7040]); }
       // landscaping (234699): colours of tiles, kerbs, leaves and the walkway cover are not on the drawing, so assumed; barrier posts RAL 1003 / 9005 (220024)
       case 'LSC': switch (it.xk) {
-        case 'grass': case 'interlock': { const no = sp(K.HIDE, '#ffffff'), kerb = sp(K.CONC, '#c9c5bb'); return it.xk === 'grass' ? fc(no, sp(K.GRASS, '#7a8f58'), no) : fc(kerb, s.f === 1.12 ? kerb : sp(K.BLOCK, '#b3aa9c'), no); }
+        case 'grass': case 'interlock': case 'gravel': { const no = sp(K.HIDE, '#ffffff'), kerb = sp(K.CONC, '#c9c5bb'); if (it.xk === 'gravel') return s.f ? sp(K.GALV, GALV) /* grating and the toe plates of its openings */ : fc(sp(K.GRAVEL, '#a29b90'), null, no); if (it.xk === 'interlock' && s.f && s.f !== 1.12) return no; /* in the ground: buried part of the kerb and its lean concrete, sand fill */ return it.xk === 'grass' ? fc(no, sp(K.GRASS, '#7a8f58'), no) : fc(kerb, s.f === 1.12 ? kerb : sp(K.BLOCK, '#b3aa9c'), no); }
         case 'tree': case 'shrub': return s.lf ? sp(K.LEAF, s.fw ? '#b8437f' : it.xk === 'shrub' ? '#58773f' : '#86966c') : s.pit ? fc(sp(K.HIDE, '#ffffff'), sp(K.EARTH, '#86705a'), sp(K.HIDE, '#ffffff')) : sp(K.WOOD, it.xk === 'shrub' ? '#8a6d50' : '#b5a68f');
         case 'walkway': return s.f === 1.1 ? sp(K.RIB, '#e6e2d6') : sp(K.STEEL, RAL[7047]); case 'barrier': return s.k === 't' ? sp(K.BANDS, '#f2a900') : fc(sp(K.HIDE, '#ffffff'), sp(K.CONC, CONCRETE), sp(K.HIDE, '#ffffff')); }
         return sp(K.CONC, CONCRETE);

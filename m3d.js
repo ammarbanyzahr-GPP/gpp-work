@@ -1311,7 +1311,7 @@ export function create(A) {
     walk, get walking() { return wk.on; }, wk, look, get real() { return real(); },
     paint(it) { for (const x of it.m || [it]) { const r = REC.get(x); if (r) paintRec(r); } inval(); },
     sel() { drawHl(); }, ls() { root.classList.toggle('lasso', !!A.lassoOn); drawHl(); }, labs() { inval(); },
-    _dbg: { A, REC, LVL, M, B, ctx, names, pick, proj, place, scene, camera, renderer, get FUR() { return FUR; }, furAt, get RL() { return RL; }, get GRA() { return GRA; }, get GRW() { return GRW; }, get FEN() { return FEN; }, get GRT() { return GRT; }, get RMN() { return RMN; }, get NEW() { return NEW; } }
+    _dbg: { A, REC, LVL, M, B, ctx, names, pick, proj, place, scene, camera, renderer, get FUR() { return FUR; }, furAt, get DIS() { return DIS; }, disAt, get RL() { return RL; }, get GRA() { return GRA; }, get GRW() { return GRW; }, get FEN() { return FEN; }, get GRT() { return GRT; }, get RMN() { return RMN; }, get NEW() { return NEW; } }
   };
   window.__g3 = api;                                           // handle for checks from the console
   return api;

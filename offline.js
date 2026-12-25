@@ -12,6 +12,24 @@
   const can=!!SW&&!!window.caches&&(/\.github\.io$/.test(location.hostname)||ls('gpp-sw')==='1');
   let off=false;
 
+  /* ---- 0. is there internet? The browser's own word (navigator.onLine) is only a first guess: an Android app can be told "no network" while there is one (power saving), and a phone can have a network that carries nothing.
+     What counts is whether a server answers. Every request to one of our servers reports here (seen); after one that failed, and when the browser reports a change, the site and the storages are asked for something tiny (ask). A slow line that still
+     answers is not "offline" (Ammar, 25 Dec: "The app say that it is offline, even though I do have Internet connection").
+     When the line is back after such an answer, everything that waits for the browser's event 'online' is told by the same event ---- */
+  const net0=window.GPPNet={up:null,/* true, false, null = not known yet */
+    hosts:[],/* other servers of ours, next to the site itself (index.html) */
+    get on(){return net0.up===null?navigator.onLine!==false:net0.up;},
+    seen(ok){if(ok){okAt=Date.now();set(true);}else net0.ask();},
+    ask(){return asking||(asking=(async()=>{const t0=Date.now(),ac=new AbortController(),t=setTimeout(()=>ac.abort(),20000);
+      try{await Promise.any(['config.js',...net0.hosts].map((u,i)=>fetch(u,{method:i?'GET':'HEAD',mode:i?'no-cors':'same-origin',cache:'no-store',signal:ac.signal})));set(true);}catch(_){if(okAt<t0)set(false);}finally{clearTimeout(t);ac.abort();asking=null;}return net0.up;})());},
+    onChange(f){nCbs.push(f);}};
+  let asking=null,askT=0,okAt=0,told=false;const nCbs=[];
+  function set(v){const was=net0.up;net0.up=v;clearTimeout(askT);if(!v)askT=setTimeout(()=>{if(!document.hidden)net0.ask();},10000);if(was===v)return;for(const f of nCbs)try{f();}catch(err){console.warn(err);}
+    if(v&&was===false&&!told)dispatchEvent(new Event('online'));}
+  addEventListener('offline',()=>net0.ask());addEventListener('online',e=>{if(e.isTrusted){told=true;/* the browser has told everybody already */net0.ask().finally(()=>{told=false;});}});
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden&&(net0.up===false||navigator.onLine===false))net0.ask();});
+  if(navigator.onLine===false)net0.ask();
+
   /* one question to the worker; onP(n, all) reports a download. No sign of life for a while = 'no answer' */
   const ask=(msg,onP)=>new Promise((ok,no)=>{const w=SW.controller;if(!w)return no(new Error('no answer'));const ch=new MessageChannel();let t=0;
     const wait=ms=>{clearTimeout(t);t=setTimeout(()=>{ch.port1.close();no(new Error('no answer'));},ms);};wait(20000);
@@ -34,7 +52,7 @@
 
   /* ---- entries that wait to be sent: path -> {n number, at, v record, b the record it was changed from, del, bad = why the server refused it, mem = could not be stored on the device}.
      A path is a record (status/…), pic:<path> a photo to upload, or unpic:<path> a photo to delete ---- */
-  const Q=new Map();let chain=Promise.resolve(),T=null,live=false,running=null,more=false,retry=0,cbs=[],bc=null;
+  const Q=new Map();let chain=Promise.resolve(),T=null,live=false,cbs=[],bc=null;
   const num=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
   const tellAll=()=>{for(const f of cbs)try{f();}catch(err){console.warn(err);}};
   const inLine=f=>{const p=chain.then(f);chain=p.catch(()=>{});return p;};
@@ -52,19 +70,30 @@
   const picsOf=e=>{const v=e.v||{};return[].concat(v.a||[],v.ph||[]).map(a=>Q.get('pic:'+a)).filter(Boolean);},holds=e=>picsOf(e).length>0,isBad=e=>!!e.bad||picsOf(e).some(x=>x.bad);
   /* the status of an item and its day records belong together: they are compared with the same saved record, so they are sent in one go */
   const itemOf=p=>p.startsWith('status/')?p.slice(7):p.startsWith('day/')?p.slice(15):null;
-  async function sendAll(){
-    await readQ().catch(()=>{});
-    for(const[p,e]of[...Q].filter(([p,e])=>/^(un)?pic:/.test(p)&&!e.bad).sort((a,b)=>a[1].at-b[1].at)){const a=p.slice(p.indexOf(':')+1);
-      try{if(p.startsWith('un'))await T.unpic(a);else{const b=await pic(a);if(!b){await done(p,e.n);continue;}await T.pic(a,b);}await done(p,e.n);tellAll();}catch(err){if(isNet(err))throw err;await refuse(p,e.n,err&&err.message);tellAll();}}
-    for(let one=false;;){const A=[...Q].filter(([p,e])=>!/^(un)?pic:/.test(p)&&!e.bad&&!holds(e)).sort((a,b)=>a[1].at-b[1].at);if(!A.length)break;
-      const L=A.slice(0,one?1:40),I=new Set(L.map(([p])=>itemOf(p)).filter(Boolean));for(const x of A)if(!L.includes(x)&&I.has(itemOf(x[0])))L.push(x);const N=L.map(([p,e])=>[p,e.n]);
+  /* Two lanes, side by side: the records (statuses, tags, issues: a few hundred bytes each) and the photos (200 to 300 KB each). On a weak line one photo can take minutes, and until 25 Dec every status had to wait behind it */
+  async function sendRecs(){
+    await readQ().catch(()=>{});let max=recs.f?8:40,late=null;const skip=new Set();
+    for(;;){const A=[...Q].filter(([p,e])=>!isPic(p)&&!e.bad&&!holds(e)&&!skip.has(p+e.n)).sort((a,b)=>a[1].at-b[1].at);if(!A.length)break;
+      const L=A.slice(0,max),I=new Set(L.map(([p])=>itemOf(p)).filter(Boolean));for(const x of A)if(!L.includes(x)&&I.has(itemOf(x[0])))L.push(x);const N=L.map(([p,e])=>[p,e.n]);
       try{const R=await T.docs(L.map(([p,e])=>[p,{...e}]));for(const[p,n]of N)await done(p,n,R.get(p));T.sent(N.map(([p])=>[p,R.get(p)]));tellAll();}
-      catch(err){if(isNet(err))throw err;if(!one){one=true;continue;}/* one refused entry does not hold up the others */for(const[p,n]of N)await refuse(p,n,err&&err.message);tellAll();}}}
-  const lock=f=>navigator.locks&&navigator.locks.request?navigator.locks.request('gpp-send',{ifAvailable:true},l=>l?f():undefined):f();/* two windows of the app never send at the same time */
-  function kick(){if(!live||!T||!me)return Promise.resolve();if(running){more=true;return running;}clearTimeout(retry);
-    if(![...Q.values()].some(e=>!e.bad)){keep.net=true;return Promise.resolve();}
-    running=(async()=>{try{do{more=false;await lock(sendAll);}while(more);keep.net=true;if(bc)bc.postMessage('sent');}catch(err){if(!isNet(err))console.warn('sending',err);keep.net=false;}
-      finally{running=null;if([...Q.values()].some(e=>!e.bad&&!holds(e)))retry=setTimeout(kick,20000);tellAll();}})();tellAll();return running;}
+      catch(err){if(isNet(err)&&!(err.status>=500))throw err;if(max>1){max=1;continue;}/* one refused entry does not hold up the others */
+        if(isNet(err)){late=err;for(const[p,n]of N)skip.add(p+n);continue;}/* the database has trouble with this one: later */for(const[p,n]of N)await refuse(p,n,err&&err.message);tellAll();}}
+    if(late)throw late;}
+  async function sendPics(){
+    await readQ().catch(()=>{});let late=null;const skip=new Set();
+    for(;;){const x=[...Q].filter(([p,e])=>isPic(p)&&!e.bad&&!skip.has(p+e.n)).sort((a,b)=>a[1].at-b[1].at)[0];if(!x)break;const[p,e]=x,a=p.slice(p.indexOf(':')+1);
+      try{if(p.startsWith('un'))await T.unpic(a);else{const b=await pic(a);if(b)await T.pic(a,b,f=>{pct=f;tellAll();},tries.get(p)||0);}await done(p,e.n);tries.delete(p);recs.kick();/* its record may go now */}
+      catch(err){if(!isNet(err))await refuse(p,e.n,err&&err.message);else{tries.set(p,(tries.get(p)||0)+1);if(!await net0.ask())throw err;late=err;skip.add(p+e.n);/* there is internet, but this photo did not get through: the next one, then this one again */}}
+      finally{pct=0;tellAll();}}
+    if(late)throw late;}
+  const isPic=p=>/^(un)?pic:/.test(p),tries=new Map();let pct=0;
+  const lock=(name,f)=>navigator.locks&&navigator.locks.request?navigator.locks.request(name,{ifAvailable:true},l=>l?f():undefined):f();/* two windows of the app never send the same at the same time */
+  /* f = failures in a row; a lane that fails tries again after 5, 10, 20 s, and at once when the line is back */
+  const lane=(name,job,has)=>{const L={on:null,more:false,f:0,t:0,why:'',kick(){if(L.on){L.more=true;return L.on;}clearTimeout(L.t);if(!live||!T||!me||!has())return Promise.resolve();
+      L.on=(async()=>{try{do{L.more=false;await lock(name,job);}while(L.more);L.f=0;L.why='';if(bc)bc.postMessage('sent');}catch(err){L.f++;L.why=String(err&&err.message||'');if(!isNet(err))console.warn('sending',err);}
+        finally{L.on=null;if(has())L.t=setTimeout(L.kick,Math.min(20000,L.f?2500*2**L.f:20000));tellAll();}})();tellAll();return L.on;}};return L;};
+  const recs=lane('gpp-send',sendRecs,()=>[...Q].some(([p,e])=>!isPic(p)&&!e.bad&&!holds(e))),pics=lane('gpp-pics',sendPics,()=>[...Q].some(([p,e])=>isPic(p)&&!e.bad));
+  function kick(){return Promise.all([recs.kick(),pics.kick()]);}
   addEventListener('online',()=>kick());document.addEventListener('visibilitychange',()=>{if(!document.hidden)kick();});
   async function pic(a){const r=await rd('pic',me.uid+'|pic:'+a);return r?new Blob([await unseal(r)],{type:'image/jpeg'}):null;}
 
@@ -82,7 +111,7 @@
 
     /* ---- 2. sign-in ---- */
     ok:false,/* the browser's database works and somebody is signed in */
-    net:true,/* did the last sending work? */
+    get net(){return net0.on;},/* is there internet? */
     /* the person signed in on this device, if the browser still has his sign-in: {uid, email, role, key}. The app opens with it at once and checks it as soon as there is internet */
     async me(){if(!window.indexedDB||!window.crypto||!crypto.subtle)return null;let t=null;for(const k of Object.keys(localStorage))if(/^sb-.+-auth-token$/.test(k))try{t=JSON.parse(localStorage.getItem(k));}catch(_){}
       if(!t||!t.user||!t.refresh_token)return null;const m=await rd('me','me');if(!m||m.uid!==t.user.id||!m.key||Date.now()-m.at>KEEP_DAYS*864e5)return null;const l=await rd('me','lk:'+m.uid);if(!l)return null;
@@ -120,7 +149,8 @@
     async dropBad(){for(const[p,e]of[...Q].filter(([,e])=>isBad(e)))await done(p,e.n);tellAll();},
     onChange(f){cbs.push(f);},
     /* what a person calls an entry: a mark on an item, a photo, a tag, an issue */
-    get waiting(){let n=0,bad=0;for(const[p,e]of Q)if(/^(status|photos|tags|todo)\//.test(p)){n++;if(isBad(e))bad++;}return{n,bad,busy:!!running,mem:[...Q.values()].some(e=>e.mem),storing:[...Q.values()].some(e=>!e.stored&&!e.mem)};}
+    get waiting(){let n=0,bad=0;for(const[p,e]of Q)if(/^(status|photos|tags|todo)\//.test(p)){n++;if(isBad(e))bad++;}const P=[...Q].filter(([p,e])=>p.startsWith('pic:')&&!e.bad);
+      return{n,bad,busy:!!(recs.on||pics.on),pics:P.length,pct:pics.on?pct:0,/* photos that wait, and how much of the first one has gone, 0 to 1 */since:Math.min(...[...Q.values()].filter(e=>!e.bad).map(e=>e.at)),/* since when the oldest entry waits */fails:Math.max(recs.f,pics.f),why:recs.why||pics.why,mem:[...Q.values()].some(e=>e.mem),storing:[...Q.values()].some(e=>!e.stored&&!e.mem)};}
   };
 
   /* ---- 3. documents. Kept in the browser's cache gpp-docs in pieces of 4 MB, so a lost line costs one piece and not the file. The address of a piece says everything about it:
@@ -165,9 +195,9 @@
         if(todo.length){const need=todo.reduce((a,q)=>a+Math.min(PIECE,q.t-q.p*PIECE),0);dBig=need>3e7;try{const q=await navigator.storage.estimate();if(q.quota-q.usage<need){dState('full');return;}}catch(_){}marks=[];dState('load');let bad=null,again=false;const hold=new Map();
           const work=async()=>{while(!bad&&!sig.aborted){const q=todo.shift();if(!q)return;
               if(cell()&&!want().cell){bad={cell:true};return;}
-              try{await dPiece(q,sig);f=0;hold.delete(q.name);if(dRun==='net')dState('load');if(full(q.name,q.e))await wipe(q.name,e=>e!==q.e);dTell();}
+              try{await dPiece(q,sig);net0.seen(true);f=0;hold.delete(q.name);if(dRun==='net')dState('load');if(full(q.name,q.e))await wipe(q.name,e=>e!==q.e);dTell();}
               catch(err){if(sig.aborted)return;if(err.gone)continue;if(err.old){again=true;continue;}if(err.full){bad=err;return;}
-                todo.unshift(q);f++;if(f>2||navigator.onLine===false)dState('net');await back(Math.min(60000,2000*2**Math.min(f,5)));}}};
+                todo.unshift(q);f++;if(f>2||!await net0.ask())dState('net');await back(Math.min(60000,2000*2**Math.min(f,5)));}}};
           await Promise.all([work(),work(),work()]);if(sig.aborted)return;if(bad&&bad.full){dState('full');return;}if(bad||again)continue;}
         /* everything is there: files that the storage no longer has, or has in a newer version, go. (A list that lost half of its files is not believed) */
         if(L.size*2>D.size)for(const name of[...D.keys()])if(!L.has(name))await wipe(name,()=>true);
@@ -197,7 +227,7 @@
     async find(name){if(!window.caches)return null;await dRead();if(!D.has(name)&&!dAc){D=null;await dRead();}/* another window may have fetched it */const m=D.get(name);if(!m)return null;const l=dL&&dL.get(name),L=[...m].filter(([,x])=>whole(x)),h=L.find(([e])=>l&&e===l[1])||L[L.length-1];if(!h)return null;const[e,x]=h;
       return{e,async bytes(){const c=await caches.open(DC),A=[];for(let p=0;p<x.n;p++){const r=await c.match(dUrl(name,e,p,x.n,x.t));if(!r){x.got.delete(p);throw new Error('not kept');}A.push(new Uint8Array(await r.arrayBuffer()));}if(A.length===1)return A[0];const b=new Uint8Array(x.t);let o=0;for(const a of A){b.set(a,o);o+=a.length;}return b;}};},
     /* the version the storage has now, or null when nobody can tell within three seconds */
-    async tag(name){if(!base||navigator.onLine===false)return null;if(dL&&Date.now()-dLT<600000&&dL.has(name))return dL.get(name)[1];const ac=new AbortController(),t=setTimeout(()=>ac.abort(),3000);
+    async tag(name){if(!base||!net0.on)return null;if(dL&&Date.now()-dLT<600000&&dL.has(name))return dL.get(name)[1];const ac=new AbortController(),t=setTimeout(()=>ac.abort(),3000);
       try{const r=await fetch(base+'/'+encodeURIComponent(name)+'.enc',{method:'HEAD',cache:'no-store',signal:ac.signal});return r.ok&&tagOf(r)||null;}catch(_){return null;}finally{clearTimeout(t);}},
     /* an opened document stays. r = the answer it came with */
     async keep(name,r,b){try{if(!window.caches)return;await dRead();const l=dL&&dL.get(name),h=tagOf(r),e=/^[0-9a-f]{32}(-\d+)?$/.test(h)?h:l&&l[0]===b.length?l[1]:'?'+b.length;/* only the storage's own mark says which version it is, not that of a copy on another address */if(full(name,e))return;await wipe(name,x=>x===e);await(await caches.open(DC)).put(dUrl(name,e,0,1,b.length),new Response(b));note(name,e,0,1,b.length);await wipe(name,x=>x!==e);dTell();}catch(err){console.warn('document not kept',err);}},

@@ -450,6 +450,8 @@ body.v3d #m3{display:block}body.v3d svg#map{visibility:hidden}
 #m3u text{stroke:none;dominant-baseline:central}#m3u .un{fill:light-dark(hsl(var(--uh) 55% 32%),hsl(var(--uh) 60% 75%));opacity:.34;letter-spacing:.04em}#m3u .uq{fill:light-dark(hsl(var(--uh) 55% 32%),hsl(var(--uh) 60% 75%));opacity:.4}
 #m3u .gn,#m3u .en,#m3u .bn,#m3u .zn{fill:light-dark(rgb(15 23 42/.55),rgb(248 250 252/.4));letter-spacing:.04em}
 #m3w text{font-size:11px;fill:#dc2626;stroke:var(--map);stroke-width:3px;text-anchor:start}#m3w circle{fill:#dc2626;stroke:#fff;stroke-width:1.5px}
+/* the "NEW" markers (newmark.js): violet, the one colour that neither the progress colours nor the warnings, the selection or the GPS dot use */
+#m3n rect,#m3n circle{fill:#7c3aed;stroke:#fff;stroke-width:1.5px}#m3n path{fill:none;stroke:#7c3aed;stroke-width:2px}#m3n text{font-size:11px;fill:#fff;stroke:none;dominant-baseline:central;letter-spacing:.03em}
 #m3me .dot{fill:#2f6fed;stroke:#fff;stroke-width:2.5px}#m3me .cal{fill:none;stroke:#d97a2b;stroke-width:2px}
 #m3p{fill:rgba(217,122,43,.14);stroke:#d97a2b;stroke-width:2px;stroke-dasharray:6 4}
 #m3msg{position:absolute;inset:0;z-index:1;display:flex;align-items:center;justify-content:center;padding:24px;text-align:center;color:var(--mute);font-size:15px}#m3msg[hidden]{display:none}
@@ -903,7 +905,7 @@ function placeLabels(){
 }
 /* The flat map is only shown where 3D cannot start, so its items and tags (19,000 elements, and a second or more to place the tags) are drawn the first time the Map tab opens. Until then an item has no it.el. */
 let mapDrawn=false;
-function drawMap(){if(mapDrawn||!items.length)return;mapDrawn=true;drawItems();if(sel&&sel.el){sel.el.classList.add('sel');sel.el.parentNode.appendChild(sel.el);}for(const it of lsSel)if(it.el)it.el.classList.add('ls');lockUpd();}
+function drawMap(){if(mapDrawn||!items.length)return;mapDrawn=true;drawItems();if(sel&&sel.el){sel.el.classList.add('sel');sel.el.parentNode.appendChild(sel.el);}for(const it of lsSel)if(it.el)it.el.classList.add('ls');}
 function drawLabs(){if(g3)g3.labs();if(!mapDrawn)return;placeLabels();let b='';for(const it of items3){if(it.L){const L=it.L,y=-L.y;b+=`<text class="lab t-${it.ty}${it.pb?' pb':''}${it.rw?' rw':''}${it.ty==='PIPE'?' pt':''}${it.fix||it.tagT?' fx':''}" data-k="${key(it.id)}" x="${L.x}" y="${y}" font-size="${L.h}" text-anchor="${L.j===1?'middle':'start'}" dominant-baseline="${L.j===0?'alphabetic':'central'}"${L.r?` transform="rotate(${-L.r} ${L.x} ${y})"`:''}>${esc(txtOf(it))}</text>`;}}$('labs').innerHTML=b;}
 function drawItems(){
   const gi=$('items'),gl=$('labs');let a='',b='';

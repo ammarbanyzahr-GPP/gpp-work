@@ -2,7 +2,7 @@
 // Ammar 25 Dec: "add other desplins items for information", then "make them show only in the all layer, and in realistic, give them their realistic representation".
 // Loaded by m3d.js the first time the All layer is shown. The items come from their own encrypted file dis.enc:
 //   T: [[kind, w, d, h (mm), name, rating, height text of the drawing, [the kind's own numbers]]]
-//   B: [{b: building or area, f: level the heights are measured from, dc: discipline, src: [[drawing and sheet, key of the drawing file, page]], rm: [room item ids],
+//   B: [{id: name of the group (never changed), b: building or area, f: level the heights are measured from, dc: discipline, src: [[drawing and sheet, key of the drawing file, page]], rm: [room item ids],
 //        p: [[type, E, N, rotation, height above f (mm), 1 on hold + 2 outdoors, source, tag, room]]}]
 // Pieces of one type share one shape (instanced). The drawings give place, height, type and tag; the body is a typical one, the pop-up says so.
 // An item stands with its back to +y (the wall) and faces -y, x is to the right, z is up, metres; z = 0 is the printed height: the ceiling face for ceiling lights, the lower edge for hung lights, the middle for wall items.
@@ -115,5 +115,7 @@ export function create(X) {
   function hide() { if (!pop.classList.contains('on')) return; pop.classList.remove('on'); room = cur = null; if (window.backDone) window.backDone('dis'); }
   addEventListener('keydown', e => { if (e.key === 'Escape' && pop.classList.contains('on')) { hide(); e.stopPropagation(); } }, true);
   const tipOf = h => [h.T[4], h.p[7], nice(roomOf(h))].filter(Boolean).join(' · ') + ' · for information only';
-  return { load, tick, theme, look, pick, show, hide, tipOf, get ready() { return !!D; }, kindOf: i => D.T[i][0], G, KIND, geometry };
+  // for the "NEW" markers (newmark.js): one entry per group, with its place; the id of a group must stay the same from publish to publish
+  const marks = () => G.map(g => { const [e0, n0, e1, n1] = g.box, y = g.L.flatMap(q => [...q.at].filter((_, i) => i % 3 === 1)), y0 = Math.min(...y), y1 = Math.max(...y), bb = [e0 - E0, y0, N0 - n1, e1 - E0, y1, N0 - n0], c = [0, 1, 2].map(i => (bb[i] + bb[i + 3]) / 2), wide = bb[3] - bb[0] > bb[5] - bb[2]; return { id: 'DIS-' + g.b.id, ty: 'DIS', rec: { k: 'eq', bb, c, sk: wide ? [bb[0], c[1], c[2], bb[3], c[1], c[2]] : [c[0], c[1], bb[2], c[0], c[1], bb[5]] } }; });
+  return { load, marks, tick, theme, look, pick, show, hide, tipOf, get ready() { return !!D; }, kindOf: i => D.T[i][0], G, KIND, geometry };
 }

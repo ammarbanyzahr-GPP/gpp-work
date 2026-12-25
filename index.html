@@ -1210,14 +1210,16 @@ function showPop(it,cx,cy){
 new ResizeObserver(()=>{const p=$('pop');if(innerWidth<=600||!p.style.top)return;const y=Math.max(8,$('mapwrap').clientHeight-p.offsetHeight-8);if(parseFloat(p.style.top)>y)p.style.top=y+'px';}).observe($('pop'));
 /* Standard drawings that apply to an item kind. Files: drawings/std-<no>-pdf.enc, one copy each.
    Matched by what each IFC standard drawing covers (1. Drawings/01. General Notes and 02. Standard Drawings). */
-const STD={230012:['Paving','02'],220024:['Bollard and Crash Barrier','01'],230041:['Civil General Notes','02'],230056:['Concrete Protection','04'],230051:['Reinforcement Details','02'],230053:['Anchor Bolts','01'],230043:['Manholes','04'],230044:['Catch Basin','03'],230042:['Valve Pits','03'],230007:['Concrete Trench and Cover','02'],234649:['Duct Bank Structure Details','01'],240004:['Architecture Notes, Symbols and Legends','01'],240005:['Block Wall Details','01'],240006:['Water Proofing Details','01'],240007:['Floor','01'],240008:['Isolation Joint Details','01'],240009:['Skirting Details','01'],240010:['Raise Floor Details','02'],230011:['Roads','02'],230014:['Storm Water Drain Ditch','04'],230015:['Fire Proofing on Equipment Supports','01'],230054:['Insert Plates','01'],220016:['Ladder, Safety Cages and Handrail Self Closing Gate','02'],220018:['Grating Details and Openings in Gratings','02']};
+const STD={230012:['Paving','02'],220024:['Bollard and Crash Barrier','01'],230041:['Civil General Notes','02'],230056:['Concrete Protection','04'],230051:['Reinforcement Details','02'],230053:['Anchor Bolts','01'],230043:['Manholes','04'],230044:['Catch Basin','03'],230042:['Valve Pits','03'],230007:['Concrete Trench and Cover','02'],234649:['Duct Bank Structure Details','01'],240004:['Architecture Notes, Symbols and Legends','01'],240005:['Block Wall Details','01'],240006:['Water Proofing Details','01'],240007:['Floor','01'],240008:['Isolation Joint Details','01'],240009:['Skirting Details','01'],240010:['Raise Floor Details','02'],230011:['Roads','02'],230014:['Storm Water Drain Ditch','04'],230015:['Fire Proofing on Equipment Supports','01'],230054:['Insert Plates','01'],220016:['Ladder, Safety Cages and Handrail Self Closing Gate','02'],220018:['Grating Details and Openings in Gratings','02'],
+  220011:['Structural Steel General Notes','01'],220012:['Legend for Steel Structure','01'],220014:['Stairways and Guard Rail','01'],220015:['Crossover Structure and Foundation','01'],220031:['Bolted Moment Connections','01'],220032:['Bolted Shear Connections','01'],220033:['Bolted Vertical Bracing Connections','02'],220034:['Bolted Horizontal Bracing Connections','02'],220035:['Welded Shear and Moment Connections','02'],220036:['Welded Vertical Bracing','02'],220037:['Welded Horizontal Bracing','02'],230059:['Fire Proofing on Structural Steel','04']};
 function stdOf(it){const t=it.ty,st=(it.st||[])[0]||'',C=[230056,230051,230041];
+  if(it.stl)return it.sd||[];/* steel: the standards that its own structure drawing refers to */
   switch(t){
     case'MH':return[230043,...C];case'CB':return[230044,...C];case'VAP':return[230042,...C];
     case'CT':case'ICT':return[230007,...C];case'EDB':case'IDB':return[234649,230056,230041];
     case'PIPE':case'PPS':return[230041];
     case'FND':return it.pav?[230012,...C]:it.eq?[230056,230051,230053,230041]:C;
-    case'COL':if(it.pit)return[220018,230041];case'BM':case'SLB':return[230051,230041];
+    case'COL':case'BM':case'SLB':return[230051,230041];
     case'PAR':return[230051,240006,230041];case'RPD':return[230051,240008,240006,230041];
     case'AWL':case'ADR':case'AWN':return[240005,240004];
     case'ARM':return[240007,240009,.../rais/i.test(it.info||'')?[240010]:[],240005,240004];
@@ -1232,7 +1234,7 @@ const MAR={570001:['Steel Bars · Alshatea Co.','01','IFC'],570002:['Mix Design 
 const MST={600042:['Roads & Paving Construction','01','IFC'],600009:['Excavation and Backfilling','02','IFC'],600011:['Concrete Pouring','02','IFC'],600013:['Civil Foundations','01','IFC'],600014:['Tank Foundation','01','IFC'],600015:['Gas Turbine Generator Foundation','02','IFC'],600016:['Grouting Works','01','IFC'],600017:['HDPE Geomembrane Installation','01','IFC'],600018:['Building Works','01','IFC'],600022:['UG Piping Installation','01','IFC']};
 function refOf(it){const t=it.ty,M=[],S=[],has=(...a)=>a.includes(t),st=it.st||[],bn=it.bn||'';
   const fnd=t==='FND',tank=fnd&&st.some(x=>/Ring Wall|Sand Asphalt/.test(x)),liner=fnd&&st.includes('HDPE Liner'),gtg=fnd&&/^GTG [A-E]$/.test(bn),bld=/Building|Complex|Canteen|Workshop|Fire Station/.test(bn);
-  const pit=has('MH','CB','VAP'),tr=has('CT','ICT'),db=has('EDB','IDB'),sup=has('COL','BM','SLB','PAR','RPD')&&!it.pit,cb=t==='LSC'&&it.xk==='barrier',conc=pit||tr||db||fnd||sup||cb||t==='PPS',rc=pit||tr||fnd||sup||cb;
+  const pit=has('MH','CB','VAP'),tr=has('CT','ICT'),db=has('EDB','IDB'),sup=has('COL','BM','SLB','PAR','RPD')&&!it.stl,cb=t==='LSC'&&it.xk==='barrier',conc=pit||tr||db||fnd||sup||cb||t==='PPS',rc=pit||tr||fnd||sup||cb;
   if(conc)M.push(570002,570007,570235,570237);
   if(rc)M.push(570001,570003,570004,570005,570332);
   if(fnd)M.push(570335,570038);
@@ -1244,8 +1246,8 @@ function refOf(it){const t=it.ty,M=[],S=[],has=(...a)=>a.includes(t),st=it.st||[
   if(has('MH','CB'))M.push(570209,570257);
   if(has('CB','VAP'))M.push(570251,570253);
   if(tr)M.push(570258);
-  if(tr||has('SLB','COL')&&!it.pit)M.push(570213);
-  if(has('SLB','COL')&&!it.pit)M.push(570034,570278);
+  if(tr||has('SLB','COL')&&!it.stl)M.push(570213);
+  if(has('SLB','COL')&&!it.stl)M.push(570034,570278);
   if(pit||tr||db||fnd)M.push(570022,570023,570024,570301);
   if(fnd||sup||tr)M.push(570016,570017);
   if(conc)M.push(570124,570112,570113,570330);
@@ -1266,15 +1268,15 @@ function stdOpen(on){$('psl').hidden=!on;$('pdw').setAttribute('aria-expanded',o
 /* every drawing of an item: its own drawing (or its building's foundation drawing) first, then the standard drawings */
 let popDr=[];
 function drwOf(it){const L=[],sh=r=>String(r||'').replace(/^IQ-GMP-\d+-CPE1-/,'');
-  if(it.dr)L.push({t:'Item drawing',r:sh(it.dr.ref),own:1,b:{name:it.dr.ref,dr:it.dr}});
+  if(it.dr)L.push({t:it.stl&&/-(22\d|2346)\d+ /.test(it.dr.ref)?'Steel structure drawing':'Item drawing',r:sh(it.dr.ref),own:1,b:{name:it.dr.ref,dr:it.dr}});
   else if(isX(it)&&!['COL','BM','SLB','PAR','RPD'].includes(it.ty)){const f=fdnB.find(x=>x.b.name===it.bn);if(f&&f.b.dr)L.push({t:'Foundation drawing',r:sh(f.b.dr.ref),own:1,b:f.b});}
   if(it.ty==='PPS'&&(it.dr||{}).pdf!=='230079-pdf')L.push({t:'Pipe Protection Slab Schedule and Details',r:'230079 rev 01',b:{name:'Pipe Protection Slab Schedule and Details',dr:{pdf:'230079-pdf',ref:'IQ-GMP-10-CPE1-230079 rev 01'}}});
-  for(const n of stdOf(it)){const s=STD[n];L.push({t:s[0],r:n+' rev '+s[1],b:{name:'Standard drawing · '+s[0],dr:{pdf:'std-'+n+'-pdf',ref:'IQ-GMP-10-CPE1-'+n+' rev '+s[1]}}});}
+  for(const n of stdOf(it)){const s=STD[n];if(s)L.push({t:s[0],r:n+' rev '+s[1],b:{name:'Standard drawing · '+s[0],dr:{pdf:'std-'+n+'-pdf',ref:'IQ-GMP-10-CPE1-'+n+' rev '+s[1]}}});}
   return L;}
-function stdShow(it){const D=drwOf(it),[M,S]=refOf(it);popDr=[...D,...M,...S];$('pdw').hidden=!popDr.length;stdOpen(false);
+function stdShow(it){const D=drwOf(it),[M,S]=refOf(it),T=it.stl?D.splice(D.filter(d=>d.own).length):[];/* T: the steel standards, up to 13, stay closed under one heading */popDr=[...D,...T,...M,...S];$('pdw').hidden=!popDr.length;stdOpen(false);
   const row=(d,i)=>'<button type="button" data-i="'+i+'"'+(d.own?' class="own"':'')+'><b>'+esc(d.t)+'</b><span>'+esc(d.r)+'</span></button>';
   const grp=(L,o,h)=>L.length?'<button type="button" class="hdg" aria-expanded="false"><b>'+h+'</b><span>'+L.length+'</span></button><div class="grp" hidden>'+L.map((d,i)=>row(d,o+i)).join('')+'</div>':'';
-  $('psl').innerHTML=D.map(row).join('')+grp(M,D.length,'Material approvals')+grp(S,D.length+M.length,'Method statements');}
+  const n=D.length+T.length;$('psl').innerHTML=D.map(row).join('')+grp(T,D.length,'Steel standards')+grp(M,n,'Material approvals')+grp(S,n+M.length,'Method statements');}
 $('pdw').addEventListener('click',()=>{const on=$('psl').hidden;if(on){popMore(false);tdPopOpen(false);}stdOpen(on);});
 $('psl').addEventListener('click',e=>{const h=e.target.closest('button.hdg');if(h){const g=h.nextElementSibling,on=g.hidden;g.hidden=!on;h.setAttribute('aria-expanded',on);if(on)g.scrollIntoView({block:'nearest'});return;}const b=e.target.closest('button[data-i]');if(!b)return;const d=popDr[+b.dataset.i];if(!d)return;openDrawing(d.b);});
 function hidePop(){if(!popIt)return;popIt=null;$('pop').classList.remove('on');backDone('pop');}

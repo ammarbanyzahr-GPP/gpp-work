@@ -19,7 +19,7 @@ import java.io.FileNotFoundException;
  * app has passed it that file's address with a read grant.
  */
 public class Files extends ContentProvider {
-    static final String AUTH = "com.gppwork.app.files";
+    static final String AUTH = BuildConfig.APPLICATION_ID + ".files";
 
     static File dir(Context c) {
         File d = new File(c.getCacheDir(), "out");

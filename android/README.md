@@ -5,6 +5,13 @@ cannot do: sharing the daily report with all its photos to WhatsApp in one go, s
 the phone, and installing a newer version of itself. The page talks to the app through
 `window.GPPNative` (see `../native.js`).
 
+Since version 3 it also has the camera part of the site camera view (`../ar.js`, `../arapp.js`):
+
+- `Ar` starts and stops it (camera permission, Google Play Services for AR, coming back to the app).
+- `ArCoreEye` follows the phone with ARCore; `ArView` draws the camera picture under the page and, over it, the list of shapes the page sends. What is shown and how it is lined up is all in the page.
+- ARCore is optional: the app installs and runs on phones without it, and nothing of it runs before the button is pressed.
+- The debug build (`gradle assembleLinkDebug`, installed beside the real app as `com.gppwork.app.test`) has a made-up camera, `src/debug/.../ArFake`, for phones without one such as the emulator. The page moves it with `GPPFake.set(x, y, z, turn, look)`.
+
 Changes to the site reach the app straight away. Only changes to this folder need a new build.
 
 There are two versions of the same app, both signed with the same key:

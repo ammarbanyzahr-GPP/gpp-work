@@ -298,7 +298,10 @@ export function create(A) {
         for (const t of it.tl || (it.pn == null && z1 - z0 > 1.8 ? [(z1 - z0) / 2] : [])) { const zm = z0 + t; /* tl: transoms, metres above the sill */ bx(o, hz, a0 + fw, a1 - fw, cm - 0.04, cm + 0.04, zm - 0.022, zm + 0.022, { f: 0.72, part: 1 }); } } }
     else if (it.ty === 'ADR') z1 = Math.min(F + 2.1, H.top); else if (it.ty === 'AWN') { z0 = Math.min(F + 0.9, H.top - 0.4); z1 = Math.min(F + 2.1, H.top - 0.1); }
     if (!P.length) { if (it.ev) P.push({ k: 'x', rings: polys, eo: 1, z0, z1 }); else for (const r of polys) P.push({ k: 'x', rings: [r], z0, z1 }); }
-    if (it.ty === 'AWL' && !it.fn && it.fz == null) { const t = +(LB[it.bn] || {}).toc; if (t < F && F - t < 0.2) { for (const p of P) if (Math.abs(p.z0 - F) < 1e-6) p.z0 = t; if (Math.abs(z0 - F) < 1e-6) z0 = t; } } // masonry starts on the plinth beam, not at the finished floor
+    // the foot of a wall: foot() moves the solids that start at level a down to b, sloping ones (k h) with their corners
+    const foot = (a, b) => { for (const p of P) if (Math.abs(p.z0 - a) < 1e-6) { p.z0 = b; if (p.k === 'h') p.p = p.p.map(v => [v[0], v[1], Math.abs(v[2] - a) < 1e-6 ? b : v[2], v[3]]); } if (Math.abs(z0 - a) < 1e-6) z0 = b; };
+    if (it.ty === 'AWL' && !it.fn && it.fz == null) { const t = +(LB[it.bn] || {}).toc; if (t < F && F - t < 0.2) foot(F, t); } // masonry starts on the plinth beam, not at the finished floor
+    if (it.ft != null && P.length) foot(Math.min(...P.map(p => p.z0)), +it.ft); // ft: this wall or outside finish starts lower than that: a partition on the slab, a kerb in the ground, a finish that runs down to the apron
     return { P, z0, z1, as: H0.wsrc && it.ty === 'AWL' ? '' : 'wall top is typical', rows: [['top', z1], ['bottom', z0]], rm: '' }; }
   // A tree as solids: planting pit, trunk and branches (pipes) and crown (k 'b' = leafy ball: centre c, radius r across and q up). The same place always gives the same tree.
   function treeParts(s, [e, n]) { const z = +s.z, H = +s.H || 6, R = (+s.D || 4) / 2, sh = s.tr === 'shrub', P = [], rnd = (h => () => { h = Math.imul(h ^ h >>> 15, 2246822519) + 0x6d2b79f5 | 0; return (h ^ h >>> 13) >>> 0; })(Math.round(e * 97 + n * 1009)), f = () => rnd() / 4294967296;

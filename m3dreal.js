@@ -78,7 +78,7 @@ const ROOMS = {
   FPS: [[null, F(epoxy(7035), panel(1001), panel(1001))]] };                                         // 244621 sheet 6
 // outside: w = external wall finish, cl / ci = metal cladding outside / inside, rf / ri = metal roof outside / inside, wd = window frames
 const OUT = {
-  ADM: { w: P(9003, K.STONE), wd: 7047 }, LAB: { w: P(9003, K.STONE), wd: 7047 }, CAN: { w: P(1014), wd: 9002 }, FS: { w: P(9003), wd: 9002 },
+  ADM: { w: P(9003, K.STONE), wd: 7047 }, LAB: { w: P(9003, K.STONE), wd: 7047 }, CAN: { w: P(1014), wd: 9002 }, FS: { w: P(9003), wd: 9002, fs: 1489.4 /* the garage south of it is sheeted on bare concrete */ },
   MW: { w: P(9003, K.STONE), cl: 9010, ci: 9010, rf: 9010, ri: 9010, wd: 9002 }, LOG: { w: P(9003, K.STONE), cl: 9010, ci: 9010, rf: 9010, ri: 9010, wd: 9002 },
   CHEM: { w: P(1014, K.STONE), cl: 7035, ci: 1015, rf: 7035, ri: 1001, wd: 9002 }, WST: { w: P(7035), cl: 7035, ci: 1015, rf: 7035, ri: 1001, wd: 9002 },
   TEL: { w: P(7035, K.RIB), d: [K.STONE, RAL[9003], 100.45], cl: 7035, ci: 1015, rf: 7035, ri: 1001, wd: 9002 }, FPS: { w: P(7035), cl: 7035, ci: 1001, rf: 7035, ri: 1001, wd: 9002 } };
@@ -306,7 +306,8 @@ export function createReal(H) {
       case 'COL': case 'BM': return o ? sp(K.ROOM, CONCRETE, m) : sp(K.CONC, CONCRETE);
       // concrete trenches: precast covers with the colour marking of standard 230007 sheet 5 (red electrical, green instrument and telecom; the drawing gives no RAL number, so the shades are assumed), seal in the joints; steel cover plates in buildings
       case 'CT': case 'ICT': if (s.jt) return sp(K.SCREED, '#3a3936'); if (s.pt) return sp(K.CONC, /^ICT/.test(it.id) || ty === 'ICT' ? '#4f8a5b' : '#a8443a'); if (s.cv) return it.cv ? sp(K.GALV, '#8f9699') : sp(K.CONC, '#c0bcb2'); return sp(K.CONC, CONCRETE);
-      case 'FND': if (s.ly) return s.ly === 'b' ? sp(K.CONC, '#cfcabd') : sp(K.EARTH, '#c3a87c'); /* lean concrete, compacted granular fill */ if (it.ext === 'drain' && s.tn === 1) return sp(K.GALV, '#8e9496'); if (it.ext === 'step' && /ranite/.test(it.info || '')) return fc(sp(K.CONC, CONCRETE), sp(K.TILE, '#a19d97')); return sp(it.gs && !it.pav ? K.SCREED : K.CONC, it.pav ? '#bab6ad' : CONCRETE);
+      case 'FND': if (s.ly) return s.ly === 'b' ? sp(K.CONC, '#cfcabd') : sp(K.EARTH, '#c3a87c'); /* lean concrete, compacted granular fill */ if (it.ext === 'drain' && s.tn === 1) return sp(K.GALV, '#8e9496'); if (it.ext === 'step' && /ranite/.test(it.info || '')) return fc(sp(K.CONC, CONCRETE), sp(K.TILE, '#a19d97')); if (o && !o.cl && !it.gs && !it.ext) { /* plinth beams and pedestals of the concrete buildings: outside the plaster and paint of the wall run down over them to the apron (244601 rev 03 sheet 11, detail 1) */ const a = sp(K.ROOM, o.w[1], m), b = sp(K.CONC, CONCRETE), M0 = MAPS[m]; return (nx, ny, nz, x, y, z) => M0 && Math.abs(ny) < 0.5 && -z + N0 > (o.fs || 0) && idAt(M0, x + E0 + nx * 0.45, -z + N0 - nz * 0.45) === M0.out ? a : b; }
+        return sp(it.gs && !it.pav ? K.SCREED : K.CONC, it.pav ? '#bab6ad' : CONCRETE);
       case 'PIPE': { const t = (it.pp && it.pp.mat) || ''; return sp(K.PAINT, /PVC/.test(t) ? '#a9adb0' : /^PP-R/.test(t) ? '#8fb49a' : /GRE|GRP/.test(t) ? '#c9b98c' : '#6f7780'); }   // pipe colours are not on the drawings: assumed
       default: return sp(K.CONC, CONCRETE); } }
 

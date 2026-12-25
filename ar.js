@@ -16,7 +16,7 @@ import * as THREE from './vendor/three/three.module.min.js';
 const FGL = 100, CUT = 6 /* side of the cut in the ground, m */, NEAR = 45 /* items within this distance are drawn, m */, DRIFT = 0.005 /* of the way walked; shown doubled, so 1 % */;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), hyp = Math.hypot;
 // kind -> [name, colour]. On hold = grey, as everywhere in the app; red is kept for warnings
-const KIND = { EDB: ['Electrical duct bank', '#ffa21f'], IDB: ['Instrument duct bank', '#c58bff'], CT: ['Cable trench', '#ffe14a'], ICT: ['Instrument trench', '#bccb45'], PIPE: ['Pipe', '#3ec8ff'], MH: ['Manhole', '#49e59d'], CB: ['Catch basin', '#49e59d'], VAP: ['Valve pit', '#ff8ad3'], PPS: ['Pipe protection slab', '#a5dcea'], FND: ['Foundation', '#ece5d8'] }, HOLD = '#a9afb8';
+const KIND = { EDB: ['Electrical duct bank', '#ffa21f'], IDB: ['Instrument duct bank', '#c58bff'], CT: ['Cable trench', '#ffe14a'], ICT: ['Instrument trench', '#bccb45'], PIPE: ['Pipe', '#3ec8ff'], MH: ['Manhole', '#49e59d'], CB: ['Catch basin', '#49e59d'], DCH: ['Drain channel', '#49e59d'], VAP: ['Valve pit', '#ff8ad3'], PPS: ['Pipe protection slab', '#a5dcea'], FND: ['Foundation', '#ece5d8'] }, HOLD = '#a9afb8';
 
 /* ================= the sums, without screen or phone (also used by the test) ================= */
 // marks: [{m: [x, y, z] in the model, a: [x, y, z] in the phone's world, s: expected aim error (m), sv: the same for the height or null, w: way walked when it was taken}].

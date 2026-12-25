@@ -52,8 +52,9 @@ async function encBytes(name){const why=[];let miss=0,off=0;const K=o.docs,key=a
       step='sent something else';const d=await dec(b);
       dBad.delete(r.h);if(K)K.keep(name,x,b);return d;
     }catch(e){if(r.site)continue;off++;dBad.set(r.h,Date.now()+600000);why.push(r.h+': '+step);}}
-  const e=new Error(navigator.onLine===false?'this document is not on this device yet, and there is no internet':miss?'the drawing file is missing':off?'this phone or network does not let the app reach the drawing storage':'the drawing could not be loaded');
-  e.help=navigator.onLine===false?'Open it once with internet and it stays on this device. "Download all documents" (tap the person icon) brings all of them.':off&&!miss?'Try mobile data or another Wi-Fi. If a VPN, ad blocker or security app is on, switch it off for this app.':'';e.why=why.join('\n');throw e;}}
+  const none=window.GPPNet?!await Promise.race([GPPNet.ask(),new Promise(r=>setTimeout(r,5000,GPPNet.on))]):navigator.onLine===false;
+  const e=new Error(none?'this document is not on this device yet, and there is no internet':miss?'the drawing file is missing':off?'this phone or network does not let the app reach the drawing storage':'the drawing could not be loaded');
+  e.help=none?'Open it once with internet and it stays on this device. "Download all documents" (tap the person icon) brings all of them.':off&&!miss?'Try mobile data or another Wi-Fi. If a VPN, ad blocker or security app is on, switch it off for this app.':'';e.why=why.join('\n');throw e;}}
 /* the reason in full on the empty page, with a way to try again: the header line is too short for it on a phone */
 function dvFail(b,e){const d=document.createElement('div');d.className='dverr';d.setAttribute('role','alert');const add=(t,x)=>{if(!x)return;const n=document.createElement(t);n.textContent=x;d.appendChild(n);return n;};
   const m=e&&e.message||'error';add('b','The drawing did not open');add('p',m[0].toUpperCase()+m.slice(1)+'.');add('p',e&&e.help);add('button','Try again').addEventListener('click',()=>{if(dvB===b)openDrawing(b);});add('small',e&&e.why);$('dvb').replaceChildren(d);}

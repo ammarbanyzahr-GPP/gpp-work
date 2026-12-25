@@ -94,9 +94,9 @@ const within=(p,ms)=>Promise.race([p.then(()=>true,()=>true),sleep(ms).then(()=>
 /* opening the app. Any address of the page (also ?ar=1, the site camera view) gets the same page */
 async function openPage(e){const s=await load();
   /* three openings in a row that never got as far as the plan: something kept is broken, so this one comes from the site and everything is fetched again */
-  if(s.cur&&s.tries>=3&&navigator.onLine!==false){try{const r=await fetch(e.request);if(r.ok){s.cur=null;s.old=[];s.tries=0;await caches.delete(FILES);await store();return r;}}catch(_){}}
+  if(s.cur&&s.tries>=3){try{const r=await fetch(e.request);if(r.ok){s.cur=null;s.old=[];s.tries=0;await caches.delete(FILES);await store();return r;}}catch(_){}}
   if(!s.cur)return fetch(e.request);
-  if(navigator.onLine!==false&&Date.now()-asked>20000){const u=update();e.waitUntil(u.catch(()=>{}));if(!await within(u,CHECK)&&found)await within(u,WAIT-CHECK);}
+  if(Date.now()-asked>20000){/* without a look at navigator.onLine: Android can say "no network" while there is one, and without a network the question fails at once anyway */const u=update();e.waitUntil(u.catch(()=>{}));if(!await within(u,CHECK)&&found)await within(u,WAIT-CHECK);}
   const v=s.cur,r=await kept(v,'index.html');if(!r)return fetch(e.request);
   s.tries++;if(e.resultingClientId)s.who[e.resultingClientId]=[v.t,Date.now()];e.waitUntil(store());return r;}
 /* the window of a drawing: the app that opens it has looked for a newer version already, so it comes at once */

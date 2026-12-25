@@ -358,15 +358,12 @@ export function create(A) {
           rows.push([it.cv ? 'steel cover plates' : 'cover slabs', null, n]); }
         P.H = H; break; }
       case 'PIPE': return null;                                  // placed afterwards, between the structures they join
-      case 'FEX': { const bof = b && b.bof != null ? b.bof : 98; z1 = FGL; z0 = Z ? Z[0] : bof - 0.05 - ((b && b.fl) || 0.3); if (!Z && !(b && b.bof != null)) as = 'formation level taken as EL +97.650 (typical: bottom of footing EL +98.000, 50 mm blinding, 300 mm structural fill)';
-        rows.push(['ground', z1], ['formation (under the structural fill)', z0]); all(z0, z1, { open: 1 }); break; }
       case 'FND': {
         if (it.gs && Z) { z0 = Z[0]; z1 = Z[Z.length - 1]; all(z0, z1); rows.push(['top of slab', z1], ['underside of slab', z0]); break; }
         if (it.pb) { z1 = Z ? Z[1] : elOf(info); if (z1 == null) { z1 = (b && b.toc) || 100.24; as = 'top level typical'; } let d = Z ? Z[1] - Z[0] : sz ? +sz[2] / 1000 : null; const mk = /\b(PB\d+[A-Z]?)\b/.exec(info); if (d == null && b && mk) d = tabD(b.pb, mk[1], it.id);
           if (d == null && b && b.pbd) { d = b.pbd; if (!b.pb || Object.keys(b.pb).length > 1) as += (as ? '; ' : '') + 'beam mark not read, depth of the typical plinth beam (' + d.toFixed(2) + ' m) used'; } if (d == null) { d = 0.6; as += (as ? '; ' : '') + 'beam depth of 0.60 m assumed'; } z0 = z1 - d; all(z0, z1); break; }
         if (/containment pit/i.test(info) && polys.length > 1) { const bot = elOf(info), sl = /(\d{3})\s*mm base slab/.exec(info); z0 = Z ? Z[0] : bot != null ? bot : b && b.bof != null ? b.bof : 98; z1 = Z ? Z[1] : (b && b.toc) || FGL + 0.15; const st = sl ? +sl[1] / 1000 : 0.4;
           const srt = polys.slice().sort((p, q) => Math.abs(area(q)) - Math.abs(area(p))), out = ccw(clean(srt[0]), true), wt = /(\d{3})\s*mm walls/.exec(info), q = offset(out, wt ? +wt[1] / 1000 : 0.25); P.push({ k: 'x', rings: [out], z0, z1: z0 + st }); if (q) P.push({ k: 'x', rings: [out, q], z0: z0 + st, z1 }); rows.push(['top of walls', z1], ['top of base slab', z0 + st], ['bottom', z0]); break; }
-        if (it.bf) { z0 = Z ? Z[0] : (b && b.bof != null ? b.bof : 98) + ((b && b.t) || 0.5); z1 = Z ? Z[1] : FGL; if (!Z && !(b && b.bof != null)) as = 'fill shown from the top of the footings up to ground level'; rows.push(['ground', z1], ['top of the footings', z0]); all(z0, z1); break; }
         const bof = Z ? Z[0] : b && b.bof != null ? b.bof : null, r0 = polys[0]; let t = Z && Z.length > 2 ? Z[1] - Z[0] : fthk(b, r0), toc = Z ? Z[Z.length - 1] : b && b.toc != null ? b.toc : null;
         z0 = bof != null ? bof : 98; if (bof == null) as = 'bottom of footing assumed at EL +98.000';
         if (t == null && b && b.t) t = b.t; if (t == null) { t = 0.5; as += (as ? '; ' : '') + 'thickness of ' + t.toFixed(2) + ' m is typical'; }
@@ -395,6 +392,13 @@ export function create(A) {
     if (!rows.length) rows.push(['top', z1], ['bottom', z0]);
     return { P, z0, z1, as, rows, rm: it.zr ? String(it.zr) : '', ...(P.H ? { H: P.H } : {}) /* H: plain solids for the selection outline, where the drawn ones are many */ };
   }
+  // Blinding and structural fill under a foundation (Ammar, 25 Dec: "model the blinding layer and the structural fill below the foundations"): it.ly = [{n, d: [top, bottom], r: [outline, ...holes]}, ...],
+  // d = metres below the underside of the concrete, n = b blinding, f structural fill, e the fill inside a tank ring wall. The outlines come from the foundation details, cut where two foundations meet
+  // (ly.py, project files gpp-hosting/earthwork-merge: to be run again when a footing changes its outline or level). Drawn after the concrete of the item, each layer in the colour of its own stage.
+  // They are only drawn: levels() and vol() know the concrete alone.
+  const LYN = { b: 'Blinding', f: 'Structural Fill', e: 'Engineering Fill' };
+  function layers(it, L) { if (!it.ly || !it.ly.length) return L; const P = L.P.slice(), lo = {}; for (const y of it.ly) { const z0 = L.z0 - y.d[1]; P.push({ k: 'x', rings: y.r, z0, z1: L.z0 - y.d[0], part: 1, ly: y.n, f: y.n === 'b' ? 1.3 : 0.72 }); lo[y.n] = Math.min(z0, lo[y.n] ?? 1e9); }
+    return { ...L, P, rows: [...L.rows, ...(lo.b ? [['underside of blinding', lo.b]] : []), ...(lo.f ? [['underside of structural fill', lo.f]] : [])] }; }
   // Concrete quantity of one item in m³, from the same solids the 3D view draws: {q, as} (as = what was assumed), or null when the item is not concrete.
   // Chambers (manholes, catch basins, valve pits) are counted as base + walls (+ cover slab for manholes), duct banks less their ducts, trenches without their covers.
   function ringsArea(rings) { let a = 0; for (const g of nest(rings)) { a += Math.abs(area(g[0])); for (let i = 1; i < g.length; i++) a -= Math.abs(area(g[i])); } return a; }
@@ -432,13 +436,12 @@ export function create(A) {
     for (const g of by.values()) { run(g.BM, g.COL); run(g.PB, g.PED);
       for (const sl of g.SLB) { const t = sl.z1 - sl.z0; let a = 0; for (const bm of g.BM) { if (Math.abs(bm.z1 - sl.z1) > 0.06 || bm.z1 - bm.z0 <= t) continue; const c = cen(bm.rs[0].r); if (sl.rs.some(r => inPoly(c[0], c[1], r.r))) a += Math.max(0, bm.net); } if (a > 0) sub(sl.it, a * t); } }
     return DED; }
-  // vol(it) -> {q, as, k}: k 'c' = concrete m³ (structural concrete only, no blinding), k 'e' = earthwork m³ (excavation areas and backfill zones); null for pipes and steel.
+  // vol(it) -> {q, as, k}: k 'c' = concrete m³ (structural concrete only, no blinding); null for pipes and steel. The m³ of earthwork are written in the data (ewo).
   function vol(it) {
     const ty = it.ty; if (ty === 'PIPE' || it.stl || it.arc) return null;
     let L = null; try { L = levels(it); } catch (e) { return null; } if (!L || !L.P.length) return null;
     const H = L.z1 - L.z0; let q = 0, as = L.as || '';
     const add = t => { as += (as ? '; ' : '') + t; };
-    if (ty === 'FEX' || it.bf) { for (const p of L.P) if (p.k === 'x') q += ringsArea(p.rings) * Math.max(0, p.z1 - p.z0); return q > 0 ? { q, as, k: 'e' } : null; }
     if (ty === 'MH' || ty === 'CB' || ty === 'VAP') { let src = '';
       for (const p of L.P) for (const r0 of p.rings) { const r = ccw(clean(r0), true), c = chamber(it, r); let A0 = Math.abs(area(r)), w = shell(r, c.t); if (c.side) { A0 = c.side * c.side; w = A0 - (c.side - 2 * c.t) ** 2; } else if ((it.mh || {}).dc || (it.cb || {}).tr) w += cells(r, c.t);   // cross walls of double manholes and sand traps
         q += A0 * c.tb + Math.max(0, A0 - (c.hole || 0)) * c.tc + w * Math.max(0, H - c.tb - c.tc); src = c.src; }
@@ -514,8 +517,8 @@ export function create(A) {
   const ppm = () => vh / (2 * cam.dist * Math.tan(camera.fov * Math.PI / 360));
 
   /* ----- build the items ----- */
-  const GK = ['ug', 'ff', 'fp', 'fg', 'sc', 'sw', 'sr', 'fx', 'fb', 'ap', 'ar', 'at', 'au', 'ls', 'lt', 'eq', 'ew', 'et'], INF = ['eq', 'ew'] /* groups with a data file of their own, see infLoad(); et: the trees in the file of ew, which need the material of leaves */, TRANS = { fx: 0.3, fb: 0.3 };
-  const grpOf = it => it.ty === 'EQP' ? it.ew ? it.sol && it.sol[0] && it.sol[0].tr ? 'et' : 'ew' /* Early Works */ : 'eq' /* equipment: both on the All tab only */ : it.ty === 'LSC' ? (it.xk === 'grass' || it.xk === 'interlock' || it.xk === 'gravel' ? 'ls' : 'lt') /* landscaping: ground surfaces, and what stands on them */ : it.arc ? (it.fl ? 'au' /* above the ground floor: Upper floors sub-tab and All */ : (it.ty === 'ARF' && it.rz) || it.at || it.sh ? 'at' /* a roof with no concrete slab under it (Admin transformer rooms): also on the All tab, see-through like the roof slabs */ : it.ty === 'ARF' || it.ty === 'AEX' || it.ty === 'AXT' ? 'ar' : 'ap') : it.ty === 'FEX' ? 'fx' : it.ty === 'FND' ? (it.gs ? 'fg' /* grade slabs: their own Foundation sub-tab, so they do not cover the footings */ : it.bf ? 'fb' : it.pb ? 'fp' : 'ff') : it.ty === 'BM' && it.rw ? 'sw' : (it.ty === 'COL' || it.ty === 'BM') ? 'sc' : (it.ty === 'SLB' || it.ty === 'PAR' || it.ty === 'RPD') ? 'sr' : 'ug';
+  const GK = ['ug', 'ff', 'fp', 'fg', 'sc', 'sw', 'sr', 'ap', 'ar', 'at', 'au', 'ls', 'lt', 'eq', 'ew', 'et'], INF = ['eq', 'ew'] /* groups with a data file of their own, see infLoad(); et: the trees in the file of ew, which need the material of leaves */;
+  const grpOf = it => it.ty === 'EQP' ? it.ew ? it.sol && it.sol[0] && it.sol[0].tr ? 'et' : 'ew' /* Early Works */ : 'eq' /* equipment: both on the All tab only */ : it.ty === 'LSC' ? (it.xk === 'grass' || it.xk === 'interlock' || it.xk === 'gravel' ? 'ls' : 'lt') /* landscaping: ground surfaces, and what stands on them */ : it.arc ? (it.fl ? 'au' /* above the ground floor: Upper floors sub-tab and All */ : (it.ty === 'ARF' && it.rz) || it.at || it.sh ? 'at' /* a roof with no concrete slab under it (Admin transformer rooms): also on the All tab, see-through like the roof slabs */ : it.ty === 'ARF' || it.ty === 'AEX' || it.ty === 'AXT' ? 'ar' : 'ap') : it.ty === 'FND' ? (it.gs ? 'fg' /* grade slabs: their own Foundation sub-tab, so they do not cover the footings */ : it.pb ? 'fp' : 'ff') : it.ty === 'BM' && it.rw ? 'sw' : (it.ty === 'COL' || it.ty === 'BM') ? 'sc' : (it.ty === 'SLB' || it.ty === 'PAR' || it.ty === 'RPD') ? 'sr' : 'ug';
   const B = {}, M = {}, REC = new Map();
   function tris(rings) { const c = rings[0]; if (rings.length === 1) { if (c.length === 3) return { v: c, f: [[0, 1, 2]] };
       if (c.length === 4) { const s = i => { const a = c[i], b = c[(i + 1) % 4], d = c[(i + 2) % 4]; return (b[0] - a[0]) * (d[1] - b[1]) - (b[1] - a[1]) * (d[0] - b[0]) > 0; }; if (s(0) === s(1) && s(1) === s(2) && s(2) === s(3)) return { v: c, f: [[0, 1, 2], [0, 2, 3]] }; } }
@@ -626,7 +629,7 @@ export function create(A) {
     for (const s of L.P) { if (INF.includes(k) && s.part) continue; /* equipment can have hundreds of small parts: only its body answers a near miss */ if (s.k === 'v') { const a = s.p[0], b = s.p[s.p.length - 1]; sk.push(...W(a[0], a[1], a[2]), ...W(b[0], b[1], b[2])); } else if (s.k === 'm') continue; else if (s.k === 't') { for (let i = 1; i < s.p.length; i++) sk.push(...W(...s.p[i - 1]), ...W(...s.p[i])); const m = s.p[Math.floor((s.p.length - 1) / 2)], n = s.p[Math.ceil((s.p.length - 1) / 2)]; if (!s.part) c = W((m[0] + n[0]) / 2, (m[1] + n[1]) / 2, (m[2] + n[2]) / 2 + s.r); }
       else if (!s.part) { const r = clean(s.rings[0]); for (let i = 0; i < r.length; i++) { const q = r[(i + 1) % r.length]; sk.push(...W(r[i][0], r[i][1], s.z1), ...W(q[0], q[1], s.z1)); } } }
     if (!c) { const q = box(it.g.flatMap(g => g.p)); let e = (q[0] + q[2]) / 2, n = (q[1] + q[3]) / 2; const r0 = it.g.find(g => g.k === 'p'); if (r0 && !it.ev && it.g.length === 1 && !inPoly(e, n, r0.p)) { const i = inner(ccw(clean(r0.p), true)); e = i[0]; n = i[1]; } c = W(e, n, L.z1); }
-    REC.set(it, { it, k, v0, vn, P: FP, pv, bb, sk: new Float32Array(sk), c, flat: it.ty === 'FEX' || it.ty === 'SLB' || it.ty === 'ARM' || !!it.bf || !!it.gs || k === 'ls' }); }
+    REC.set(it, { it, k, v0, vn, P: FP, pv, bb, sk: new Float32Array(sk), c, flat: it.ty === 'SLB' || it.ty === 'ARM' || !!it.gs || k === 'ls' }); }
   /* ----- steel frames (it.fr): plates as instances, see the section notes at the top ----- */
   const FRV = `attribute vec3 iA; attribute vec3 iB; attribute vec4 iU; attribute vec4 iP; attribute vec2 iQ; uniform float uGrow;
     #ifdef REAL
@@ -726,7 +729,7 @@ export function create(A) {
      - cull() picks, before every picture, the records in the view, leaves out those smaller than a third of a pixel, and takes round shapes with fewer sides where that moves their outline by less than a third of a pixel.
      Neighbours in the index are drawn together, so the whole plant is still drawn with a few calls. See-through groups keep the order of the items (it shows where two of them overlap).
      New item kinds and solids need nothing for this. A group whose items change after build() must come through geoOf() again, as the equipment does. */
-  const PLAIN = new Set(['fx', 'fb', 'sr', 'fg', 'at', 'ls']), CELL = 40;
+  const PLAIN = new Set(['sr', 'fg', 'at', 'ls']), CELL = 40;
   // for each vertex an earlier one of the same solid with the same place and shade, or itself; it is looked for among the 15 before it
   function same(b) { const P = b.pos, S = b.sh, I = new Uint32Array(b.n); for (const { a, z } of b.Q) for (let v = a, i = a * 3; v < z; v++, i += 3) { const x = P[i], y = P[i + 1], w = P[i + 2], s = S[v]; let f = v; for (let u = v - 1, j = i - 3, e = Math.max(a, v - 15); u >= e; u--, j -= 3) if (P[j] === x && P[j + 2] === w && P[j + 1] === y && S[u] === s) { f = I[u]; break; } I[v] = f; } return I; }
   // The index of a group is made after the first picture that shows the group (until then all of it is drawn), one group at a time, so a tab opens without waiting for it.
@@ -787,11 +790,11 @@ export function create(A) {
 
   function build() { TJ = null;
     for (const k of GK) B[k] = new Buf(true); linkPeds();
-    const structs = []; for (const it of A.items) { if (it.ty === 'PIPE' || it.arc) continue; if (it.stl && it.fr) { try { recordFr(it); } catch (e) { console.warn('3D steel', it.id, e); } continue; } let L = null; try { L = levels(it); } catch (e) { console.warn('3D levels', it.id, e); } if (!L) continue; record(it, L); if ((it.ty === 'MH' || it.ty === 'CB' || it.ty === 'VAP') && it.g.length) structs.push({ it, b: box(it.g.flatMap(g => g.p)) }); }
+    const structs = []; for (const it of A.items) { if (it.ty === 'PIPE' || it.arc) continue; if (it.stl && it.fr) { try { recordFr(it); } catch (e) { console.warn('3D steel', it.id, e); } continue; } let L = null; try { L = levels(it); } catch (e) { console.warn('3D levels', it.id, e); } if (!L) continue; record(it, layers(it, L)); if ((it.ty === 'MH' || it.ty === 'CB' || it.ty === 'VAP') && it.g.length) structs.push({ it, b: box(it.g.flatMap(g => g.p)) }); }
     for (const it of A.items) if (it.ty === 'PIPE') { let L = null; try { L = pipeLevels(it, structs); } catch (e) { console.warn('3D pipe', it.id, e); } if (L) record(it, L); }
     for (const it of A.items) if (it.arc) { let L = null; try { L = levels(it); } catch (e) { console.warn('3D arch', it.id, e); } if (L) record(it, L); }
     for (const k of GK) { const g = geoOf(k);
-      const t = TRANS[k], m = new THREE.Mesh(g, new THREE.MeshBasicMaterial(t ? { vertexColors: true, transparent: true, opacity: t, depthWrite: false, side: THREE.DoubleSide } : { vertexColors: true })); m.renderOrder = t ? 5 : 1; m.frustumCulled = false; m.userData.pm = m.material; M[k] = m; scene.add(m);
+      const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true })); m.renderOrder = 1; m.frustumCulled = false; m.userData.pm = m.material; M[k] = m; scene.add(m);
       // faces that lie in one plane (a column flush with a wall, a concrete wall against blockwork) used to flicker into each other in a comb pattern up close:
       // the structure is drawn a hair in front: columns and beams first, then the grey plan columns (set at the start), then concrete walls, then the rest
       const po = { sc: 3, sw: 1, ls: 1 }[k]; if (po) { m.material.polygonOffset = true; m.material.polygonOffsetFactor = -po; m.material.polygonOffsetUnits = -po * 2; } }
@@ -806,11 +809,15 @@ export function create(A) {
   }
   let ghost = null;
   const tc = new THREE.Color();
-  function colour(it) { if (it.inf) return tc.set(dark() ? '#7d848e' : '#a3a9b2'); /* shown for information only: always grey */ if (it.hold) return tc.set('#8a9099'); if (A.locked(it)) return tc.set(dark() ? '#3b4a63' : '#c3cedc'); const p = A.prog(it.s); return tc.setHSL(Math.round(p * 230) / 360, (p > .35 && p < .65 ? 70 : 80) / 100, (p > .3 && p < .6 ? 40 : 48) / 100, THREE.SRGBColorSpace); }
-  function paintRec(r) { if (r.fr) return; /* steel frames: one colour for all, see frTheme() */ const b = B[r.k], c = colour(r.it), op = !!r.it.op, fk = r.it.ty === 'ARM' ? 0.55 : !op && (r.it.ty === 'ADR' || r.it.ty === 'AWN') ? 1.25 : 1, cr = Math.min(1, c.r * fk + (fk > 1 ? 0.12 : 0)), cg = Math.min(1, c.g * fk + (fk > 1 ? 0.12 : 0)), cb = Math.min(1, c.b * fk + (fk > 1 ? 0.12 : 0)), col = b.col, sh = b.sh, put = (i, x, y, z) => { col[i] = x >= 1 ? 65535 : x * 65535 + 0.5; col[i + 1] = y >= 1 ? 65535 : y * 65535 + 0.5; col[i + 2] = z >= 1 ? 65535 : z * 65535 + 0.5; };
-    for (let v = r.v0, e = r.v0 + r.vn; v < e; v++) { const s = sh[v]; if (s < 0) put(v * 4, -s * (0.55 + cr * 0.1), -s * (0.76 + cg * 0.1), -s * (0.95 + cb * 0.1)); /* glass: light blue with a little of the item colour */
-      else if (s >= 10) { /* door leaf or shutter: half the item colour, half the material (1 steel grey, 2 timber) */ const tm = s >= 20, q = s - (tm ? 20 : 10), tr = tm ? 0.74 : 0.8, tg = tm ? 0.54 : 0.82, tb = tm ? 0.34 : 0.85; put(v * 4, q * (cr + tr) / 2, q * (cg + tg) / 2, q * (cb + tb) / 2); } else put(v * 4, cr * s, cg * s, cb * s); }
+  function colour(it) { if (it.inf) return tc.set(dark() ? '#7d848e' : '#a3a9b2'); /* shown for information only: always grey */ if (it.hold) return tc.set('#8a9099'); return hue(A.prog(it.s)); }
+  function hue(p) { return tc.setHSL(Math.round(p * 230) / 360, (p > .35 && p < .65 ? 70 : 80) / 100, (p > .3 && p < .6 ? 40 : 48) / 100, THREE.SRGBColorSpace); }
+  function paintRec(r) { if (r.fr) return; /* steel frames: one colour for all, see frTheme() */ let v = r.v0; const it = r.it;
+    if (it.ly && !it.inf && !it.hold) r.P.forEach((s, i) => { if (!s.ly) return; const a = i ? r.pv[i - 1] : r.v0, p = A.stage(it, LYN[s.ly]); if (p == null) return; if (a > v) paintSpan(r, v, a, colour(it)); paintSpan(r, a, r.pv[i], hue(p)); v = r.pv[i]; });   // blinding and structural fill: the state of their own stage
+    if (r.v0 + r.vn > v) paintSpan(r, v, r.v0 + r.vn, colour(it));
     const at = M[r.k].geometry.attributes.color; at.addUpdateRange(r.v0 * 4, r.vn * 4); /* only this item's part goes to the graphics chip again */ at.needsUpdate = true; }
+  function paintSpan(r, v0, e, c) { const b = B[r.k], op = !!r.it.op, fk = r.it.ty === 'ARM' ? 0.55 : !op && (r.it.ty === 'ADR' || r.it.ty === 'AWN') ? 1.25 : 1, cr = Math.min(1, c.r * fk + (fk > 1 ? 0.12 : 0)), cg = Math.min(1, c.g * fk + (fk > 1 ? 0.12 : 0)), cb = Math.min(1, c.b * fk + (fk > 1 ? 0.12 : 0)), col = b.col, sh = b.sh, put = (i, x, y, z) => { col[i] = x >= 1 ? 65535 : x * 65535 + 0.5; col[i + 1] = y >= 1 ? 65535 : y * 65535 + 0.5; col[i + 2] = z >= 1 ? 65535 : z * 65535 + 0.5; };
+    for (let v = v0; v < e; v++) { const s = sh[v]; if (s < 0) put(v * 4, -s * (0.55 + cr * 0.1), -s * (0.76 + cg * 0.1), -s * (0.95 + cb * 0.1)); /* glass: light blue with a little of the item colour */
+      else if (s >= 10) { /* door leaf or shutter: half the item colour, half the material (1 steel grey, 2 timber) */ const tm = s >= 20, q = s - (tm ? 20 : 10), tr = tm ? 0.74 : 0.8, tg = tm ? 0.54 : 0.82, tb = tm ? 0.34 : 0.85; put(v * 4, q * (cr + tr) / 2, q * (cg + tg) / 2, q * (cb + tb) / 2); } else put(v * 4, cr * s, cg * s, cb * s); } }
 
   /* ----- context: roads, unit areas, buildings, GTG foundations, architecture plans ----- */
   const ctx = {};
@@ -971,13 +978,13 @@ export function create(A) {
     set(ctx.wall, dk ? '#a9b6c9' : '#7c8aa0'); set(ctx.colm, dk ? '#f1f5f9' : '#1e293b'); set(ctx.par, dk ? '#a9b6c9' : '#94a3b8'); set(ctx.ol, dk ? '#cbd5e1' : '#475569', 0.7); set(ctx.dl, dk ? '#fbbf24' : '#b45309'); set(ctx.glass, dk ? '#60a5fa' : '#3b82f6'); set(ctx.leaf, dk ? '#fbbf24' : '#b45309');
     set(ctx.gtg, dk ? '#2a3c6c' : '#c9d1e2', 0.24); set(ctx.gtge, dk ? '#9aa4bb' : '#5a6275', 0.32);   // GTG foundation outlines: a faint watermark, only drawn in the Underground tab set(ctx.lp, dk ? '#9fb0c8' : '#64748b'); set(ctx.sf, dk ? '#94a3b8' : '#64748b', 0.8);
     if (ghost) { ghost.material.color.set(dk ? '#9fb4d6' : '#5b6b86'); ghost.material.opacity = dk ? 0.22 : 0.26; }
-    frTheme(); mm.col = null; if (RL) RL.look(); if (FUR) FUR.theme(); if (GRA) GRA.theme(); if (GRW) GRW.theme(); if (FEN) FEN.theme(); for (const r of REC.values()) if (A.locked(r.it)) paintRec(r); inval(); }
+    frTheme(); mm.col = null; if (RL) RL.look(); if (FUR) FUR.theme(); if (GRA) GRA.theme(); if (GRW) GRW.theme(); if (FEN) FEN.theme(); inval(); }
   // Underground and Foundation tabs: no ground surface over the items (Ammar 23 Dec: "when activating underground or foundation tab, hide the site floor"). The ground sheet, the road fill and the unit tint go; the road and unit outlines stay to show where one is.
   let nofl = false;
   function floor() { ctx.open = !!GRA && M.eq.visible; /* ditch and berm are shown */ ctx.camp = M.ew.visible && B.ew.n > 0; /* the camp ground is shown */ for (const k of ['gnd', 'rfill', 'mark', 'myel', 'cmark', 'grd', 'slope', 'dslope', 'plug', 'dip']) if (ctx[k]) ctx[k].visible = !nofl && !real() && !(k === 'plug' && ctx.open) && !((k === 'dip' || k === 'dslope') && !ctx.open) && !(k === 'cmark' && !ctx.camp); for (const o of [ctx.lid, ctx.hole]) if (o) { o.visible = !nofl && (o === ctx.lid || body.classList.contains('allv') || body.classList.contains('strv')); o.renderOrder = real() ? -3.5 : 2; } /* the realistic look has a ground of its own; this also runs when the road file arrives late, on a slow line */ if (ctx.units) for (const o of ctx.units.children) if (o.isMesh) o.visible = !nofl; }
   function tab() { const c = body.classList, all = c.contains('allv'), fdn = c.contains('fdnv'), str = c.contains('strv'), bt = c.contains('archv'), ar = bt && !fdn && !str, rfv = c.contains('rfv'), arv = c.contains('arv'), gsv = fdn && c.contains('gsv'), hasA = M.ap.geometry.attributes.position.count > 0, auv = c.contains('auv'), alv = ar && c.contains('alv') /* Landscaping sub-tab */, apl = all || (ar && !arv && !auv && !alv);
     M.ap.visible = apl; M.ar.visible = ar && arv && !all; M.at.visible = all || (ar && arv); M.au.visible = all || (ar && auv); M.ls.visible = M.lt.visible = all || alv; M.eq.visible = M.ew.visible = M.et.visible = all; if (all) infLoad('eq').then(() => infLoad('ew'));
-    M.ug.visible = !bt; if (ghost) ghost.visible = !bt && !all; /* Underground tab only */ M.fx.visible = M.ff.visible = M.fb.visible = M.fp.visible = all || (fdn && !gsv); if (wk.on) M.fx.visible = M.fb.visible = false; /* walking: no earthwork, the excavation areas and backfill zones are see-through boxes one would stand inside (Ammar 23 Dec: "hide earthwork elements in walk mode") */ M.fg.visible = all || gsv; /* Ammar 22 Dec: footings and plinth beams are one view in 3D (the Map keeps its two sub-tabs) */ M.sc.visible = all || (str && !rfv && !c.contains('wlv')); M.sw.visible = all || (str && c.contains('wlv')); /* concrete walls have their own Structural sub-tab */ M.sr.visible = all || (str && rfv);
+    M.ug.visible = !bt; if (ghost) ghost.visible = !bt && !all; /* Underground tab only */ M.ff.visible = M.fp.visible = all || (fdn && !gsv); M.fg.visible = all || gsv; /* Ammar 22 Dec: footings and plinth beams are one view in 3D (the Map keeps its two sub-tabs) */ M.sc.visible = all || (str && !rfv && !c.contains('wlv')); M.sw.visible = all || (str && c.contains('wlv')); /* concrete walls have their own Structural sub-tab */ M.sr.visible = all || (str && rfv);
     ctx.blk.visible = false; ctx.gtg.visible = ctx.gtge.visible = !bt && !all; ctx.foot.visible = ctx.edge.visible = bt || all; ctx.wall.visible = ctx.glass.visible = ctx.leaf.visible = !hasA && (ar || all); ctx.wsl.visible = false; /* the wall under and over a window is a wall piece of the walls item now */ ctx.ol.visible = ctx.dl.visible = hasA ? apl : (ar || all); ctx.colm.visible = !all && ctx.ol.visible; /* All tab: the Structural column items stand there, so no grey architectural columns */ ctx.par.visible = M.ar.visible; ctx.lp.visible = all || fdn; ctx.sf.visible = all || (str && !rfv);
     for (const k of ['sr', 'fg', 'at', 'ls']) { const sr = M[k].userData.pm; if (sr.transparent !== all) { sr.transparent = all; sr.opacity = all ? (k === 'ls' ? 0.16 /* the underground items stay readable under the paving and the grass */ : 0.4) : 1; sr.depthWrite = !all; sr.side = all ? THREE.DoubleSide : THREE.FrontSide; sr.needsUpdate = true; } M[k].renderOrder = all && !real() ? 5 : k === 'ls' && real() ? -2.5 : 1; }
     nofl = !all && (!bt || fdn); floor(); root.classList.toggle('nofl', nofl);
@@ -1025,7 +1032,6 @@ export function create(A) {
     return nb || flat || roof; }
   function pickBld(cx, cy) { const q = ray(cx, cy); let best = null, bt = 1e12; for (const x of A.blds()) { const H = bH.get(x.b) || { top: FGL + 4 }, bb = [x.e0 - E0, -0.5, -(x.n1 - N0), x.e1 - E0, H.top - FGL, -(x.n0 - N0)]; if (!hitBox(q.origin, q.direction, bb)) continue; const a = (x.e1 - x.e0) * (x.n1 - x.n0); if (a < bt) { bt = a; best = x.b; } } return best; }
   function tap(cx, cy) { const c = body.classList; let it = pick(cx, cy, A.inTab); const fu = furAt(cx, cy); if (FUR) FUR.hide(); if (fu) { if (A.desel) A.desel(); else A.hidePop(); A.hideBPop(); FUR.show(fu, cx, cy); return; }
-    if (it && it.ty === 'FND' && A.locked(it)) it = A.byId(it.fx || '') || null;
     it = T(it); if (it) { A.hideBPop(); A.select(it, false, true); A.showPop(it, cx, cy); return; }
     if (A.desel) A.desel(); else A.hidePop(); if (c.contains('archv') || c.contains('allv')) { const b = pickBld(cx, cy); if (b) A.showBPop(b, cx, cy); else A.hideBPop(); } }
 
@@ -1118,10 +1124,10 @@ export function create(A) {
   function hover(e) { const t = performance.now(); if (t - hovT < 70) return; hovT = t; if (!on) return; place(); const it = T(pick(e.clientX, e.clientY, A.inTab)), fu = furAt(e.clientX, e.clientY); A.tip(fu ? FUR.tipOf(fu) : it, e.clientX, e.clientY); }
   function lassoDraw() { $('m3p').setAttribute('d', lasso && lasso.length > 1 ? 'M' + lasso.map(q => q[0].toFixed(1) + ' ' + q[1].toFixed(1)).join('L') + 'z' : ''); }
   function lassoEnd(cx, cy, was) { const pts = lasso; lasso = null; lassoDraw(); const S = A.lsSel, mark = (it, v) => { if (v) S.add(it); else S.delete(it); if (it.el) it.el.classList.toggle('ls', v); };
-    if (was < 6) { place(); let it = T(pick(cx, cy, A.inTab)); if (it && A.lsEligible(it)) mark(it, !S.has(it)); else if (it && A.locked(it)) A.lsMsg('That footing is locked until Structural Fill is 100%.'); A.lsBar(); return; }
-    if (!pts || pts.length < 3) return; place(); let lk = 0;
-    for (const r of REC.values()) { if (!M[r.k].visible) continue; const q = proj(r.c[0], (r.bb[1] + r.bb[4]) / 2, r.c[2]); if (!q || !inPoly(q[0], q[1], pts)) continue; if (A.lsEligible(T(r.it))) mark(T(r.it), true); else if (A.locked(r.it) && (body.classList.contains('fdnv') || body.classList.contains('allv'))) lk++; }
-    A.lsBar(); A.lsMsg(lk ? lk + ' locked footings skipped (Structural Fill not 100% yet).' : ''); }
+    if (was < 6) { place(); let it = T(pick(cx, cy, A.inTab)); if (it && A.lsEligible(it)) mark(it, !S.has(it)); A.lsBar(); return; }
+    if (!pts || pts.length < 3) return; place();
+    for (const r of REC.values()) { if (!M[r.k].visible) continue; const q = proj(r.c[0], (r.bb[1] + r.bb[4]) / 2, r.c[2]); if (!q || !inPoly(q[0], q[1], pts)) continue; if (A.lsEligible(T(r.it))) mark(T(r.it), true); }
+    A.lsBar(); A.lsMsg(''); }
 
   /* ----- view buttons: walk and hide text. No zoom, north or 2D buttons (Ammar 24 Dec: "remove the highlighted buttons from the interface"): wheel, right drag and two fingers do it ----- */
   const grp = document.createElement('div'); grp.className = 'grp'; grp.id = 'g3grp';
@@ -1155,7 +1161,7 @@ export function create(A) {
     const inBld = (x, y) => P.some(b => x >= b.bb[0] && x <= b.bb[2] && y >= b.bb[1] && y <= b.bb[3] && (!b.b.ol || !b.b.ol.length || b.b.ol.some(r => inPoly(x, y, r))));
     const add = (kd, r, close) => { if (!r || r.length < 2) return; const q = box(r), cx = (q[0] + q[2]) / 2, cy = (q[1] + q[3]) / 2; if (kd !== 'p' && inBld(cx, cy)) return; const key = Math.floor(cx / CS) + ',' + Math.floor(cy / CS); let g = G.get(key); if (!g) G.set(key, g = { bb: [1e9, 1e9, -1e9, -1e9] });
       const pa = g[kd] || (g[kd] = new Path2D()); r.forEach((v, i) => i ? pa.lineTo(v[0], -v[1]) : pa.moveTo(v[0], -v[1])); if (close) pa.closePath(); g.bb = [Math.min(g.bb[0], q[0]), Math.min(g.bb[1], q[1]), Math.max(g.bb[2], q[2]), Math.max(g.bb[3], q[3])]; };
-    for (const it of A.items) { const kd = KIND[it.ty]; if (!kd || it.arc || it.bf) continue; for (const g of it.g || []) { if (g.k === 'p') add(kd, g.p, 1); else if (g.k === 'l' && kd === 'p') for (let i = 1; i < g.p.length; i++) add('p', [g.p[i - 1], g.p[i]], 0); } }
+    for (const it of A.items) { const kd = KIND[it.ty]; if (!kd || it.arc) continue; for (const g of it.g || []) { if (g.k === 'p') add(kd, g.p, 1); else if (g.k === 'l' && kd === 'p') for (let i = 1; i < g.p.length; i++) add('p', [g.p[i - 1], g.p[i]], 0); } }
     for (const g of D.gtg || []) if (g.k !== 'pit') add('c', g.p, 1);
     const pth = id => { const d = $(id) && $(id).getAttribute('d'); try { return d ? new Path2D(d) : null; } catch (_) { return null; } }, rl = pth('bg'), rf = pth('bg2');
     // names of the equipment and the GTG trains, at their foundations
@@ -1241,13 +1247,12 @@ export function create(A) {
   canvas.addEventListener('webglcontextlost', e => e.preventDefault()); canvas.addEventListener('webglcontextrestored', inval);
   const api = {
     get on() { return on; }, cam, E0, N0, redraw: inval, lvText, vol, fit, centre, me,
-    // the drawn shape of one item for the site camera view (ar.js): its triangles (pos, sh from vertex v0, vn of them, pv = where each solid of P ends), box and levels. null for steel frames
-    shape(it) { const r = REC.get(it); return r && !r.fr ? { pos: B[r.k].pos, sh: B[r.k].sh, v0: r.v0, vn: r.vn, P: r.P, pv: r.pv, bb: r.bb, L: LVL.get(it) } : null; },
+    // the drawn shape of one item for the site camera view (ar.js), a foundation without the blinding and fill under it: its triangles (pos, sh from vertex v0, vn of them, pv = where each solid of P ends), box and levels. null for steel frames
+    shape(it) { const r = REC.get(it); if (!r || r.fr) return null; const n = it.ly ? r.P.findIndex(s => s.ly) : -1; return { pos: B[r.k].pos, sh: B[r.k].sh, v0: r.v0, vn: n > 0 ? r.pv[n - 1] - r.v0 : r.vn, P: n > 0 ? r.P.slice(0, n) : r.P, pv: r.pv, bb: r.bb, L: LVL.get(it) }; },
     show() { on = true; wk.keys.clear(); const r = root.getBoundingClientRect(); if (r.width) { vw = r.width; vh = r.height; renderer.setSize(vw, vh, false); camera.aspect = vw / vh; ov.setAttribute('viewBox', `0 0 ${vw} ${vh}`); } if (!wk.on) fromMap(); /* a walker stays where it stood */ tab(); me(); inval(); },
     hide() { if (!on) return; on = false; toMap(); },
     walk, get walking() { return wk.on; }, wk, look, get real() { return real(); },
     paint(it) { for (const x of it.m || [it]) { const r = REC.get(x); if (r) paintRec(r); } inval(); },
-    lock() { for (const r of REC.values()) if (r.it.ty === 'FND') paintRec(r); inval(); },
     sel() { drawHl(); }, ls() { root.classList.toggle('lasso', !!A.lassoOn); drawHl(); }, labs() { inval(); },
     _dbg: { A, REC, LVL, M, B, ctx, names, pick, proj, place, scene, camera, renderer, get FUR() { return FUR; }, furAt, get RL() { return RL; }, get GRA() { return GRA; }, get GRW() { return GRW; }, get FEN() { return FEN; } }
   };

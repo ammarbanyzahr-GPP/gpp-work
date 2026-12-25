@@ -297,13 +297,13 @@ export function createReal(H) {
   // concrete kerb under the side sheeting of the Fire Station garage: grey RAL 7035 to the garage (244604 sheet 6, skirting), the paint of the building outside
   const kerbS = (o, m) => { const M0 = MAPS[m], a = sp(K.PAINT, RAL[7035], 15, 1); return !o || !M0 ? sp(K.CONC, CONCRETE) : (nx, ny, nz, x, y, z) => Math.abs(ny) < 0.7 && idAt(M0, x + E0 + nx * 0.45, -z + N0 - nz * 0.45) === M0.out ? pair(o.w) : a; };
   // ITR-1: finishing schedule on 243921 rev 02 sheet 5; it is not one of the buildings with a room map, so its rooms are given here
-  function itr1(it, s, ty) { const ivory = sp(K.PAINT, RAL[1015], 15, 1), conc = sp(K.CONC, CONCRETE); switch (ty) {
-    case 'AEX': case 'PAR': return sp(K.PAINT, RAL[1014]);                                                             // resin render, ivory RAL 1014
-    case 'AWL': return ivory;                                                                                          // cement plaster, emulsion paint, light ivory RAL 1015
+  function itr1(it, s, ty) { const ivory = sp(K.PAINT, RAL[1015], 15, 1), render = sp(K.PAINT, RAL[1014]), conc = sp(K.CONC, CONCRETE);
+    const wall = (nx, ny, nz, x, y, z) => { const e = x + E0 + nx * 0.2, n = -z + N0 - nz * 0.2; return e < 2046 || e > 2075 || n < 1853.4 || n > 1881.3 ? render : ivory; }; switch (ty) {   // outer faces of the building: E 2046.0 to 2075.0, N 1853.4 to 1881.3
+    case 'AEX': case 'PAR': return render;                                                                             // resin render, ivory RAL 1014
+    case 'AWL': case 'COL': case 'BM': return wall;                                                                    // cement plaster, emulsion paint, light ivory RAL 1015
     case 'ADR': return sp(K.STEEL, mul(RAL[1024], s.f === 0.45 ? 0.5 : eqs(s.f)));                                     // steel, painted ochre yellow RAL 1024 (printed for the outside doors, the inner ones taken the same)
     case 'ARM': return /Battery/.test(it.nm) ? sp(K.TILE, RAL[1001], 15, 1) : /Cylinder|HVAC/.test(it.nm) ? sp(K.EPOXY, RAL[7035], 15, 1) : sp(K.RAISED, RAL[1001], 15, 1);
-    case 'SLB': return fc(conc, sp(K.PAVER, '#bdb8ad'), ivory); case 'ARF': return fc(conc, sp(K.PAVER, '#bdb8ad'));
-    case 'COL': return ivory; } }
+    case 'SLB': return fc(conc, sp(K.PAVER, '#bdb8ad'), ivory); case 'ARF': return fc(conc, sp(K.PAVER, '#bdb8ad')); } }
   // one spec per solid s of an item: {k,...} for every face, {side, top, bot}, or a function of the face normal and centre
   function specOf(it, s, X) { const { code, o, m } = X, ty = it.ty;
     // equipment, perimeter of the GRA, Early Works, evaporation ponds. mt: ground and concrete. turf: artificial grass, court and line: playing fields of the camp. fi: finish of the part, see EQF

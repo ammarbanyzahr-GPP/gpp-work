@@ -333,7 +333,7 @@ export function create(A) {
     // Two more kinds of solid: h = [[e, n, bottom, top], ...] a sloping solid over a convex plan polygon (ramps, rafters, roof panels), t = [[e, n, level], ...] a pipe of radius d along that line (handrails, ladder rungs).
     // v = [[e, n, level, radius], ...] a body of revolution: the radius at points along one straight axis of any direction, S sides (24). First point = last point gives a ring (wind girder, kerb, flange).
     // m = [e, n, up, ...] whole millimetres from the point o = [E, N, level], i = [corner numbers, three for each triangle, anticlockwise seen from outside]: a shape taken from a 3D model.
-    // Equipment (type EQP: tanks, turbines, stacks, vessels; Ammar 24 Dec: "model any equpment that we have information about, and keep it gray for information, they will not appear in the other tabs, only in the all tab")
+    // Equipment (type EQP: tanks, turbines, stacks, vessels; Ammar 24 Dec: "model any equpment that we have information about, and keep it gray for information, they will not appear in the other tabs, only in the all tab"; grey in the Progress look only, since 25 Dec the Realistic look shows its colours, key fi)
     // is built from all of these kinds; its solids name a level only when n is given.
     // And tr = 'tree' | 'shrub': one tree at every point of p, standing on level z, H high with a crown of diameter D (landscaping, see treeParts).
     if (Array.isArray(it.sol) && it.sol.length) { const P = [], rows = []; let lo = 1e9, hi = -1e9; const seen = new Set();

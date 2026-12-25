@@ -1463,13 +1463,15 @@ async function pbFetch(path,opt={}){const session=await sess();if(!session)throw
   let j=null;try{j=await r.json();}catch(_){}if(!r.ok)throw Object.assign(new Error(j&&j.error||'photo storage error '+r.status),{status:r.status,net:r.status===401||r.status===408||r.status===429||r.status>=500||!j});return j||{};}
 /* A photo that waited goes up with XMLHttpRequest, which tells how much of it has gone. There is no limit to the whole time: at 1 KB a second a photo of 300 KB needs five minutes, and until 25 Dec it was cut off after three and started again, for ever.
    It is given up when nothing has moved for a while: a minute, and longer the larger it is (the phone may have taken in the whole photo at once and still be sending it), twice as long at each further try (n).
-   After the app was out of sight (the phone's camera) the old connection is often dead without anybody saying so, so then it is given up sooner */
+   After the app was out of sight (the phone's camera) the old connection is often dead without anybody saying so, so then it is given up sooner. The same when nothing moves while our servers answer a tiny question at once:
+   on a slow line that question would have to wait behind the photo, so the photo is not on its way at all (25 Dec: photos came 6 minutes late although others needed a few seconds) */
 async function pbPut(path,b,onP,n=0){const session=await sess();if(!session)throw Object.assign(new Error('sign in again'),{net:true});
-  return new Promise((ok,no)=>{const x=new XMLHttpRequest(),k=2**Math.min(n,4);let t=0,over=false,at=Date.now(),hid=document.hidden;
+  return new Promise((ok,no)=>{const x=new XMLHttpRequest(),k=2**Math.min(n,4);let t=0,over=false,at=Date.now(),hid=document.hidden,q=0;
+    const look=setInterval(async()=>{if(over||document.hidden||Date.now()-at<15000)return;const t0=Date.now(),up=await NET.ask();if(over||at>t0)return;q=up&&Date.now()-t0<2500?q+1:0;if(q>=2*k)x.abort();},10000);
     const vis=()=>{if(document.hidden)hid=true;else arm();},left=()=>(hid?25000:60000+b.size/2)*k,arm=()=>{clearTimeout(t);t=setTimeout(()=>x.abort(),Math.max(hid?20000:0,at+left()-Date.now()));};
-    const end=f=>{if(over)return;over=true;clearTimeout(t);document.removeEventListener('visibilitychange',vis);f();},lose=()=>end(()=>{NET.seen(false);no(Object.assign(new Error('the photo storage could not be reached'),{net:true}));});
+    const end=f=>{if(over)return;over=true;clearTimeout(t);clearInterval(look);document.removeEventListener('visibilitychange',vis);f();},lose=()=>end(()=>{NET.seen(false);no(Object.assign(new Error('the photo storage could not be reached'),{net:true}));});
     x.open('PUT',PB+path);x.setRequestHeader('Content-Type','image/jpeg');x.setRequestHeader('Authorization','Bearer '+session.access_token);
-    x.upload.onprogress=e=>{at=Date.now();hid=document.hidden;arm();try{onP&&onP(e.loaded/(e.total||b.size));}catch(_){}};x.onerror=x.onabort=x.ontimeout=lose;
+    x.upload.onprogress=e=>{at=Date.now();q=0;hid=document.hidden;arm();try{onP&&onP(e.loaded/(e.total||b.size));}catch(_){}};x.onerror=x.onabort=x.ontimeout=lose;
     x.onload=()=>end(()=>{NET.seen(true);let j=null;try{j=JSON.parse(x.responseText);}catch(_){}const c=x.status;if(c>=200&&c<300)ok(j||{});else no(Object.assign(new Error(j&&j.error||'photo storage error '+c),{status:c,net:c===401||c===408||c===429||c>=500||!j}));});
     document.addEventListener('visibilitychange',vis);arm();x.send(b);});}
 async function dropPhoto(p){if(inR2(p))await pbFetch(pKey(p),{method:'DELETE'});if(!p.startsWith('c/')||!PB){const{error}=await sb.storage.from('photos').remove([p]);if(error)throw Object.assign(error,{net:lost({error,status:error.status||error.statusCode})});}}

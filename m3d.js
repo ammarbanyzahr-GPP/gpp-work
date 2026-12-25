@@ -275,9 +275,11 @@ export function create(A) {
         bx(o, hz, a0, a0 + fw, c0 - pr, c1 + pr, F, top, { f: 0.68, ...(it.dk === 'fr' ? {} : { part: 1 }) }); bx(o, hz, a1 - fw, a1, c0 - pr, c1 + pr, F, top, { f: 0.68, part: 1 }); bx(o, hz, a0 + fw, a1 - fw, c0 - pr, c1 + pr, top - fw, top, { f: 0.68, part: 1 });
         if (it.dk === 'fr') continue; // a door frame without a leaf
         const w = (a1 - a0 - 2 * fw) / nl, alu = /Aluminium/i.test(it.info || ''), tn = /Timber/i.test(it.info || '') ? 2 : 1;
-        bx(o, hz, a0 + fw - 0.005, a1 - fw + 0.005, cm - 0.008, cm + 0.008, F + 0.005, top - fw + 0.005, { f: 0.5, tn, part: 1 }); // rebate behind the joints: no daylight between the two leaves or between leaf and frame
-        for (let k = 0; k < nl; k++) { const l0 = a0 + fw + k * w + 0.008, l1 = a0 + fw + (k + 1) * w - 0.008, lt = top - fw - 0.008; bx(o, hz, l0, l1, cm - 0.025, cm + 0.025, F + 0.01, lt, { f: 1.05, tn });
-          if (it.gl) { if (alu || it.gl === 2) bx(o, hz, l0 + 0.09, l1 - 0.09, cm - 0.032, cm + 0.032, F + 0.25, lt - 0.1, { gl: 1, part: 1 }); else { const c = (l0 + l1) / 2; bx(o, hz, c - 0.1, c + 0.1, cm - 0.032, cm + 0.032, F + 1.2, Math.min(F + 1.8, lt - 0.1), { gl: 1, part: 1 }); } }
+        // a board of the leaf from x0 to x1 and y0 to y1, open where the glass stands: G = [from, to, bottom, top] of the pane
+        const board = (x0, x1, t, y0, y1, G, s) => { if (!G) return bx(o, hz, x0, x1, cm - t, cm + t, y0, y1, s); const q = { ...s, part: 1 }; bx(o, hz, x0, x1, cm - t, cm + t, G[3], y1, s); /* not a part: its outline answers a near miss, at the top of the leaf */ bx(o, hz, x0, x1, cm - t, cm + t, y0, G[2], q); bx(o, hz, x0, G[0], cm - t, cm + t, G[2], G[3], q); bx(o, hz, G[1], x1, cm - t, cm + t, G[2], G[3], q); };
+        for (let k = 0; k < nl; k++) { const l0 = a0 + fw + k * w + 0.008, l1 = a0 + fw + (k + 1) * w - 0.008, lt = top - fw - 0.008, c = (l0 + l1) / 2, G = !it.gl ? null : alu || it.gl === 2 ? [l0 + 0.09, l1 - 0.09, F + 0.25, lt - 0.1] : [c - 0.1, c + 0.1, F + 1.2, Math.min(F + 1.8, lt - 0.1)];
+          board(l0 - (k ? 0.008 : 0.013), l1 + (k < nl - 1 ? 0.008 : 0.013), 0.008, F + 0.005, top - fw + 0.005, G && [G[0] - 0.005, G[1] + 0.005, G[2] - 0.005, G[3] + 0.005], { f: 0.5, tn, part: 1 }); // rebate behind the joints: no daylight between the two leaves or between leaf and frame
+          board(l0, l1, 0.025, F + 0.01, lt, G, { f: 1.05, tn }); if (G) bx(o, hz, G[0], G[1], cm - 0.006, cm + 0.006, G[2], G[3], { gl: 1, part: 1 });
           const hs = nl > 1 ? (k === 0 ? l1 - 0.16 : l0 + 0.04) : l1 - 0.16; bx(o, hz, hs, hs + 0.12, cm - 0.075, cm + 0.075, F + 1.0, F + 1.06, { f: 0.45, part: 1 }); } }
       for (const c of it.cw || []) P.push({ k: 'x', rings: [[[c[0], c[1]], [c[2], c[1]], [c[2], c[3]], [c[0], c[3]]]], z0: F - 0.1, z1: F + 0.02, f: 0.62, part: 1 });
       for (const c of it.cp || []) P.push({ k: 'x', rings: [[[c[0], c[1]], [c[2], c[1]], [c[2], c[3]], [c[0], c[3]]]], z0: F + (c[4] != null ? +c[4] : 0.12), z1: c[5] != null ? F + +c[5] : top, f: 0.95, part: 1 }); }
@@ -750,9 +752,15 @@ export function create(A) {
       const x = wx + d.x * t - ux * s, y = wy + d.y * t - uy * s, z = wz + d.z * t - uz * s; if (x * x + y * y + z * z < R * R * 0.64 && t < best) best = t; }
     for (const { b, r: R } of r.gr) { const t = (b[4] - o.y) / d.y; if (!(t > 0 && t < best)) continue; const x = o.x + d.x * t, z = o.z + d.z * t; if (x > b[0] && x < b[3] && z > b[2] && z < b[5] && inPoly(x, z, R[0]) && !R.some((h, i) => i && inPoly(x, z, h))) best = t; } return best; }
 
-  // the geometry of a mesh group from its buffer: positions, baked shade, and a colour that paintRec fills in (16 bits each, the fourth is always 1). Its index is made once the group has been shown, see orderSoon()
+  // the geometry of a mesh group from its buffer: positions, baked shade, and a colour that paintRec fills in (16 bits each, the fourth is 1, but 0 for glass, see panes()). Its index is made once the group has been shown, see orderSoon()
   function geoOf(k) { const b = B[k], g = new THREE.BufferGeometry(); b.pos = b.P.slice(0, b.n * 3); b.sh = b.S.slice(0, b.n); b.col = new Uint16Array(b.n * 4).fill(65535); b.P = b.S = null;
     g.setAttribute('position', new THREE.BufferAttribute(b.pos, 3)); g.setAttribute('color', new THREE.BufferAttribute(b.col, 4, true)); g.computeBoundingSphere(); return g; }
+  // Window panes and the glass of doors are see-through (Ammar 25 Dec: "make the windows glass transparant showing the outside"). They keep their place in the buffers of the group, for the taps, but its own mesh leaves them out
+  // (fourth colour value 0) and a small mesh that hangs on it, so it is shown and hidden with it, draws them after everything solid. The realistic look has panes of its own (m3dreal.js).
+  const PANE = new THREE.MeshBasicMaterial({ color: 0x9cc9ec, transparent: true, opacity: 0.16, depthWrite: false }), paneOf = {};
+  const noGlass = s => { s.vertexShader = s.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n#ifdef USE_COLOR_ALPHA\nif (color.a < 0.5) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);\n#endif'); };
+  function panes(k) { const { sh, pos, col } = B[k], p = []; for (let v = 0; v < sh.length; v++) if (sh[v] < 0) { p.push(pos[v * 3], pos[v * 3 + 1], pos[v * 3 + 2]); col[v * 4 + 3] = 0; } if (!p.length) return;
+    const m = M[k].userData.pm; m.onBeforeCompile = noGlass; m.needsUpdate = true; const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(p), 3)); const o = paneOf[k] = new THREE.Mesh(g, PANE); o.renderOrder = 6; o.frustumCulled = false; M[k].add(o); }
 
   /* ----- what is drawn of a mesh group (24 Dec, Ammar: "can we optimize the app to improve performance?") -----
      In the buffers every item keeps its own place (r.v0, r.vn, r.pv): painting, taps and the realistic look go by that and need not know about this part.
@@ -833,7 +841,7 @@ export function create(A) {
       const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true })); m.renderOrder = 1; m.frustumCulled = false; m.userData.pm = m.material; M[k] = m; scene.add(m);
       // faces that lie in one plane (a column flush with a wall, a concrete wall against blockwork) used to flicker into each other in a comb pattern up close:
       // the structure is drawn a hair in front: columns and beams first, then the grey plan columns (set at the start), then concrete walls, then the rest
-      const po = { sc: 3, sw: 1, ls: 1 }[k]; if (po) { m.material.polygonOffset = true; m.material.polygonOffsetFactor = -po; m.material.polygonOffsetUnits = -po * 2; } }
+      const po = { sc: 3, sw: 1, ls: 1 }[k]; if (po) { m.material.polygonOffset = true; m.material.polygonOffsetFactor = -po; m.material.polygonOffsetUnits = -po * 2; } panes(k); }
     buildFr(); for (const r of REC.values()) paintRec(r); grtLoad();
     /* Unit 01 walls and columns, lowest 1.2 m only, as a see-through ghost on the Underground tab, so pipes can be compared with the building above them.
        (Ammar 23 Dec asked first for ghost foundations, then: "I didnt really like it, lets try adding a 1.2meter portion of the walls and the columns instead".)
@@ -852,8 +860,8 @@ export function create(A) {
     if (r.v0 + r.vn > v) paintSpan(r, v, r.v0 + r.vn, colour(it));
     const at = M[r.k].geometry.attributes.color; at.addUpdateRange(r.v0 * 4, r.vn * 4); /* only this item's part goes to the graphics chip again */ at.needsUpdate = true; }
   function paintSpan(r, v0, e, c) { const b = B[r.k], op = !!r.it.op, fk = r.it.ty === 'ARM' ? 0.55 : !op && (r.it.ty === 'ADR' || r.it.ty === 'AWN') ? 1.25 : 1, cr = Math.min(1, c.r * fk + (fk > 1 ? 0.12 : 0)), cg = Math.min(1, c.g * fk + (fk > 1 ? 0.12 : 0)), cb = Math.min(1, c.b * fk + (fk > 1 ? 0.12 : 0)), col = b.col, sh = b.sh, put = (i, x, y, z) => { col[i] = x >= 1 ? 65535 : x * 65535 + 0.5; col[i + 1] = y >= 1 ? 65535 : y * 65535 + 0.5; col[i + 2] = z >= 1 ? 65535 : z * 65535 + 0.5; };
-    for (let v = v0; v < e; v++) { const s = sh[v]; if (s < 0) put(v * 4, -s * (0.55 + cr * 0.1), -s * (0.76 + cg * 0.1), -s * (0.95 + cb * 0.1)); /* glass: light blue with a little of the item colour */
-      else if (s >= 10) { /* door leaf or shutter: half the item colour, half the material (1 steel grey, 2 timber) */ const tm = s >= 20, q = s - (tm ? 20 : 10), tr = tm ? 0.74 : 0.8, tg = tm ? 0.54 : 0.82, tb = tm ? 0.34 : 0.85; put(v * 4, q * (cr + tr) / 2, q * (cg + tg) / 2, q * (cb + tb) / 2); } else put(v * 4, cr * s, cg * s, cb * s); } }
+    for (let v = v0; v < e; v++) { const s = sh[v]; if (s < 0) continue; /* glass: see panes() */
+      if (s >= 10) { /* door leaf or shutter: half the item colour, half the material (1 steel grey, 2 timber) */ const tm = s >= 20, q = s - (tm ? 20 : 10), tr = tm ? 0.74 : 0.8, tg = tm ? 0.54 : 0.82, tb = tm ? 0.34 : 0.85; put(v * 4, q * (cr + tr) / 2, q * (cg + tg) / 2, q * (cb + tb) / 2); } else put(v * 4, cr * s, cg * s, cb * s); } }
 
   /* ----- context: roads, unit areas, buildings, GTG foundations, architecture plans ----- */
   const ctx = {};
@@ -1028,7 +1036,7 @@ export function create(A) {
     ctx.blk.visible = false; ctx.gtg.visible = ctx.gtge.visible = !bt && !all; ctx.foot.visible = ctx.edge.visible = bt || all; ctx.wall.visible = ctx.glass.visible = ctx.leaf.visible = !hasA && (ar || all); ctx.wsl.visible = false; /* the wall under and over a window is a wall piece of the walls item now */ ctx.ol.visible = ctx.dl.visible = hasA ? apl : (ar || all); ctx.colm.visible = !all && ctx.ol.visible; /* All tab: the Structural column items stand there, so no grey architectural columns */ ctx.par.visible = M.ar.visible; ctx.lp.visible = all || fdn; ctx.sf.visible = all || (str && !rfv);
     for (const k of ['sr', 'fg', 'at', 'ls']) { const sr = M[k].userData.pm; if (sr.transparent !== all) { sr.transparent = all; sr.opacity = all ? (k === 'ls' ? 0.16 /* the underground items stay readable under the paving and the grass */ : 0.4) : 1; sr.depthWrite = !all; sr.side = all ? THREE.DoubleSide : THREE.FrontSide; sr.needsUpdate = true; } M[k].renderOrder = all && !real() ? 5 : k === 'ls' && real() ? -2.5 : 1; }
     nofl = !all && (!bt || fdn); floor(); root.classList.toggle('nofl', nofl);
-    if (GRA) GRA.show(M.eq.visible); if (GRW) GRW.show(M.ew.visible); if (FEN) FEN.show(M.ew.visible); if (GRT) GRT.show(); if (real()) RL.tab({ all, fdn, str, bt, ar, arv, auv, alv, nofl }); frLook(); if ((ar && !arv && !alv) || (all && wk.on)) furLoad(); drawHl(); inval(); }
+    if (GRA) GRA.show(M.eq.visible); if (GRW) GRW.show(M.ew.visible); if (FEN) FEN.show(M.ew.visible); if (GRT) GRT.show(); for (const k in paneOf) paneOf[k].visible = !real(); if (real()) RL.tab({ all, fdn, str, bt, ar, arv, auv, alv, nofl }); frLook(); if ((ar && !arv && !alv) || (all && wk.on)) furLoad(); drawHl(); inval(); }
   /* furniture of the architectural plans (fur.js + fur.enc, Ammar 23 Dec: "start bringing in furnitrue, place it in the floor plan tab"): for information only, loaded the first time a view needs it */
   let FUR = null, furP = null;
   function furLoad() { if (furP) return; const q = new URL(import.meta.url).search; furP = Promise.all([import('./fur.js' + q), A.loadEnc('fur')]).then(([m, d]) => { const f = m.create({ THREE, scene, A, E0, N0, FGL, dark, inval, body, wrap }); f.load(JSON.parse(d)); FUR = f; if (real()) f.look(RL); inval(); }).catch(e => { console.warn('furniture', e); setTimeout(() => { furP = null; }, 60000); }); }

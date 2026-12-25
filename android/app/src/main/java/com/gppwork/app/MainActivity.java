@@ -7,6 +7,7 @@ import android.content.ClipData;
 import android.content.ContentValues;
 import android.content.Intent;
 import android.content.pm.PackageManager;
+import android.graphics.Bitmap;
 import android.graphics.Insets;
 import android.net.Uri;
 import android.os.Build;
@@ -16,6 +17,7 @@ import android.provider.MediaStore;
 import android.util.Base64;
 import android.view.ViewGroup;
 import android.view.WindowInsets;
+import android.view.WindowManager;
 import android.webkit.CookieManager;
 import android.webkit.GeolocationPermissions;
 import android.webkit.JavascriptInterface;
@@ -49,9 +51,12 @@ import java.util.ArrayList;
 public class MainActivity extends Activity {
     static final String HOST = "ammarbanyzahr-gpp.github.io";
     static final String HOME = "https://" + HOST + "/gpp-work/";
-    static final int RC_FILES = 1, RC_CAMERA = 2, RC_LOCATION = 3, RC_CAPTURE_PERM = 4;
+    static final int RC_FILES = 1, RC_CAMERA = 2, RC_LOCATION = 3, RC_CAPTURE_PERM = 4; // Ar has 5
+    static final int BACK = 0xff0b1f4b;
 
     WebView web;
+    Ar ar;
+    boolean keepOn;
     ValueCallback<Uri[]> fileCb;
     WebChromeClient.FileChooserParams fileParams;
     Uri captureUri;
@@ -65,10 +70,10 @@ public class MainActivity extends Activity {
         super.onCreate(saved);
         web = new WebView(this);
         web.setLayoutParams(new ViewGroup.LayoutParams(-1, -1));
-        web.setBackgroundColor(0xff0b1f4b);
+        web.setBackgroundColor(BACK);
         // The page stays clear of the status bar, the navigation bar and the keyboard.
         FrameLayout box = new FrameLayout(this);
-        box.setBackgroundColor(0xff0b1f4b);
+        box.setBackgroundColor(BACK);
         box.addView(web);
         box.setOnApplyWindowInsetsListener((v, in) -> {
             if (Build.VERSION.SDK_INT >= 30) {
@@ -81,6 +86,7 @@ public class MainActivity extends Activity {
             return in;
         });
         setContentView(box);
+        ar = new Ar(this, box, web);
 
         WebSettings s = web.getSettings();
         s.setJavaScriptEnabled(true);
@@ -115,8 +121,27 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onPause() {
+        ar.pause();
         super.onPause();
         CookieManager.getInstance().flush();
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        ar.resume();
+    }
+
+    @Override
+    protected void onDestroy() {
+        ar.stop();
+        super.onDestroy();
+    }
+
+    /** The screen stays on while the page asks for it (a long download) or the camera view runs. */
+    void awake() {
+        if (keepOn || ar.eye != null) getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        else getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
     }
 
     @Override
@@ -188,6 +213,11 @@ public class MainActivity extends Activity {
                     + "<button onclick='GPPNative.reload()' style='height:52px;padding:0 34px;border:0;border-radius:12px;background:#1faa59;"
                     + "color:#fff;font:inherit;font-weight:700'>Try again</button></body>";
             v.loadDataWithBaseURL(HOME + "offline", page, "text/html", "utf-8", null);
+        }
+
+        @Override
+        public void onPageStarted(WebView v, String url, Bitmap icon) {
+            if (ar.eye != null || ar.starting) ar.stop(); // the page that asked for the camera view is gone
         }
 
         @Override
@@ -307,6 +337,8 @@ public class MainActivity extends Activity {
             geoCb = null;
         } else if (rc == RC_CAPTURE_PERM) {
             if (ok) capture(); else pick();
+        } else if (rc == Ar.RC_AR_CAMERA) {
+            ar.permission(ok);
         }
     }
 
@@ -435,6 +467,53 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface
         public void toast(String t) { MainActivity.this.toast(t); }
+
+        /** Keeps the screen on while something long runs, such as downloading all documents. */
+        @JavascriptInterface
+        public void keepOn(boolean on) { runOnUiThread(() -> { keepOn = on; awake(); }); }
+
+        // ---- the site camera view (Ar, ArView; the page's side is arapp.js), since version 3
+
+        /** Can this phone do it: "yes", "install", "no", "wait". */
+        @JavascriptInterface
+        public String arState() { return ar.state(); }
+
+        @JavascriptInterface
+        public void arStart() { runOnUiThread(() -> ar.start()); }
+
+        @JavascriptInterface
+        public void arStop() { runOnUiThread(() -> ar.stop()); }
+
+        /** The phone's settings page of this app, where a refused camera can be allowed again. */
+        @JavascriptInterface
+        public void arSettings() { runOnUiThread(() -> ar.settings()); }
+
+        /** The newest picture's data as JSON, or "" when there is none after the one named. */
+        @JavascriptInterface
+        public String arFrame(int last) { ArView v = ar.view; return v == null ? "" : v.frame(last); }
+
+        @JavascriptInterface
+        public void arProg(int id, String vs, String fs) { ArView v = ar.view; if (v != null) v.prog(id, vs, fs); }
+
+        @JavascriptInterface
+        public void arGeo(int id, int stride, String attrs, String b64) { ArView v = ar.view; if (v != null) v.geo(id, stride, attrs, b64); }
+
+        @JavascriptInterface
+        public void arTex(int id, String b64) { ArView v = ar.view; if (v != null) v.tex(id, b64); }
+
+        /** What to draw from now on; false when the list could not be read. */
+        @JavascriptInterface
+        public boolean arDraw(String json) {
+            ArView v = ar.view;
+            try { if (v != null) v.draw(json); return true; } catch (Exception e) { return false; }
+        }
+
+        /** Keeps an eye on a place; its present position comes with every picture. */
+        @JavascriptInterface
+        public void arAnchor(int id, float x, float y, float z) {
+            ArView v = ar.view;
+            if (v != null) v.anchor(id, new float[]{1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, x, y, z, 1});
+        }
 
         /** Downloads the newer app file from the GPP Work site and hands it to Android to install. */
         @JavascriptInterface

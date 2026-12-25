@@ -298,7 +298,10 @@ export function create(A) {
         for (const t of it.tl || (it.pn == null && z1 - z0 > 1.8 ? [(z1 - z0) / 2] : [])) { const zm = z0 + t; /* tl: transoms, metres above the sill */ bx(o, hz, a0 + fw, a1 - fw, cm - 0.04, cm + 0.04, zm - 0.022, zm + 0.022, { f: 0.72, part: 1 }); } } }
     else if (it.ty === 'ADR') z1 = Math.min(F + 2.1, H.top); else if (it.ty === 'AWN') { z0 = Math.min(F + 0.9, H.top - 0.4); z1 = Math.min(F + 2.1, H.top - 0.1); }
     if (!P.length) { if (it.ev) P.push({ k: 'x', rings: polys, eo: 1, z0, z1 }); else for (const r of polys) P.push({ k: 'x', rings: [r], z0, z1 }); }
-    if (it.ty === 'AWL' && !it.fn && it.fz == null) { const t = +(LB[it.bn] || {}).toc; if (t < F && F - t < 0.2) { for (const p of P) if (Math.abs(p.z0 - F) < 1e-6) p.z0 = t; if (Math.abs(z0 - F) < 1e-6) z0 = t; } } // masonry starts on the plinth beam, not at the finished floor
+    // the foot of a wall: foot() moves the solids that start at level a down to b, sloping ones (k h) with their corners
+    const foot = (a, b) => { for (const p of P) if (Math.abs(p.z0 - a) < 1e-6) { p.z0 = b; if (p.k === 'h') p.p = p.p.map(v => [v[0], v[1], Math.abs(v[2] - a) < 1e-6 ? b : v[2], v[3]]); } if (Math.abs(z0 - a) < 1e-6) z0 = b; };
+    if (it.ty === 'AWL' && !it.fn && it.fz == null) { const t = +(LB[it.bn] || {}).toc; if (t < F && F - t < 0.2) foot(F, t); } // masonry starts on the plinth beam, not at the finished floor
+    if (it.ft != null && P.length) foot(Math.min(...P.map(p => p.z0)), +it.ft); // ft: this wall or outside finish starts lower than that: a partition on the slab, a kerb in the ground, a finish that runs down to the apron
     return { P, z0, z1, as: H0.wsrc && it.ty === 'AWL' ? '' : 'wall top is typical', rows: [['top', z1], ['bottom', z0]], rm: '' }; }
   // A tree as solids: planting pit, trunk and branches (pipes) and crown (k 'b' = leafy ball: centre c, radius r across and q up). The same place always gives the same tree.
   function treeParts(s, [e, n]) { const z = +s.z, H = +s.H || 6, R = (+s.D || 4) / 2, sh = s.tr === 'shrub', P = [], rnd = (h => () => { h = Math.imul(h ^ h >>> 15, 2246822519) + 0x6d2b79f5 | 0; return (h ^ h >>> 13) >>> 0; })(Math.round(e * 97 + n * 1009)), f = () => rnd() / 4294967296;
@@ -517,7 +520,7 @@ export function create(A) {
     return (L.as ? 'Levels (partly assumed): ' : 'Levels: ') + t + (L.rm ? '. ' + L.rm : '') + (L.as ? '. Not read from a drawing yet: ' + L.as + '.' : ''); }
 
   /* ================= scene ================= */
-  root.insertAdjacentHTML('beforeend', '<canvas></canvas><svg id="m3o" xmlns="http://www.w3.org/2000/svg"><g id="m3u"></g><g id="m3w"></g><g id="m3me"></g><path id="m3p"/></svg>');
+  root.insertAdjacentHTML('beforeend', '<canvas></canvas><svg id="m3o" xmlns="http://www.w3.org/2000/svg"><g id="m3u"></g><g id="m3w"></g><g id="m3n"></g><g id="m3me"></g><path id="m3p"/></svg>');
   const canvas = root.querySelector('canvas'), ov = $('m3o');
   let renderer; try { renderer = new THREE.WebGLRenderer({ canvas, antialias: true, stencil: true /* realistic look: the sand is left out where a road or a paving is, see m3dreal.js */, powerPreference: 'high-performance' }); } catch (e) { msg.textContent = '3D needs WebGL, which this browser or device has switched off.'; throw e; }
   renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
@@ -536,7 +539,7 @@ export function create(A) {
   function inval() { dirty = true; if (on && !raf) raf = requestAnimationFrame(frame); }
   let hlD = 0;
   function eqSide() { const v = wk.on ? THREE.DoubleSide : THREE.FrontSide; for (const k of INF) { const m = M[k] && M[k].material; if (m && m.side !== v) { m.side = v; m.needsUpdate = true; } } }   // walking: equipment keeps its walls, floor and roof when one steps inside it
-  function frame(t) { raf = 0; if (!on || !dirty) return; dirty = false; place(); eqSide(); if (FUR) FUR.tick(cam, wk.on); if (hl.n && Math.abs(Math.log(cam.dist / hlD)) > 0.22) drawHl(); frLod(); if (GRA) GRA.tick(); if (GRW) GRW.tick(); if (RL) RL.frame(); if (RMN) RMN.tick(); cull(camera, pxAt()); borders(); renderer.render(scene, camera); drawOv(); if (wk.on) drawMini(); }
+  function frame(t) { raf = 0; if (!on || !dirty) return; dirty = false; place(); eqSide(); if (FUR) FUR.tick(cam, wk.on); if (hl.n && Math.abs(Math.log(cam.dist / hlD)) > 0.22) drawHl(); frLod(); if (GRA) GRA.tick(); if (GRW) GRW.tick(); if (RL) RL.frame(); if (RMN) RMN.tick(); cull(camera, pxAt()); borders(); renderer.render(scene, camera); drawOv(); if (NEW) NEW.draw(); if (wk.on) drawMini(); }
   const rc = new THREE.Raycaster(), v2 = new THREE.Vector2(), v3 = new THREE.Vector3();
   function ray(cx, cy) { const r = canvas.getBoundingClientRect(); v2.set((cx - r.left) / r.width * 2 - 1, -((cy - r.top) / r.height * 2 - 1)); rc.setFromCamera(v2, camera); return rc.ray; }
   function ground(cx, cy, y = 0) { const q = ray(cx, cy); if (q.direction.y > -1e-4) return null; const t = (y - q.origin.y) / q.direction.y; if (t <= 0 || t > 60000) return null; return [q.origin.x + q.direction.x * t, q.origin.z + q.direction.z * t]; }
@@ -811,11 +814,13 @@ export function create(A) {
   const infP = {};
   function infLoad(k) { return infP[k] || (infP[k] = A.loadEnc(k).then(t => { const L = JSON.parse(t), ID = new Map(L.map(i => [i.id, i])); for (const i of L) { if (k === 'ew') i.ew = 1; if (i.as) { const o = ID.get(i.as[0]); i.sol = o && o.sol ? o.sol.map(s => shifted(s, i.as.slice(1))) : []; if (o && o.bar) i.bar = { ...o.bar, o: o.bar.o.map((v, k) => v + i.as[k + 1]) }; } } for (const i of L) if (i.sol && i.sol.some(s => s.q)) i.sol = i.sol.flatMap(copies);
       const ks = k === 'ew' ? ['ew', 'et'] : [k]; A.addInf(L); for (const j of ks) B[j] = new Buf(true); for (const it of L) { try { const v = levels(it); if (v) record(it, v); } catch (e) { console.warn('3D ' + k, it.id, e); } }
-      for (const j of ks) { const g = geoOf(j); M[j].geometry.dispose(); M[j].geometry = g; if (k === 'ew') M[j].frustumCulled = true; for (const r of REC.values()) if (r.k === j) paintRec(r); if (RL) RL.renew(j); } if (L.some(i => i.gr)) standG = null; graLoad(L, M[k].geometry, k); fenLoad(L); buildBars(L); grtLoad(); tab(); })
+      for (const j of ks) { const g = geoOf(j); M[j].geometry.dispose(); M[j].geometry = g; if (k === 'ew') M[j].frustumCulled = true; for (const r of REC.values()) if (r.k === j) paintRec(r); if (RL) RL.renew(j); } if (L.some(i => i.gr)) standG = null; graLoad(L, M[k].geometry, k); fenLoad(L); buildBars(L); grtLoad(); newAdd(k, L); tab(); })
     .catch(e => { console.warn('information items', k, e); setTimeout(() => { infP[k] = null; }, 60000); })); }
   // The perimeter of the GRA (ditch, berm, T walls; Ammar 24 Dec) comes in the same file; gra.js draws the T wall units and the lines of ditch and berm.
   // The T walls round the company camp (Ammar 24 Dec) come with the Early Works and are a second drawing of the same kind (GRW): walls only, no ditch and no ground of its own.
   let GRA = null, GRW = null;
+  // the "NEW" markers (newmark.js, Ammar 25 Dec: "when a new model is added, place a marker indicating that this is new, and when zoomed in, the marker go away"): every data file hands its items over once their shapes are made
+  let NEW = null, newP = null; function newAdd(k, L) { newP = newP || import('./newmark.js' + new URL(import.meta.url).search).then(m => NEW = m.create({ g: $('m3n'), files: INF, loadEnc: A.loadEnc, REC, M, wk, camera, proj, view: () => [vw, vh], hidden: () => txH === 2, inval, E0, N0 })); newP.then(n => n.add(k, L)).catch(e => console.warn('new markers', e)); }
   function graLoad(L, g, k) { const S = L.filter(i => i.tw || i.site), H = L.filter(i => i.tw || i.site || i.tap); if (!H.length) return;   // tap: only a body for taps, its surfaces are in roads.enc (roads of the air locks) or drawn by fence.js
     const p = B[k].pos.slice(); let any = false; for (const it of H) { const r = REC.get(it); if (r) r.P.forEach((s, i) => { if (!s.pk) return; any = true; const a = (i ? r.pv[i - 1] : r.v0) * 3; for (let j = a; j < r.pv[i] * 3; j += 3) { p[j] = p[a]; p[j + 1] = p[a + 1]; p[j + 2] = p[a + 2]; } }); } if (any) g.setAttribute('position', new THREE.BufferAttribute(p, 3));   // bodies with pk stay in the pos of the group for the taps, and are shrunk to nothing in the drawn copy
     if (S.length) import('./gra.js' + new URL(import.meta.url).search).then(m => { const q = m.create({ THREE, scene, camera, E0, N0, FGL, shade: faceShade, colour: () => colour({ inf: 1 }), gridOf, levelAt, LVL }); q.load(S); if (k === 'ew') GRW = q; else GRA = q; if (real()) q.look(RL); if (q === GRA && ctx.rfill) q.split(ctx.roads, overDip); tab(); }).catch(e => console.warn('perimeter', e)); }
@@ -1079,7 +1084,8 @@ export function create(A) {
       const s = r.sk; for (let i = 0; i < s.length; i += 6) { const a = proj(s[i], s[i + 1], s[i + 2]); if (!a) continue; const ax = a[0], ay = a[1], b = proj(s[i + 3], s[i + 4], s[i + 5]); if (!b) continue; const dx = b[0] - ax, dy = b[1] - ay, l = dx * dx + dy * dy; let t = l ? ((x - ax) * dx + (y - ay) * dy) / l : 0; t = clamp(t, 0, 1); const dd = Math.hypot(ax + t * dx - x, ay + t * dy - y); if (dd < nd) { nd = dd; nb = r.it; } } }
     return nb || flat || roof; }
   function pickBld(cx, cy) { const q = ray(cx, cy); let best = null, bt = 1e12; for (const x of A.blds()) { const H = bH.get(x.b) || { top: FGL + 4 }, bb = [x.e0 - E0, -0.5, -(x.n1 - N0), x.e1 - E0, H.top - FGL, -(x.n0 - N0)]; if (!hitBox(q.origin, q.direction, bb)) continue; const a = (x.e1 - x.e0) * (x.n1 - x.n0); if (a < bt) { bt = a; best = x.b; } } return best; }
-  function tap(cx, cy) { const c = body.classList; let it = pick(cx, cy, A.inTab); const fu = furAt(cx, cy); if (FUR) FUR.hide(); if (fu) { if (A.desel) A.desel(); else A.hidePop(); A.hideBPop(); FUR.show(fu, cx, cy); return; }
+  const newAt = (cx, cy) => { if (!NEW) return null; const R = canvas.getBoundingClientRect(); return NEW.at(cx - R.left, cy - R.top); };   // the "NEW" marker under a screen point
+  function tap(cx, cy) { const nw = newAt(cx, cy); if (nw) { fit(NEW.box(nw)); return; } const c = body.classList; let it = pick(cx, cy, A.inTab); const fu = furAt(cx, cy); if (FUR) FUR.hide(); if (fu) { if (A.desel) A.desel(); else A.hidePop(); A.hideBPop(); FUR.show(fu, cx, cy); return; }
     it = T(it); if (it) { A.hideBPop(); A.select(it, false, true); A.showPop(it, cx, cy); return; }
     if (A.desel) A.desel(); else A.hidePop(); if (c.contains('archv') || c.contains('allv')) { const b = pickBld(cx, cy); if (b) A.showBPop(b, cx, cy); else A.hideBPop(); } }
 
@@ -1169,7 +1175,7 @@ export function create(A) {
   root.addEventListener('wheel', e => { e.preventDefault(); if (wk.on) { wkSpeed(e.deltaY < 0 ? 1 : -1); return; } place(); zoomAt(Math.exp(e.deltaY * (e.deltaMode ? 0.05 : 0.0015)), e.clientX, e.clientY); }, { passive: false });
   root.addEventListener('dblclick', e => { if (wk.on) return; place(); zoomAt(0.5, e.clientX, e.clientY); });
   root.addEventListener('pointerleave', () => A.tip(null));
-  function hover(e) { const t = performance.now(); if (t - hovT < 70) return; hovT = t; if (!on) return; place(); const it = T(pick(e.clientX, e.clientY, A.inTab)), fu = furAt(e.clientX, e.clientY); A.tip(fu ? FUR.tipOf(fu) : it, e.clientX, e.clientY); }
+  function hover(e) { const t = performance.now(); if (t - hovT < 70) return; hovT = t; if (!on) return; const nw = newAt(e.clientX, e.clientY); if (nw) { A.tip((nw.n > 1 ? nw.n + ' new items' : 'New item') + ' · click to zoom in', e.clientX, e.clientY); return; } place(); const it = T(pick(e.clientX, e.clientY, A.inTab)), fu = furAt(e.clientX, e.clientY); A.tip(fu ? FUR.tipOf(fu) : it, e.clientX, e.clientY); }
   function lassoDraw() { $('m3p').setAttribute('d', lasso && lasso.length > 1 ? 'M' + lasso.map(q => q[0].toFixed(1) + ' ' + q[1].toFixed(1)).join('L') + 'z' : ''); }
   function lassoEnd(cx, cy, was) { const pts = lasso; lasso = null; lassoDraw(); const S = A.lsSel, mark = (it, v) => { if (v) S.add(it); else S.delete(it); if (it.el) it.el.classList.toggle('ls', v); };
     if (was < 6) { place(); let it = T(pick(cx, cy, A.inTab)); if (it && A.lsEligible(it)) mark(it, !S.has(it)); A.lsBar(); return; }
@@ -1290,7 +1296,7 @@ export function create(A) {
     wkui.addEventListener('contextmenu', e => e.preventDefault()); }
 
   /* ----- start ----- */
-  build(); buildCtx(); if (ctx.colm) { const cm = ctx.colm.material; cm.polygonOffset = true; cm.polygonOffsetFactor = -2; cm.polygonOffsetUnits = -4; } /* the grey plan columns stay in front of a wall that is flush with them, and behind the column items */ theme(); tab(); me(); msg.hidden = true;
+  build(); buildCtx(); if (ctx.colm) { const cm = ctx.colm.material; cm.polygonOffset = true; cm.polygonOffsetFactor = -2; cm.polygonOffsetUnits = -4; } /* the grey plan columns stay in front of a wall that is flush with them, and behind the column items */ theme(); tab(); newAdd('data', A.items.slice()); me(); msg.hidden = true;
   new ResizeObserver(() => { const r = root.getBoundingClientRect(); if (!r.width || !r.height) return; vw = r.width; vh = r.height; renderer.setSize(vw, vh, false); camera.aspect = vw / vh; ov.setAttribute('viewBox', `0 0 ${vw} ${vh}`); inval(); }).observe(root);
   new MutationObserver(() => { if (on) tab(); }).observe(body, { attributes: true, attributeFilter: ['class'] });
   new MutationObserver(theme).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
@@ -1304,7 +1310,7 @@ export function create(A) {
     walk, get walking() { return wk.on; }, wk, look, get real() { return real(); },
     paint(it) { for (const x of it.m || [it]) { const r = REC.get(x); if (r) paintRec(r); } inval(); },
     sel() { drawHl(); }, ls() { root.classList.toggle('lasso', !!A.lassoOn); drawHl(); }, labs() { inval(); },
-    _dbg: { A, REC, LVL, M, B, ctx, names, pick, proj, place, scene, camera, renderer, get FUR() { return FUR; }, furAt, get RL() { return RL; }, get GRA() { return GRA; }, get GRW() { return GRW; }, get FEN() { return FEN; }, get GRT() { return GRT; }, get RMN() { return RMN; } }
+    _dbg: { A, REC, LVL, M, B, ctx, names, pick, proj, place, scene, camera, renderer, get FUR() { return FUR; }, furAt, get RL() { return RL; }, get GRA() { return GRA; }, get GRW() { return GRW; }, get FEN() { return FEN; }, get GRT() { return GRT; }, get RMN() { return RMN; }, get NEW() { return NEW; } }
   };
   window.__g3 = api;                                           // handle for checks from the console
   return api;

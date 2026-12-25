@@ -546,7 +546,7 @@ export function create(A) {
     return (L.as ? 'Levels (partly assumed): ' : 'Levels: ') + t + (L.rm ? '. ' + L.rm : '') + (L.as ? '. Not read from a drawing yet: ' + L.as + '.' : ''); }
 
   /* ================= scene ================= */
-  root.insertAdjacentHTML('beforeend', '<canvas></canvas><svg id="m3o" xmlns="http://www.w3.org/2000/svg"><g id="m3u"></g><g id="m3w"></g><g id="m3n"></g><g id="m3me"></g><path id="m3p"/></svg>');
+  root.insertAdjacentHTML('beforeend', '<canvas></canvas><svg id="m3o" xmlns="http://www.w3.org/2000/svg"><g id="m3u"></g><g id="m3w"></g><g id="m3n"></g><g id="m3c"></g><g id="m3me"></g><path id="m3p"/></svg>');
   const canvas = root.querySelector('canvas'), ov = $('m3o');
   let renderer; try { renderer = new THREE.WebGLRenderer({ canvas, antialias: true, stencil: true /* realistic look: the sand is left out where a road or a paving is, see m3dreal.js */, powerPreference: 'high-performance' }); } catch (e) { msg.textContent = '3D needs WebGL, which this browser or device has switched off.'; throw e; }
   renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
@@ -561,14 +561,14 @@ export function create(A) {
       const hf = Math.tan(35 * Math.PI / 180), fv = clamp(2 * Math.atan(hf / Math.min(camera.aspect, 1.15)) * 180 / Math.PI, 55, 92); camera.fov = fv;
       camera.quaternion.setFromEuler(new THREE.Euler(wk.pitch, -cam.az, 0, 'YXZ')); camera.position.set(cam.x, wk.h + standY(cam.x, cam.z), cam.z); camera.near = 0.25; camera.far = 6000; camera.updateProjectionMatrix(); camera.updateMatrixWorld(true); return; }
     camera.quaternion.setFromEuler(new THREE.Euler(-Math.PI / 2 + cam.tilt, -cam.az, 0, 'YXZ')); const f = new THREE.Vector3(0, 0, 1).applyQuaternion(camera.quaternion);
-    camera.position.set(cam.x + f.x * cam.dist, f.y * cam.dist, cam.z + f.z * cam.dist); camera.near = Math.max(0.2, cam.dist / 60); camera.far = Math.max(9000, cam.dist * 14); camera.updateProjectionMatrix(); camera.updateMatrixWorld(true); }
+    camera.position.set(cam.x + f.x * cam.dist, f.y * cam.dist, cam.z + f.z * cam.dist); camera.near = Math.max(0.2, cam.dist / 60); camera.far = Math.max(9000, cam.dist * 14); camera.updateProjectionMatrix(); camera.updateMatrixWorld(true); if (pin && pin.cut != null) cutNear(pin.cut); }
   // inval(1): only the clouds have moved on (sky.js), so the names and the mini-map over the picture stay as they are
   let hush = true; function inval(v) { dirty = true; if (v !== 1) hush = false; if (on && !raf) raf = requestAnimationFrame(frame); }
   let hlD = 0;
   function eqSide() { const v = wk.on ? THREE.DoubleSide : THREE.FrontSide; for (const k of INF) { const m = M[k] && M[k].material; if (m && m.side !== v) { m.side = v; m.needsUpdate = true; } } }   // walking: equipment keeps its walls, floor and roof when one steps inside it
-  function frame(t) { raf = 0; if (!on || !dirty) return; const still = hush; dirty = false; hush = true; place(); eqSide(); lidTick(); if (FUR) FUR.tick(cam, wk.on); if (DIS) DIS.tick(cam, wk.on); if (hl.n && Math.abs(Math.log(cam.dist / hlD)) > 0.22) drawHl(); frLod(); if (GRA) GRA.tick(); if (GRW) GRW.tick(); if (RL) RL.frame(DIS); if (RMN) RMN.tick(); cull(camera, pxAt()); borders(); renderer.render(scene, camera); if (still) return; drawOv(); if (NEW) NEW.draw(); if (wk.on) drawMini(); }
-  const rc = new THREE.Raycaster(), v2 = new THREE.Vector2(), v3 = new THREE.Vector3();
-  function ray(cx, cy) { const r = canvas.getBoundingClientRect(); v2.set((cx - r.left) / r.width * 2 - 1, -((cy - r.top) / r.height * 2 - 1)); rc.setFromCamera(v2, camera); return rc.ray; }
+  function frame(t) { raf = 0; if (!on || !dirty) return; const still = hush; dirty = false; hush = true; place(); eqSide(); lidTick(); if (FUR) FUR.tick(cam, wk.on); if (DIS) DIS.tick(cam, wk.on); if (hl.n && Math.abs(Math.log(cam.dist / hlD)) > 0.22) drawHl(); frLod(); if (GRA) GRA.tick(); if (GRW) GRW.tick(); if (RL) RL.frame(DIS); if (RMN) RMN.tick(); cull(camera, pxAt()); borders(); renderer.render(scene, camera); if (still) return; drawOv(); if (NEW) NEW.draw(); if (pin) drawPin(); if (wk.on) drawMini(); }
+  const rc = new THREE.Raycaster(), v2 = new THREE.Vector2(), v3 = new THREE.Vector3(), cutP = new THREE.Plane(), CUTN = new THREE.Vector3(0, -1, 0);
+  function ray(cx, cy) { const r = canvas.getBoundingClientRect(); v2.set((cx - r.left) / r.width * 2 - 1, -((cy - r.top) / r.height * 2 - 1)); rc.setFromCamera(v2, camera); if (pin && pin.cut != null && !wk.on && rc.ray.direction.y < -0.01 && camera.position.y > pin.cut) rc.ray.origin.addScaledVector(rc.ray.direction, (pin.cut - camera.position.y) / rc.ray.direction.y); /* what is cut away does not answer a tap */ return rc.ray; }
   function ground(cx, cy, y = 0) { const q = ray(cx, cy); if (q.direction.y > -1e-4) return null; const t = (y - q.origin.y) / q.direction.y; if (t <= 0 || t > 60000) return null; return [q.origin.x + q.direction.x * t, q.origin.z + q.direction.z * t]; }
   function proj(x, y, z) { v3.set(x, y, z).project(camera); return v3.z > 1 || v3.z < -1 ? null : [(v3.x + 1) / 2 * vw, (1 - v3.y) / 2 * vh, v3.z]; }
   const ppm = () => vh / (2 * cam.dist * Math.tan(camera.fov * Math.PI / 360));
@@ -1196,6 +1196,23 @@ export function create(A) {
   function hold(g, cx, cy) { if (!g) return; place(); const h = ground(cx, cy); if (h) { cam.x += g[0] - h[0]; cam.z += g[1] - h[1]; } }
   function zoomAt(f, cx, cy) { const g = ground(cx, cy), d0 = cam.dist; cam.dist = clamp(cam.dist * f, 4, 9000); if (g && Math.hypot(g[0] - cam.x, g[1] - cam.z) < d0 * 6) hold(g, cx, cy); lim(); inval(); }
   function fit(b, pad = 1.08) { if (!b) return; if (wk.on) walk(false); const w = (b.e1 - b.e0) * pad, h = (b.n1 - b.n0) * pad, vf = Math.tan(camera.fov * Math.PI / 360), hf = vf * camera.aspect; cam.x = (b.e0 + b.e1) / 2 - E0; cam.z = -((b.n0 + b.n1) / 2 - N0); cam.dist = Math.max(w / (2 * hf), h * Math.max(Math.cos(cam.tilt), 0.45) / (2 * vf), 8) * 1.05; lim(); inval(); }
+  // a point of the clash report (clash.js): q = { no, p: [E, N, EL], from, m, eye, it }. from '' = seen from above, m metres across, with everything above the point cut away (cutNear); else the bearing on which the walker stands,
+  // m metres from the point and with the eyes at level eye. it = [ids, ids]: the elements that meet there, drawn in blue and in orange, also through what covers them. null = no point; with back also the view of before the first point again
+  let pin = null, pinBack = null, pinM = [];
+  function pinAt(q, back) { if (q && !pin) pinBack = { w: wk.on, h: wk.h, p: wk.pitch, c: { x: cam.x, z: cam.z, dist: cam.dist, tilt: cam.tilt, az: cam.az } }; pin = q; $('m3c').innerHTML = ''; for (const m of pinM) { scene.remove(m); m.material.dispose(); if (!m.userData.sh) m.geometry.dispose(); } pinM = [];
+    if (!q) { if (back && pinBack) { const b = pinBack; walk(b.w); Object.assign(cam, b.c); if (b.w) { wk.h = b.h; wk.pitch = b.p; } lim(); } pinBack = null; return inval(); }
+    const [e, n, z] = q.p, m = q.m, y = z - FGL; q.cut = null; (q.it || []).forEach((l, i) => pinEl(l, i ? [1, 0.6, 0.05] : [0.16, 0.5, 1]));
+    if (q.from === '') { cam.tilt = 0.7; cam.az = 0; fit({ e0: e - m / 2, e1: e + m / 2, n0: n - m / 2, n1: n + m / 2 }, 1); cam.z -= y * Math.tan(cam.tilt); cam.dist += y / Math.cos(cam.tilt); q.cut = Math.max(0.28, y + (y > 0.9 ? 0.6 : 0.15)); lim(); inval(); return; }
+    const b = q.from * Math.PI / 180, eye = q.eye || FGL + 1.95; walk(true); cam.x = e - E0 + m * Math.sin(b); cam.z = -(n - N0) - m * Math.cos(b); cam.az = b + Math.PI; wk.h = eye - FGL - standY(cam.x, cam.z); wk.pitch = clamp(Math.atan2(z - eye, m), -1.2, 1.2); lim(); inval(); }
+  function pinEl(ids, c) { const buf = new Buf(), S = new Set(ids); if (!S.size) return; for (const [it, L] of LVL) if (S.has(it.id)) emit(buf, L.H || L.P, 0.015); if (!buf.n) return; const p = new Float32Array(buf.p), C = new Float32Array(p.length);
+    for (let i = 0; i < p.length; i += 9) { const ux = p[i + 3] - p[i], uy = p[i + 4] - p[i + 1], uz = p[i + 5] - p[i + 2], vx = p[i + 6] - p[i], vy = p[i + 7] - p[i + 1], vz = p[i + 8] - p[i + 2], x = uy * vz - uz * vy, y = uz * vx - ux * vz, w = ux * vy - uy * vx, l = Math.hypot(x, y, w) || 1, s = 0.62 + 0.38 * Math.abs(y / l) - 0.12 * Math.abs(x / l); for (let k = 0; k < 9; k++) C[i + k] = c[k % 3] * s; }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(p, 3)); g.setAttribute('color', new THREE.BufferAttribute(C, 3));
+    for (const [o, ro] of [[1, 2], [0.4, 9]]) { const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide, transparent: o < 1, opacity: o, depthTest: o === 1, depthWrite: o === 1 })); m.renderOrder = ro; m.frustumCulled = false; m.userData.sh = o < 1; scene.add(m); pinM.push(m); } }
+  // moves the near plane of the camera onto the level y, so that nothing above it is drawn, whatever its material (oblique near plane, E. Lengyel)
+  function cutNear(y) { if (camera.position.y < y + 0.5) return; const P = camera.projectionMatrix.elements, c = cutP.set(CUTN, y).applyMatrix4(camera.matrixWorldInverse), a = c.normal, k = 2 / (a.x * (Math.sign(a.x) + P[8]) / P[0] + a.y * (Math.sign(a.y) + P[9]) / P[5] - a.z + c.constant * (1 + P[10]) / P[14]);
+    P[2] = a.x * k; P[6] = a.y * k; P[10] = a.z * k + 1; P[14] = c.constant * k; camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert(); }
+  function drawPin() { const [e, n, z] = pin.p, g = $('m3c'), q = proj(e - E0, z - FGL, -(n - N0)); if (!q) { g.innerHTML = ''; return; } const t = 'No. ' + pin.no, w = 16 + t.length * 6.8, r = 26;
+    g.innerHTML = `<g transform="translate(${q[0].toFixed(1)} ${q[1].toFixed(1)})"><circle r="${r}"/><circle r="${r}"/><path d="M0 ${-r}V${-r - 14}"/><rect x="${-w / 2}" y="${-r - 34}" width="${w}" height="20" rx="10"/><text y="${-r - 23.6}">${t}</text></g>`; }
   function centre(e, n) { cam.x = e - E0; cam.z = -(n - N0); if (wk.on) { lim(); inval(); return; } const w = 80 / (2 * Math.tan(camera.fov * Math.PI / 360) * camera.aspect); if (cam.dist > w) cam.dist = Math.max(w, 30); lim(); inval(); }
   function fromMap() { const v = A.view(); if (!v) return; cam.x = v.e - E0; cam.z = -(v.n - N0); cam.dist = v.w / (2 * Math.tan(camera.fov * Math.PI / 360) * camera.aspect); lim(); }
   function toMap() { A.setView({ e: cam.x + E0, n: -cam.z + N0, w: 2 * cam.dist * Math.tan(camera.fov * Math.PI / 360) * camera.aspect }); }
@@ -1370,7 +1387,7 @@ export function create(A) {
     hide() { if (!on) return; on = false; toMap(); },
     walk, get walking() { return wk.on; }, wk, look, get real() { return real(); },
     paint(it) { for (const x of it.m || [it]) { const r = REC.get(x); if (r) paintRec(r); } inval(); },
-    sel() { drawHl(); }, ls() { root.classList.toggle('lasso', !!A.lassoOn); drawHl(); }, labs() { inval(); },
+    sel() { drawHl(); }, ls() { root.classList.toggle('lasso', !!A.lassoOn); drawHl(); }, labs() { inval(); }, pin: pinAt,
     _dbg: { A, REC, LVL, M, B, ctx, names, pick, proj, place, scene, camera, renderer, get FUR() { return FUR; }, furAt, get DIS() { return DIS; }, disAt, get RL() { return RL; }, get GRA() { return GRA; }, get GRW() { return GRW; }, get FEN() { return FEN; }, get GRT() { return GRT; }, get RMN() { return RMN; }, get NEW() { return NEW; }, get lid() { return lidX; } }
   };
   window.__g3 = api;                                           // handle for checks from the console

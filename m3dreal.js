@@ -20,7 +20,7 @@ const GREY = '#a3a8aa';                                          // epoxy "GREY"
 const CONCRETE = '#b3afa6', EARTH = '#a98a63', GALV = '#b4babd', SSTEEL = '#c3c6c8', CUT = '#a8a49b';
 
 /* ---------- surface kinds of the shader ---------- */
-const K = { PAINT: 1, TILE: 2, WTILE: 3, EPOXY: 4, VINYL: 5, RAISED: 6, CARPET: 7, MINERAL: 8, PERF: 9, STONE: 10, RIB: 11, PANEL: 12, CONC: 13, SCREED: 14, PAVER: 15, GRAVEL: 16, GALV: 17, STEEL: 18, GRES: 20, SAND: 22, ASPH: 23, CORR: 24, WOOD: 26, FABRIC: 27, FOOT: 28, DECK: 29, GLASS: 30, ROOM: 31, SOFFIT: 33, HOLD: 34, FLOOR: 32, EARTH: 35, GRASS: 36, LEAF: 37, BLOCK: 38, BANDS: 39, HIDE: 40 };
+const K = { PAINT: 1, TILE: 2, WTILE: 3, EPOXY: 4, VINYL: 5, RAISED: 6, CARPET: 7, MINERAL: 8, PERF: 9, STONE: 10, RIB: 11, PANEL: 12, CONC: 13, SCREED: 14, PAVER: 15, GRAVEL: 16, GALV: 17, STEEL: 18, GRES: 20, SAND: 22, ASPH: 23, CORR: 24, WOOD: 26, FABRIC: 27, FOOT: 28, DECK: 29, GLASS: 30, ROOM: 31, SOFFIT: 33, HOLD: 34, FLOOR: 32, EARTH: 35, GRASS: 36, LEAF: 37, BLOCK: 38, BANDS: 39, HIDE: 40, LAMP: 41 /* gives its own light: lamp faces, exit signs */ };
 
 /* ---------- finishes: [kind, colour]; fl floor, w wall, d lower wall [kind, colour, top level], sk skirting colour, ce ceiling or painted soffit ---------- */
 const P = (c, k = K.PAINT) => [k, RAL[c] || c];
@@ -183,7 +183,7 @@ void main(){
   if(k==${K.HOLD}) L=vec3(.62+.3*max(nl,0.));
   else if(inn) L=(vec3(.84,.835,.82)+.05*N.x+.035*N.z+(N.y<-.5?.08:0.))*ao+vec3(.24,.225,.195)*su;
   else L=mix(vec3(.46,.43,.39),vec3(.56,.61,.69),N.y*.5+.5)*ao+vec3(1.02,.95,.84)*.62*su;
-  vec3 o=lin(c)*max(s,.05)*L; float fr=pow(1.-max(dot(N,V),0.),5.);
+  vec3 o=lin(c)*max(s,.05)*L; float fr=pow(1.-max(dot(N,V),0.),5.); if(k==${K.LAMP}) o=lin(c);
   // glass: what is behind it shows through. From a room (inn) it is almost clear, with a faint picture of the room at a flat angle; from outside it is a little darker and mirrors the sky and the sun
   if(uGl>.5){ vec3 r=reflect(-V,N); if(inn) gl_FragColor=vec4(mix(lin(vec3(.60,.74,.76)),lin(vec3(.75,.74,.71)),fr),.07+.45*fr);
     else { vec3 sk=mix(vec3(.62,.66,.68),mix(vec3(.72,.80,.87),vec3(.34,.52,.78),clamp(r.y,0.,1.)),smoothstep(-.03,.05,r.y)); float su2=pow(max(dot(r,uS),0.),220.)*step(.01,su); gl_FragColor=vec4(mix(mix(vec3(.055,.085,.095),lin(sk),.35+.6*fr),vec3(1.),su2),max(mix(.40,.88,fr),su2*.9)); } }

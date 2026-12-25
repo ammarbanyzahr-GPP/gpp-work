@@ -331,7 +331,7 @@ export function createReal(H) {
         case 'ladder': return s.tn === 1 ? sp(K.GALV, GALV) : sp(K.CONC, CONCRETE); /* the kerb round a floor opening is concrete */ case 'handrail': return sp(K.STEEL, /tainless/.test(it.info || '') ? SSTEEL : RAL[7040]);
         case 'upstand': return fc(o ? pair(o.w) : sp(K.CONC, CONCRETE), sp(K.SCREED, '#b9b5ab'), sp(K.SOFFIT, CONCRETE, m, 1));             // roof shafts: finished as the walls of the building
         case 'inroof': return sp(K.PANEL, RAL[(o && o.ri) || 9010], 15, 1); case 'inwall': return sp(K.PANEL, RAL[(o && o.ci) || 9010], 15, 1);
-        case 'hood': return sp(K.STEEL, RAL[(o && o.cl) || 9010]); case 'kerb': return sp(K.CONC, CONCRETE); case 'railing': return sp(K.STEEL, SSTEEL);
+        case 'hood': return sp(K.STEEL, RAL[(o && o.cl) || 9010]); case 'kerb': return sp(K.CONC, CONCRETE); case 'joint': return s.tn === 1 ? sp(K.STEEL, SSTEEL) : sp(K.CONC, '#6f6a60'); /* cover plates; filler board, rock wool and fire stop (colour assumed) */ case 'railing': return sp(K.STEEL, SSTEEL);
         case 'partition': if (code === 'ADM') return sp(K.PAINT, RAL[9010], 15, 1); return sp(K.ROOM, RAL[9010], IX.has('MW2') ? IX.get('MW2') : m);
         case 'room': if (code === 'ADM') return s.f ? sp(K.PAINT, RAL[9010], 15, 1) : fc(sp(K.SCREED, '#b3aa9b', 15, 1), null, sp(K.CONC, CONCRETE, 15, 1)); return /LOG/.test(it.id) ? sp(K.EPOXY, RAL[7035], 15, 1) : fc(pair((finishOf('MW', it.nm) || ROOMS.MW[4][1]).fl, 15, 1), null, sp(K.CONC, CONCRETE, 15, 1));
         case 'door': return metalDoor(it.dk === 'sh' ? 7040 : 9002); case 'window': return sp(K.STEEL, RAL[9002]);

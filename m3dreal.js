@@ -266,7 +266,7 @@ export function createReal(H) {
     if (ty === 'EQP' && it.sol && it.sol[0].tr) return s.lf ? sp(K.LEAF, '#86966c') : s.pit ? fc(sp(K.HIDE, '#ffffff'), sp(K.EARTH, '#86705a'), sp(K.HIDE, '#ffffff')) : sp(K.WOOD, '#b5a68f');   // trees of the camp
     if (ty === 'EQP') return sp(K.PAINT, mul('#a9adb2', s.f || 1));   // equipment is for information only: grey in this look too (Ammar 24 Dec: "keep it gray for information"), f = lighter or darker
     if (it.hold || (it.ho && s.f === 0.55 && s.tn === 1)) return sp(K.HOLD, s.jt ? '#5b6067' : '#8a9099');
-    if (it.inf) return it.stl || ty === 'COL' || ty === 'BM' ? sp(K.STEEL, '#9ba1a7') : ty === 'FND' ? sp(K.CONC, '#a9a8a4') : sp(K.PAINT, '#a9adb2');
+    if (it.inf) return it.stl ? sp(K.STEEL, '#9ba1a7') : /^(FND|COL|BM|SLB|PAR|AWL)$/.test(ty) ? sp(K.CONC, '#a9a8a4') : sp(K.PAINT, mul('#a9adb2', s.gl ? 0.6 : s.f || 1));   // steel, concrete and walls, and the doors, rooms and pipes of ITR-1
     if (s.gl) return sp(K.GLASS, '#8fb0ba');
     const metalDoor = c => s.f === 0.45 ? sp(K.STEEL, SSTEEL) : s.f === 0.62 ? sp(K.SCREED, '#b3aa9b', 15, 1) : s.f && s.f < 0.75 ? sp(K.STEEL, mul(RAL[c] || c, 0.93)) : sp(s.tn === 2 ? K.PAINT : K.STEEL, s.f && s.tn === 1 && s.f !== 1.05 ? mul(RAL[c] || c, s.f) : RAL[c] || c);
     switch (ty) {

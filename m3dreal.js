@@ -326,7 +326,8 @@ export function createReal(H) {
       case 'ARF': if (it.sh && o && !o.rf) return sp(K.CORR, GALV); /* Fire Station garage roof */ if (!o || (it.rz && !o.rf)) return sp(o ? K.RIB : K.CORR, GALV); if (o.rf) return roofS(o); return fc(pair(o.w), sp(K.PAVER, '#bdb8ad'));
       case 'AEX': if (!o || (it.sh && !o.cl)) return sp(K.CORR, GALV); if (!it.sh) return it.sol ? pair(o.w) /* finish of an upper block, drawn as its own thin layer (ADM-EXT-HS) */ : sp(K.HIDE, '#ffffff');                                     // the external finish of the concrete buildings is drawn on the walls themselves
         { const a = sp(o.sg ? K.CORR : K.RIB, RAL[o.cl]), t = sp(K.PAINT, RAL[o.cl]), b = sp(o.sg ? K.CORR : K.PANEL, RAL[o.ci], 15, 1), M0 = MAPS[m]; return (nx, ny, nz, x, y, z) => Math.abs(ny) > 0.7 ? t : M0 && idAt(M0, x + E0 + nx * 0.45, -z + N0 - nz * 0.45) !== M0.out ? b : a; }
-      case 'AXT': switch (it.xk) {
+      case 'AXT': if (s.under) { const f = finishOf(code, it.nm), q = IX.has('MW2') ? IX.get('MW2') : m; return s.f === 0.7 || !f ? sp(K.PAINT, '#c9c8c3', q, 1) : pair(f.ce, q, 1); }   // false ceiling of an upper floor (Maintenance Workshop)
+        switch (it.xk) {
         case 'canopy': return /einforced/.test(it.info || '') ? fc(o ? pair(o.w) : sp(K.CONC, CONCRETE), sp(K.SCREED, '#b9b5ab')) : sp(K.STEEL, RAL[(o && o.cl) || 9010]);
         case 'ladder': return s.tn === 1 ? sp(K.GALV, GALV) : sp(K.CONC, CONCRETE); /* the kerb round a floor opening is concrete */ case 'handrail': return sp(K.STEEL, /tainless/.test(it.info || '') ? SSTEEL : RAL[7040]);
         case 'upstand': return fc(o ? pair(o.w) : sp(K.CONC, CONCRETE), sp(K.SCREED, '#b9b5ab'), sp(K.SOFFIT, CONCRETE, m, 1));             // roof shafts: finished as the walls of the building

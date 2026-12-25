@@ -211,7 +211,7 @@ main{grid-template-columns:minmax(0,1fr)!important}aside{display:none!important}
 #rfm{position:fixed;left:50%;bottom:calc(var(--tb,0px) + 20px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:46;width:max-content;max-width:min(92%,420px);background:#0b1f4b;color:#fff;border:1px solid rgba(255,255,255,.25);border-radius:10px;padding:9px 14px;font-size:14px;font-weight:600;line-height:1.35;text-align:center;box-shadow:0 6px 24px rgba(0,0,0,.35);pointer-events:none}#rfm.bad{background:#b45309}
 /* all buttons of the view stand in one small panel (Ammar 24 Dec: "combine all button on the same tool panel to reduce their footprint"), the same on the computer and the phone; a new button gets a place in the order line. Where the view is too low for it, the panel scrolls */
 .zb{right:12px;top:12px;gap:0;max-height:calc(100% - 24px);background:var(--panel);border:1px solid var(--line);border-radius:10px;box-shadow:var(--sh);overflow:hidden auto;scrollbar-width:none}.zb .grp{display:contents}
-.zb button{width:40px;height:40px;flex:none;border:0;border-radius:0;background:transparent;display:grid;place-items:center;order:9}#gps{order:1}#edt,#lso{order:2}#g3w{order:3}#g3ar{order:4}#g3lk{order:5}#g3sun{order:6}#g3x{order:7}
+.zb button{width:40px;height:40px;flex:none;border:0;border-radius:0;background:transparent;display:grid;place-items:center;order:9}#gps{order:1}#edt,#lso{order:2}#g3w{order:3}#g3ar{order:4}#g3lk{order:5}#g3sun{order:6}#g3sim{order:6}#g3x{order:7}
 .zb button.rfb{display:none;order:8}
 .zb button svg{width:20px;height:20px;fill:none;stroke:var(--ink);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .zb button.on{background:var(--acc)}.zb button.on svg{stroke:#fff}
@@ -465,7 +465,7 @@ body:not(.v3d) :is(#g3grp,#g3lk,#g3ar),body.v3d #edt,#g3ar[hidden]{display:none}
 /* Realistic look of the 3D view (m3dreal.js): the palette button, blue while it is on. The 0-100% colour scale only belongs to the progress look */
 body.realv #g3lk{background:var(--acc)}body.realv #g3lk svg{stroke:#fff}#g3lk.busy{opacity:.6;pointer-events:none}
 /* sky.js, the sun of the walkthrough in the realistic look. dusk: the sun is down, so the names over the model are light */
-.zb #g3sun[hidden]{display:none}
+.zb :is(#g3sun,#g3sim)[hidden]{display:none}
 body.realv.v3d .maplegend{display:none}@media(max-width:600px){body.v3d .maplegend .ramp{width:52px}}
 #m3.real:not(.nofl) #m3o{color-scheme:light}#m3.real:not(.nofl) #m3u .bn,#m3.real:not(.nofl) #m3u .gn,#m3.real:not(.nofl) #m3u .en,#m3.real:not(.nofl) #m3u .zn{fill:rgb(15 23 42/.5)}#m3.real.nofl #m3u .bn,#m3.real.nofl #m3u .gn,#m3.real.nofl #m3u .en,#m3.real.nofl #m3u .zn{fill:light-dark(rgb(15 23 42/.6),rgb(248 250 252/.6));stroke:light-dark(rgb(255 255 255/.45),rgb(10 20 48/.5));stroke-width:3px;paint-order:stroke}
 #m3.real.dusk:not(.nofl) #m3o{color-scheme:dark}#m3.real.dusk:not(.nofl) #m3u :is(.bn,.gn,.en,.zn,.un){fill:rgb(248 250 252/.62);stroke:rgb(10 20 48/.4);stroke-width:3px;paint-order:stroke}

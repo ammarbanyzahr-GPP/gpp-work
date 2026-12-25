@@ -536,7 +536,7 @@ export function create(A) {
   function inval() { dirty = true; if (on && !raf) raf = requestAnimationFrame(frame); }
   let hlD = 0;
   function eqSide() { const v = wk.on ? THREE.DoubleSide : THREE.FrontSide; for (const k of INF) { const m = M[k] && M[k].material; if (m && m.side !== v) { m.side = v; m.needsUpdate = true; } } }   // walking: equipment keeps its walls, floor and roof when one steps inside it
-  function frame(t) { raf = 0; if (!on || !dirty) return; dirty = false; place(); eqSide(); if (FUR) FUR.tick(cam, wk.on); if (hl.n && Math.abs(Math.log(cam.dist / hlD)) > 0.22) drawHl(); frLod(); if (GRA) GRA.tick(); if (GRW) GRW.tick(); if (RL) RL.frame(); cull(camera, pxAt()); borders(); renderer.render(scene, camera); drawOv(); if (wk.on) drawMini(); }
+  function frame(t) { raf = 0; if (!on || !dirty) return; dirty = false; place(); eqSide(); if (FUR) FUR.tick(cam, wk.on); if (hl.n && Math.abs(Math.log(cam.dist / hlD)) > 0.22) drawHl(); frLod(); if (GRA) GRA.tick(); if (GRW) GRW.tick(); if (RL) RL.frame(); if (RMN) RMN.tick(); cull(camera, pxAt()); borders(); renderer.render(scene, camera); drawOv(); if (wk.on) drawMini(); }
   const rc = new THREE.Raycaster(), v2 = new THREE.Vector2(), v3 = new THREE.Vector3();
   function ray(cx, cy) { const r = canvas.getBoundingClientRect(); v2.set((cx - r.left) / r.width * 2 - 1, -((cy - r.top) / r.height * 2 - 1)); rc.setFromCamera(v2, camera); return rc.ray; }
   function ground(cx, cy, y = 0) { const q = ray(cx, cy); if (q.direction.y > -1e-4) return null; const t = (y - q.origin.y) / q.direction.y; if (t <= 0 || t > 60000) return null; return [q.origin.x + q.direction.x * t, q.origin.z + q.direction.z * t]; }
@@ -1269,8 +1269,10 @@ export function create(A) {
     if (f || r) wkMove(f * dt, r * dt); else inval();
     wk.raf = requestAnimationFrame(wkStep); }
   const wkGo = () => { if (wk.on && on && !wk.raf) { wk.t = performance.now(); wk.raf = requestAnimationFrame(wkStep); } };
+  // the names of the rooms on their floors (roomnames.js, Ammar 25 Dec: "during walkthrough mode, add the name of the rooms at the floor"), loaded with the first walk
+  let RMN = null, rmnP = null; function rmnLoad() { rmnP = rmnP || import('./roomnames.js' + new URL(import.meta.url).search).then(m => { RMN = m.create({ THREE, scene, renderer, camera, cam, wk, M, REC, B, E0, N0, FGL, emW, inPoly, box, inval, hidden: () => txH === 2, furniture: () => FUR, real, ppm: () => vh / (2 * Math.tan(camera.fov * Math.PI / 360)), aspect: () => vw / vh }); inval(); }).catch(e => { console.warn('room names', e); rmnP = null; }); }
   function walk(v) { v = !!v; if (v === wk.on) return; wk.keys.clear(); wk.jx = wk.jy = wk.jv = 0; wkj.firstChild.style.transform = '';
-    if (v) { wk.dist0 = cam.dist; wk.pitch = 0; wk.h = 1.7; wkUp = 0; cam.dist = 25; wk.on = true; wkIns(); if (window.backOpen) window.backOpen('walk', () => walk(false));
+    if (v) { wk.dist0 = cam.dist; wk.pitch = 0; wk.h = 1.7; wkUp = 0; cam.dist = 25; wk.on = true; wkIns(); rmnLoad(); if (window.backOpen) window.backOpen('walk', () => walk(false));
       wkHt = performance.now() + 7000; wkHud(matchMedia('(hover:hover) and (pointer:fine)').matches && !root.classList.contains('tch') ? 'W A S D or arrows: move  ·  Drag: look around  ·  Shift: run  ·  Wheel: speed  ·  E / Q: up / down  ·  Esc: leave' : 'Left stick: move  ·  Drag: look around  ·  Arrows: up / down'); setTimeout(() => { if (wk.on) wkHud(); }, 7100); }
     else { wk.on = false; if (document.pointerLockElement === root) document.exitPointerLock(); camera.fov = FOV; cam.dist = clamp(wk.dist0, 40, 300); if (cam.tilt < 0.5) cam.tilt = 0.95; wkh.classList.remove('on'); if (window.backDone) window.backDone('walk'); }
     wkui.hidden = !v; body.classList.toggle('wlk', v); $('g3w').classList.toggle('on', v); lim(); drawHl(); inval(); }
@@ -1302,7 +1304,7 @@ export function create(A) {
     walk, get walking() { return wk.on; }, wk, look, get real() { return real(); },
     paint(it) { for (const x of it.m || [it]) { const r = REC.get(x); if (r) paintRec(r); } inval(); },
     sel() { drawHl(); }, ls() { root.classList.toggle('lasso', !!A.lassoOn); drawHl(); }, labs() { inval(); },
-    _dbg: { A, REC, LVL, M, B, ctx, names, pick, proj, place, scene, camera, renderer, get FUR() { return FUR; }, furAt, get RL() { return RL; }, get GRA() { return GRA; }, get GRW() { return GRW; }, get FEN() { return FEN; }, get GRT() { return GRT; } }
+    _dbg: { A, REC, LVL, M, B, ctx, names, pick, proj, place, scene, camera, renderer, get FUR() { return FUR; }, furAt, get RL() { return RL; }, get GRA() { return GRA; }, get GRW() { return GRW; }, get FEN() { return FEN; }, get GRT() { return GRT; }, get RMN() { return RMN; } }
   };
   window.__g3 = api;                                           // handle for checks from the console
   return api;

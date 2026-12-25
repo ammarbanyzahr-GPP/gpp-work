@@ -10,6 +10,7 @@
 //    the wall face into a room map (10 cm grid over every building, outside = the external finish) and takes the finish of the room it finds there: upper wall, lower wall
 //    up to its level, skirting, and bare concrete above the false ceiling.
 //  - Sun shadows come from one depth picture of the area in view, redrawn only when the view has moved on or another tab is shown.
+//  - Rooms with fixtures are lit by them (lamps.js, All layer): uLA, uLB hold the light in lux on a face in six directions for the two nearest buildings, the shader turns it into brightness. Rooms without that keep the even lamp light. Outdoor fixtures shine after dark.
 //  - While walking, sky.js draws the sun and the clouds and can put the sun where it is at this moment: uS, uSc, uAm and uHc are its light. Any other shader of this look must use them too, or its surfaces shine at night.
 //
 // Finishes and colours are from the finishing schedules, door and window schedules and elevations of 244601 to 244608, 244620, 244621, 232156 and standard 240006.
@@ -111,11 +112,28 @@ void main(){ vec4 p=vec4(position,1.); vN=rn.xyz;
   #endif
   vP=p.xyz; vC=rc.rgb; vK=int(rn.w*127.+.5); vM=int(rc.w*255.+.5);
   gl_Position=projectionMatrix*viewMatrix*p; bool g=vK==${K.GLASS}; if(vK==${K.HIDE}||g!=(uGl>.5)) gl_Position=vec4(2.,2.,2.,1.); }`;
+// the light of the fixtures (lamps.js) in GLSL: LAMPU and LAMPO are also used by the steel shader of m3d.js (api.lamps)
+const LAMPU = `uniform sampler3D uLA0; uniform sampler3D uLB0; uniform sampler3D uLA1; uniform sampler3D uLB1; uniform vec3 uLO[2]; uniform vec3 uLZ[2]; uniform vec2 uLW; uniform int uLM[2]; uniform vec3 uLE; uniform sampler2D uOG; uniform sampler2D uOL; uniform vec4 uOB;`;
+const LAMPO = `// brightness of lit surfaces: true ratios up to the light of a bright room, then a soft end instead of a burnt patch
+float soft(float v){ return v<.8?v:.8+.45*(1.-exp((.8-v)/.45)); }
+// fixtures outside, after dark: up to eight for each square of the site, added up here. axis: xyz and the way they shine: 0 one beam, 1 two beams back to back, 2 a ring of beams round a mast; then candela, exponent, tilt
+float outside(vec3 N){ vec2 g=(vP.xz-uOB.xy)*uOB.z; ivec2 S=textureSize(uOG,0); if(g.x<0.||g.y<0.||g.x*2.>=float(S.x)||g.y>=float(S.y)) return 0.; float e=0.;
+  for(int k=0;k<2;k++){ vec4 I=texelFetch(uOG,ivec2(int(g.x)*2+k,int(g.y)),0); for(int j=0;j<4;j++){ int i=int(I[j]+.5)-1; if(i<0) return e; ivec2 q=ivec2((i&63)*3,i>>6); vec4 a=texelFetch(uOL,q,0), b=texelFetch(uOL,q+ivec2(1,0),0), c=texelFetch(uOL,q+ivec2(2,0),0);
+      vec3 L=vP-a.xyz; float d2=dot(L,L)+.02; if(d2>a.w*a.w) continue; L/=sqrt(d2); float nl=-dot(N,L); if(nl<=0.) continue; float t=b.w<.5?dot(b.xyz,L):(b.w<1.5?abs(dot(b.xz,L.xz)):length(L.xz))*c.z-L.y*c.w; if(t<=0.) continue; float f=d2/(a.w*a.w); f=1.-f*f; e+=c.x*pow(t,c.y)*nl/d2*f*f; } } return e; }
+`;
+// steel frames (m3d.js) know no rooms: inside a light map with light on its cells they stand in the building, elsewhere in the open
+const LAMPS = `precision highp sampler3D;
+${LAMPU}
+${LAMPO}
+uniform float uRf[12];
+vec2 lamps(vec3 N){ for(int i=0;i<2;i++){ float w=i==0?uLW.x:uLW.y; if(w<=0.) continue; vec3 g=(vP+N*.2-uLO[i])*uLZ[i]; if(g.x<0.||g.y<-.05||g.z<0.||g.x>1.||g.y>1.6||g.z>1.) continue; vec4 a, b; if(i==0){ a=textureLod(uLA0,g.xzy,0.); b=textureLod(uLB0,g.xzy,0.); } else { a=textureLod(uLA1,g.xzy,0.); b=textureLod(uLB1,g.xzy,0.); }
+  if(b.z<.004||uLM[i]>=0&&vP.y>uRf[uLM[i]]&&b.w<.5*b.z) continue; vec3 n=N*N; return vec2((n.x*(N.x>0.?a.x:a.y)+n.z*(N.z>0.?a.z:a.w)+n.y*(N.y>0.?b.x:b.y))/b.z,w); } return vec2(0.); }`;
 const FRAG = `
-precision highp float; precision highp int; precision highp sampler2DShadow;
+precision highp float; precision highp int; precision highp sampler2DShadow; precision highp sampler3D;
 varying vec3 vP; varying vec3 vN; varying vec3 vC; flat varying int vK; flat varying int vM;
 uniform sampler2D uNo; uniform sampler2D uMap; uniform sampler2D uPal; uniform vec4 uMR[12]; uniform vec2 uMS[12]; uniform sampler2DShadow uSh; uniform mat4 uSM; uniform float uSO; uniform float uSt;
 uniform vec3 uS; uniform float uA; uniform float uGl; uniform float uBare; uniform float uHz; uniform float uR; uniform float uAH; uniform vec3 uSc; uniform vec3 uAm; uniform vec3 uHc; uniform float uRf[12];
+${LAMPU}
 vec3 lin(vec3 c){ return pow(c,vec3(2.2)); }
 float h2(vec2 p){ p=fract(p*vec2(.1031,.1030)); p+=dot(p,p.yx+33.33); return fract((p.x+p.y)*p.x); }
 // a joint line of half width w every p metres, fading to its average when it gets thinner than a pixel
@@ -125,7 +143,15 @@ const vec2 PD[8]=vec2[8](vec2(-.9,-.4),vec2(.4,-.9),vec2(.9,.4),vec2(-.4,.9),vec
 float shd(vec3 p){ if(uSO<.5) return 1.; vec3 q=(uSM*vec4(p,1.)).xyz; if(q.x<.002||q.y<.002||q.x>.998||q.y>.998||q.z>1.) return 1.;
   float s=0.; for(int i=0;i<8;i++) s+=textureLod(uSh,vec3(q.xy+uSt*PD[i],q.z),0.);
   vec2 e=min(q.xy,1.-q.xy); return mix(1.,s*.125,smoothstep(.002,.04,min(e.x,e.y))); }
-void main(){
+// light of the fixtures (lamps.js), lux on this face: x, and how much of the picture it makes: y (0: no light map here). in: a surface of a room; what only stands in one (m 15) is asked for in the room map
+vec2 lamps(vec3 N,bool rm,int m){ for(int i=0;i<2;i++){ float w=i==0?uLW.x:uLW.y; if(w<=0.) continue; vec3 p=vP+N*.2, g=(p-uLO[i])*uLZ[i]; if(g.x<0.||g.y<-.05||g.z<0.||g.x>1.||g.y>1.6||g.z>1.) continue; int k=uLM[i]; bool hi=false;
+    if(k>=0){ vec2 q=clamp((p.xz-uMR[k].xy)*10.,vec2(.5),uMS[k]-.5), T=vec2(2048.,uAH), b=(q+uMR[k].zw)/T;
+      hi=!rm&&vP.y>uRf[k]; if(hi&&N.y>.5) return vec2(0.); if(!rm||m==15){ if(texelFetch(uPal,ivec2(int(texelFetch(uMap,ivec2(q+uMR[k].zw),0).r*255.+.5)&127,5),0).r<.5) return vec2(0.); }
+      float d=textureLod(uMap,b,0.).g*1.275; if(d<.19){ vec2 e=1.5/T, G=vec2(textureLod(uMap,b+vec2(e.x,0.),0.).g-textureLod(uMap,b-vec2(e.x,0.),0.).g,textureLod(uMap,b+vec2(0.,e.y),0.).g-textureLod(uMap,b-vec2(0.,e.y),0.).g); float l=length(G); if(l>.01){ p.xz+=G/l*(.2-d); g=(p-uLO[i])*uLZ[i]; } } }   // not nearer than 20 cm to a wall, else the light of the next room mixes in
+    vec4 a, b; if(i==0){ a=textureLod(uLA0,g.xzy,0.); b=textureLod(uLB0,g.xzy,0.); } else { a=textureLod(uLA1,g.xzy,0.); b=textureLod(uLB1,g.xzy,0.); }
+    if(hi&&b.w<.5*b.z) return vec2(0.);   // over the flat roof only halls have lamp light
+    vec3 n=N*N; return vec2((n.x*(N.x>0.?a.x:a.y)+n.z*(N.z>0.?a.z:a.w)+n.y*(N.y>0.?b.x:b.y))/max(b.z,1e-3),w); } return vec2(0.); }
+${LAMPO}void main(){
   #ifdef CUT0
   if(vP.y<-.004) discard;
   #endif
@@ -189,17 +215,18 @@ void main(){
   else if(k==${K.BLOCK}){ /* interlock tiles 200 x 100 mm in pairs, turned every 200 mm as the hatch of the drawing shows */ vec2 p=vec2(.2), z=floor(u/p); float o=mod(z.x+z.y,2.); vec2 t=o<.5?vec2(.2,.1):vec2(.1,.2); float g=grid(u,t,.0035,f); s+=(h2(floor(u/t)+o*31.)-.5)*.20*(1.-smoothstep(.03,.16,f.x))+(n2.r-.5)*.12+(n1.r-.5)*.08+(n0.g-.5)*.10; float gg=ln(u.x,4.,.05,f.x); c=mix(c,c*.55,g*.85); }
   else if(k==${K.BANDS}){ float w=fwidth(y)*.7+1e-4, b=smoothstep(.25-w/.26,.25+w/.26,abs(fract((y-.92)/.26)-.5)); c=mix(vec3(.08),c,b); gl=.45; }
   // light: sun with shadows, sky from above, sand glow from below; rooms get an even lamp light. uSc, uAm, uHc: the sunlight, sky light and haze of the hour (sky.js), 1 and the colour of the day in the default light
-  float nl=dot(N,uS), su=nl>0.?nl*shd(vP+N*(.05+.35*uSt*uR)):0.; vec3 L, am=uAm;
+  float nl=dot(N,uS), su=nl>0.?nl*shd(vP+N*(.05+.35*uSt*uR)):0.; vec3 L, am=uAm; vec2 lx=uLE.x>0.?lamps(N,inn,m):vec2(0.);
   // when the daylight goes, doors, frames and other things that stand in a room (under the roof uRf of building i, in a cell of a room) keep its lamp light, and furniture out on a terrace (made as room things, m 15) loses it
-  bool pat=false; if(uAm.g<.995&&(!inn||m==15)){ pat=true; vec3 q=vP+N*.2; for(int i=0;i<12;i++){ vec2 g=(q.xz-uMR[i].xy)*10.; if(g.x<0.||g.y<0.||g.x>=uMS[i].x||g.y>=uMS[i].y) continue; bool rm=y<uRf[i]&&texelFetch(uPal,ivec2(int(texelFetch(uMap,ivec2(g)+ivec2(uMR[i].zw),0).r*255.+.5)&127,5),0).r>.5; if(rm){ am=vec3(1.); pat=false; } break; } }
+  bool pat=false, room=lx.y>0.; if(uAm.g<.995&&lx.y<.5&&(!inn||m==15)){ pat=true; vec3 q=vP+N*.2; for(int i=0;i<12;i++){ vec2 g=(q.xz-uMR[i].xy)*10.; if(g.x<0.||g.y<0.||g.x>=uMS[i].x||g.y>=uMS[i].y) continue; bool rm=y<uRf[i]&&texelFetch(uPal,ivec2(int(texelFetch(uMap,ivec2(g)+ivec2(uMR[i].zw),0).r*255.+.5)&127,5),0).r>.5; if(rm){ am=vec3(1.); pat=false; room=true; } break; } }
   if(k==${K.HOLD}) L=vec3(.62+.3*max(nl,0.))*(inn?vec3(1.):am);
   else if(inn) L=(vec3(.84,.835,.82)+.05*N.x+.035*N.z+(N.y<-.5?.08:0.))*ao*(pat?uAm:vec3(1.))+vec3(.24,.225,.195)*su*uSc;
-  else L=mix(vec3(.46,.43,.39),vec3(.56,.61,.69),N.y*.5+.5)*ao*am+vec3(1.02,.95,.84)*.62*su*uSc;
-  vec3 o=lin(c)*max(s,.05)*L; float fr=pow(1.-max(dot(N,V),0.),5.); if(k==${K.LAMP}) o=lin(c);
+  else { L=mix(vec3(.46,.43,.39),vec3(.56,.61,.69),N.y*.5+.5)*ao*am+vec3(1.02,.95,.84)*.62*su*uSc; if(uLE.y>0.&&!room) L+=vec3(1.,.965,.90)*soft(outside(N)*uLE.y); }
+  if(lx.y>0.) L=mix(L,vec3(1.,.994,.976)*soft(lx.x*uLE.x)*ao+vec3(.24,.225,.195)*su*uSc,lx.y);
+  vec3 o=lin(c)*max(s,.05)*L; float fr=pow(1.-max(dot(N,V),0.),5.); if(k==${K.LAMP}) o=mix(o,lin(c),inn||room?1.:uLE.z);   // lamp faces outside are off by day
   // glass: what is behind it shows through. From a room (inn) it is almost clear, with a faint picture of the room at a flat angle; from outside it is a little darker and mirrors the sky and the sun
   if(uGl>.5){ vec3 r=reflect(-V,N); if(inn) gl_FragColor=vec4(mix(lin(vec3(.60,.74,.76)),lin(vec3(.75,.74,.71)),fr),.07+.45*fr);
     else { vec3 sk=mix(vec3(.62,.66,.68),mix(vec3(.72,.80,.87),vec3(.34,.52,.78),clamp(r.y,0.,1.)),smoothstep(-.03,.05,r.y)); float su2=pow(max(dot(r,uS),0.),220.)*step(.01,su); gl_FragColor=vec4(mix(mix(vec3(.055,.085,.095),lin(sk),.35+.6*fr)*uAm,min(uSc,vec3(1.)),su2),max(mix(.40,.88,fr),su2*.9)); } }
-  else { if(gl>0.){ vec3 r=reflect(-V,N); vec3 sk=inn?vec3(.75,.74,.71):mix(vec3(.55,.52,.46),vec3(.62,.72,.84),smoothstep(-.1,.3,r.y)); o+=lin(sk)*gl*(.02+.45*fr)*(inn?vec3(.8):am); if(!inn) o+=vec3(.22)*gl*pow(max(dot(r,uS),0.),40.)*step(.01,su)*uSc; }
+  else { if(gl>0.){ vec3 r=reflect(-V,N); vec3 sk=inn?vec3(.75,.74,.71):mix(vec3(.55,.52,.46),vec3(.62,.72,.84),smoothstep(-.1,.3,r.y)); o+=lin(sk)*gl*(.02+.45*fr)*(inn?vec3(lx.y>0.?.2+.7*L.g:.8):am); if(!inn) o+=vec3(.22)*gl*pow(max(dot(r,uS),0.),40.)*step(.01,su)*uSc; }
     gl_FragColor=vec4(o,uA); }
   if(uHz>0.) gl_FragColor.rgb=mix(gl_FragColor.rgb,uHc,(1.-exp(-dist*dist*uHz))*.75);
   gl_FragColor.rgb=min(gl_FragColor.rgb,vec3(1.));
@@ -282,6 +309,8 @@ export function createReal(H) {
   const noSh = new THREE.DepthTexture(1, 1, THREE.UnsignedIntType); noSh.compareFunction = THREE.LessEqualCompare; noSh.minFilter = noSh.magFilter = THREE.LinearFilter; noSh.needsUpdate = true;
   const U = { uNo: { value: noise() }, uMap: { value: tex(AT, AW, AH, THREE.RGFormat, 1) }, uPal: { value: tex(PT, 256, 7, THREE.RGBAFormat) }, uMR: { value: uMR }, uMS: { value: uMS }, uSh: { value: noSh }, uSM: { value: new THREE.Matrix4() }, uSO: { value: 0 }, uSt: { value: 1 / 2048 }, uS: { value: SUN }, uBare: { value: 0 }, uHz: { value: 0 }, uR: { value: 180 }, uAH: { value: AH },
     uSc: { value: new THREE.Vector3(1, 1, 1) }, uAm: { value: new THREE.Vector3(1, 1, 1) }, uRf: { value: uRf }, uHc: { value: new THREE.Vector3(...[0.80, 0.84, 0.86].map(v => v ** 2.2)) } /* the light of the hour while walking, set by sky.js */ };
+  const no3 = new THREE.Data3DTexture(new Uint8Array(4), 1, 1, 1), noT = new THREE.DataTexture(new Float32Array(4), 1, 1, THREE.RGBAFormat, THREE.FloatType); no3.needsUpdate = noT.needsUpdate = true;   // light of the fixtures, filled by lamps.js: uLA, uLB maps of two buildings, uLO corner, uLZ 1 / size, uLW share in the picture, uLM number of the room map; uLE brightness of a lux inside, outside, lamp faces on; uOG, uOL, uOB fixtures outside
+  Object.assign(U, { uLA0: { value: no3 }, uLB0: { value: no3 }, uLA1: { value: no3 }, uLB1: { value: no3 }, uLO: { value: [new THREE.Vector3(), new THREE.Vector3()] }, uLZ: { value: [new THREE.Vector3(), new THREE.Vector3()] }, uLW: { value: new THREE.Vector2() }, uLM: { value: [-1, -1] }, uLE: { value: new THREE.Vector3() }, uOG: { value: noT }, uOL: { value: noT }, uOB: { value: new THREE.Vector4(1e9, 1e9, 1, 0) } });
   function mat(o = {}) { const m = new THREE.ShaderMaterial({ ...(o.leaf || o.two || o.cut ? { defines: { [o.leaf ? 'LEAVES' : o.two ? 'TWO' : 'CUT0']: 1 } } : {}) /* the see-through gaps of leaves are cut in a shader of their own, so the other surfaces keep their early depth test; cut: nothing below the ground is drawn */, vertexShader: VERT, fragmentShader: FRAG, uniforms: { ...U, uA: { value: o.a || 1 }, uGl: { value: o.glass ? 1 : 0 } }, transparent: !!(o.a || o.glass), depthWrite: !(o.a || o.glass), side: o.a ? THREE.DoubleSide : THREE.FrontSide }); /* glass: only the face of a pane that looks at the viewer; its far face, seen from behind, was a mirror that hid the outside */ if (o.po) { m.polygonOffset = true; m.polygonOffsetFactor = Math.max(0, o.po); m.polygonOffsetUnits = o.po * 8; } /* in front: a fixed step only; a slope factor would pull the sides of beams seen from above through the slab over them */ return m; }
   // Roads, yards, tiles and grass are drawn before the sand and leave a mark (stencil 1) on their pixels; the sand is drawn only where there is no mark. So a surface that lies in the sand, or a few cm over it, is
   // always seen whole. All of them keep their true depth for everything that stands on them.
@@ -408,11 +437,13 @@ gl_Position=projectionMatrix*viewMatrix*p; if(k==${K.GLASS}||k==${K.HIDE}) gl_Po
   let on = false, ver = 0, casters = [], solid = false, roadC = '#8d877c'; const guests = []; const OFF = ['foot', 'edge', 'ol', 'dl', 'gnd', 'units', 'wall', 'glass', 'leaf', 'rfill', 'mark', 'myel', 'cmark'];
   // walking: sun, clouds and the light of the hour (sky.js), loaded with the first walk in this look
   let SKY = null, skyP = null; function skyLoad() { skyP = skyP || import('./sky.js' + new URL(import.meta.url).search).then(m => { SKY = m.create({ THREE, renderer, scene, camera, cam, wk, U, toPlant: A.toPlant, centre: [E0, N0], inval, say, root }); inval(); }).catch(e => { console.warn('sky', e); setTimeout(() => { skyP = null; }, 60000); }); }
+  // the light of the fixtures (lamps.js), loaded the first time the All layer is drawn in this look; dis: the fixtures (dis.js)
+  let LMP = null, lmpP = null, all = false; function lampLoad() { lmpP = lmpP || import('./lamps.js' + new URL(import.meta.url).search).then(m => { LMP = m.create({ THREE, renderer, scene, camera, cam, wk, U, MAPS, IX, FIN, codeOf, finishOf, bldLevels, D, A, E0, N0, FGL: 100, inval }); inval(); }).catch(e => { console.warn('lamps', e); setTimeout(() => { lmpP = null; }, 60000); }); }
   const api = {
     get on() { return on; }, get solid() { return on && solid; },                    // solid: the ground hides what is under it, so taps do not go through it
     set(v) { on = !!v; for (const k in M) M[k].material = on ? RM[k] : M[k].userData.pm; if (!on) { for (const k in glass) glass[k].visible = false; for (const o of [sky, sand, ...road, extra]) if (o) o.visible = false; for (const k in cx) ctx[k].material = cx[k].pm; } shKey = ''; },
     // called at the end of m3d.js tab(), after it has set what the shown tab draws in the progress look
-    tab(t) { if (!on) return; const plan = t.ar && !t.arv && !t.auv && !t.alv, below = t.nofl, sit = t.arv || t.alv;   // sit: the buildings seen from outside (Roof & external, Landscaping)
+    tab(t) { all = !!t.all; if (!on) return; const plan = t.ar && !t.arv && !t.auv && !t.alv, below = t.nofl, sit = t.arv || t.alv;   // sit: the buildings seen from outside (Roof & external, Landscaping)
                            // nofl: Underground and Foundation tabs, drawn without the site floor on the plain background of the progress look
       solid = !below; U.uBare.value = t.str && !t.all ? 1 : 0;
       if (plan) M.sw.visible = true;                                                  // the concrete walls of the Admin and Lab buildings close the plan (they are items of the Structural tab, so not tappable here)
@@ -428,16 +459,18 @@ gl_Position=projectionMatrix*viewMatrix*p; if(k==${K.GLASS}||k==${K.HIDE}) gl_Po
     // colours that m3d.js theme() has just set for the progress look
     look() { if (ctx.roads) { roadC = '#' + ctx.roads.material.color.getHexString(); if (on && solid) ctx.roads.material.color.set('#8d877c'); } },
     // before every picture
-    frame() { const sk = on && solid && wk.on; if (SKY) SKY.tick(sk); else if (sk) skyLoad(); if (!on) return; if (!road.length) roads(); U.uHz.value = wk.on && solid ? 2.2e-6 : 0; if (casters.length || steel) shadow(guests.length ? casters.concat(guests.filter(m => m.visible)) : casters, ver); else U.uSO.value = 0; },
+    frame(dis) { const sk = on && solid && wk.on; if (SKY) SKY.tick(sk); else if (sk) skyLoad(); const li = on && solid && all && !!(dis && dis.D); if (LMP) LMP.tick(li ? dis.D : null, li); else if (li) lampLoad(); if (!on) return; if (!road.length) roads(); U.uHz.value = wk.on && solid ? 2.2e-6 : 0; if (casters.length || steel) shadow(guests.length ? casters.concat(guests.filter(m => m.visible)) : casters, ver); else U.uSO.value = 0; },
     // for other modules of the 3D view (furniture): dress() gives a geometry (also of an InstancedMesh) the two vertex attributes, mat is the shared material, cast() lets a mesh throw a shadow.
     // kind: a name of K; hex: colour; inside: lamp light of a room instead of daylight
+    // for the steel shader of m3d.js: gl goes before its main(), lit after its light L (N: normal, su: sun) is known
+    lamps: { gl: LAMPS, lit: 'vec2 lx = uLE.x > 0.0 ? lamps(N) : vec2(0.0); if (lx.y > 0.0) L = mix(L, vec3(1.0, 0.994, 0.976) * soft(lx.x * uLE.x) + vec3(0.24, 0.225, 0.195) * su * uSc, lx.y); else if (uLE.y > 0.0) L += vec3(1.0, 0.965, 0.90) * soft(outside(N) * uLE.y);', get u() { const o = {}; for (const k in U) if (/^u(L|O|Rf)/.test(k)) o[k] = U[k]; return o; } },
     K, mat: base, glassMat: glassM, dress(g, kind, hex, inside = 1) { const p = g.attributes.position, q = g.attributes.normal, n = p.count, s = sp(K[kind] || K.PAINT, hex, 15, inside), rn = new Int8Array(n * 4), rc = new Uint8Array(n * 4); if (!q) { if (g.index) throw new Error('dress: an indexed geometry needs normals'); paint(p.array, 0, n, s, rn, rc); } else for (let i = 0; i < n; i++) { rn.set([Math.round(q.getX(i) * 127), Math.round(q.getY(i) * 127), Math.round(q.getZ(i) * 127), s.k], i * 4); rc.set([s.r, s.g, s.b, s.w], i * 4); }
       g.setAttribute('rn', new THREE.BufferAttribute(rn, 4, true)); g.setAttribute('rc', new THREE.BufferAttribute(rc, 4, true)); return g; },
     cast(m) { if (!guests.includes(m)) guests.push(m); ver++; }, recast() { ver++; },
     steel(s) { steel = solid ? s : null; ver++; }, steelC: [RAL[9006], RAL[7016], GALV, RAL[1003]] /* finishes 0 to 3 of frFinish in m3d.js */,
     renew(k) { done.delete(k); byK[k] = []; for (const r of REC.values()) if (r.k === k) byK[k].push(r); ver++; },   // a mesh group whose items came later (equipment)
     leave() { if (ctx.units) ctx.units.visible = true; if (ctx.gnd) ctx.gnd.visible = true; if (ctx.rfill) ctx.rfill.visible = true; if (ctx.roads) ctx.roads.visible = true; },
-    dbg: { K, FIN, MAPS, IX, U, glass, idAt, get extra() { return extra; }, get road() { return road; }, get SKY() { return SKY; }, get ver() { return ver; }, ms: Math.round(performance.now() - t0) }
+    dbg: { K, FIN, MAPS, IX, U, glass, idAt, get extra() { return extra; }, get road() { return road; }, get SKY() { return SKY; }, get LMP() { return LMP; }, get ver() { return ver; }, ms: Math.round(performance.now() - t0) }
   };
   return api;
 }

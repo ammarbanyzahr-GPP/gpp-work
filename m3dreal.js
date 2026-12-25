@@ -131,7 +131,8 @@ void main(){
     else { int id=0; for(int i=1;i<5;i++){ ivec2 q=ivec2(floor((vP.xz+(dn?vec2(0.):N.xz*.16*float(i))-uMR[m].xy)*10.)); q=clamp(q,ivec2(0),ivec2(uMS[m])-1); int t=int(texelFetch(uMap,q+ivec2(uMR[m].zw),0).r*255.+.5);
         if(i==1||t<128) id=t&127; if(t<128||dn) break; }
       if(id==0) k=${K.PAINT};
-      else { vec4 L=texelFetch(uPal,ivec2(id,3),0)*255./20.-vec4(2.,2.,2.,0.); vec4 T; inn=texelFetch(uPal,ivec2(id,5),0).r>.5; float lo=inn?L.b:0., sk=texelFetch(uPal,ivec2(id,2),0).a*2.55;
+      else { vec4 R=texelFetch(uPal,ivec2(id,5),0); if(!dn&&R.b>0.&&y>R.g*255./20.-2.) id=int(R.b*255.+.5);   // a column beside the parapet, above the roof
+        vec4 L=texelFetch(uPal,ivec2(id,3),0)*255./20.-vec4(2.,2.,2.,0.); vec4 T; inn=texelFetch(uPal,ivec2(id,5),0).r>.5; float lo=inn?L.b:0., sk=texelFetch(uPal,ivec2(id,2),0).a*2.55;
         if(dn){ T=texelFetch(uPal,ivec2(id,4),0); if(inn&&y>L.g+.02) T=vec4(.70,.685,.65,${K.CONC}./255.); }
         else if(inn&&y>L.g){ T=vec4(.80,.785,.75,${K.SCREED}./255.); }
         else if(inn&&y<lo+sk){ T=vec4(texelFetch(uPal,ivec2(id,2),0).rgb,${K.PAINT}./255.); gl=.3; }
@@ -202,7 +203,7 @@ export function createReal(H) {
   const enc = z => Math.max(0, Math.min(255, Math.round((z - 98) * 20)));
   function fin(o) { const k = JSON.stringify(o); let i = KEY.get(k); if (i == null) { i = FIN.length; if (i > 254) return 0; FIN.push(o); KEY.set(k, i); } return i; }
   const stages = it => (D.asq && it.sq != null ? D.asq[it.sq] : it.st) || [];
-  function roomFin(it, code, H0, f0) { const f = f0 || finishOf(code, it.nm), LBn = ((D.lv3 || {}).b || {})[it.bn] || {}, fc = stages(it).includes('False Ceiling'), cl = it.ca ? Math.max(...it.ca.map(c => c[1])) : it.cz != null ? +it.cz : LBn.cl != null ? +LBn.cl : H0.ffl + 3; return fin({ w: f.w, d: f.d || null, sk: f.sk, ce: f.ce, fl: H0.ffl, top: fc ? cl + 0.1 : 0, i: 1 }); }
+  function roomFin(it, code, H0, f0) { const f = f0 || finishOf(code, it.nm), LBn = ((D.lv3 || {}).b || {})[it.bn] || {}, fc = stages(it).includes('False Ceiling'), cl = it.ca ? Math.max(...it.ca.map(c => c[1])) : it.cz != null ? +it.cz : LBn.cl != null ? +LBn.cl : H0.ffl + 3; return fin({ w: f.w, d: f.d || null, sk: f.sk, ce: f.ce, fl: H0.ffl, top: fc ? cl + 0.1 : 0, i: 1, ...(LBn.par && H0.top ? { rt: H0.top + 0.05, ro: outFin(code) } : {}) }); }   // rt, ro: above the roof of a building with a parapet the finish of the outside goes on
   function outFin(code) { const o = OUT[code]; return fin({ w: o.w, d: o.d || null, sk: o.w[1], ce: o.w, fl: 100, top: 0, i: 0 }); }
   function fill(m, rings, id) { const { x0, y0, w, h, a } = m; let lo = 1e9, hi = -1e9; for (const r of rings) for (const p of r) { if (p[1] < lo) lo = p[1]; if (p[1] > hi) hi = p[1]; }
     // rows run with world z = -(N - N0): row 0 is the north edge
@@ -231,7 +232,7 @@ export function createReal(H) {
   for (const m of MAPS) for (let j = 0; j < m.h; j++) for (let i = 0, o = ((m.ay + j) * AW + m.ax) * 2, p = j * m.w; i < m.w; i++, p++) { AT[o++] = FIN.length < 128 ? m.a[p] | m.in[p] : m.a[p]; AT[o++] = m.d[p]; }
   const tex = (d, w, h, f, l) => { const t = new THREE.DataTexture(d, w, h, f, THREE.UnsignedByteType); t.minFilter = t.magFilter = l ? THREE.LinearFilter : THREE.NearestFilter; t.unpackAlignment = 1; t.needsUpdate = true; return t; };
   const uMR = [], uMS = []; for (let i = 0; i < 12; i++) { const m = MAPS[i]; uMR.push(m ? new THREE.Vector4(m.x0 - E0, -(m.y0 - N0), m.ax, m.ay) : new THREE.Vector4()); uMS.push(m ? new THREE.Vector2(m.w, m.h) : new THREE.Vector2(1, 1)); }
-  const PT = new Uint8Array(256 * 6 * 4); FIN.forEach((f, i) => { if (!f) return; const put = (row, a, w) => { PT.set([...a, w], (row * 256 + i) * 4); }, d = f.d || f.w; put(0, hex(f.w[1]), f.w[0]); put(1, hex(d[1]), d[0]); put(2, hex(f.sk), 10); put(3, [f.d ? enc(f.d[2]) : 0, f.top ? enc(f.top) : 255, enc(f.fl)], 0); put(4, hex(f.ce[1]), f.ce[0]); put(5, [f.i ? 255 : 0, 0, 0], 255); });
+  const PT = new Uint8Array(256 * 6 * 4); FIN.forEach((f, i) => { if (!f) return; const put = (row, a, w) => { PT.set([...a, w], (row * 256 + i) * 4); }, d = f.d || f.w; put(0, hex(f.w[1]), f.w[0]); put(1, hex(d[1]), d[0]); put(2, hex(f.sk), 10); put(3, [f.d ? enc(f.d[2]) : 0, f.top ? enc(f.top) : 255, enc(f.fl)], 0); put(4, hex(f.ce[1]), f.ce[0]); put(5, [f.i ? 255 : 0, f.ro ? enc(f.rt) : 0, f.ro || 0], 255); });
   const idAt = (m, e, n) => { const i = Math.floor((e - m.x0) / C), j = Math.floor((m.y0 - n) / C); return i < 0 || j < 0 || i >= m.w || j >= m.h ? m.out : m.a[j * m.w + i]; };
 
   /* ----- small generated noise: r soft clouds, g fine grain, b pebbles, a specks ----- */

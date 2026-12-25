@@ -11,7 +11,7 @@ const close = s => 25 + 1.5 * s;             // zoomed in on pieces that are s m
 const FIRST = Date.parse('2027-01-08');
 
 export function create(o) {   // o: g (the svg group), files (names of the data files that load later), loadEnc, REC, M, wk, camera, cam, proj, view() -> [w, h], hidden(), inval, E0, N0
-  const { REC, M, camera, proj } = o;
+  const { REC, M, camera, proj } = o, recOf = it => it.rec || REC.get(it);   // rec: pieces that are no items of the app (dis.js) bring their own place, one entry per building and discipline
   let known = null, fresh = null, first = null;   // known: hash -> [file, type, box on plan]; fresh: hashes that still have a marker; first: data files that this device has not read yet, nothing in them is new
   const L = [];                                   // the new items of this visit: { it, h, was: its marker has been on the screen }
   let G = [], sig = '', D = [];                   // groups, for which layers they were made, what is drawn
@@ -27,7 +27,7 @@ export function create(o) {   // o: g (the svg group), files (names of the data 
     fresh = new Set(); first = new Set(b ? [] : ['data', ...o.files]); known = new Map(b ? Array.from(b, h => [h, []]) : []); })();
   // the items of one data file, after their shapes were made
   async function add(file, items) { await start; const all = first.delete(file), now = new Map(), gone = []; let ch = all;
-    for (const it of items) { const r = REC.get(it), b = r && r.bb; now.set(hash(String(it.id)), [it, b ? [file, it.ty, Math.floor(b[0]), Math.floor(b[2]), Math.ceil(b[3]), Math.ceil(b[5])] : [file]]); }
+    for (const it of items) { const r = recOf(it), b = r && r.bb; now.set(hash(String(it.id)), [it, b ? [file, it.ty, Math.floor(b[0]), Math.floor(b[2]), Math.ceil(b[3]), Math.ceil(b[5])] : [file]]); }
     for (const [h, e] of known) if (e[0] === file && !now.has(h)) { if (e.length > 2) { gone.push(e); ch = true; } known.set(h, [file]); }
     // equipment that replaces other equipment is a new model; anything else in the place of a vanished piece of its kind was only cut or named differently
     const again = e => e[1] !== 'EQP' && gone.some(q => { const x = (e[2] + e[4]) / 2, y = (e[3] + e[5]) / 2; return q[1] === e[1] && x > q[2] - 1 && x < q[4] + 1 && y > q[3] - 1 && y < q[5] + 1; });
@@ -36,7 +36,7 @@ export function create(o) {   // o: g (the svg group), files (names of the data 
 
   /* ----- groups: the new pieces that the layer shows ----- */
   function groups() { const s = Object.keys(M).filter(k => M[k].visible).join(); if (s === sig) return G; sig = s; G = [];
-    for (const n of L) { const r = REC.get(n.it); if (!r || !M[r.k].visible) continue; const b = r.bb, long = Math.max(b[3] - b[0], b[5] - b[2]) > SPAN; let g = long ? null : G.find(g => !g.long && Math.hypot(g.c[0] - r.c[0], g.c[2] - r.c[2]) < NEAR);
+    for (const n of L) { const r = recOf(n.it); if (!r || !M[r.k].visible) continue; const b = r.bb, long = Math.max(b[3] - b[0], b[5] - b[2]) > SPAN; let g = long ? null : G.find(g => !g.long && Math.hypot(g.c[0] - r.c[0], g.c[2] - r.c[2]) < NEAR);
       if (!g) G.push(g = { long, c: r.c, n: [], R: [], b: b.slice(), t: 0 }); g.n.push(n); g.R.push(r); for (let i = 0; i < 3; i++) { g.b[i] = Math.min(g.b[i], b[i]); g.b[i + 3] = Math.max(g.b[i + 3], b[i + 3]); } }
     for (const g of G) { const m = [(g.b[0] + g.b[3]) / 2, (g.b[2] + g.b[5]) / 2], d = p => Math.hypot(p[0] - m[0], p[2] - m[1]);
       if (g.long) { g.P = along(g.R[0]); const p = g.P.reduce((a, q) => d(q) < d(a) ? q : a); g.p = p; }   // the middle of a fence or a road is not on it: the marker stands on its nearest point

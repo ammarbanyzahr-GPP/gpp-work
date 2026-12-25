@@ -17,7 +17,7 @@ const MAT = {
 const matOf = (k, hold) => MAT[!hold ? k : k === 'blk' || k === 'scr' || k === 'fab' ? 'hold2' : 'hold'];   // on hold on the drawing: grey, in every look
 
 /* ---------- shape builder: triangles per material, plan axes x / y, z up ---------- */
-class Shape {
+export class Shape {
   constructor() { this.m = new Map(); }
   tri(k, a, b, c, n) { const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], vx = c[0] - a[0], vy = c[1] - a[1], vz = c[2] - a[2]; let nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx; const l = Math.hypot(nx, ny, nz); if (l < 1e-12) return; nx /= l; ny /= l; nz /= l;
     if (n && nx * n[0] + ny * n[1] + nz * n[2] < 0) { const t = b; b = c; c = t; nx = -nx; ny = -ny; nz = -nz; }

@@ -245,12 +245,14 @@ export function createReal(H) {
 
   /* ----- materials ----- */
   const SUN = new THREE.Vector3(0.5, 0.8, 0.33).normalize(), full = A.full;
-  const U = { uNo: { value: noise() }, uMap: { value: tex(AT, AW, AH, THREE.RGFormat, 1) }, uPal: { value: tex(PT, 256, 6, THREE.RGBAFormat) }, uMR: { value: uMR }, uMS: { value: uMS }, uSh: { value: null }, uSM: { value: new THREE.Matrix4() }, uSO: { value: 0 }, uSt: { value: 1 / 2048 }, uS: { value: SUN }, uBare: { value: 0 }, uHz: { value: 0 }, uR: { value: 180 }, uAH: { value: AH } };
+  // the picture of the shadows before there is one: on the Underground and Foundation tabs none is made, and without a depth texture here nothing at all is drawn when the app opens on one of them in this look
+  const noSh = new THREE.DepthTexture(1, 1, THREE.UnsignedIntType); noSh.compareFunction = THREE.LessEqualCompare; noSh.minFilter = noSh.magFilter = THREE.LinearFilter; noSh.needsUpdate = true;
+  const U = { uNo: { value: noise() }, uMap: { value: tex(AT, AW, AH, THREE.RGFormat, 1) }, uPal: { value: tex(PT, 256, 6, THREE.RGBAFormat) }, uMR: { value: uMR }, uMS: { value: uMS }, uSh: { value: noSh }, uSM: { value: new THREE.Matrix4() }, uSO: { value: 0 }, uSt: { value: 1 / 2048 }, uS: { value: SUN }, uBare: { value: 0 }, uHz: { value: 0 }, uR: { value: 180 }, uAH: { value: AH } };
   function mat(o = {}) { const m = new THREE.ShaderMaterial({ ...(o.leaf || o.two || o.cut ? { defines: { [o.leaf ? 'LEAVES' : o.two ? 'TWO' : 'CUT0']: 1 } } : {}) /* the see-through gaps of leaves are cut in a shader of their own, so the other surfaces keep their early depth test; cut: nothing below the ground is drawn */, vertexShader: VERT, fragmentShader: FRAG, uniforms: { ...U, uA: { value: o.a || 1 }, uGl: { value: o.glass ? 1 : 0 } }, transparent: !!(o.a || o.glass), depthWrite: !(o.a || o.glass), side: o.a || o.glass ? THREE.DoubleSide : THREE.FrontSide }); if (o.po) { m.polygonOffset = true; m.polygonOffsetFactor = Math.max(0, o.po); m.polygonOffsetUnits = o.po * 8; } /* in front: a fixed step only; a slope factor would pull the sides of beams seen from above through the slab over them */ return m; }
   // Roads, yards, tiles and grass are drawn before the sand and leave a mark (stencil 1) on their pixels; the sand is drawn only where there is no mark. So a surface that lies in the sand, or a few cm over it, is
   // always seen whole. All of them keep their true depth for everything that stands on them.
   const mark = m => Object.assign(m, { stencilWrite: true, stencilRef: 1, stencilFunc: THREE.AlwaysStencilFunc, stencilZPass: THREE.ReplaceStencilOp }), unmarked = m => Object.assign(m, { stencilWrite: true, stencilRef: 1, stencilFunc: THREE.NotEqualStencilFunc });
-  const base = mat(), glassM = mat({ glass: 1 }), RM = {}; for (const k in M) RM[k] = k === 'fx' || k === 'fb' ? mat({ a: 0.35 }) : k === 'sc' ? mat({ po: -3 }) : k === 'sw' ? mat({ po: -1 }) : k === 'lt' || k === 'et' ? mat({ leaf: 1 }) : k === 'eq' || k === 'ew' ? mat({ two: 1 }) /* equipment and Early Works are also seen from the inside while walking (eqSide in m3d.js) */ : k === 'ls' ? mark(mat({ cut: 1, po: 1 })) /* landscaping ground; a step behind, so manhole covers flush with the tiles stay in front */ : k === 'sr' || k === 'at' ? mat({ po: -5 }) /* roofs in front of the beams and steel that end flush with them */ : base;
+  const base = mat(), glassM = mat({ glass: 1 }), RM = {}; for (const k in M) RM[k] = k === 'sc' ? mat({ po: -3 }) : k === 'sw' ? mat({ po: -1 }) : k === 'lt' || k === 'et' ? mat({ leaf: 1 }) : k === 'eq' || k === 'ew' ? mat({ two: 1 }) /* equipment and Early Works are also seen from the inside while walking (eqSide in m3d.js) */ : k === 'ls' ? mark(mat({ cut: 1, po: 1 })) /* landscaping ground; a step behind, so manhole covers flush with the tiles stay in front */ : k === 'sr' || k === 'at' ? mat({ po: -5 }) /* roofs in front of the beams and steel that end flush with them */ : base;
 
   /* ----- what each item is made of ----- */
   const spc = new Map(); function sp(k, c, m = 15, inn = 0) { const q = k + c + m + '/' + inn; let s = spc.get(q); if (!s) { const [r, g, b] = hex(c); s = { k, r, g, b, w: m | (inn ? 16 : 0) }; spc.set(q, s); } return s; }
@@ -301,8 +303,7 @@ export function createReal(H) {
       case 'COL': case 'BM': return o ? sp(K.ROOM, CONCRETE, m) : sp(K.CONC, CONCRETE);
       // concrete trenches: precast covers with the colour marking of standard 230007 sheet 5 (red electrical, green instrument and telecom; the drawing gives no RAL number, so the shades are assumed), seal in the joints; steel cover plates in buildings
       case 'CT': case 'ICT': if (s.jt) return sp(K.SCREED, '#3a3936'); if (s.pt) return sp(K.CONC, /^ICT/.test(it.id) || ty === 'ICT' ? '#4f8a5b' : '#a8443a'); if (s.cv) return it.cv ? sp(K.GALV, '#8f9699') : sp(K.CONC, '#c0bcb2'); return sp(K.CONC, CONCRETE);
-      case 'FEX': return sp(K.EARTH, EARTH);
-      case 'FND': if (it.ext === 'drain' && s.tn === 1) return sp(K.GALV, '#8e9496'); if (it.ext === 'step' && /ranite/.test(it.info || '')) return fc(sp(K.CONC, CONCRETE), sp(K.TILE, '#a19d97')); return it.bf ? sp(K.EARTH, '#bfa67c') : sp(it.gs && !it.pav ? K.SCREED : K.CONC, it.pav ? '#bab6ad' : CONCRETE);
+      case 'FND': if (s.ly) return s.ly === 'b' ? sp(K.CONC, '#cfcabd') : sp(K.EARTH, '#c3a87c'); /* lean concrete, compacted granular fill */ if (it.ext === 'drain' && s.tn === 1) return sp(K.GALV, '#8e9496'); if (it.ext === 'step' && /ranite/.test(it.info || '')) return fc(sp(K.CONC, CONCRETE), sp(K.TILE, '#a19d97')); return sp(it.gs && !it.pav ? K.SCREED : K.CONC, it.pav ? '#bab6ad' : CONCRETE);
       case 'PIPE': { const t = (it.pp && it.pp.mat) || ''; return sp(K.PAINT, /PVC/.test(t) ? '#a9adb0' : /^PP-R/.test(t) ? '#8fb49a' : /GRE|GRP/.test(t) ? '#c9b98c' : '#6f7780'); }   // pipe colours are not on the drawings: assumed
       default: return sp(K.CONC, CONCRETE); } }
 
@@ -368,14 +369,13 @@ gl_Position=projectionMatrix*viewMatrix*p; if(k==${K.GLASS}||k==${K.HIDE}) gl_Po
       if (plan) M.sw.visible = true;                                                  // the concrete walls of the Admin and Lab buildings close the plan (they are items of the Structural tab, so not tappable here)
       if (t.alv && !t.all) M.fg.visible = M.at.visible = M.au.visible = M.sr.visible = true;  // Landscaping: the finished buildings stand around it, with their roofs, aprons, ramps and steps (not tappable here)
       if (sit && !t.all) { M.ap.visible = M.sw.visible = M.au.visible = true; }       // Roof & external: the walls under the external finish, with their doors and windows, also those of the upper floors
-      if (solid) M.fx.visible = M.fb.visible = false;
       extras(); if (extra) extra.visible = t.all || (t.ar && sit); if (extra && t.ar && sit && !t.all) M.ar.visible = true;
       roads(); ctxMesh('colm', colS, mat({ po: -2 })); ctxMesh('lp', sp(K.CONC, CONCRETE), base); ctxMesh('par', parS, mat({ po: 2 }));
       for (const k in cx) ctx[k].material = cx[k].rm; ctx.colm.visible = plan || (sit && t.ar && !t.all); ctx.par.visible = !!(sit && t.ar && !t.all); if (t.all) ctx.sf.visible = false;
       for (const k of OFF) if (ctx[k]) ctx[k].visible = false; if (ctx.units) ctx.units.visible = below; if (ctx.roads) ctx.roads.material.color.set(below ? roadC : '#8d877c');
       for (const k in M) if (M[k].visible) ensure(k); for (const k in glass) glass[k].visible = M[k].visible;
       sky.visible = sand.visible = solid; for (const o of road) o.visible = solid && shown(o.userData.k);
-      casters = Object.keys(M).filter(k => M[k].visible && !['fx', 'fb', 'ug'].includes(k)).map(k => M[k]); if (extra && extra.visible) casters.push(extra); if (ctx.colm.visible) casters.push(ctx.colm); if (ctx.par.visible) casters.push(ctx.par); if (below) casters = []; ver++; },
+      casters = Object.keys(M).filter(k => M[k].visible && k !== 'ug').map(k => M[k]); if (extra && extra.visible) casters.push(extra); if (ctx.colm.visible) casters.push(ctx.colm); if (ctx.par.visible) casters.push(ctx.par); if (below) casters = []; ver++; },
     // colours that m3d.js theme() has just set for the progress look
     look() { if (ctx.roads) { roadC = '#' + ctx.roads.material.color.getHexString(); if (on && solid) ctx.roads.material.color.set('#8d877c'); } },
     // before every picture

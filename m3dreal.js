@@ -10,6 +10,7 @@
 //    the wall face into a room map (10 cm grid over every building, outside = the external finish) and takes the finish of the room it finds there: upper wall, lower wall
 //    up to its level, skirting, and bare concrete above the false ceiling.
 //  - Sun shadows come from one depth picture of the area in view, redrawn only when the view has moved on or another tab is shown.
+//  - While walking, sky.js draws the sun and the clouds and can put the sun where it is at this moment: uS, uSc, uAm and uHc are its light. Any other shader of this look must use them too, or its surfaces shine at night.
 //
 // Finishes and colours are from the finishing schedules, door and window schedules and elevations of 244601 to 244608, 244620, 244621, 232156 and standard 240006.
 // Entries marked "assumed" have no material or colour on the drawings.
@@ -105,7 +106,7 @@ const FRAG = `
 precision highp float; precision highp int; precision highp sampler2DShadow;
 varying vec3 vP; varying vec3 vN; varying vec3 vC; flat varying int vK; flat varying int vM;
 uniform sampler2D uNo; uniform sampler2D uMap; uniform sampler2D uPal; uniform vec4 uMR[12]; uniform vec2 uMS[12]; uniform sampler2DShadow uSh; uniform mat4 uSM; uniform float uSO; uniform float uSt;
-uniform vec3 uS; uniform float uA; uniform float uGl; uniform float uBare; uniform float uHz; uniform float uR; uniform float uAH;
+uniform vec3 uS; uniform float uA; uniform float uGl; uniform float uBare; uniform float uHz; uniform float uR; uniform float uAH; uniform vec3 uSc; uniform vec3 uAm; uniform vec3 uHc; uniform float uRf[12];
 vec3 lin(vec3 c){ return pow(c,vec3(2.2)); }
 float h2(vec2 p){ p=fract(p*vec2(.1031,.1030)); p+=dot(p,p.yx+33.33); return fract((p.x+p.y)*p.x); }
 // a joint line of half width w every p metres, fading to its average when it gets thinner than a pixel
@@ -178,18 +179,20 @@ void main(){
   #endif
   else if(k==${K.BLOCK}){ /* interlock tiles 200 x 100 mm in pairs, turned every 200 mm as the hatch of the drawing shows */ vec2 p=vec2(.2), z=floor(u/p); float o=mod(z.x+z.y,2.); vec2 t=o<.5?vec2(.2,.1):vec2(.1,.2); float g=grid(u,t,.0035,f); s+=(h2(floor(u/t)+o*31.)-.5)*.20*(1.-smoothstep(.03,.16,f.x))+(n2.r-.5)*.12+(n1.r-.5)*.08+(n0.g-.5)*.10; float gg=ln(u.x,4.,.05,f.x); c=mix(c,c*.55,g*.85); }
   else if(k==${K.BANDS}){ float w=fwidth(y)*.7+1e-4, b=smoothstep(.25-w/.26,.25+w/.26,abs(fract((y-.92)/.26)-.5)); c=mix(vec3(.08),c,b); gl=.45; }
-  // light: sun with shadows, sky from above, sand glow from below; rooms get an even lamp light
-  float nl=dot(N,uS), su=nl>0.?nl*shd(vP+N*(.05+.35*uSt*uR)):0.; vec3 L;
-  if(k==${K.HOLD}) L=vec3(.62+.3*max(nl,0.));
-  else if(inn) L=(vec3(.84,.835,.82)+.05*N.x+.035*N.z+(N.y<-.5?.08:0.))*ao+vec3(.24,.225,.195)*su;
-  else L=mix(vec3(.46,.43,.39),vec3(.56,.61,.69),N.y*.5+.5)*ao+vec3(1.02,.95,.84)*.62*su;
+  // light: sun with shadows, sky from above, sand glow from below; rooms get an even lamp light. uSc, uAm, uHc: the sunlight, sky light and haze of the hour (sky.js), 1 and the colour of the day in the default light
+  float nl=dot(N,uS), su=nl>0.?nl*shd(vP+N*(.05+.35*uSt*uR)):0.; vec3 L, am=uAm;
+  // when the daylight goes, doors, frames and other things that stand in a room (under the roof uRf of building i, in a cell of a room) keep its lamp light, and furniture out on a terrace (made as room things, m 15) loses it
+  bool pat=false; if(uAm.g<.995&&(!inn||m==15)){ pat=true; vec3 q=vP+N*.2; for(int i=0;i<12;i++){ vec2 g=(q.xz-uMR[i].xy)*10.; if(g.x<0.||g.y<0.||g.x>=uMS[i].x||g.y>=uMS[i].y) continue; bool rm=y<uRf[i]&&texelFetch(uPal,ivec2(int(texelFetch(uMap,ivec2(g)+ivec2(uMR[i].zw),0).r*255.+.5)&127,5),0).r>.5; if(rm){ am=vec3(1.); pat=false; } break; } }
+  if(k==${K.HOLD}) L=vec3(.62+.3*max(nl,0.))*(inn?vec3(1.):am);
+  else if(inn) L=(vec3(.84,.835,.82)+.05*N.x+.035*N.z+(N.y<-.5?.08:0.))*ao*(pat?uAm:vec3(1.))+vec3(.24,.225,.195)*su*uSc;
+  else L=mix(vec3(.46,.43,.39),vec3(.56,.61,.69),N.y*.5+.5)*ao*am+vec3(1.02,.95,.84)*.62*su*uSc;
   vec3 o=lin(c)*max(s,.05)*L; float fr=pow(1.-max(dot(N,V),0.),5.); if(k==${K.LAMP}) o=lin(c);
   // glass: what is behind it shows through. From a room (inn) it is almost clear, with a faint picture of the room at a flat angle; from outside it is a little darker and mirrors the sky and the sun
   if(uGl>.5){ vec3 r=reflect(-V,N); if(inn) gl_FragColor=vec4(mix(lin(vec3(.60,.74,.76)),lin(vec3(.75,.74,.71)),fr),.07+.45*fr);
-    else { vec3 sk=mix(vec3(.62,.66,.68),mix(vec3(.72,.80,.87),vec3(.34,.52,.78),clamp(r.y,0.,1.)),smoothstep(-.03,.05,r.y)); float su2=pow(max(dot(r,uS),0.),220.)*step(.01,su); gl_FragColor=vec4(mix(mix(vec3(.055,.085,.095),lin(sk),.35+.6*fr),vec3(1.),su2),max(mix(.40,.88,fr),su2*.9)); } }
-  else { if(gl>0.){ vec3 r=reflect(-V,N); vec3 sk=inn?vec3(.75,.74,.71):mix(vec3(.55,.52,.46),vec3(.62,.72,.84),smoothstep(-.1,.3,r.y)); o+=lin(sk)*gl*(.02+.45*fr)*(inn?.8:1.); if(!inn) o+=vec3(.22)*gl*pow(max(dot(r,uS),0.),40.)*step(.01,su); }
+    else { vec3 sk=mix(vec3(.62,.66,.68),mix(vec3(.72,.80,.87),vec3(.34,.52,.78),clamp(r.y,0.,1.)),smoothstep(-.03,.05,r.y)); float su2=pow(max(dot(r,uS),0.),220.)*step(.01,su); gl_FragColor=vec4(mix(mix(vec3(.055,.085,.095),lin(sk),.35+.6*fr)*uAm,min(uSc,vec3(1.)),su2),max(mix(.40,.88,fr),su2*.9)); } }
+  else { if(gl>0.){ vec3 r=reflect(-V,N); vec3 sk=inn?vec3(.75,.74,.71):mix(vec3(.55,.52,.46),vec3(.62,.72,.84),smoothstep(-.1,.3,r.y)); o+=lin(sk)*gl*(.02+.45*fr)*(inn?vec3(.8):am); if(!inn) o+=vec3(.22)*gl*pow(max(dot(r,uS),0.),40.)*step(.01,su)*uSc; }
     gl_FragColor=vec4(o,uA); }
-  if(uHz>0.) gl_FragColor.rgb=mix(gl_FragColor.rgb,lin(vec3(.80,.84,.86)),(1.-exp(-dist*dist*uHz))*.75);
+  if(uHz>0.) gl_FragColor.rgb=mix(gl_FragColor.rgb,uHc,(1.-exp(-dist*dist*uHz))*.75);
   gl_FragColor.rgb=min(gl_FragColor.rgb,vec3(1.));
   #include <colorspace_fragment>
 }`;
@@ -199,9 +202,9 @@ const SKYF = `precision highp float; varying vec3 vD; void main(){ vec3 d=normal
 }`;
 
 /* ================================================================================================================================== */
-// H: what m3d.js hands over: {THREE, A, D, B, M, REC, ctx, scene, renderer, cam, camera, wk, bldLevels, Buf, emit, box, E0, N0, inval, cull, unshare}
+// H: what m3d.js hands over: {THREE, A, D, B, M, REC, ctx, scene, renderer, cam, camera, wk, bldLevels, Buf, emit, box, E0, N0, inval, cull, unshare, say, root}
 export function createReal(H) {
-  const { THREE, A, D, B, M, REC, ctx, scene, renderer, cam, camera, wk, bldLevels, Buf, emit, box, E0, N0, inval, cull, unshare } = H;
+  const { THREE, A, D, B, M, REC, ctx, scene, renderer, cam, camera, wk, bldLevels, Buf, emit, box, E0, N0, inval, cull, unshare, say, root } = H;
   const t0 = performance.now();
   const hex = h => { const n = parseInt(h.slice(1), 16); return [n >> 16 & 255, n >> 8 & 255, n & 255]; };
 
@@ -250,6 +253,7 @@ export function createReal(H) {
   const AW = 2048; let ax = 0, ay = 0, sh = 0; for (const i of MAPS.map((_, i) => i).sort((a, b) => MAPS[b].h - MAPS[a].h)) { const m = MAPS[i]; if (ax + m.w > AW) { ax = 0; ay += sh; sh = 0; } m.ax = ax; m.ay = ay; ax += m.w; sh = Math.max(sh, m.h); } const AH = Math.max(1, ay + sh), AT = new Uint8Array(AW * AH * 2);
   for (const m of MAPS) for (let j = 0; j < m.h; j++) for (let i = 0, o = ((m.ay + j) * AW + m.ax) * 2, p = j * m.w; i < m.w; i++, p++) { AT[o++] = FIN.length < 128 ? m.a[p] | m.in[p] : m.a[p]; AT[o++] = m.d[p]; }
   const tex = (d, w, h, f, l) => { const t = new THREE.DataTexture(d, w, h, f, THREE.UnsignedByteType); t.minFilter = t.magFilter = l ? THREE.LinearFilter : THREE.NearestFilter; t.unpackAlignment = 1; t.needsUpdate = true; return t; };
+  const uRf = Array.from({ length: 12 }, () => 1e3); for (const b of D.arch || []) { const i = IX.get(codeOf(b.name)), h = bldLevels(b).top; if (i != null && h) uRf[i] = h - 100.3; }
   const uMR = [], uMS = []; for (let i = 0; i < 12; i++) { const m = MAPS[i]; uMR.push(m ? new THREE.Vector4(m.x0 - E0, -(m.y0 - N0), m.ax, m.ay) : new THREE.Vector4()); uMS.push(m ? new THREE.Vector2(m.w, m.h) : new THREE.Vector2(1, 1)); }
   const PT = new Uint8Array(256 * 7 * 4); FIN.forEach((f, i) => { if (!f) return; const put = (row, a, w) => { PT.set([...a, w], (row * 256 + i) * 4); }, d = f.d || f.w; put(0, hex(f.w[1]), f.w[0]); put(1, hex(d[1]), d[0]); put(2, hex(f.sk), 10); put(3, [f.d ? enc(f.d[2]) : 0, f.top ? enc(f.top) : 255, enc(f.fl)], f.pw ? 255 : 0); if (f.fk) put(6, hex(f.fk[1]), f.fk[0]); put(4, hex(f.ce[1]), f.ce[0]); put(5, [f.i ? 255 : 0, f.ro ? enc(f.rt) : 0, f.ro || 0], f.x ? 255 : 0); });
   const idAt = (m, e, n) => { const i = Math.floor((e - m.x0) / C), j = Math.floor((m.y0 - n) / C); return i < 0 || j < 0 || i >= m.w || j >= m.h ? m.out : m.a[j * m.w + i]; };
@@ -267,7 +271,8 @@ export function createReal(H) {
   const SUN = new THREE.Vector3(0.5, 0.8, 0.33).normalize(), full = A.full;
   // the picture of the shadows before there is one: on the Underground and Foundation tabs none is made, and without a depth texture here nothing at all is drawn when the app opens on one of them in this look
   const noSh = new THREE.DepthTexture(1, 1, THREE.UnsignedIntType); noSh.compareFunction = THREE.LessEqualCompare; noSh.minFilter = noSh.magFilter = THREE.LinearFilter; noSh.needsUpdate = true;
-  const U = { uNo: { value: noise() }, uMap: { value: tex(AT, AW, AH, THREE.RGFormat, 1) }, uPal: { value: tex(PT, 256, 7, THREE.RGBAFormat) }, uMR: { value: uMR }, uMS: { value: uMS }, uSh: { value: noSh }, uSM: { value: new THREE.Matrix4() }, uSO: { value: 0 }, uSt: { value: 1 / 2048 }, uS: { value: SUN }, uBare: { value: 0 }, uHz: { value: 0 }, uR: { value: 180 }, uAH: { value: AH } };
+  const U = { uNo: { value: noise() }, uMap: { value: tex(AT, AW, AH, THREE.RGFormat, 1) }, uPal: { value: tex(PT, 256, 7, THREE.RGBAFormat) }, uMR: { value: uMR }, uMS: { value: uMS }, uSh: { value: noSh }, uSM: { value: new THREE.Matrix4() }, uSO: { value: 0 }, uSt: { value: 1 / 2048 }, uS: { value: SUN }, uBare: { value: 0 }, uHz: { value: 0 }, uR: { value: 180 }, uAH: { value: AH },
+    uSc: { value: new THREE.Vector3(1, 1, 1) }, uAm: { value: new THREE.Vector3(1, 1, 1) }, uRf: { value: uRf }, uHc: { value: new THREE.Vector3(...[0.80, 0.84, 0.86].map(v => v ** 2.2)) } /* the light of the hour while walking, set by sky.js */ };
   function mat(o = {}) { const m = new THREE.ShaderMaterial({ ...(o.leaf || o.two || o.cut ? { defines: { [o.leaf ? 'LEAVES' : o.two ? 'TWO' : 'CUT0']: 1 } } : {}) /* the see-through gaps of leaves are cut in a shader of their own, so the other surfaces keep their early depth test; cut: nothing below the ground is drawn */, vertexShader: VERT, fragmentShader: FRAG, uniforms: { ...U, uA: { value: o.a || 1 }, uGl: { value: o.glass ? 1 : 0 } }, transparent: !!(o.a || o.glass), depthWrite: !(o.a || o.glass), side: o.a ? THREE.DoubleSide : THREE.FrontSide }); /* glass: only the face of a pane that looks at the viewer; its far face, seen from behind, was a mirror that hid the outside */ if (o.po) { m.polygonOffset = true; m.polygonOffsetFactor = Math.max(0, o.po); m.polygonOffsetUnits = o.po * 8; } /* in front: a fixed step only; a slope factor would pull the sides of beams seen from above through the slab over them */ return m; }
   // Roads, yards, tiles and grass are drawn before the sand and leave a mark (stencil 1) on their pixels; the sand is drawn only where there is no mark. So a surface that lies in the sand, or a few cm over it, is
   // always seen whole. All of them keep their true depth for everything that stands on them.
@@ -373,7 +378,7 @@ p=instanceMatrix*p;
 #endif
 gl_Position=projectionMatrix*viewMatrix*p; if(k==${K.GLASS}||k==${K.HIDE}) gl_Position=vec4(2.,2.,2.,1.); }`, fragmentShader: 'void main(){ gl_FragColor=vec4(1.); }', colorWrite: false }); dMat.polygonOffset = true; dMat.polygonOffsetFactor = 1.5; dMat.polygonOffsetUnits = 3;
   let rt = null, shKey = '', shOff = false, steel = null;   // steel: the frames of m3d.js (instances with a shader of their own), so they go into the depth picture in a second pass
-  function shadow(casters, ver) { if (shOff) return; const need = wk.on ? 80 : Math.max(80, cam.dist * 1.0); let R = 90; while (R < need && R < 1440) R *= 2; const st = R / 2, px = Math.round(cam.x / st) * st, pz = Math.round(cam.z / st) * st, key = ver + '|' + R + '|' + px + '|' + pz + '|' + wk.on; if (key === shKey) return; shKey = key;
+  function shadow(casters, ver) { if (shOff) return; const need = wk.on ? 80 : Math.max(80, cam.dist * 1.0); let R = 90; while (R < need && R < 1440) R *= 2; const st = R / 2, px = Math.round(cam.x / st) * st, pz = Math.round(cam.z / st) * st, key = ver + '|' + R + '|' + px + '|' + pz + '|' + wk.on + '|' + SUN.x.toFixed(4) + '|' + SUN.z.toFixed(4); if (key === shKey) return; shKey = key;
     try { if (!rt) { rt = new THREE.WebGLRenderTarget(SS, SS, { format: THREE.RedFormat, type: THREE.UnsignedByteType, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, generateMipmaps: false }); const dt = new THREE.DepthTexture(SS, SS, THREE.UnsignedIntType); dt.compareFunction = THREE.LessEqualCompare; dt.minFilter = dt.magFilter = THREE.LinearFilter; rt.depthTexture = dt; }
       const L = R * 1.3 + 90; lcam.left = -R; lcam.right = R; lcam.top = R; lcam.bottom = -R; lcam.near = 0; lcam.far = L * 2; lcam.position.set(px + SUN.x * L, SUN.y * L, pz + SUN.z * L); lcam.lookAt(px, 0, pz); lcam.updateProjectionMatrix(); lcam.updateMatrixWorld(true);
       const vis = scene.children.map(o => o.visible); for (const o of scene.children) o.visible = casters.includes(o); scene.overrideMaterial = dMat; dMat.side = wk.on ? THREE.DoubleSide : THREE.FrontSide; /* walking: the false ceilings, seen only from below, keep the sun out too */
@@ -384,6 +389,8 @@ gl_Position=projectionMatrix*viewMatrix*p; if(k==${K.GLASS}||k==${K.HIDE}) gl_Po
 
   /* ----- on / off ----- */
   let on = false, ver = 0, casters = [], solid = false, roadC = '#8d877c'; const guests = []; const OFF = ['foot', 'edge', 'ol', 'dl', 'gnd', 'units', 'wall', 'glass', 'leaf', 'rfill', 'mark', 'myel', 'cmark'];
+  // walking: sun, clouds and the light of the hour (sky.js), loaded with the first walk in this look
+  let SKY = null, skyP = null; function skyLoad() { skyP = skyP || import('./sky.js' + new URL(import.meta.url).search).then(m => { SKY = m.create({ THREE, renderer, scene, camera, cam, wk, U, toPlant: A.toPlant, centre: [E0, N0], inval, say, root }); inval(); }).catch(e => { console.warn('sky', e); setTimeout(() => { skyP = null; }, 60000); }); }
   const api = {
     get on() { return on; }, get solid() { return on && solid; },                    // solid: the ground hides what is under it, so taps do not go through it
     set(v) { on = !!v; for (const k in M) M[k].material = on ? RM[k] : M[k].userData.pm; if (!on) { for (const k in glass) glass[k].visible = false; for (const o of [sky, sand, ...road, extra]) if (o) o.visible = false; for (const k in cx) ctx[k].material = cx[k].pm; } shKey = ''; },
@@ -404,7 +411,7 @@ gl_Position=projectionMatrix*viewMatrix*p; if(k==${K.GLASS}||k==${K.HIDE}) gl_Po
     // colours that m3d.js theme() has just set for the progress look
     look() { if (ctx.roads) { roadC = '#' + ctx.roads.material.color.getHexString(); if (on && solid) ctx.roads.material.color.set('#8d877c'); } },
     // before every picture
-    frame() { if (!on) return; if (!road.length) roads(); U.uHz.value = wk.on && solid ? 2.2e-6 : 0; if (casters.length || steel) shadow(guests.length ? casters.concat(guests.filter(m => m.visible)) : casters, ver); else U.uSO.value = 0; },
+    frame() { const sk = on && solid && wk.on; if (SKY) SKY.tick(sk); else if (sk) skyLoad(); if (!on) return; if (!road.length) roads(); U.uHz.value = wk.on && solid ? 2.2e-6 : 0; if (casters.length || steel) shadow(guests.length ? casters.concat(guests.filter(m => m.visible)) : casters, ver); else U.uSO.value = 0; },
     // for other modules of the 3D view (furniture): dress() gives a geometry (also of an InstancedMesh) the two vertex attributes, mat is the shared material, cast() lets a mesh throw a shadow.
     // kind: a name of K; hex: colour; inside: lamp light of a room instead of daylight
     K, mat: base, glassMat: glassM, dress(g, kind, hex, inside = 1) { const p = g.attributes.position, q = g.attributes.normal, n = p.count, s = sp(K[kind] || K.PAINT, hex, 15, inside), rn = new Int8Array(n * 4), rc = new Uint8Array(n * 4); if (!q) { if (g.index) throw new Error('dress: an indexed geometry needs normals'); paint(p.array, 0, n, s, rn, rc); } else for (let i = 0; i < n; i++) { rn.set([Math.round(q.getX(i) * 127), Math.round(q.getY(i) * 127), Math.round(q.getZ(i) * 127), s.k], i * 4); rc.set([s.r, s.g, s.b, s.w], i * 4); }
@@ -413,7 +420,7 @@ gl_Position=projectionMatrix*viewMatrix*p; if(k==${K.GLASS}||k==${K.HIDE}) gl_Po
     steel(s) { steel = solid ? s : null; ver++; },
     renew(k) { done.delete(k); byK[k] = []; for (const r of REC.values()) if (r.k === k) byK[k].push(r); ver++; },   // a mesh group whose items came later (equipment)
     leave() { if (ctx.units) ctx.units.visible = true; if (ctx.gnd) ctx.gnd.visible = true; if (ctx.rfill) ctx.rfill.visible = true; if (ctx.roads) ctx.roads.visible = true; },
-    dbg: { K, FIN, MAPS, IX, U, glass, idAt, get extra() { return extra; }, get road() { return road; }, get ver() { return ver; }, ms: Math.round(performance.now() - t0) }
+    dbg: { K, FIN, MAPS, IX, U, glass, idAt, get extra() { return extra; }, get road() { return road; }, get SKY() { return SKY; }, get ver() { return ver; }, ms: Math.round(performance.now() - t0) }
   };
   return api;
 }

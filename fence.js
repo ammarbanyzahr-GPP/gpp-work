@@ -18,7 +18,7 @@ const LOOK = { mesh: '#114232', steel: '#9ba1a7' };                             
 const VERT = `attribute vec4 fu; attribute vec2 fk; varying vec4 vU; varying vec2 vK; varying vec3 vP;
 void main() { vU = fu; vK = fk; vP = position; gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.0); }`;
 // vU: metres along the wire pattern, height above the lower edge, metres from the first post of the bay, length of the bay; vK: 0 chain link, 1 barbed wire, 2 chain link without line wires and posts (gates); height of the mesh
-const FRAG = `precision highp float; varying vec4 vU; varying vec2 vK; varying vec3 vP; uniform vec3 uMesh; uniform vec3 uSteel; uniform float uHz;
+const FRAG = `precision highp float; varying vec4 vU; varying vec2 vK; varying vec3 vP; uniform vec3 uMesh; uniform vec3 uSteel; uniform float uHz; uniform vec3 uAm; uniform vec3 uHc;
 float foot(float x) { return max(length(vec2(dFdx(x), dFdy(x))), 1e-5); }
 float comb(float x, float P, float w, float f) { float a = x - 0.5 * f, b = x + 0.5 * f; return mix(clamp((floor(b / P) * w + min(mod(b, P), w) - floor(a / P) * w - min(mod(a, P), w)) / f, 0.0, 1.0), w / P, smoothstep(0.35, 0.9, f / P)); }   // share of a pixel f wide that wires of width w every P cover; where a pixel takes in most of a mesh opening, the mean (else stripes appear)
 float bar(float x, float c, float w, float f) { return clamp((min(x + 0.5 * f, c + 0.5 * w) - max(x - 0.5 * f, c - 0.5 * w)) / f, 0.0, 1.0); }
@@ -28,18 +28,18 @@ void main() { vec3 E = cameraPosition - vP; float d = length(E), far = smoothste
   else { float s = (u + v) * 0.70711, t = (u - v) * 0.70711 + 50.0, w = min(0.0039 * g, 0.03); a = 1.0 - (1.0 - comb(s, 0.05, w, foot(s))) * (1.0 - comb(t, 0.05, w, foot(t)));
     if (vK.x < 0.5) { for (int i = 0; i < 4; i++) a = max(a, bar(v, 0.01 + (vK.y - 0.02) * float(i) / 3.0, 0.004, fv)); float q = min(vU.z, vU.w - vU.z); p = bar(q, 0.0, 0.06, foot(vU.z)) * smoothstep(50.0, 110.0, d); }
     a = max(max(a, p), 0.45 * far); }
-  if (a < 0.004) discard; vec3 o = mix(uMesh, uSteel, p); if (uHz > 0.0) o = mix(o, pow(vec3(0.80, 0.84, 0.86), vec3(2.2)), (1.0 - exp(-d * d * uHz)) * 0.75);
+  if (a < 0.004) discard; vec3 o = mix(uMesh, uSteel, p) * uAm; if (uHz > 0.0) o = mix(o, uHc, (1.0 - exp(-d * d * uHz)) * 0.75);
   gl_FragColor = vec4(o, a);
   #include <colorspace_fragment>
 }`;
 // a line along the top of the fence, for views from above and from far away
 const LVERT = `varying vec3 vP; void main() { vP = position; gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.0); }`;
-const LFRAG = `precision highp float; varying vec3 vP; uniform vec3 uMesh; uniform vec3 uSteel; void main() { float a = 0.85 * smoothstep(90.0, 350.0, length(cameraPosition - vP)); if (a < 0.004) discard; gl_FragColor = vec4(mix(uMesh, uSteel, 0.4), a);
+const LFRAG = `precision highp float; varying vec3 vP; uniform vec3 uMesh; uniform vec3 uSteel; uniform vec3 uAm; void main() { float a = 0.85 * smoothstep(90.0, 350.0, length(cameraPosition - vP)); if (a < 0.004) discard; gl_FragColor = vec4(mix(uMesh, uSteel, 0.4) * uAm, a);
   #include <colorspace_fragment>
 }`;
 
 export function create({ THREE, scene, W, bars, colour }) {
-  let RL = null, shown = false, mesh = null, line = null; const none = { value: 0 }, U = { uMesh: { value: new THREE.Color() }, uSteel: { value: new THREE.Color() }, uHz: none };
+  let RL = null, shown = false, mesh = null, line = null; const none = { value: 0 }, one = { value: new THREE.Vector3(1, 1, 1) }, U = { uMesh: { value: new THREE.Color() }, uSteel: { value: new THREE.Color() }, uHz: none, uAm: one, uHc: one };
 
   function load(L) { const pos = [], fu = [], fk = [], ln = [], ms = []; let posts = 0;
     const quad = (P, T, k, h) => { for (const i of [0, 1, 2, 0, 2, 3]) { pos.push(...W(...P[i])); fu.push(...T[i]); fk.push(k, h); } };
@@ -70,6 +70,6 @@ export function create({ THREE, scene, W, bars, colour }) {
 
   function show(v) { shown = v; for (const m of [mesh, line]) if (m) m.visible = v; }
   function theme() { if (RL) { U.uMesh.value.set(LOOK.mesh); U.uSteel.value.set(LOOK.steel); } else { U.uMesh.value.copy(colour()).multiplyScalar(0.8); U.uSteel.value.copy(colour()).multiplyScalar(0.7); } }
-  function look(r) { RL = r || null; const h = RL ? RL.dbg.U.uHz : none; for (const m of [mesh, line]) if (m) m.material.uniforms.uHz = h; theme(); }
+  function look(r) { RL = r || null; const h = RL ? RL.dbg.U : { uHz: none, uAm: one, uHc: one }; for (const m of [mesh, line]) if (m) for (const k of ['uHz', 'uAm', 'uHc']) m.material.uniforms[k] = h[k]; theme(); }
   const api = { load, show, theme, look, count: null, get dbg() { return { mesh, line }; } }; return api;
 }

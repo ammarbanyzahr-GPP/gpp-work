@@ -7,7 +7,14 @@
 // The solid itself stays in m3d.js for taps and the selection outline and is not drawn there.
 
 const VERT = `attribute vec3 fu; attribute vec4 fg; attribute vec4 fh; attribute vec3 fc; varying vec3 vU; varying vec4 vG; varying vec4 vH; varying vec3 vC; varying vec3 vP; uniform float uCut;
-void main() { vU = fu; vG = fg; vH = fh; vC = fc; vP = position; gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.0); if (uCut * (position.y - cameraPosition.y) > 0.0) gl_Position = vec4(2.0, 2.0, 2.0, 1.0); }`;
+//SEAT
+void main() { vU = fu; vG = fg; vH = fh; vC = fc; vP = position;
+#ifdef REAL
+  gl_Position = seat(cameraPosition - position, vec3(0.0, 1.0, 0.0), 8.0, 0.0);   // in front of the edge of a cover flush with it, see SEAT in m3dreal.js
+#else
+  gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.0);
+#endif
+  if (uCut * (position.y - cameraPosition.y) > 0.0) gl_Position = vec4(2.0, 2.0, 2.0, 1.0); }`;
 // vU: metres across the bars, metres along them, across the pieces; vG: bar direction (x, z), centres, thickness; vH: depth of the bars, centres of the cross bars, length of a piece, look from below (1 = a ceiling of light)
 const FRAG = `precision highp float; varying vec3 vU; varying vec4 vG; varying vec4 vH; varying vec3 vC; varying vec3 vP; uniform float uReal; uniform vec3 uSteel; uniform float uHz; uniform vec3 uS; uniform vec3 uSc; uniform vec3 uAm; uniform vec3 uHc;
 #ifdef REAL
@@ -45,7 +52,7 @@ export function create({ THREE, scene, W, tris, colour, visible }) {
   // The floors and stairs of the steel structures lie above each other and are see-through, so the far one must be drawn first. They are flat: under the camera the lower one is always further away, above it the higher one.
   // So they are one group for the whole site with two meshes on the same vertices: the levels under the camera from low to high, and those above it from high to low. uCut hides the other half: 0 = all, 1 = under the camera, -1 = above it.
   const U = { uReal: { value: 0 }, uSteel: { value: new THREE.Color('#b4babd') } /* hot dip galvanized, realistic look */, uHz: { value: 0 }, uS: { value: new THREE.Vector3(0.5, 0.8, 0.33) }, uSc: { value: new THREE.Vector3(1, 1, 1) }, uAm: { value: new THREE.Vector3(1, 1, 1) }, uHc: { value: new THREE.Vector3() } };
-  const mk = (u, d) => new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, uniforms: { ...U, ...u }, defines: d || {}, transparent: true, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 }), three = (u, d) => [0, 1, -1].map(c => mk({ ...u, uCut: { value: c } }, d)); let plain = three({}), realM = null; const mat = c => (RL ? realM : plain)[c < 0 ? 2 : c];
+  const mk = (u, d) => new THREE.ShaderMaterial({ vertexShader: RL ? VERT.replace('//SEAT', RL.seat) : VERT, fragmentShader: FRAG, uniforms: { ...U, ...u }, defines: d || {}, transparent: true, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 }), three = (u, d) => [0, 1, -1].map(c => mk({ ...u, uCut: { value: c } }, d)); let plain = three({}), realM = null; const mat = c => (RL ? realM : plain)[c < 0 ? 2 : c];
 
   // L: [{it, k: mesh group, s: solid with gt}]
   function add(L) { const touched = new Set();

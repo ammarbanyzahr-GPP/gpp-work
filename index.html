@@ -2850,7 +2850,7 @@ const tubs=[...document.querySelectorAll('.tub')],tourUp=()=>D3&&(document.body.
 let tourP=null,tourB=false,tourSeen=()=>{};
 async function tourOpen(){tourSeen();if(tourB||tourP&&(await tourP).on)return;tourB=true;for(const b of tubs)b.classList.add('busy');
   try{for(let i=0;i<120&&!tourUp();i++)await nap(500);if(!tourUp())return;
-    const m=await(tourP=tourP||import('./tour.js?v='+(CFG.dataVersion||1)).then(m=>m.create({get g3(){return g3},get items(){return items},get sel(){return sel},get role(){return myRole},get lassoOn(){return lassoOn},LEG,inTab,select,showPop,hidePop,setLasso,lyrOpen,backOpen,backDone,hideBPop,tdCan})));m.open();}
+    const m=await(tourP=tourP||import('./tour.js?v='+(CFG.dataVersion||1)).then(m=>m.create({get g3(){return g3},get items(){return items},get sel(){return sel},get role(){return myRole},get lassoOn(){return lassoOn},LEG,inTab,select,showPop,hidePop,setLasso,lyrOpen,backOpen,backDone,hideBPop})));m.open();}
   catch(err){tourP=null;console.warn('tutorial',err);const t='The tutorial could not be loaded. Please check the internet connection.';stNote(t);setTimeout(()=>{if($('stn')?.textContent===t)stNote(null);},5000);}
   finally{tourB=false;for(const b of tubs)b.classList.remove('busy');}}
 for(const b of tubs)b.addEventListener('click',()=>{b.blur();tourOpen();});

@@ -1,6 +1,6 @@
 /* The tutorial (Ammar 26 Dec: "add a button that activate a tutorial explaining to new users how to use the app main features").
    Short steps over the real app: the part that a step is about stays bright, the rest is dimmed, and a card says what it does. Next, Back, the arrow keys, or a press on the bright part go on; ×, Esc or the phone's back button end it.
-   - Everybody reads only what they have: a viewer nothing about reporting, only the admin about Design and Settings, and about To do whoever the list is shared with. Computer and phone have their own controls. A step whose button this person or device does not have is left out.
+   - Everybody reads only what they have: a viewer nothing about reporting. Design, To do and Settings are not in it for anybody (Ammar 26 Dec, on the step about them: "do not show that in the tutorial"). Computer and phone have their own controls. A step whose button this person or device does not have is left out.
    - Nothing can be pressed or changed under the tutorial. It opens page tabs, the layer list and the card of one item to show them, and afterwards puts back the page tab and the selected item. The view, layer and look are not touched.
    A new main feature gets a step in steps(): t title, h text (or what makes it, once the step is open), at the parts to show, tab the page tab it stands on, on / off what it opens and closes. */
 const CSS = `
@@ -30,7 +30,7 @@ export function create(A) {   // A: what index.html hands over (tourOpen)
   let dlg = null, S = [], at = 0, timer = 0, back = null, over = true;
 
   function steps() {
-    const touch = matchMedia('(pointer:coarse)').matches, press = touch ? 'Tap' : 'Click', tap = press.toLowerCase(), flat = body.classList.contains('no3d'), V = flat ? 'map' : '3d', edit = A.role !== 'viewer', boss = A.role === 'admin';
+    const touch = matchMedia('(pointer:coarse)').matches, press = touch ? 'Tap' : 'Click', flat = body.classList.contains('no3d'), V = flat ? 'map' : '3d', edit = A.role !== 'viewer';
     const [no, on, ok] = [...new DOMParser().parseFromString(A.LEG, 'text/html').body.children].map(e => '<span class="mk">' + e.querySelector('svg').outerHTML + '</span>');
     const has = i => !$(i).hidden, it = sample(), card = () => { if (it) { if (A.sel !== it) A.select(it, false, false); if (!$('pop').classList.contains('on')) { const r = $('mapwrap').getBoundingClientRect(); A.showPop(it, r.left + Math.max(0, r.width / 2 - 330), r.top + 90); } } };
     const list = v => { $('lpan').hidden = !v; $('ltop').classList.toggle('op', v); };
@@ -55,8 +55,6 @@ export function create(A) {   // A: what index.html hands over (tourOpen)
       { tab: 'qual', at: () => [tabB('qual')], t: 'Quality', h: `<p>Inspection and test plans (ITP) and material approvals (MAR). ${press} a document number to open the document.</p>` },
       { tab: 'sum', at: () => [tabB('sum')], t: 'Summary', h: `<p>The overall progress, by area of work and by unit. ${press} a line to see more of it.</p>` },
       { tab: 'rep', at: () => [tabB('rep')], t: 'Report', h: `<p><b>Daily report</b> shows the work and the photos of a day. It can be saved as a PDF or sent by WhatsApp.</p><p><b>Progress</b> is a sheet of all items with their stages. ${press} the name of an item there to see it on the ${flat ? 'map' : '3D view'}.</p>` },
-      boss ? { tab: 'rep', at: () => [tabB('design'), tabB('todo'), tabB('hist')], t: 'Tabs for the admin', h: ul(li(svg(tabB('design')), '<b>Design</b>: points to raise with the designer. Only you see it'), li(svg(tabB('todo')), '<b>To do</b>: issues to follow up. The flag on an item\'s card adds one. Settings has the people who see the list'), li(svg(tabB('hist')), '<b>Settings</b>: users, visits and backups. Only you see it')) }
-        : A.tdCan() && tabB('todo') && { tab: 'rep', at: () => [tabB('todo')], t: 'To do', h: '<p>Issues to follow up. The list is shared with you.' + (edit ? ' The flag on an item\'s card adds an issue about that item.' : '') + '</p>' },
       { tab: 'rep', at: () => [document.querySelector('.acts .rfb'), $('thm'), $('who')], t: 'Updates and offline use', h: ul(li(svg(document.querySelector('.acts .rfb')), `Turns green when a new version is ready. ${press} it to update`), li(svg($('thm')), 'Light or dark colours'), li(svg($('who')), 'Your account. "Download all documents" there keeps every drawing on this device')) + `<p>The app also works without internet. ${edit ? 'What you enter is sent when the connection is back.' : ''}</p>` },
       { tab: V, at: () => [...document.querySelectorAll('.tub')], t: 'That is all', h: `<p>${press} this button whenever you want to see the tutorial again.</p>` }].filter(Boolean); }
   const shown2 = i => shown($(i)) || !$(i)?.hidden && !!$(i) && !body.classList.contains('v3d');   // looked at from another page tab: the button is there when it is not marked hidden

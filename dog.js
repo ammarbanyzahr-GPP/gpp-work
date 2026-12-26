@@ -1,13 +1,17 @@
-// A dog in the realistic look, just for fun (Ammar 26 Dec: "add a dog appearing in random location in realistic mode, just for fun").
-// It stands or sits somewhere at random near the place one looks at, on free ground or on the floor of a room, and turns up at another place once one has gone elsewhere.
-// It looks at the viewer and wags its tail when one comes near or taps it. It is no item of the app: no pop-up, no count, no report, no mark for new models.
+// A dog in the realistic look, just for fun (Ammar 26 Dec: "add a dog appearing in random location in realistic mode, just for fun", then "make the dog move sometimes and stay some times at random").
+// It turns up somewhere at random near the place one looks at, on free ground or on the floor of a room, and at another place once one has gone elsewhere.
+// There it stands or sits for a while, then walks or trots a few metres to another free place, and so on, all at random. It looks at the viewer and wags its tail when one comes near or taps it.
+// It is no item of the app: no pop-up, no count, no report, no mark for new models.
 //  - Loaded by m3d.js the first time the realistic look is on. Its shape is worked out here once for each pose (about 7,000 corners), there is no data file.
-//  - Very light on purpose (Ammar 26 Dec: "keep it very light and basic"): it moves only in pictures that are drawn anyway, and for WAG seconds after one comes near or taps it.
+//  - Very light on purpose (Ammar 26 Dec: "keep it very light and basic"): it asks for pictures of its own only while it moves in view, and it stops moving when nobody has moved the view for CALM seconds. Out of view it stands still.
+//    Its shadow is its own shape laid flat on the ground, so the shadows of the model are not drawn again for it.
 
 const WAG = 4, CLOSE = 14;                       // s; m: from here on it notices the walker
 const NEAR = 7, FAR = 38, GONE = 65;             // m: how far from the walker it turns up, and from where on it is somewhere else
-const SEEN = 12, LOST = 4;                       // 3D view: a new place is looked for from this many pixels for a metre on, and it is drawn down to so many
-const CELL = 0.0175;                             // m: how fine its skin is
+const SEEN = 12, LOST = 4, LIVE = 7;             // 3D view: a new place is looked for from this many pixels for a metre on; it is drawn down to LOST and moves down to LIVE
+const FINE = 0.0175, ROUGH = 0.024;              // m: how fine its skin is, and in the poses between standing and sitting that are seen for a moment only
+const CALM = 90;                                 // s
+const GAITS = [{ v: 0.85, S: 0.27, s: 0.62, lift: 0.055, ph: [0.25, 0.75, 0, 0.5], dy: -0.014, bob: 0.004 }, { v: 1.9, S: 0.32, s: 0.45, lift: 0.085, ph: [0, 0.5, 0.5, 0], dy: -0.018, bob: 0.012 }];   // walk, trot: m/s; length of a step on the ground; share of the time on the ground; how high the paw goes; when each leg starts (front left, front right, hind left, hind right); how much lower the body is
 
 /* ---------- the shape: round pieces that flow into each other, nose to +x, y up, the feet on 0 ----------
    ['c', from, radius, to, radius, colour, blend] a limb; ['e', middle, half sizes, colour, blend, turn round x, y, z] an egg. m: the same on the other side too. */
@@ -25,13 +29,19 @@ const POSES = {
     ['e', [0.085, 0.475, 0], [0.135, 0.180, 0.116], TAN, 0.05, [0, 0, 0.25]], ['e', [0.150, 0.445, 0], [0.085, 0.140, 0.080], CREAM, 0.05], ['c', [0.03, 0.44, 0], 0.128, [-0.155, 0.225, 0], 0.128, TAN, 0.07], ['c', [0.00, 0.50, 0], 0.096, [-0.19, 0.27, 0], 0.112, SADDLE, 0.05], ['e', [-0.185, 0.165, 0], [0.145, 0.145, 0.125], TAN, 0.06],
     ['c', [0.115, 0.575, 0], 0.100, [0.255, 0.73, 0], 0.071, TAN, 0.06],
     ['c', [0.115, 0.42, 0.072], 0.066, [0.120, 0.27, 0.080], 0.042, TAN, 0.05, , 'm'], ['c', [0.120, 0.27, 0.080], 0.040, [0.165, 0.10, 0.078], 0.0265, TAN, 0.008, , 'm'], ['c', [0.165, 0.10, 0.078], 0.0275, [0.178, 0.045, 0.078], 0.028, CREAM, 0.008, , 'm'], ['e', [0.200, 0.030, 0.078], [0.052, 0.030, 0.037], CREAM, 0.018, , 'm'],
-    ['e', [-0.105, 0.165, 0.115], [0.150, 0.118, 0.062], TAN, 0.04, [0, 0, 0.35], 'm'], ['c', [-0.02, 0.150, 0.135], 0.048, [-0.135, 0.050, 0.140], 0.030, TAN, 0.03, , 'm'], ['c', [-0.13, 0.036, 0.140], 0.030, [0.02, 0.030, 0.150], 0.028, CREAM, 0.008, , 'm'], ['e', [0.040, 0.028, 0.150], [0.050, 0.028, 0.036], CREAM, 0.018, , 'm']] } };
+    ['c', [-0.165, 0.150, 0.095], 0.102, [-0.035, 0.185, 0.118], 0.062, TAN, 0.04, , 'm'], ['c', [-0.035, 0.170, 0.128], 0.050, [-0.135, 0.050, 0.140], 0.030, TAN, 0.03, , 'm'], ['c', [-0.13, 0.036, 0.140], 0.030, [0.02, 0.030, 0.150], 0.028, CREAM, 0.008, , 'm'], ['e', [0.040, 0.028, 0.150], [0.050, 0.028, 0.036], CREAM, 0.018, , 'm']] } };
 
+// the poses in between: every number of the two on its way from one to the other
+const mix = (a, b, t) => Array.isArray(a) || Array.isArray(b) ? Array.from({ length: Math.max((a || b).length, (b || a).length) }, (_, i) => mix(a && a[i], b && b[i], t)) : typeof a === 'object' && a ? Object.fromEntries(Object.keys(a).map(k => [k, mix(a[k], b[k], t)])) : typeof a === 'number' || typeof b === 'number' ? (a || 0) + ((b || 0) - (a || 0)) * t : a;
+const STEPS = 4, poseAt = i => i === 0 ? POSES.stand : i === STEPS ? POSES.sit : mix(POSES.stand, POSES.sit, i / STEPS);   // 0 stands, STEPS sits
 const smooth = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+// joints of the standing dog, front and hind leg: H shoulder or hip, K elbow or knee, A wrist or heel; top: where the leg goes over into the body; paw: how far the paw folds back in the air
+const LEGS = [{ H: [0.180, 0.500], K: [0.165, 0.290], A: [0.185, 0.085], top: [0.300, 0.455], paw: -1.1 }, { H: [-0.265, 0.490], K: [-0.205, 0.325], A: [-0.338, 0.175], top: [0.380, 0.520], paw: -0.55 }];
+for (const J of LEGS) { const v = (a, b) => [b[0] - a[0], b[1] - a[1]]; J.u = v(J.H, J.K); J.l = v(J.K, J.A); J.a = Math.hypot(...J.u); J.b = Math.hypot(...J.l); J.side = Math.sign(J.u[0] * J.l[1] - J.u[1] * J.l[0]); }
 // {pos, nor, col: three numbers for each corner; gl: 1 where it shines; idx; hw, tw: how far a corner goes with the head and with the tail; pose}
 // It is worked out in small steps (yield), so that the view does not stop meanwhile
-export function* shape(name) {
-  const T = POSES[name], L = [], tl = [], q3 = (a, b, c, d, t) => a.map((_, i) => 0.5 * (2 * b[i] + (c[i] - a[i]) * t + (2 * a[i] - 5 * b[i] + 4 * c[i] - d[i]) * t * t + (3 * b[i] - a[i] - 3 * c[i] + d[i]) * t * t * t));
+export function* shape(step) {
+  const T = poseAt(step), CELL = step % STEPS ? ROUGH : FINE, L = [], tl = [], q3 = (a, b, c, d, t) => a.map((_, i) => 0.5 * (2 * b[i] + (c[i] - a[i]) * t + (2 * a[i] - 5 * b[i] + 4 * c[i] - d[i]) * t * t + (3 * b[i] - a[i] - 3 * c[i] + d[i]) * t * t * t));
   T.tail.forEach((p, i, A) => { tl.push(p); if (i < A.length - 1) for (const t of [1 / 3, 2 / 3]) tl.push(q3(A[i - 1] || p, p, A[i + 1], A[i + 2] || A[i + 1], t)); }); const thick = i => 0.036 - 0.021 * i / (tl.length - 1);   // the tail as a smooth bend
   const put = (p, s) => { const m = q => [q[0], q[1], q[2] * s], c = p[0] === 'c', f = { c, a: m(p[1]), col: p[c ? 5 : 3], k: p[c ? 6 : 4] }; if (c) { f.r = p[2]; const b = m(p[3]); f.d = b.map((v, i) => v - f.a[i]); f.l = f.d.reduce((q, v) => q + v * v, 0); f.e = p[4] - p[2]; } else { f.s = p[2]; const [x, y, z] = p[5] || [0, 0, 0], X = [x * s, y * s, z]; // turned back into its own axes
         const mx = [Math.cos(X[0]), Math.sin(X[0])], my = [Math.cos(X[1]), Math.sin(X[1])], mz = [Math.cos(X[2]), Math.sin(X[2])]; f.t = v => { let [i, j, k] = v; [i, j] = [i * mz[0] + j * mz[1], -i * mz[1] + j * mz[0]]; [i, k] = [i * my[0] - k * my[1], i * my[1] + k * my[0]]; [j, k] = [j * mx[0] + k * mx[1], -j * mx[1] + k * mx[0]]; return [i, j, k]; }; f.turned = !!p[5]; }
@@ -58,22 +68,45 @@ export function* shape(name) {
       for (let j = 0; j <= W; j++) { const b = j / W * 2 * Math.PI, c = Math.cos(b), e = Math.sin(b), q = r + 0.001 + 0.007 * c; pos.push(cx + d[0] * q + Y[0] * 0.013 * e, cy + d[1] * q + Y[1] * 0.013 * e, d[2] * q); nor.push(d[0] * c + Y[0] * e, d[1] * c + Y[1] * e, d[2] * c); col.push(...ORANGE); gl.push(0); if (i < U && j < W) { const v = o + i * (W + 1) + j; idx.push(v, v + W + 1, v + 1, v + 1, v + W + 1, v + W + 2); } } } }
   for (let i = 0; i < idx.length; i += 3) { const [a, b, c] = [idx[i] * 3, idx[i + 1] * 3, idx[i + 2] * 3], u = [0, 1, 2].map(q => pos[b + q] - pos[a + q]), v = [0, 1, 2].map(q => pos[c + q] - pos[a + q]); if ((u[1] * v[2] - u[2] * v[1]) * (nor[a] + nor[b] + nor[c]) + (u[2] * v[0] - u[0] * v[2]) * (nor[a + 1] + nor[b + 1] + nor[c + 1]) + (u[0] * v[1] - u[1] * v[0]) * (nor[a + 2] + nor[b + 2] + nor[c + 2]) < 0) [idx[i + 1], idx[i + 2]] = [idx[i + 2], idx[i + 1]]; if (i % 3000 === 0) yield; }   // all seen from outside
   // what goes with the head (from the shoulders up the neck) and with the tail (more and more towards its tip)
-  const N = pos.length / 3, hw = new Float32Array(N), tw = new Float32Array(N), [[ax, ay], [bx, by]] = T.neck, nl = (bx - ax) ** 2 + (by - ay) ** 2, t0 = tl[0]; for (let i = 0; i < N; i++) { const x = pos[i * 3], y = pos[i * 3 + 1], z = pos[i * 3 + 2]; hw[i] = smooth(0.05, 0.95, ((x - ax) * (bx - ax) + (y - ay) * (by - ay)) / nl); if (x < t0[0] + 0.01 && Math.abs(z) < 0.05 && (name === 'stand' ? y > t0[1] - 0.05 : y < 0.16)) tw[i] = smooth(0, 0.16, Math.hypot(x - t0[0], y - t0[1]) - 0.03); }
-  return { pos: new Float32Array(pos), nor: new Float32Array(nor), col: Uint8Array.from(col, v => Math.round(v)), gl, idx, hw, tw, pose: T };
+  const N = pos.length / 3, hw = new Float32Array(N), tw = new Float32Array(N), [[ax, ay], [bx, by]] = T.neck, nl = (bx - ax) ** 2 + (by - ay) ** 2, t0 = tl[0]; for (let i = 0; i < N; i++) { const x = pos[i * 3], y = pos[i * 3 + 1], z = pos[i * 3 + 2]; hw[i] = smooth(0.05, 0.95, ((x - ax) * (bx - ax) + (y - ay) * (by - ay)) / nl); if (x < t0[0] + 0.01 && Math.abs(z) < 0.05 && tl.some((q, k) => k > 1 && Math.hypot(x - q[0], y - q[1]) < 0.052)) tw[i] = smooth(0, 0.16, Math.hypot(x - t0[0], y - t0[1]) - 0.03); }
+  // the legs of the standing dog: how far a corner goes with the leg, how far with the part under the elbow or knee, how far with the paw; lg: which leg
+  const lw = new Float32Array(N * 3), lg = new Int8Array(N).fill(-1); if (!step) for (let i = 0; i < N; i++) { const x = pos[i * 3], y = pos[i * 3 + 1], z = pos[i * 3 + 2], f = x > -0.06, J = LEGS[f ? 0 : 1], w = 1 - smooth(...J.top, y), in1 = y < J.top[0] ? 1 : smooth(0.02, 0.075, Math.abs(z)); if (tw[i] || !(w * in1 > 0)) continue; lg[i] = (f ? 0 : 2) + (z > 0 ? 1 : 0); lw[i * 3] = w * in1; lw[i * 3 + 1] = 1 - smooth(J.K[1] - 0.035, J.K[1] + 0.035, y); lw[i * 3 + 2] = 1 - smooth(J.A[1] - 0.028, J.A[1] + 0.022, y); }
+  return { lw, lg, pos: new Float32Array(pos), nor: new Float32Array(nor), col: Uint8Array.from(col, v => Math.round(v)), gl, idx, hw, tw, pose: T };
 }
+
+// The corners p and directions n (127 = 1, four numbers each) of a shape S in motion. I: the corners that move. yaw, pit: the head; tail(q): the turn of the tail where it goes along by q; go: null, or {G: walk or trot, ph: 0 to 1 in the step, k: 0 to 1 how far under way}
+export function bend(S, I, p, n, yaw, pit, tail, go) {
+  const [ax, ay] = S.pose.neck[0], [tx] = S.pose.tail[0], Q = [];
+  if (go) for (let l = 0; l < 4; l++) { const J = LEGS[l >> 1], { G, k } = go, f = (go.ph + G.ph[l]) % 1, air = f > G.s ? (f - G.s) / (1 - G.s) : -1, dx = (air < 0 ? 0.5 - f / G.s : -0.5 * Math.cos(Math.PI * air)) * G.S * k, up = (air < 0 ? 0 : Math.sin(Math.PI * air) * G.lift) * k - dyOf(go);
+      // where shoulder, elbow and wrist are: two pieces of fixed length from H to the place of the wrist, bent to the same side as when standing
+      let x = J.A[0] + dx - J.H[0], y = J.A[1] + up - J.H[1], d = Math.hypot(x, y); const m = (J.a + J.b) * 0.9995; if (d > m) { x *= m / d; y *= m / d; d = m; } const c = Math.acos(Math.max(-1, Math.min(1, (J.a * J.a + d * d - J.b * J.b) / (2 * J.a * d)))), t = Math.atan2(y, x) - J.side * c, K = [J.H[0] + Math.cos(t) * J.a, J.H[1] + Math.sin(t) * J.a], A = [J.H[0] + x, J.H[1] + y];
+      const w = a => Math.atan2(Math.sin(a), Math.cos(a)), r1 = w(t - Math.atan2(J.u[1], J.u[0])), r2 = w(Math.atan2(A[1] - K[1], A[0] - K[0]) - Math.atan2(J.l[1], J.l[0])), r3 = air < 0 ? 0 : J.paw * Math.sin(Math.PI * Math.min(1, air * 1.25)) * k; Q.push([[J.H, J.H, r1], [J.K, K, r2], [J.A, A, r3]].map(([o, q, a]) => [o[0], o[1], q[0], q[1], Math.cos(a), Math.sin(a), a])); }
+  for (const i of I) { const j = i * 3, h = S.hw[i], q = S.tw[i], l = S.lg[i]; let X = S.pos[j], Y = S.pos[j + 1], Z = S.pos[j + 2], a = S.nor[j], b = S.nor[j + 1], e = S.nor[j + 2];
+    if (l >= 0) { if (go) { const [B1, B2, B3] = Q[l], w = S.lw[j], u = S.lw[j + 1], v = S.lw[j + 2], w3 = w * u * v, w2 = w * u - w3, w1 = w - w2 - w3, at = (B, k) => { const x = X - B[0], y = Y - B[1]; return k ? B[2] + x * B[4] - y * B[5] : B[3] + x * B[5] + y * B[4]; }, x = (1 - w) * X + w1 * at(B1, 1) + w2 * at(B2, 1) + w3 * at(B3, 1), y = (1 - w) * Y + w1 * at(B1, 0) + w2 * at(B2, 0) + w3 * at(B3, 0), r = w1 * B1[6] + w2 * B2[6] + w3 * B3[6], c = Math.cos(r), s = Math.sin(r); X = x; Y = y; [a, b] = [a * c - b * s, a * s + b * c]; } }
+    else if (h > 0) { const cp = Math.cos(pit * h * 0.8), sp = Math.sin(pit * h * 0.8), cy = Math.cos(yaw * h), sy = Math.sin(yaw * h); X -= ax; Y -= ay; [X, Y] = [X * cp - Y * sp, X * sp + Y * cp]; [a, b] = [a * cp - b * sp, a * sp + b * cp]; [X, Z] = [X * cy + Z * sy, -X * sy + Z * cy]; [a, e] = [a * cy + e * sy, -a * sy + e * cy]; X += ax; Y += ay; }
+    else { const r = tail(q), cr = Math.cos(r), sr = Math.sin(r); X -= tx; [X, Z] = [X * cr + Z * sr, -X * sr + Z * cr]; [a, e] = [a * cr + e * sr, -a * sr + e * cr]; X += tx; }
+    p[j] = X; p[j + 1] = Y; p[j + 2] = Z; n[i * 4] = Math.round(a * 127); n[i * 4 + 1] = Math.round(b * 127); n[i * 4 + 2] = Math.round(e * 127); } }
+export const movers = S => Uint32Array.from([...S.hw.keys()].filter(i => S.hw[i] > 0 || S.tw[i] > 0 || S.lg[i] >= 0));
+// how much higher than when standing the body is in this moment of a step
+export const dyOf = go => go ? go.k * (go.G.dy + go.G.bob * Math.sin(go.ph * 4 * Math.PI)) : 0;
+export { GAITS, STEPS };
 
 // H: what m3d.js hands over. ground(x, z): the level of the ground; hole(x, z): it is open there; foot(x, z, top): the floor or ground a walker stands on, null before the first walk; soft(ray, far): furniture or a light in the way; view(): the size of the picture
 export function create(H) {
   const { THREE, scene, camera, cam, wk, M, REC, B, RL, E0, N0, FGL, inPoly, hitBox, hitTri, frHit, inval, view } = H;
-  const G = {}, mesh = new THREE.InstancedMesh(new THREE.BufferGeometry(), RL.mat, 1); mesh.frustumCulled = false; mesh.visible = false; mesh.renderOrder = 1; scene.add(mesh); RL.cast(mesh);
-  let at = null, L = [], since = 0, tm = 0, anim = 0, until = -1e9, near = false, yaw = 0, pit = 0, last = 0, said = '', size = 0, no = null; const first = { w: 1, o: 1 }, die = () => Math.random() < 0.5 ? 'stand' : 'sit'; let next = die();   // at: where it is {x, y, z, a: turned by, pose, inn: in a room}; no: from where nothing was found the last time
+  const G = {}, mesh = new THREE.InstancedMesh(new THREE.BufferGeometry(), RL.mat, 1); mesh.frustumCulled = false; mesh.visible = false; mesh.renderOrder = 1; scene.add(mesh);
+  // the shadow: the same shape laid flat along the light. It multiplies what is under it, each pixel once (the upper bit of the stencil), by what the light of the hour leaves without the sun
+  const U = RL.dbg.U, dark = new THREE.Mesh(mesh.geometry, new THREE.MeshBasicMaterial({ side: THREE.DoubleSide, toneMapped: false, transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.DstColorFactor, blendDst: THREE.ZeroFactor, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -6, stencilWrite: true, stencilRef: 128, stencilFuncMask: 128, stencilWriteMask: 128, stencilFunc: THREE.NotEqualStencilFunc, stencilZPass: THREE.ReplaceStencilOp })); dark.frustumCulled = false; dark.matrixAutoUpdate = false; dark.visible = false; dark.renderOrder = 1; scene.add(dark);
+  // at: where it is {x, y, z, a: turned by, inn: in a room, hx, hz: where it turned up, f: its pose now (0 stands ... STEPS sits), ft: the pose it goes to, till: when it does something else, go: null or its walk}; no: from where nothing was found the last time
+  let at = null, L = [], since = 0, tm = 0, anim = 0, until = -1e9, near = false, yaw = 0, pit = 0, last = 0, no = null, size = 0, key = '', calm = 0, seen = [0, false], sun = [0, 0, 0, -1], sh = 0, wake = 0, stale = false; const first = { w: 1, o: 1 }; let next = Math.random() < 0.5 ? 0 : STEPS;
   const rnd = (a, b) => a + (b - a) * Math.random(), v = new THREE.Vector3(), ray = new THREE.Ray();
 
-  // its shape, a few milliseconds at a time
-  async function make(name) { if (G[name]) return; G[name] = 1; const it = shape(name); let r, e = performance.now(); for (;;) { const t = performance.now(), ms = Math.max(10, Math.min(60, (t - e) / 4)) /* longer steps where the pictures are slow */; do r = it.next(); while (!r.done && performance.now() - t < ms); if (r.done) break; e = performance.now(); await new Promise(q => setTimeout(q, 4)); }
+  // its shape, a few milliseconds at a time, one pose after the other: the one it needs first, then the others, so that it can get up and sit down
+  let busy = Promise.resolve(); const make = i => { if (!G[i]) { G[i] = {}; busy = busy.then(() => build(i)); } };
+  async function build(i) { const it = shape(i); let r, e = performance.now(); for (;;) { const t = performance.now(), ms = Math.max(10, Math.min(60, (t - e) / 4)) /* longer steps where the pictures are slow */; do r = it.next(); while (!r.done && performance.now() - t < ms); if (r.done) break; e = performance.now(); await new Promise(q => setTimeout(q, 4)); }
     const S = r.value, n = S.hw.length, g = new THREE.BufferGeometry(), rn = new Int8Array(n * 4), rc = new Uint8Array(n * 4), pos = S.pos.slice(); for (let i = 0; i < n; i++) { rn.set([0, 1, 2].map(k => Math.round(S.nor[i * 3 + k] * 127)), i * 4); rn[i * 4 + 3] = S.gl[i] ? RL.K.STEEL : RL.K.FABRIC; rc.set(S.col.subarray(i * 3, i * 3 + 3), i * 4); rc[i * 4 + 3] = 15; }
     g.setIndex(S.idx); g.setAttribute('position', new THREE.BufferAttribute(pos, 3).setUsage(THREE.DynamicDrawUsage)); g.setAttribute('rn', new THREE.BufferAttribute(rn, 4, true).setUsage(THREE.DynamicDrawUsage)); g.setAttribute('rc', new THREE.BufferAttribute(rc, 4, true));
-    G[name] = { g, S, I: Uint32Array.from([...S.hw.keys()].filter(i => S.hw[i] > 0 || S.tw[i] > 0)), inn: 0 }; inval(); }
+    G[i] = { g, S, I: movers(S), inn: 0 }; inval(1); }
 
   /* ----- where it can be ----- */
   // what the shown layer draws in a box on plan, above the level y
@@ -95,34 +128,56 @@ export function create(H) {
     for (let i = 0; i < 40; i++) { let x, z; const see = W ? f && i < 30 : f; if (W) { const a = see ? cam.az + rnd(-0.42, 0.42) : rnd(0, 2 * Math.PI), d = see ? rnd(6, 18) : NEAR + (FAR - NEAR) * Math.sqrt(Math.random()); x = c.x + Math.sin(a) * d; z = c.z - Math.cos(a) * d; }
       else { const s = f ? 0.72 : 1.5; v.set(rnd(-s, s), rnd(-s, s), 0.5).unproject(camera).sub(c); if (v.y > -1e-3) continue; const t = -c.y / v.y; if (t > cam.dist * 2) continue; x = c.x + v.x * t; z = c.z + v.z * t; }
       const g = good(x, z, base); if (!g || (!W && g.inn) || (see && hidden([c.x, c.y, c.z], [x, g.y + 0.6, z]))) continue;
-      first[W ? 'w' : 'o'] = 0; no = null; near = false; yaw = pit = 0; put({ x, z, y: g.y, inn: g.inn, a: Math.atan2(z - c.z, c.x - x) + rnd(-1.5, 1.5) /* more or less towards the viewer */, pose: next }); next = die(); return at; }
+      first[W ? 'w' : 'o'] = 0; no = null; near = false; yaw = pit = 0; put({ x, z, y: g.y, inn: g.inn, a: Math.atan2(z - c.z, c.x - x) + rnd(-1.5, 1.5) /* more or less towards the viewer */, f: next }); next = Math.random() < 0.5 ? 0 : STEPS; return at; }
     no = [cam.x, cam.z, W, cam.dist]; }
-  function put(p) { at = p; make(p.pose); size = REC.size; inval(); }
+  function put(p) { at = { f: 0, inn: false, a: 0, hx: p.x, hz: p.z, go: null, till: 0, ...p }; at.ft = at.f = at.f ? STEPS : 0; make(at.f); for (let i = 0; i <= STEPS; i++) make(at.f ? STEPS - i : i); size = REC.size; sun[3] = -1; sh = 0; seen[0] = 0; last = performance.now(); inval(); }
+
+  /* ----- what it does: it stays for a while, then goes a few metres, all at random ----- */
+  // a direction that is free for the first metre and a half, or null; to: roughly that way, w: how roughly
+  function way(to, w) { for (let i = 0; i < 9; i++) { const a = to + rnd(-w, w) * Math.min(1, 0.5 + i / 8), c = Math.cos(a), s = -Math.sin(a); if (ahead(at.x + c * 0.7, at.z + s * 0.7) && ahead(at.x + c * 1.4, at.z + s * 1.4)) return a; } return null; }
+  function ahead(x, z) { const c = camera.position, g = good(x, z, at.y); return g && g.inn === at.inn && !(wk.on && Math.hypot(x - c.x, z - c.z) < 1.2) ? g : null; }
+  const stay = (t, a, b) => { at.go = null; at.till = t + rnd(a, b) * 1000; };
+  function decide(t) { const W = wk.on, c = camera.position; if (at.f === STEPS) { at.ft = 0; at.up = 1; at.till = t + 900; return; }   // it gets up first
+    const up = at.up; at.up = 0; if (!up && Math.random() < 0.3) { at.ft = STEPS; stay(t, 8, 22); return; }
+    around(at.x - 3, at.z - 3, at.x + 3, at.z + 3, at.y - 1); const home = W ? [cam.x, cam.z, 24] : [at.hx, at.hz, 16], back = Math.hypot(at.x - home[0], at.z - home[1]) > home[2], h = back ? way(Math.atan2(at.z - home[1], home[0] - at.x), 0.8) : way(rnd(-Math.PI, Math.PI), Math.PI);   // not further and further away
+    if (h == null) return stay(t, 4, 9); const run = Math.random() < 0.3; at.go = { G: GAITS[run ? 1 : 0], h, left: run ? rnd(5, 12) : rnd(2, 8), ph: 0, k: 0, next: 0, from: at.y, to: at.y }; }
+  function live(t, dt) { if (at.f !== at.ft && G[at.ft].g) { const v = at.f < at.ft ? 1 : -1, f = at.f + v * dt * STEPS / 0.5; at.f = v * (f - at.ft) >= 0 ? at.ft : f; }
+    if (!at.till) at.till = t + rnd(2.5, 8) * 1000;   // counted from when it is seen first
+    const q = at.go; if (!q) { if (t > at.till && t - calm < CALM * 1000 && G[0].g) decide(t); return; }
+    q.left -= q.G.v * q.k * dt; q.k = Math.max(0, Math.min(1, q.k + (q.left > 0 ? dt : -dt) / 0.35)); if (q.left <= 0 && q.k === 0) { stay(t, 4, 14); if (Math.random() < 0.35) at.ft = STEPS; return; }
+    const d = Math.atan2(Math.sin(q.h - at.a), Math.cos(q.h - at.a)), ds = q.G.v * q.k * dt * (Math.abs(d) > 1 ? 0.35 : 1); at.a += Math.max(-2.8 * dt, Math.min(2.8 * dt, d)); q.ph = (q.ph + Math.max(ds, Math.abs(d) > 0.3 ? 0.25 * dt : 0) * q.G.s / q.G.S) % 1;   // it turns on a small circle, and the paws keep pace with the ground
+    const c = Math.cos(at.a), s = -Math.sin(at.a); if ((q.next -= ds) <= 0 && q.left > 0) { q.next = 0.3; around(at.x - 3, at.z - 3, at.x + 3, at.z + 3, at.y - 1); const g = ahead(at.x + c * 0.75, at.z + s * 0.75); if (g) { q.from = at.y; q.to = g.y; } else { const h = Math.random() < 0.6 ? way(at.a, 2.2) : null; if (h == null) { q.left = 0; q.stop = 1; } else q.h = h; } q.block = !g; }
+    if (!q.block || Math.abs(d) < 0.5 && !q.stop) { at.x += c * ds; at.z += s * ds; at.y += (q.to - at.y) * Math.min(1, ds / 0.75); } }
 
   /* ----- before every picture ----- */
-  const spot = () => at && at.x.toFixed(2) + at.z.toFixed(2) + at.pose;
-  function tick() { const c = camera.position, W = wk.on, pm = view()[1] / (2 * Math.tan(camera.fov * Math.PI / 360)), t = performance.now(); let vis = false;
+  // the dog from the camera: is it on the screen and not behind something. Looked up twice a second
+  function inView(t, c) { v.set(at.x, at.y + 0.4, at.z).project(camera); if (v.z > 1 || Math.abs(v.x) > 1.05 || Math.abs(v.y) > 1.05) return false; if (t - seen[0] < 500) { stale = seen[2] !== key; return seen[1]; } around(Math.min(c.x, at.x), Math.min(c.z, at.z), Math.max(c.x, at.x), Math.max(c.z, at.z), Math.min(c.y, at.y)); const o = [c.x, c.y, c.z]; seen = [t, !hidden(o, [at.x, at.y + 0.6, at.z]) || !hidden(o, [at.x, at.y + 0.25, at.z]), key]; return seen[1]; }
+  function tick() { const c = camera.position, W = wk.on, pm = view()[1] / (2 * Math.tan(camera.fov * Math.PI / 360)), t = performance.now(), k = [c.x, c.y, c.z, cam.az, W ? wk.pitch : cam.tilt].map(v => v.toFixed(2)).join(); let vis = false; stale = false; if (k !== key) { key = k; calm = t; }
     if (RL.on && RL.solid) { const far = at ? Math.hypot(at.x - cam.x, at.z - cam.z) : 1e9, need = W ? far > GONE : pm / cam.dist > SEEN && (far > Math.max(45, cam.dist * 1.1) || at.inn);
       if (at && size !== REC.size) touch();   // more of the model has come in
       if (need && !(no && no[2] === W && Math.hypot(cam.x - no[0], cam.z - no[1]) < 6 && Math.abs(no[3] / cam.dist - 1) < 0.2)) { since = since || t; clearTimeout(tm); tm = setTimeout(find, t - since > 1500 ? 0 : 350); }   // when the view has come to rest, or after a while of walking
-      const g = at && G[at.pose]; if (g && g.g) { const d = Math.max(0.5, Math.hypot(at.x - c.x, at.y + 0.5 - c.y, at.z - c.z)); vis = pm / d > LOST; if (vis) { dress(g); move(g, d, pm / d, t, W); } } }
-    const k = vis ? spot() : ''; if (k !== said || mesh.visible !== vis) { said = k; mesh.visible = vis; RL.recast(); } }
-  function dress(g) { if (mesh.geometry !== g.g) mesh.geometry = g.g; if (g.inn !== +at.inn) { g.inn = +at.inn; const a = g.g.attributes.rc; for (let i = 3; i < a.array.length; i += 4) a.array[i] = 15 | (at.inn ? 16 : 0); a.needsUpdate = true; }   // in a room it has the light of the room
-    if (spot() !== said) { mesh.setMatrixAt(0, new THREE.Matrix4().makeRotationY(at.a).setPosition(at.x, at.y, at.z)); mesh.instanceMatrix.needsUpdate = true; } }
-  // the head turns to the viewer, the tail wags
-  function move(g, d, px, t, W) { const c = camera.position, close = W && d < CLOSE; if (close && !near) until = t + WAG * 1000; if (!W || d < CLOSE || d > CLOSE + 3) near = close; const burst = t < until, dt = Math.min(1, (t - last) / 1000); last = t; if (px < 25) return;   // too small to see it
-    const S = g.S, [hx, hy] = S.pose.head, C = Math.cos(at.a), s = Math.sin(at.a), dx = c.x - at.x, dz = c.z - at.z, fx = C * dx - s * dz, fz = s * dx + C * dz, w = Math.atan2(-fz, fx), k = 1 - Math.exp(-dt * 5), want = Math.abs(w) > 2.4 ? 0 : Math.max(-1, Math.min(1, w)); yaw += (want - yaw) * k; pit += (Math.max(-0.2, Math.min(0.45, Math.atan2(c.y - at.y - hy, Math.max(0.5, Math.hypot(fx, fz) - hx)))) - pit) * k;
-    const amp = burst ? 0.62 * Math.min(1, (until - t) / 500 + 0.4) : close ? 0.25 : 0, ph = t / 1000 * 2 * Math.PI * 2.4, P = g.g.attributes.position, N = g.g.attributes.rn, p = P.array, n = N.array, [ax, ay] = S.pose.neck[0], [tx] = S.pose.tail[0];
-    for (const i of g.I) { const j = i * 3, h = S.hw[i], q = S.tw[i]; let X = S.pos[j], Y = S.pos[j + 1], Z = S.pos[j + 2], a = S.nor[j], b = S.nor[j + 1], e = S.nor[j + 2];
-      if (h > 0) { const cp = Math.cos(pit * h * 0.8), sp = Math.sin(pit * h * 0.8), cy = Math.cos(yaw * h), sy = Math.sin(yaw * h); X -= ax; Y -= ay; [X, Y] = [X * cp - Y * sp, X * sp + Y * cp]; [a, b] = [a * cp - b * sp, a * sp + b * cp]; [X, Z] = [X * cy + Z * sy, -X * sy + Z * cy]; [a, e] = [a * cy + e * sy, -a * sy + e * cy]; X += ax; Y += ay; }
-      else { const r = amp * q * Math.sin(ph - q * 0.9), cr = Math.cos(r), sr = Math.sin(r); X -= tx; [X, Z] = [X * cr + Z * sr, -X * sr + Z * cr]; [a, e] = [a * cr + e * sr, -a * sr + e * cr]; X += tx; }
-      p[j] = X; p[j + 1] = Y; p[j + 2] = Z; n[i * 4] = Math.round(a * 127); n[i * 4 + 1] = Math.round(b * 127); n[i * 4 + 2] = Math.round(e * 127); }
-    P.needsUpdate = N.needsUpdate = true; if ((burst || Math.abs(want - yaw) > 0.02) && !anim) anim = setTimeout(() => { anim = 0; inval(1); }, 45); }   // pictures of its own only while it wags or turns its head
+      if (at && ready()) { const d = Math.max(0.5, Math.hypot(at.x - c.x, at.y + 0.5 - c.y, at.z - c.z)), px = pm / d; vis = px > LOST; if (vis) { const dt = Math.max(0, Math.min(0.2, (t - last) / 1000)), on = px > LIVE && inView(t, c); last = t; if (on) live(t, dt); move(ready(), d, px, t, dt, W, on); } } }
+    mesh.visible = vis; if (!vis) dark.visible = false; }
+  // the pose that is there already
+  const ready = () => { const i = Math.round(at.f), g = G[i]; return g && g.g ? g : at.f === at.ft ? null : G[at.ft].g ? G[at.ft] : G[STEPS - at.ft].g ? G[STEPS - at.ft] : null; };
+  // the shadow, where the sun reaches it
+  function shade(t, dt) { const S = U.uS.value; if (t - sun[0] > 400 && Math.hypot(at.x - sun[1], at.z - sun[2]) > 0.25 || sun[3] < 0 || sun[4] !== S.x || t - sun[0] > 4000) { const l = 60 / Math.max(0.25, S.y) * 0.5, x = at.x + S.x * l, z = at.z + S.z * l; around(Math.min(at.x, x) - 0.2, Math.min(at.z, z) - 0.2, Math.max(at.x, x) + 0.2, Math.max(at.z, z) + 0.2, at.y); const n = sun[3] < 0; sun = [t, at.x, at.z, at.inn || hidden([at.x, at.y + 0.35, at.z], [x, at.y + 0.35 + S.y * l, z]) ? 0 : 1, S.x]; if (n) sh = sun[3]; }
+    sh += Math.max(-dt * 4, Math.min(dt * 4, sun[3] - sh)); dark.visible = sh > 0.02; if (!dark.visible) return; const a = U.uAm.value, b = U.uSc.value, f = (am, su, x, y) => { const p = am * x, q = su * 0.62 * S.y * y; return 1 - (1 - Math.pow(p / (p + q + 1e-6), 1 / 2.2)) * sh; }; dark.material.color.setRGB(f(0.56, 1.02, a.x, b.x), f(0.61, 0.95, a.y, b.y), f(0.69, 0.84, a.z, b.z), THREE.SRGBColorSpace);   // the same light as in m3dreal.js
+    const y = at.y + 0.008, h = Math.max(S.y, 0.28); mesh.getMatrixAt(0, dark.matrix); dark.matrix.premultiply(flat.set(1, -S.x / h, 0, y * S.x / h, 0, 0, 0, y, 0, -S.z / h, 1, y * S.z / h, 0, 0, 0, 1)); dark.matrixWorldNeedsUpdate = true; }
+  const flat = new THREE.Matrix4(), m4 = new THREE.Matrix4();
+  // the head turns to the viewer, the tail wags, the legs walk
+  function move(g, d, px, t, dt, W, on) { const c = camera.position, close = W && d < CLOSE, q = at.f === 0 ? at.go : null; if (close && !near) until = t + WAG * 1000; if (!W || d < CLOSE || d > CLOSE + 3) near = close; const burst = t < until;
+    if (mesh.geometry !== g.g) mesh.geometry = dark.geometry = g.g; if (g.inn !== +at.inn) { g.inn = +at.inn; const a = g.g.attributes.rc; for (let i = 3; i < a.array.length; i += 4) a.array[i] = 15 | (at.inn ? 16 : 0); a.needsUpdate = true; }   // in a room it has the light of the room
+    mesh.setMatrixAt(0, m4.makeRotationY(at.a).setPosition(at.x, at.y + dyOf(q), at.z)); mesh.instanceMatrix.needsUpdate = true; shade(t, dt); let turning = false;
+    if (px >= 12) { const [hx, hy] = g.S.pose.head, C = Math.cos(at.a), s = Math.sin(at.a), dx = c.x - at.x, dz = c.z - at.z, fx = C * dx - s * dz, fz = s * dx + C * dz, w = Math.atan2(-fz, fx), k = 1 - Math.exp(-dt * 5), want = Math.abs(w) > 2.4 ? 0 : Math.max(-1, Math.min(1, w)) * (q ? 0.35 : 1); yaw += (want - yaw) * k; pit += (Math.max(-0.2, Math.min(0.45, Math.atan2(c.y - at.y - hy, Math.max(0.5, Math.hypot(fx, fz) - hx)))) * (q ? 0.4 : 1) - pit) * k; turning = Math.abs(want - yaw) > 0.02;
+      const amp = burst ? 0.62 * Math.min(1, (until - t) / 500 + 0.4) : close || q ? 0.22 : 0, ph = t / 1000 * 2 * Math.PI * (burst ? 2.4 : 1.4), P = g.g.attributes.position, N = g.g.attributes.rn; bend(g.S, g.I, P.array, N.array, yaw, pit, r => amp * r * Math.sin(ph - r * 0.9), q); P.needsUpdate = N.needsUpdate = true; }
+    // pictures of its own only while it moves in view; else one when its time to stay is over
+    clearTimeout(wake); wake = 0; if (!on) { if (stale) wake = setTimeout(() => { wake = 0; inval(1); }, 520); return; } if (at.go || at.f !== at.ft || (burst || turning) && px >= 25) { if (!anim) anim = setTimeout(() => { anim = 0; inval(1); }, 33); } else if (t - calm < CALM * 1000) wake = setTimeout(() => { wake = 0; inval(1); }, Math.max(G[0].g ? 50 : 500, at.till - t + 20)); }
 
   // the shown layer or the model has changed: is its place still free
-  function touch() { size = REC.size; no = null; if (!at || !RL.on || !RL.solid) return; around(at.x - 1, at.z - 1, at.x + 1, at.z + 1, at.y - 1); if (blocked(at.x, at.y, at.z)) { at = null; since = 0; } }
-  // a tap on it (r: the ray of the tap, far: what is in front): it wags its tail, and nothing behind it opens
-  function tap(r, far) { if (!mesh.visible) return false; const h = G[at.pose].S.pose.head[1] + 0.12, m = new THREE.Vector3(), l = Math.sqrt(r.distanceSqToSegment(new THREE.Vector3(at.x, at.y + 0.2, at.z), new THREE.Vector3(at.x, at.y + h - 0.25, at.z), m)), d = r.origin.distanceTo(m); if (l > 0.42 || d > far + 0.4) return false; until = performance.now() + WAG * 1000; inval(1); return true; }
+  function touch() { size = REC.size; no = null; seen[0] = 0; if (sun[3] > 0) sun[0] = -1e9; if (!at || !RL.on || !RL.solid) return; around(at.x - 1, at.z - 1, at.x + 1, at.z + 1, at.y - 1); if (blocked(at.x, at.y, at.z)) { at = null; since = 0; } }
+  // a tap on it (r: the ray of the tap, far: what is in front): it stops and wags its tail, and nothing behind it opens
+  function tap(r, far) { if (!mesh.visible) return false; const h = 0.8, m = new THREE.Vector3(), l = Math.sqrt(r.distanceSqToSegment(new THREE.Vector3(at.x, at.y + 0.2, at.z), new THREE.Vector3(at.x, at.y + h - 0.25, at.z), m)), d = r.origin.distanceTo(m); if (l > 0.42 || d > far + 0.4) return false; const t = performance.now(); until = t + WAG * 1000; calm = t; if (at.go) at.go.left = 0; else at.till = Math.max(at.till, t + 5000); inval(1); return true; }
   make(next);
-  return { tick, touch, tap, find, put, get at() { return at; }, get mesh() { return mesh; }, good: (x, z, b = 0) => { around(x - 1, z - 1, x + 1, z + 1, b - 1); return good(x, z, b); }, get anim() { return anim; } };
+  return { tick, touch, tap, find, put, G, get at() { return at; }, get mesh() { return mesh; }, good: (x, z, b = 0) => { around(x - 1, z - 1, x + 1, z + 1, b - 1); return good(x, z, b); }, get anim() { return anim; }, get seen() { return seen[1]; }, get sun() { return sun; } };
 }

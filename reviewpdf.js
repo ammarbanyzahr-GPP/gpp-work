@@ -1,18 +1,16 @@
 /* The Design review as a PDF file (Ammar 26 Dec: "allow me to export the clahs report as a pdf file"). Loaded by review.js when its PDF button is pressed.
-   Same page as the daily report (index.html: pdfDoc, pdfHead): A4, the project header on every page. First a note, then one block per point; a block is never split over two pages.
+   Same page as the daily report (index.html: pdfDoc, pdfHead): A4, the project header on every page. One block per point; a block is never split over two pages.
    The standard fonts of a PDF hold the Latin letters only (build.py of the report checks its texts for that). */
 const L = 17.5, R = 192.5, CW = R - L, TOP = 42, BOT = 283, X = L + 25, W = R - X - 1.5, FS = 8.8, LH = 3.9;   // mm; X = where the text beside the labels starts
 
-/* x: rows (the points, in their order), all (number of points in the report), group(row) = heading or '' when the points are not grouped, where(row, place) = building and room of a place, places(row) = the places to list, also(row) = the other buildings and units of the point in the PDF of one building, or '', shown = the filter in words or '', note, doc(d) = document no., revision and sheets, name(d) = title of the drawing */
+/* x: rows (the points, in their order), all (number of points in the report), group(row) = heading or '' when the points are not grouped, where(row, place) = building and room of a place, places(row) = the places to list, also(row) = the other buildings and units of the point in the PDF of one building, or '', shown = the filter in words or '', doc(d) = document no., revision and sheets, name(d) = title of the drawing */
 export function reviewPdf(doc, x) {
   let y = TOP;
   const font = (b, s = FS, c = 0) => { doc.setFont('helvetica', b ? 'bold' : 'normal'); doc.setFontSize(s); Array.isArray(c) ? doc.setTextColor(...c) : doc.setTextColor(c); };
   const page = () => { doc.addPage(); y = TOP; }, n = v => String(v), wrap = (t, w) => doc.splitTextToSize(t, w);
 
-  /* ----- what the report is ----- */
-  font(false, 9); const note = wrap(x.note, CW); doc.text(note, L, y + 1); y += note.length * 4 + 1;
-  if (x.shown) { font(true, 9); const s = wrap('This file holds ' + x.rows.length + ' of the ' + x.all + ' points: ' + x.shown + '.', CW); doc.text(s, L, y + 1); y += s.length * 4 + 1; }
-  y += 4;
+  /* ----- which points the file holds, when it is not all of them ----- */
+  if (x.shown) { font(true, 9); const s = wrap('This file holds ' + x.rows.length + ' of the ' + x.all + ' points: ' + x.shown + '.', CW); doc.text(s, L, y + 1); y += s.length * 4 + 5; }
 
   /* ----- a point: its height is worked out first, then it is drawn ----- */
   function point(r) {
@@ -22,10 +20,9 @@ export function reviewPdf(doc, x) {
       for (const p of x.places(r)) { const w = x.where(r, p), a = w === last ? [] : wrap(w, c - 3); last = w; font(true); const b = wrap(p[0][2], W - c); font(false); for (let i = 0; i < Math.max(a.length, b.length); i++) T.push([a[i] || '', b[i] || '']); }
       if (!P || T.length < P.length) { P = T; c2 = c; } }
     add('Location, item', P); const o = x.also(r); if (o) add('Also in', wrap(o, W));
-    add('What is wrong', wrap(r.w, W)); add('To raise', wrap(r.ask, W));
+    add('What is wrong', wrap(r.w, W));
     /* a drawing: number, revision and sheets, then its title in grey, on the same line when it fits */
     const D = []; for (const d of r.d) { const a = x.doc(d), b = x.name(d), w = doc.getTextWidth(a) + 3; if (w + doc.getTextWidth(b) <= W) D.push([a, b, w]); else { for (const t of wrap(a, W)) D.push([t]); for (const t of wrap(b, W - 4)) D.push(['', t, 4]); } } add('Drawings', D);
-    if (r.m) add('In the 3D model', wrap(r.m, W));
     const th = Math.max(title.length * 4.2, 4.2) + 2.6, h = th + 1.6 + part.reduce((s, p) => s + p.h + 1.1, 0) + 3;
     return { h, draw() {
       doc.setFillColor(243, 245, 249); doc.rect(L, y, CW, th, 'F'); font(true, 9.8); doc.text(n(r.n), L + 9, y + 4.6, { align: 'right' }); doc.text(title, L + 12, y + 4.6);

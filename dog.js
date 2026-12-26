@@ -7,7 +7,7 @@
 //    Its shadow is its own shape laid flat on the ground, so the shadows of the model are not drawn again for it.
 
 const WAG = 4, CLOSE = 14;                       // s; m: from here on it notices the walker
-const NEAR = 7, FAR = 38, GONE = 65;             // m: how far from the walker it turns up, and from where on it is somewhere else
+const NEAR = 7, FAR = 38;                        // m: how far from the walker it turns up
 const SEEN = 12, LOST = 4, LIVE = 7;             // 3D view: a new place is looked for from this many pixels for a metre on; it is drawn down to LOST and moves down to LIVE
 const FINE = 0.0175, ROUGH = 0.024;              // m: how fine its skin is, and in the poses between standing and sitting that are seen for a moment only
 const CALM = 90;                                 // s
@@ -153,7 +153,7 @@ export function create(H) {
   // the dog from the camera: is it on the screen and not behind something. Looked up twice a second
   function inView(t, c) { v.set(at.x, at.y + 0.4, at.z).project(camera); if (v.z > 1 || Math.abs(v.x) > 1.05 || Math.abs(v.y) > 1.05) return false; if (t - seen[0] < 500) { stale = seen[2] !== key; return seen[1]; } around(Math.min(c.x, at.x), Math.min(c.z, at.z), Math.max(c.x, at.x), Math.max(c.z, at.z), Math.min(c.y, at.y)); const o = [c.x, c.y, c.z]; seen = [t, !hidden(o, [at.x, at.y + 0.6, at.z]) || !hidden(o, [at.x, at.y + 0.25, at.z]), key]; return seen[1]; }
   function tick() { const c = camera.position, W = wk.on, pm = view()[1] / (2 * Math.tan(camera.fov * Math.PI / 360)), t = performance.now(), k = [c.x, c.y, c.z, cam.az, W ? wk.pitch : cam.tilt].map(v => v.toFixed(2)).join(); let vis = false; stale = false; if (k !== key) { key = k; calm = t; }
-    if (RL.on && RL.solid) { const far = at ? Math.hypot(at.x - cam.x, at.z - cam.z) : 1e9, need = W ? far > GONE : pm / cam.dist > SEEN && (far > Math.max(45, cam.dist * 1.1) || at.inn);
+    if (RL.on && RL.solid) { const need = !at && (W || pm / cam.dist > SEEN);   // it turns up at one place only and does not follow
       if (at && size !== REC.size) touch();   // more of the model has come in
       if (need && !(no && no[2] === W && Math.hypot(cam.x - no[0], cam.z - no[1]) < 6 && Math.abs(no[3] / cam.dist - 1) < 0.2)) { since = since || t; clearTimeout(tm); tm = setTimeout(find, t - since > 1500 ? 0 : 350); }   // when the view has come to rest, or after a while of walking
       if (at && ready()) { const d = Math.max(0.5, Math.hypot(at.x - c.x, at.y + 0.5 - c.y, at.z - c.z)), px = pm / d; vis = px > LOST; if (vis) { const dt = Math.max(0, Math.min(0.2, (t - last) / 1000)), on = px > LIVE && inView(t, c); last = t; if (on) live(t, dt); move(ready(), d, px, t, dt, W, on); } } }

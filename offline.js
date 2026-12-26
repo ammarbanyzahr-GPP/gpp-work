@@ -168,7 +168,7 @@
   const whole=x=>!!x&&x.got.size===x.n,full=(name,e)=>{const m=D&&D.get(name);return!!m&&whole(m.get(e));};
   const wipe=async(name,f)=>{const m=D.get(name);if(!m)return;const c=await caches.open(DC);for(const[e,x]of[...m])if(f(e)){m.delete(e);for(const p of x.got)await c.delete(dUrl(name,e,p,x.n,x.t));}if(!m.size)D.delete(name);};
   const tagOf=r=>(r.headers.get('etag')||'').replace(/^W\//,'').replace(/"/g,'');
-  const isDwg=n=>/-dwg$/.test(n),rank=n=>isDwg(n)?4:/^mar-/.test(n)?2:/^ms-/.test(n)?3:/^std-/.test(n)?1:0;
+  const isDwg=n=>/-dwg$/.test(n),rank=n=>isDwg(n)?4:/^mar-/.test(n)?2:/^(ms|itp)-/.test(n)?3:/^std-/.test(n)?1:0;
   const mineD=()=>[...dL].filter(([n])=>!PH||!isDwg(n));/* a phone has no program for AutoCAD files */
   const failD=(m,x)=>Object.assign(new Error(m),x);
   /* the list of the storage, at most ten minutes old */

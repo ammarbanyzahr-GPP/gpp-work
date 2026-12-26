@@ -98,6 +98,8 @@
   async function pic(a){const r=await rd('pic',me.uid+'|pic:'+a);return r?new Blob([await unseal(r)],{type:'image/jpeg'}):null;}
 
   const snapT={};
+  /* the pictures of the design review (index.html reviewPic) go with its key */
+  const noPics=()=>{try{if(window.caches)caches.delete('gpp-rev-pics').catch(()=>{});}catch(_){}};
   const keep=window.GPPKeep={
     /* ---- 1. the program ---- */
     /* is the program kept by the worker? */
@@ -124,9 +126,9 @@
         const m={uid,email,role,key,kh,at:Date.now()};await wr('me','me',m);const first=!me||me.uid!==uid;me=m;lk=l;if(first){Q.clear();await readQ();}keep.ok=true;bus();}catch(err){keep.ok=false;console.warn('nothing can be kept on this device',err);}
       if(role!=='admin'||old&&old.uid!==uid)await keep.adminKey(null);return{key,changed:!!old&&(old.uid!==uid||old.role!==role||old.kh!==kh)};},
     /* the key of the admin's own data file (index.html reviewData): kept like the project key, in a form that cannot be read out, and gone with the sign-in or with the role. k = keep it, null = drop it, nothing = answer the kept one */
-    async adminKey(k){try{if(k!==undefined)return await tx(['me'],'readwrite',t=>{const o=t.objectStore('me');k?o.put({uid:me.uid,key:k},'admin'):o.delete('admin');});const r=await rd('me','admin');return r&&me&&r.uid===me.uid&&me.role==='admin'?r.key:null;}catch(_){return null;}},
+    async adminKey(k){if(k===null)noPics();try{if(k!==undefined)return await tx(['me'],'readwrite',t=>{const o=t.objectStore('me');k?o.put({uid:me.uid,key:k},'admin'):o.delete('admin');});const r=await rd('me','admin');return r&&me&&r.uid===me.uid&&me.role==='admin'?r.key:null;}catch(_){return null;}},
     /* the sign-in has ended: records and keys go. queue = also what waits to be sent (a sign-out by hand); otherwise it waits for the same person to sign in again */
-    async forget(queue){live=false;keep.ok=false;const u=me&&me.uid;me=null;try{await tx(['me','snap','out','pic'],'readwrite',t=>{t.objectStore('me').delete('me');t.objectStore('me').delete('admin');t.objectStore('snap').clear();
+    async forget(queue){noPics();live=false;keep.ok=false;const u=me&&me.uid;me=null;try{await tx(['me','snap','out','pic'],'readwrite',t=>{t.objectStore('me').delete('me');t.objectStore('me').delete('admin');t.objectStore('snap').clear();
       if(queue&&u){t.objectStore('me').delete('lk:'+u);t.objectStore('out').delete(span(u));t.objectStore('pic').delete(span(u));}});}catch(_){}if(queue)Q.clear();if(bc)bc.postMessage('out');/* closes the drawing windows (drawing.html) */},
 
     /* ---- the records as last seen ---- */

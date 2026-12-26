@@ -1,33 +1,39 @@
 // GPP Work · walls that stop the walker, and doors that open, in the walkthrough of the 3D view.
 // Ammar 26 Dec: "in the walkthrough mode, add colliders to the walls so the user cannot pass through them and allow the user to open doors and cross them".
-// Loaded by m3d.js with the first walk. It has no data of its own: walls and doors are the solids that m3d.js draws, so a new or moved wall or door needs nothing here.
+// And, later that day: "add a collider to furniture".
+// Loaded by m3d.js with the first walk. It has no data of its own: walls and doors are the solids that m3d.js draws, furniture the pieces of fur.js, so a new or moved wall, door or piece needs nothing here.
 //
 // Walls: the walker is a circle of radius R in plan. Of the solids around it only the pieces between knee and eye count (BAND), as lines in plan; a step into a line is pushed back out of it,
 //   which leaves the part of the step along the wall. So one passes over kerbs, thresholds and steps, and under lintels, and with E over a wall.
-//   Solid: walls, concrete walls, parapets, columns, windows, doors, cladding, the camp, air lock and guard buildings, T walls and their gates. Not solid: equipment, tanks (one walks into them), furniture, handrails, roofs, floors, the site fence.
+//   Solid: walls, concrete walls, parapets, columns, windows, doors, cladding, the camp, air lock and guard buildings, T walls and their gates. Not solid: equipment, tanks (one walks into them), handrails, roofs, floors, the site fence.
 //   Only what the shown layer draws is solid, and nothing is while the eye is under the ground.
-// Doors: m3d.js marks the solids of a leaf (s.dr = {o opening, k leaf, w [hinge end, side it opens to], from the plan}). A leaf is turned, lifted or slid by moving its corners in the drawn buffers, so its colour, its glass and the taps
-//   on it stay as they are. Doors stay open until they are closed, or until the walk ends: then the model is as it was drawn.
+// Furniture: the convex outlines that fur.js gives (solid()), from shin height (SHIN) to the eye, so that one steps over a shower tray and into a shower, and passes under what hangs over the head. Where there is furniture the walker is narrower, also beside the walls (SLIM, CHAIR): people turn sideways there, and push a chair in.
+//   Whoever stands where a piece appears (the furniture comes a moment after the walk begins, a tab changes, a pin of the design review lies there) is put on the nearest free place from which there is a way on.
+// Doors: m3d.js marks the solids of a leaf, or of a panel of a folding wall (s.dr = {o opening, k leaf, w [hinge end, side it opens to], from the plan}). A leaf is turned, lifted or slid by moving its corners in the drawn buffers, so its colour, its glass and the taps
+//   on it stay as they are. A partition can have doors of its own (toilet cubicles, freezer rooms): it.ld = the openings, dr in its solids. Doors stay open until they are closed, or until the walk ends: then the model is as it was drawn.
 
 const R = 0.22, BAND = [-1.25, 0.1], STUB = 0.5, CELL = 4.5, STEP = 0.12, NEAR = 0.25;       // m: the walker, the band from the eye, what one steps over from the ground (floors are 0.3 above it), how far around it the walls are gathered, one step, the near plane of the camera
+const SLIM = 0.15, CHAIR = 0.05, SHIN = 0.2, HEAD = 0.35;                         // m: the walker in a furnished place, and beside a chair, which gives way a little; what one steps over inside; what stands higher than this under the eye can cut the picture
 const REACH = 2.2, WIDE = 4.5;                                                   // from how far a door can be opened; gates and shutters
 const WALLS = new Set(['AWL', 'AWN', 'ADR', 'COL', 'PAR']), PARTS = new Set(['partition', 'inwall', 'door', 'window', 'upstand']), CAMP = new Set(['Camp building', 'Air lock building', 'Guard house', 'Transformer shed', 'T wall', 'Sliding gate']);
 const ease = t => t * t * (3 - 2 * t);
 
-export function create({ cam, camera, M, B, REC, LVL, E0, N0, FGL, shade, paneOf, paintRec, inval, ground, eye, arch, RL, outline, ui, say }) {
-  let ver = 0, seen = -1, solids = [], doors = [], S = [], at = null, cand = null, busy = 0, last = 0, stuck = false;
+export function create({ cam, camera, M, B, REC, LVL, E0, N0, FGL, shade, paneOf, paintRec, inval, ground, eye, arch, RL, outline, ui, say, fur = () => null }) {
+  let ver = 0, seen = -1, solids = [], doors = [], S = [], F = [], at = null, cand = null, busy = 0, last = 0, stuck = false;
 
   /* ----- what is solid ----- */
   function kind(r) { const it = r.it; if (r.fr) return r.fr.some(m => m.w === 'c') ? 2 : 0; if (!r.vn) return 0;
     if (WALLS.has(it.ty) || (it.ty === 'BM' && it.rw) || (it.ty === 'AEX' && it.sh) || (it.ty === 'AXT' && PARTS.has(it.xk)) || CAMP.has(it.kn) || /^EQ-GRA-TW-/.test(it.id)) return 1; return 0; }
-  function scan() { if (REC.size === seen) return; const old = new Map(doors.map(d => [d.id, d])); seen = REC.size; solids = []; doors = []; for (const r of REC.values()) { const k = kind(r); if (!k) continue; solids.push(r); if (k === 1) for (const d of leaves(r)) doors.push(old.get(d.id) || d); } ver++; }
+  function scan() { if (REC.size === seen) return; const old = new Map(); for (const d of doors) { if (!old.has(d.r)) old.set(d.r, []); old.get(d.r).push(d); } seen = REC.size; solids = []; doors = [];
+    for (const r of REC.values()) { const k = kind(r); if (!k) continue; solids.push(r); if (k === 1) doors.push(...(old.get(r) || leaves(r))); } ver++; }   // the doors that are known stay as they are: they are found by their shape as drawn, and one may stand open now
   const drawn = r => M[r.k].visible || (arch() && (r.k === 'sw' || (r.k === 'sc' && !r.fr)));   // the architectural layers show concrete walls and columns as part of the plan
 
   /* ----- walls: the lines around the walker ----- */
   const low = (x, z, y) => Math.max(y + BAND[0], Math.min(ground(x, z) + STUB, y - 0.1));   // what the feet pass over; also for somebody who looks from lower down
-  function gather(x, z, y) { const lo = low(x, z, y), hi = y + BAND[1], x0 = x - CELL, x1 = x + CELL, z0 = z - CELL, z1 = z + CELL; S = []; at = { x, z, y, ver };
+  function gather(x, z, y) { const lo = low(x, z, y), hi = y + BAND[1], x0 = x - CELL, x1 = x + CELL, z0 = z - CELL, z1 = z + CELL; S = []; F = []; at = { x, z, y, ver };
     const line = (ax, az, bx, bz) => { if ((ax < x0 && bx < x0) || (ax > x1 && bx > x1) || (az < z0 && bz < z0) || (az > z1 && bz > z1)) return; S.push([ax, az, bx, bz]); };
     if (y < -0.2) return;
+    if (fur()) fur().solid(x, z, CELL, Math.max(y - 1.5, Math.min(ground(x, z) + SHIN, y - 0.1)), hi, (p, top, q, seat) => { let a = 0, b = 0, r = 0; const n = p.length / 2; for (let i = 0; i < p.length; i += 2) { a += p[i] / n; b += p[i + 1] / n; } for (let i = 0; i < p.length; i += 2) r = Math.max(r, Math.hypot(p[i] - a, p[i + 1] - b)); F.push({ p, x: a, z: b, r, q, tall: top > y - HEAD, R: seat ? CHAIR : SLIM }); });
     for (const r of solids) { const b = r.bb; if (b[0] > x1 || b[3] < x0 || b[2] > z1 || b[5] < z0 || b[1] > hi || b[4] < lo || !drawn(r)) continue;
       if (r.fr) { for (const m of r.fr) { if (m.w !== 'c' || (m.s.h < 0.09 && m.s.b < 0.09) /* the posts of a handrail */ || m.a[0] > x1 || m.a[0] < x0 || m.a[2] > z1 || m.a[2] < z0 || Math.min(m.a[1], m.b[1]) > hi || Math.max(m.a[1], m.b[1]) < lo) continue; const h = m.s.h / 2, w = m.s.b / 2, [ux, uy] = m.up, c = [[h, w], [-h, w], [-h, -w], [h, -w]].map(([i, j]) => [m.a[0] + ux * i - uy * j, m.a[2] - uy * i - ux * j]); c.forEach((p, i) => { const q = c[(i + 1) % 4]; line(p[0], p[1], q[0], q[1]); }); } continue; }
       const pos = B[r.k].pos; let v = r.v0;
@@ -41,38 +47,52 @@ export function create({ cam, camera, M, B, REC, LVL, E0, N0, FGL, shade, paneOf
     let u = p[0], w = p[0], m = 1e9, n = -1e9; for (const v of p) { const d = v[0] * tx + v[2] * tz; if (d < m) { m = d; u = v; } if (d > n) { n = d; w = v; } } if (n - m > 1e-4) line(u[0], u[2], w[0], w[2]); }
   const look = (x, z, y) => { if (!at || at.ver !== ver || Math.abs(at.y - y) > 0.02 || Math.hypot(x - at.x, z - at.z) > 2) gather(x, z, y); };
 
-  // the nearest point of the lines: [distance, x, z]
-  function nearest(x, z) { let d = 1e9, px = 0, pz = 0; for (const s of S) { const ux = s[2] - s[0], uz = s[3] - s[1], l = ux * ux + uz * uz, t = l ? Math.max(0, Math.min(1, ((x - s[0]) * ux + (z - s[1]) * uz) / l)) : 0, qx = s[0] + ux * t, qz = s[1] + uz * t, e = (x - qx) * (x - qx) + (z - qz) * (z - qz); if (e < d) { d = e; px = qx; pz = qz; } } return [Math.sqrt(d), px, pz]; }
-  const side = (ax, az, bx, bz, x, z) => (bx - ax) * (z - az) - (bz - az) * (x - ax);
-  const crosses = (ax, az, bx, bz) => S.some(s => side(ax, az, bx, bz, s[0], s[1]) * side(ax, az, bx, bz, s[2], s[3]) < 0 && side(s[0], s[1], s[2], s[3], ax, az) * side(s[0], s[1], s[2], s[3], bx, bz) < 0);
-  // the free place for a walker who wants to stand at x, z: out of the walls by up to a few small pushes, or null
-  function push(x, z) { for (let i = 0; i < 8; i++) { const [d, px, pz] = nearest(x, z); if (d >= R - 1e-3) return [x, z]; if (d < 1e-5) return null; const k = (R + 1e-4 - d) / d; x += (x - px) * k; z += (z - pz) * k; } return nearest(x, z)[0] >= R - 0.01 ? [x, z] : null; }
-  // the walk began, or the location button led, into a wall: the nearest free place within 0.8 m
-  function out(x, z) { for (let r = 0.05; r <= 0.8; r += 0.05) for (let i = 0; i < 24; i++) { const a = i * Math.PI / 12, u = x + Math.cos(a) * r, v = z + Math.sin(a) * r; if (nearest(u, v)[0] >= R) return [u, v]; } return null; }
+  // the nearest thing: [how far the walker is clear of it (less than 0: too close, or in it), the way out of it x, z, how far the eye is from what stands up to it]
+  function nearest(x, z) { let d = 1e9, px = 0, pz = 0; for (const s of S) { const ux = s[2] - s[0], uz = s[3] - s[1], l = ux * ux + uz * uz, t = l ? Math.max(0, Math.min(1, ((x - s[0]) * ux + (z - s[1]) * uz) / l)) : 0, qx = s[0] + ux * t, qz = s[1] + uz * t, e = (x - qx) * (x - qx) + (z - qz) * (z - qz); if (e < d) { d = e; px = qx; pz = qz; } }
+    let v = Math.sqrt(d), g = v - (F.length ? SLIM : R), nx = v > 1e-5 ? (x - px) / v : 0, nz = v > 1e-5 ? (z - pz) / v : 0;
+    for (const f of F) { if (Math.hypot(x - f.x, z - f.z) - f.r - R > g) continue; const [e, a, b] = depth(f.p, x, z); if (f.tall && e < v) v = e; if (e - f.R < g) { g = e - f.R; nx = a; nz = b; } } return [g, nx, nz, v]; }
+  // from a convex outline: [distance, less than 0 inside, the way out x, z]
+  function depth(p, x, z) { let d = 1e9, qx = 0, qz = 0, hx = 0, hz = 0, pos = 0, neg = 0; const n = p.length; for (let i = 0, j = n - 2; i < n; j = i, i += 2) { const ax = p[j], az = p[j + 1], ux = p[i] - ax, uz = p[i + 1] - az, l = ux * ux + uz * uz || 1e-12, k = ux * (z - az) - uz * (x - ax); if (k > 0) pos++; else neg++; const t = Math.max(0, Math.min(1, ((x - ax) * ux + (z - az) * uz) / l)), bx = ax + ux * t, bz = az + uz * t, e = (x - bx) * (x - bx) + (z - bz) * (z - bz); if (e < d) { d = e; qx = bx; qz = bz; hx = uz; hz = -ux; } }
+    const inn = !pos || !neg, w = Math.sqrt(d) * (inn ? -1 : 1); if (Math.abs(w) > 1e-5) return [w, (x - qx) / w, (z - qz) / w]; const h = Math.hypot(hx, hz) || 1, s = neg > pos ? -1 : 1; return [0, hx / h * s, hz / h * s]; }
+  const side = (ax, az, bx, bz, x, z) => (bx - ax) * (z - az) - (bz - az) * (x - ax), cut = (ax, az, bx, bz, cx, cz, dx, dz) => side(ax, az, bx, bz, cx, cz) * side(ax, az, bx, bz, dx, dz) < 0 && side(cx, cz, dx, dz, ax, az) * side(cx, cz, dx, dz, bx, bz) < 0;
+  const crosses = (ax, az, bx, bz) => S.some(s => cut(ax, az, bx, bz, s[0], s[1], s[2], s[3]));   // a wall between two places
+  const through = (ax, az, bx, bz) => F.some(f => { const p = f.p; for (let i = 0, j = p.length - 2; i < p.length; j = i, i += 2) if (cut(ax, az, bx, bz, p[j], p[j + 1], p[i], p[i + 1])) return true; return false; });   // a piece of furniture
+  // the free place for a walker who wants to stand at x, z: out of the walls and the furniture by up to a few small pushes, or null
+  function push(x, z) { for (let i = 0; i < 8; i++) { const [g, nx, nz] = nearest(x, z); if (g >= -1e-3) return [x, z]; if (!nx && !nz) return null; x += nx * (1e-4 - g); z += nz * (1e-4 - g); } return nearest(x, z)[0] >= -0.01 ? [x, z] : null; }
+  // the walk began, or the location button or a pin led, into a wall or a piece of furniture: the nearest free place on this side of the walls from which there is a way on, else any free place there, else one within 0.8 m
+  function out(x, z) { const ring = (m, ok) => { for (let r = 0.05; r <= m; r += 0.05) for (let i = 0, n = r > 1 ? 40 : 24; i < n; i++) { const a = i * 2 * Math.PI / n, u = x + Math.cos(a) * r, v = z + Math.sin(a) * r; if (nearest(u, v)[0] >= 0 && ok(u, v)) return [u, v]; } return null; };
+    if (F.length) { const no = new Set(), D = doors.filter(d => Math.abs(d.a[0] - x) < 8 && Math.abs(d.a[1] - z) < 8 && at.y > d.y0 && at.y + BAND[0] < d.y1), p = ring(3, (u, v) => !crosses(x, z, u, v) && leads(u, v, no, D)) || ring(3, (u, v) => !crosses(x, z, u, v)); if (p) return p; } return ring(0.8, () => true); }
+  // whether somebody who stands at x, z can get away: to one of the doors D, or to 6 m2 of floor (in squares of 0.15 m). no: the places that are known to be shut in
+  function leads(x, z, no, D) { const C = 0.15, key = (i, j) => i * 65536 + j, o = [Math.round(x / C), Math.round(z / C)], done = new Set([key(...o)]), Q = [o]; if (no.has(key(...o))) return false;
+    for (let k = 0; k < Q.length; k++) { if (Q.length > 266) return true; const [i, j] = Q[k]; if (D.some(d => seg(d, i * C, j * C).d < 0.4)) return true; for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const u = i + a, v = j + b, q = key(u, v); if (done.has(q)) continue; done.add(q); if (nearest(u * C, v * C)[0] >= -0.02 && !crosses(i * C, j * C, u * C, v * C)) Q.push([u, v]); } }
+    for (const [i, j] of Q) no.add(key(i, j)); return false; }
 
   // a step of the walker by dx, dz: returns where it ends
   function go(dx, dz) { scan(); let x = cam.x, z = cam.z; const n = Math.max(1, Math.ceil(Math.hypot(dx, dz) / STEP)), sx = dx / n, sz = dz / n;
-    for (let i = 0; i < n; i++) { look(x, z, eye(x, z)); if (!S.length) { x += sx; z += sz; stuck = false; continue; }
-      if (nearest(x, z)[0] < R - 0.02) { const p = stuck ? null : out(x, z); if (p) { [x, z] = p; continue; } stuck = true; x += sx; z += sz; continue; }   // no free place near: it may walk out of there
-      stuck = false; const p = push(x + sx, z + sz); if (!p || crosses(x, z, p[0], p[1])) break; const s = Math.hypot(p[0] - x, p[1] - z); [x, z] = p; if (s < 1e-4) break; }
+    for (let i = 0; i < n; i++) { look(x, z, eye(x, z)); if (!S.length && !F.length) { x += sx; z += sz; stuck = false; continue; }
+      const c = nearest(x, z)[0]; if (c < -0.02) { const p = stuck ? null : (c > -0.1 && push(x, z)) || out(x, z); if (p) { [x, z] = p; continue; } stuck = true; x += sx; z += sz; continue; }   // no free place near: it may walk out of there
+      stuck = false; const p = push(x + sx, z + sz); if (!p || crosses(x, z, p[0], p[1]) || through(x, z, p[0], p[1])) break; const s = Math.hypot(p[0] - x, p[1] - z); [x, z] = p; if (s < 1e-4) break; }
     return [x, z]; }
   // for walkclimb.js: whether a walker with the eye at level y can stand at a place, and whether a wall stands between two places
-  const free = (x, z, y) => { scan(); look(x, z, y); return !S.length || nearest(x, z)[0] >= R; }, blocked = (ax, az, bx, bz, y) => { scan(); look(ax, az, y); return crosses(ax, az, bx, bz); };
-  // close to a wall the near plane of the camera comes closer, so that it does not cut the wall open
-  function near() { if (seen < 0) return NEAR; look(cam.x, cam.z, camera.position.y); const d = S.length ? nearest(cam.x, cam.z)[0] : 9; return Math.max(0.09, Math.min(NEAR, d * 0.45)); }
+  const free = (x, z, y) => { scan(); look(x, z, y); return nearest(x, z)[0] >= 0; }, blocked = (ax, az, bx, bz, y) => { scan(); look(ax, az, y); return crosses(ax, az, bx, bz); };
+  // close to a wall or a cupboard the near plane of the camera comes closer, so that it does not cut it open
+  function near() { if (seen < 0) return NEAR; look(cam.x, cam.z, camera.position.y); return Math.max(0.07, Math.min(NEAR, nearest(cam.x, cam.z)[3] * 0.45)); }
 
   /* ----- doors ----- */
   // the doors of an item: {id, r, name, a, b the two ends of the opening in plan, y0, y1, L leaves, wide, t 0 closed to 1 open, goal}; a leaf: {i the numbers of its solids or v the runs of vertices, how: turn | lift | slide, ...}
-  function leaves(r) { const it = r.it; if (it.ty === 'ADR') return hung(r); if (it.ty === 'AXT' && it.xk === 'door') return upper(r); if (it.kn === 'Sliding gate') return sliding(r); if (it.kn === 'Camp building' || it.kn === 'Air lock building' || it.kn === 'Guard house') return camp(r); return []; }
+  function leaves(r) { const it = r.it; if (it.ty === 'ADR' || it.ld) return hung(r); if (it.ty === 'AWN') return /^Folding/.test(it.nm || '') ? folding(r) : []; if (it.ty === 'AXT' && it.xk === 'door') return upper(r); if (it.kn === 'Sliding gate') return sliding(r); if (it.kn === 'Camp building' || it.kn === 'Air lock building' || it.kn === 'Guard house') return camp(r); return []; }
   const mk = (r, n, o) => ({ id: r.it.id + '/' + n, r, t: 0, goal: 0, wide: false, name: 'door', ...o, dur: o.L[0].how !== 'turn' ? 2.2 : o.name === 'gate' ? 1.2 : 0.7 });
   // the plan box of some solids
   const plan = L => { const b = [1e9, 1e9, -1e9, -1e9]; for (const s of L) for (const v of s.rings[0]) { b[0] = Math.min(b[0], v[0]); b[1] = Math.min(b[1], v[1]); b[2] = Math.max(b[2], v[0]); b[3] = Math.max(b[3], v[1]); } return b; };
   // a leaf that turns about its hinge: q = its plan box, e = hinge end, w = side it opens to (0: away from the walker)
   const turn = (i, q, hz, e, w) => { const c = hz ? (q[1] + q[3]) / 2 : (q[0] + q[2]) / 2, h = hz ? (e ? q[2] - 0.025 : q[0] + 0.025) : (e ? q[3] - 0.025 : q[1] + 0.025); return { how: 'turn', i, hz, e, w, x: (hz ? h : c) - E0, z: N0 - (hz ? c : h), l: hz ? q[2] - q[0] : q[3] - q[1] }; };
-  function hung(r) { const it = r.it, D = []; if (!it.op || it.dk === 'fr') return D;
-    it.op.forEach((o, n) => { const hz = o[2] - o[0] >= o[3] - o[1], c = hz ? (o[1] + o[3]) / 2 : (o[0] + o[2]) / 2, w = hz ? o[2] - o[0] : o[3] - o[1], G = new Map(); r.P.forEach((s, i) => { if (s.dr && s.dr.o === n) { if (!G.has(s.dr.k)) G.set(s.dr.k, []); G.get(s.dr.k).push(i); } }); if (!G.size) return; let y0 = 1e9, y1 = -1e9; const L = [];
+  function hung(r) { const it = r.it, D = [], op = it.ld || it.op; if (!op || it.dk === 'fr') return D;
+    op.forEach((o, n) => { const hz = o[2] - o[0] >= o[3] - o[1], c = hz ? (o[1] + o[3]) / 2 : (o[0] + o[2]) / 2, w = hz ? o[2] - o[0] : o[3] - o[1], G = new Map(); r.P.forEach((s, i) => { if (s.dr && s.dr.o === n) { if (!G.has(s.dr.k)) G.set(s.dr.k, []); G.get(s.dr.k).push(i); } }); if (!G.size) return; let y0 = 1e9, y1 = -1e9; const L = [];
       for (const I of G.values()) { const Q = I.map(i => r.P[i]); for (const s of Q) { y0 = Math.min(y0, s.z0 - FGL); y1 = Math.max(y1, s.z1 - FGL); } if (it.dk === 'sh') L.push({ how: 'lift', i: I }); else { const [e, s] = Q[0].dr.w || [0, 0]; L.push(turn(I, plan(Q), hz, e, s)); } }
       D.push(mk(r, n, { L, y0, y1, a: hz ? [o[0] - E0, N0 - c] : [c - E0, N0 - o[1]], b: hz ? [o[2] - E0, N0 - c] : [c - E0, N0 - o[3]], name: it.dk === 'sh' ? 'shutter' : it.dk === 'mg' ? 'gate' : 'door', wide: w > 2.4 || it.dk === 'sh' })); }); return D; }
+  // a folding wall: its panels turn by turns about their near and their far end, to the same side, and draw together at the lower end of the opening like an accordion (f = how many panels a hinge moves along, th = how far they turn: 0.1 m stays between them)
+  function folding(r) { const it = r.it, D = []; it.op.forEach((o, n) => { const hz = o[2] - o[0] >= o[3] - o[1], c = hz ? (o[1] + o[3]) / 2 : (o[0] + o[2]) / 2, G = new Map(); let y0 = 1e9, y1 = -1e9; r.P.forEach((s, i) => { if (!s.dr || s.dr.o !== n) return; if (!G.has(s.dr.k)) G.set(s.dr.k, []); G.get(s.dr.k).push(i); y0 = Math.min(y0, s.z0 - FGL); y1 = Math.max(y1, s.z1 - FGL); }); if (!G.size) return;
+      const L = [...G].map(([k, I]) => { const q = plan(I.map(i => r.P[i])), f = turn(I, q, hz, k % 2, 0), l = f.l; f[hz ? 'x' : 'z'] += (k % 2 ? 0.025 : -0.025) * (hz ? 1 : -1); return { ...f, f: (k + k % 2) * l, th: Math.acos(0.1 / l) }; }); D.push({ ...mk(r, n, { L, y0, y1, a: hz ? [o[0] - E0, N0 - c] : [c - E0, N0 - o[1]], b: hz ? [o[2] - E0, N0 - c] : [c - E0, N0 - o[3]], name: 'folding wall', wide: true }), dur: 2.5 }); }); return D; }
   // doors of an upper floor carry their own solids: the leaf comes first and is the only one in the door material, a rolling shutter has many slats
   function upper(r) { const I = r.P.map((s, i) => i).filter(i => r.P[i].tn); if (!I.length) return []; const q = plan(I.map(i => r.P[i])), hz = q[2] - q[0] >= q[3] - q[1], up = I.length > 3, Q = I.map(i => r.P[i]), c = hz ? (q[1] + q[3]) / 2 : (q[0] + q[2]) / 2;
     return [mk(r, 0, { L: [up ? { how: 'lift', i: I } : turn(I, q, hz, 0, 0)], y0: Math.min(...Q.map(s => s.z0)) - FGL, y1: Math.max(...Q.map(s => s.z1)) - FGL, a: hz ? [q[0] - E0, N0 - c] : [c - E0, N0 - q[1]], b: hz ? [q[2] - E0, N0 - c] : [c - E0, N0 - q[3]], name: up ? 'shutter' : 'door', wide: up })]; }
@@ -96,7 +116,7 @@ export function create({ cam, camera, M, B, REC, LVL, E0, N0, FGL, shade, paneOf
 
   // the vertices of a leaf, their places as drawn, and where the same corners stand in the copies: the pane meshes and the drawn copy of a group with hidden bodies
   function base(d, f) { if (f.v0) return; const r = d.r, pos = B[r.k].pos; f.v0 = f.v || f.i.map(i => [i ? r.pv[i - 1] : r.v0, r.pv[i]]); f.n = f.v0.reduce((m, q) => m + q[1] - q[0], 0); f.p = new Float32Array(f.n * 3); f.s = new Float32Array(f.n); let o = 0; for (const [a, b] of f.v0) { f.p.set(pos.subarray(a * 3, b * 3), o * 3); f.s.set(B[r.k].sh.subarray(a, b), o); o += b - a; }
-    const m = f.how === 'lift' ? 0 : f.how === 'turn' ? f.l + 0.1 : Math.hypot(...f.d); if (m) grow(r.k, f.v0, m); if (!r.bb0) r.bb0 = r.bb.slice(); d.m = Math.max(d.m || 0, m); }
+    const m = f.how === 'lift' ? 0 : f.how === 'turn' ? f.l + 0.1 + (f.f || 0) : Math.hypot(...f.d); if (m) grow(r.k, f.v0, m); if (!r.bb0) r.bb0 = r.bb.slice(); d.m = Math.max(d.m || 0, m); }
   // the box of the drawn record that holds these vertices gets m metres on every side in plan, so that cull() does not leave out a leaf that stands open
   function grow(k, V, m) { const b = B[k], inn = v => V.some(q => v >= q[0] && v < q[1]), wide = c => { c[0] -= m; c[2] -= m; c[3] += m; c[5] += m; }; if (b.R) { const G = new Set(); for (const [o, a] of b.V) if (inn(a)) { const q = b.R.find(q => o >= q.i[0] && o < q.i[0] + q.n[0]); if (q) G.add(q); } for (const q of G) wide(q.b); } else if (b.Q) for (const q of b.Q) if (inn(q.a)) wide(q.b); }
   // a corner that two faces share when the door is closed may get two shades when it is open: every corner of a leaf stands for itself
@@ -107,11 +127,11 @@ export function create({ cam, camera, M, B, REC, LVL, E0, N0, FGL, shade, paneOf
 
   // draws the leaf f of door d at t = 0 (closed, exactly as drawn) to 1 (open)
   function put(d, f, t) { base(d, f); const r = d.r, k = r.k, b = B[k], g = M[k].geometry, pos = b.pos, A = g.attributes.position, RN = g.attributes.rn, C = A.array === pos ? null : A.array; apart(k, f);
-    const w = f.how === 'turn' ? (f.w || f.way || 1) : 0, th = w ? t * Math.PI / 2 * w * (f.hz ? 1 : -1) * (f.e ? -1 : 1) : 0, c = Math.cos(th), s = Math.sin(th), dy = f.how === 'lift' ? t * (d.y1 - d.y0 - 0.1) : 0, mx = f.how === 'slide' ? f.d[0] * t : 0, mz = f.how === 'slide' ? f.d[1] * t : 0;
+    const w = f.how === 'turn' ? (f.w || f.way || 1) : 0, th = w ? t * (f.th || Math.PI / 2) * w * (f.hz ? 1 : -1) * (f.e ? -1 : 1) : 0, c = Math.cos(th), s = Math.sin(th), dy = f.how === 'lift' ? t * (d.y1 - d.y0 - 0.1) : 0, u = f.f ? f.f * (1 - c) : 0, mx = f.how === 'slide' ? f.d[0] * t : f.hz ? -u : 0, mz = f.how === 'slide' ? f.d[1] * t : f.hz ? 0 : u;
     const PG = paneOf[k] && paneOf[k].geometry.attributes.position, RG = RL() && RL().dbg.glass[k], GK = RG ? RL().dbg.K.GLASS : 0; let o = 0;
     for (const [a, e] of f.v0) { const gl = f.s[o] < 0; let p0 = -1, q0 = -1; if (gl) { f.gp = f.gp || {}; const key = a + (RG ? 'r' : ''); if (PG) p0 = f.gp['p' + a] ?? (f.gp['p' + a] = glassAt(a, v => b.sh[v] < 0)); if (RG && RN) q0 = f.gp[key] ?? (f.gp[key] = glassAt(a, v => RN.array[v * 4 + 3] === GK)); }
       if (RN && !(f.rn && f.rn.of === RN && f.rn[a])) { if (!f.rn || f.rn.of !== RN) f.rn = { of: RN }; f.rn[a] = RN.array.slice(a * 4, e * 4); }   // the normals as drawn (the leaf is closed when they are made, see rest())
-      for (let v = a; v < e; v++, o++) { const x = f.p[o * 3], y = f.p[o * 3 + 1], z = f.p[o * 3 + 2]; let X = x, Y = y, Z = z; if (t) { if (w) { const dx = x - f.x, dz = z - f.z; X = f.x + c * dx + s * dz; Z = f.z - s * dx + c * dz; } else if (dy) Y = Math.min(y + dy, d.y1); else { X = x + mx; Z = z + mz; } }
+      for (let v = a; v < e; v++, o++) { const x = f.p[o * 3], y = f.p[o * 3 + 1], z = f.p[o * 3 + 2]; let X = x, Y = y, Z = z; if (t) { if (w) { const dx = x - f.x, dz = z - f.z; X = f.x + c * dx + s * dz + mx; Z = f.z - s * dx + c * dz + mz; } else if (dy) Y = Math.min(y + dy, d.y1); else { X = x + mx; Z = z + mz; } }
         const j = v * 3; pos[j] = X; pos[j + 1] = Y; pos[j + 2] = Z; if (C) { C[j] = X; C[j + 1] = Y; C[j + 2] = Z; } if (p0 >= 0) { const q = (p0 + v - a) * 3; PG.array[q] = X; PG.array[q + 1] = Y; PG.array[q + 2] = Z; } if (q0 >= 0) { const q = (q0 + v - a) * 3, G = RG.geometry.attributes.position.array; G[q] = X; G[q + 1] = Y; G[q + 2] = Z; } }
       send(A, a * 3, (e - a) * 3); if (p0 >= 0) send(PG, p0 * 3, (e - a) * 3); if (q0 >= 0) send(RG.geometry.attributes.position, q0 * 3, (e - a) * 3);
       if (w || !t) turned(f, a, e, o - (e - a), c, s, t, RN, b, q0 >= 0 ? [RG.geometry.attributes.rn, q0] : null); }
@@ -129,7 +149,7 @@ export function create({ cam, camera, M, B, REC, LVL, E0, N0, FGL, shade, paneOf
     const L = LVL.get(r.it); if (L && d.L[0].i) { const H = up.length ? r.P.map((s, i) => { const q = up.find(q => q.L.some(f => f.i.includes(i))); if (!q) return s; const f = q.L.find(f => f.i.includes(i)); return moved(q, f, s); }).filter(Boolean) : null; if (H) L.H = H; else delete L.H; } }
   // a solid of an open leaf where it stands now, for the outline of the selected item
   function moved(d, f, s) { const t = ease(d.t); if (f.how === 'lift') { const dy = t * (d.y1 - d.y0 - 0.1), z0 = Math.min(s.z0 + dy, d.y1 + FGL), z1 = Math.min(s.z1 + dy, d.y1 + FGL); return z1 - z0 > 0.005 ? { ...s, z0, z1 } : null; }
-    const th = t * Math.PI / 2 * (f.w || f.way || 1) * (f.hz ? 1 : -1) * (f.e ? -1 : 1), c = Math.cos(th), q = Math.sin(th), px = f.x + E0, py = N0 - f.z; return { ...s, rings: s.rings.map(r => r.map(([x, y]) => [px + c * (x - px) - q * (y - py), py + q * (x - px) + c * (y - py)])) }; }
+    const th = t * (f.th || Math.PI / 2) * (f.w || f.way || 1) * (f.hz ? 1 : -1) * (f.e ? -1 : 1), c = Math.cos(th), q = Math.sin(th), px = f.x + E0, py = N0 - f.z, u = (f.f || 0) * (1 - c), ue = f.hz ? u : 0, un = f.hz ? 0 : u; return { ...s, rings: s.rings.map(r => r.map(([x, y]) => [px + c * (x - px) - q * (y - py) - ue, py + q * (x - px) + c * (y - py) - un])) }; }
 
   const seg = (d, x, z) => { const ux = d.b[0] - d.a[0], uz = d.b[1] - d.a[1], l = Math.hypot(ux, uz) || 1, t = ((x - d.a[0]) * ux + (z - d.a[1]) * uz) / l, u = Math.max(0, Math.min(l, t)); return { d: Math.hypot(x - d.a[0] - ux / l * u, z - d.a[1] - uz / l * u), l, u, n: ((x - d.a[0]) * uz - (z - d.a[1]) * ux) / l /* which side of the opening */, ux: ux / l, uz: uz / l }; };
   const stands = d => { const q = seg(d, cam.x, cam.z), y = camera.position.y; return q.d < R + 0.06 && y > d.y0 && low(cam.x, cam.z, y) < d.y1; };   // the walker is in the doorway
@@ -155,13 +175,13 @@ export function create({ cam, camera, M, B, REC, LVL, E0, N0, FGL, shade, paneOf
     go, near, find, toggle, scan, free, blocked, pieces,
     // before every picture of a walk; o = {t: the words of a ladder that has the button, see walkclimb.js}
     tick(o) { cand = o ? null : find(); button(o); },
-    // the walk begins: out of a wall, if it starts in one
-    start() { scan(); look(cam.x, cam.z, eye(cam.x, cam.z)); if (S.length && nearest(cam.x, cam.z)[0] < R) { const p = out(cam.x, cam.z); if (p) { cam.x = p[0]; cam.z = p[1]; } } stuck = false; },
+    // the walk begins, or the furniture appears around it: out of a wall or a piece, if it stands in one; returns whether it moved
+    start() { scan(); ver++; look(cam.x, cam.z, eye(cam.x, cam.z)); const p = nearest(cam.x, cam.z)[0] < 0 && out(cam.x, cam.z); if (p) { cam.x = p[0]; cam.z = p[1]; } stuck = false; return !!p; },
     // the walk ends: every door as it was drawn
     end() { if (busy) cancelAnimationFrame(busy); busy = 0; let any = false; for (const d of doors) if (d.t || d.goal) { d.t = d.goal = 0; set(d); any = true; } cand = null; button(); if (any) { if (RL()) RL().recast(); outline(); } },
     // the layer or the look changes. The realistic look reads its vertex values from the drawn buffers the first time it shows a group, so the doors are closed for that moment
     rest() { ver++; for (const d of doors) if (d.t) for (const f of d.L) put(d, f, 0); },
     back() { ver++; for (const d of doors) if (d.t) for (const f of d.L) put(d, f, ease(d.t)); },
-    get doors() { scan(); return doors; }, get lines() { return S; }, get cand() { return cand; }, get moving() { return !!busy; }, R
+    get doors() { scan(); return doors; }, get lines() { return S; }, get boxes() { return F; }, clear: (x, z) => nearest(x, z)[0], get cand() { return cand; }, get moving() { return !!busy; }, R
   };
 }

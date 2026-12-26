@@ -492,6 +492,10 @@ body.realv.v3d .maplegend{display:none}@media(max-width:600px){body.v3d .maplege
 #wkh{position:absolute;left:50%;top:54px;transform:translateX(-50%);max-width:calc(100% - 140px);padding:6px 12px;border-radius:var(--r);background:var(--panel);border:1px solid var(--line);box-shadow:var(--sh);color:var(--ink);font-size:12.5px;line-height:1.35;text-align:center;pointer-events:none;opacity:0;transition:opacity .25s}#wkh.on{opacity:1}
 #wkm{position:absolute;left:12px;top:54px;width:210px;height:210px;border-radius:var(--r);border:1px solid var(--line);box-shadow:var(--sh);overflow:hidden;cursor:pointer;touch-action:none}#wkm canvas{display:block;width:100%;height:100%}
 #wkm span{position:absolute;left:0;right:0;bottom:0;padding:3px 6px;font-size:11px;line-height:1.25;text-align:center;color:var(--ink);background:color-mix(in srgb,var(--panel) 82%,transparent);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;pointer-events:none}
+/* the button of the door in front of the walker (walkdoors.js); the letter is its key, on a computer only */
+#wkd{position:absolute;left:50%;bottom:30px;transform:translateX(-50%);display:flex;align-items:center;gap:8px;height:44px;padding:0 16px 0 12px;border-radius:22px;border:1px solid var(--acc);background:var(--acc);color:#fff;font:600 14px/1 inherit;font-family:inherit;white-space:nowrap;box-shadow:var(--sh);touch-action:manipulation;cursor:pointer;z-index:2}#wkd[hidden]{display:none}#wkd.op{background:var(--panel);color:var(--ink);border-color:var(--line)}
+#wkd svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}#wkd .p,#wkd.op .c{display:none}#wkd.op .p{display:inline}#wkd kbd{font:600 12px/18px inherit;font-family:inherit;min-width:18px;text-align:center;border-radius:4px;border:1px solid currentColor;opacity:.8}#m3.tch #wkd kbd{display:none}@media(hover:none),(pointer:coarse){#wkd kbd{display:none}}
+body.clpv #wkd{margin-bottom:calc(var(--clh,80px) + 2px)}
 @media(max-width:600px){#wkh{top:auto;bottom:198px;max-width:calc(100% - 24px);width:max-content}}
 /* phone held sideways: along the bottom stand the stick, the mini-map to its right and the up / down arrows side by side; the colour bar gives way while walking */
 @media(max-height:480px){#m3 #wkj{left:12px;bottom:14px;width:112px;height:112px}#m3 #wkm{left:132px;top:auto;bottom:14px;width:104px;height:112px}#m3 #wkv{right:126px;bottom:14px;flex-direction:row}body.wlk .maplegend{display:none}}
@@ -612,7 +616,7 @@ body.allv svg.near .lab.t-FND:not(.pb){display:inline!important;fill:light-dark(
   #lsn{order:1;flex:1 1 90px;line-height:1.25}#lsu,#lsc{order:2}#lsbar::after{content:"";order:3;flex:0 0 100%;height:0}#lss{order:4;flex:1 1 84px;min-width:0}#lsbar .lsv{order:5;flex:1 0 auto}#lsbar .lsv button{flex:1 0 auto}#lsm{order:6}
   /* walking: the panel ends above the up / down arrows */
   body.wlk .zb{max-height:calc(100% - 142px)}
-  #m3 #wkj{left:12px;bottom:12px;width:116px;height:116px}#m3 #wkv{right:12px;bottom:12px}
+  #m3 #wkj{left:12px;bottom:12px;width:116px;height:116px}#m3 #wkv{right:12px;bottom:12px}#wkd{left:calc(50% + 32px);bottom:48px;padding:0 12px 0 9px;gap:6px}
   /* the other pages: less padding, controls share a row */
   /* Progress sheet: one line of controls, the item cell has the details under the tag; on a line the % stands at the right edge of the screen */
   aside{padding:4px;gap:4px;--rh:34px;--gh:28px;--lh:34px;--hh:36px;--in:9px;--c0:27px;--ci:128px;--cp:46px;--cg:70px;--fx:calc(var(--c0) + var(--ci) + var(--cp))}#tbf,#partinfo,.tx,.th0 .cf{display:none!important}#q{flex:1 1 100px;height:36px;font-size:16px}#tbx{height:36px}#tbg button{width:28px;height:34px}#tbn{display:none}
@@ -633,7 +637,7 @@ body.allv svg.near .lab.t-FND:not(.pb){display:inline!important;fill:light-dark(
   /* Clash report on a phone: the opened row is as wide as the screen; the card over the 3D view fills the lower edge, the walking stick stands above it */
   #clbody table{width:970px}#clbody col.cm{width:190px}#clbody col.ck{width:84px}#clbody col.cs{width:86px}#clbody col.ca{width:150px}#clbody col.ci{width:170px}#clbody col.cd{width:112px}#clbody .mr.op .c{white-space:normal}#clr #clpdf{height:36px}#clpdf i{display:none}#clf{overflow-x:auto;scrollbar-width:none}#clr .mf{flex:1 0 auto;padding:0 6px}
   #clbody .cld>td>div{max-width:none;width:100cqw;padding:5px 10px 10px;font-size:14px}#clbody .cld li{padding:0}#clbody .cld li .ml{padding:6px 0}#clr .clb{gap:6px}#clr .clb button{min-height:36px;padding:3px 11px 3px 8px;font-size:13.5px}
-  #clp{left:4px;right:4px;bottom:4px;width:auto;max-width:none;transform:none;padding:5px 6px 5px 9px}body.clpv{--clu:calc(var(--clh,80px) + 2px)}body.clpv :is(#wkj,#wkv,#wkh){margin-bottom:var(--clu)}body.clpv.wlk .zb{max-height:calc(100% - 142px - var(--clu))}#clp button{height:34px;min-width:34px}#clp [data-a=x]{height:28px}
+  #clp{left:4px;right:4px;bottom:4px;width:auto;max-width:none;transform:none;padding:5px 6px 5px 9px}body.clpv{--clu:calc(var(--clh,80px) + 2px)}body.clpv :is(#wkj,#wkv,#wkh,#wkd){margin-bottom:var(--clu)}body.clpv.wlk .zb{max-height:calc(100% - 142px - var(--clu))}#clp button{height:34px;min-width:34px}#clp [data-a=x]{height:28px}
   .msd b{display:block;margin-top:6px;font-size:11px;font-weight:600;color:var(--mute)}.msd :is(.ml,.mo){display:block;padding:7px 0;border-bottom:1px solid var(--gl)}.msd .mln{display:inline}.msd .cp{display:none}
   #todo .rpt{padding:0;border:0;background:none;box-shadow:none}#tdf{margin:6px 0 0}#tdmsg:empty{display:none}
   #hist .stabs{flex:1}#hist .stabs button{flex:1 1 auto;padding:0 4px;font-size:14px}#hist .rpt #hre{padding:0 8px;font-size:14px}#hist .hint{margin:8px 2px}
@@ -657,6 +661,7 @@ body.allv svg.near .lab.t-FND:not(.pb){display:inline!important;fill:light-dark(
   #bpop,#fpop,#dpop{right:auto;width:300px}#lsbar{right:auto;width:min(400px,calc(100% - 52px))}#impbar{left:54px!important;bottom:4px!important}
   #m3 #wkm{left:136px;top:auto;bottom:12px;width:116px;height:116px}#m3 #wkv{right:12px;bottom:12px;flex-direction:row}
   #wkh{top:auto;bottom:136px;max-width:calc(100% - 100px)}
+  #wkd{left:calc(50% + 65px);bottom:58px}body.clpv #wkd{margin-bottom:0;bottom:calc(var(--clh,80px) + 10px)}
   body.v3d.wlk #mapwrap #gpsmsg{left:260px;top:auto;bottom:12px;max-width:calc(100% - 400px)}
   /* the card of the clash report stands between the mini-map and the up / down buttons */#clp{left:258px;right:128px}body.clpv{--clu:0px}body.clpv.wlk .zb{max-height:calc(100% - 76px)}
 }

@@ -46,6 +46,23 @@ export class Shape {
   legs(k, x, y, z, r = 0.018, i = 0.04) { for (const a of [-1, 1]) for (const b of [-1, 1]) this.box(k, a * (x - i) - r, a * (x - i) + r, b * (y - i) - r, b * (y - i) + r, 0, z); }
 }
 
+/* ---------- the plan of a piece, for the walker of the walkthrough (walkdoors.js; Ammar 26 Dec: "add a collider to furniture") ---------- */
+// the shape functions below draw into this instead of a Shape: it keeps every body as a convex outline in plan and its two levels
+const hull = P => { P = P.slice().sort((a, b) => a[0] - b[0] || a[1] - b[1]); const half = Q => { const h = []; for (const p of Q) { while (h.length > 1) { const a = h[h.length - 2], b = h[h.length - 1]; if ((b[0] - a[0]) * (p[1] - a[1]) - (b[1] - a[1]) * (p[0] - a[0]) > 1e-7) break; h.pop(); } h.push(p); } h.pop(); return h; }; return [...half(P), ...half(P.reverse())]; };
+class Plan extends Shape {
+  constructor() { super(); this.L = []; }
+  add(P) { const z = P.map(p => p[2]), p = hull(P); if (p.length > 2) this.L.push({ z0: Math.min(...z), z1: Math.max(...z), p }); }
+  tri(k, a, b, c, n) { if (k !== 'cur' && !(n && Math.abs(n[2]) > 0.7)) this.add([a, b, c]); }
+  quad(k, a, b, c, d, n) { if (k !== 'cur' && !(n && Math.abs(n[2]) > 0.7)) this.add([a, b, c, d]); }
+  obox(k, c, u, v, w) { const P = []; for (const a of [-1, 1]) for (const b of [-1, 1]) for (const d of [-1, 1]) P.push([0, 1, 2].map(i => c[i] + u[i] * a + v[i] * b + w[i] * d)); this.add(P); }
+  pad(k, x0, x1, y0, y1, z0, z1) { this.box(k, x0, x1, y0, y1, z0, z1); }
+  ell(k, cx, cy, R) { this.add(R.flatMap(q => Array.from({ length: 10 }, (_, i) => [cx + Math.cos(i * Math.PI / 5) * q[0], cy + (q[3] || 0) + Math.sin(i * Math.PI / 5) * q[1], q[2]]))); }
+  disc() {}
+  rod(k, a, b, r = 0.012) { if (r >= 0.015) this.add([a, b].flatMap(p => [[-r, -r], [r, -r], [r, r], [-r, r]].map(([x, y]) => [p[0] + x, p[1] + y, p[2]]))); }   // not the thin ones: handles, taps, hoses
+}
+const PASS = new Set(['curtain', 'pc', 'pc2', 'tissue', 'exhaust_arm']);   // a curtain gives way; what stands on a desk or hangs on a movable arm stops nobody
+const FULL = new Set(['pallet_rack', 'shelving']);   // nobody walks in between the posts and the shelves
+
 /* ---------- parts used by several pieces ---------- */
 const star = (g, r, n = 5) => { for (let i = 0; i < n; i++) { const t = i / n * 2 * Math.PI + 0.3, x = Math.cos(t) * r, y = Math.sin(t) * r; g.rod('blk', [0, 0, 0.1], [x, y, 0.065], 0.016, 4); g.cyl('blk', x, y, 0.025, 0, 0.055, 6); } };
 const monitor = (g, x, y, z, w = 0.52, h = 0.31) => { g.box('blk', x - w / 2, x + w / 2, y - 0.012, y + 0.02, z, z + h); g.box('scr', x - w / 2 + 0.012, x + w / 2 - 0.012, y - 0.016, y - 0.011, z + 0.012, z + h - 0.012); };
@@ -174,7 +191,9 @@ const KIND = {
   hose_reel(g, w, d, h) { g.box('metal', -w / 2, w / 2, d / 2 - 0.02, d / 2, 0, h); g.box('metal', -0.02, 0.02, -d / 2 + 0.2, d / 2, h / 2 - 0.02, h / 2 + 0.02); g.obox('blk', [0, d / 2 - h / 2 - 0.05, h / 2], [w / 2 - 0.02, 0, 0], [0, h * 0.42, 0], [0, 0, h * 0.42]); for (const s of [-1, 1]) g.obox('metal', [s * (w / 2 - 0.01), d / 2 - h / 2 - 0.05, h / 2], [0.006, 0, 0], [0, h * 0.48, 0], [0, 0, h * 0.48]); g.path('blk', [[0, -d / 2 + 0.12, h * 0.2], [0, -d / 2 + 0.08, -0.2], [0, -d / 2 + 0.04, -0.32]], 0.012, 5); },
   spray(g, w, d, h) { g.rod('chrome', [0, d / 2 - 0.03, 0], [0, d / 2 - 0.03, h], 0.012, 6); g.path('chrome', [[0, d / 2 - 0.03, h], [0, 0, h + 0.05], [0, -d / 2, h - 0.12], [0, -d / 2, h * 0.5]], 0.012, 5); g.cyl('blk', 0, -d / 2, 0.03, h * 0.38, h * 0.5, 8, 0.016); },
   // walk-in cold room: insulated panels and its door, drawn without the top panel so the shelves can be seen; x: door offset, door width (mm)
-  cold_room(g, w, d, h, x) { const t = 0.08, o = (x[0] || 0) / 1000, q = (x[1] || 900) / 2000, y = -d / 2; g.box('cer', -w / 2, w / 2, d / 2 - t, d / 2, 0, h); for (const s of [-1, 1]) g.box('cer', s > 0 ? w / 2 - t : -w / 2, s > 0 ? w / 2 : -w / 2 + t, y, d / 2 - t, 0, h); g.box('cer', -w / 2 + t, o - q, y, y + t, 0, h); g.box('cer', o + q, w / 2 - t, y, y + t, 0, h); g.box('cer', o - q, o + q, y, y + t, 2.05, h); g.box('inox', o - q, o + q, y + 0.01, y + t - 0.01, 0.02, 2.05); g.box('blk', o + q - 0.12, o + q - 0.08, y - 0.05, y + 0.01, 0.95, 1.2); },
+  cold_room(g, w, d, h, x) { const t = 0.08, o = (x[0] || 0) / 1000, q = (x[1] || 900) / 2000, y = -d / 2; if (x[3]) { const c = x[2] / 1000, r = x[3] / 2000 + 0.01; g.box('cer', -w / 2, c - r, d / 2 - t, d / 2, 0, h); g.box('cer', c + r, w / 2, d / 2 - t, d / 2, 0, h); g.box('cer', c - r, c + r, d / 2 - t, d / 2, 2.1, h); } else g.box('cer', -w / 2, w / 2, d / 2 - t, d / 2, 0, h); for (const s of [-1, 1]) g.box('cer', s > 0 ? w / 2 - t : -w / 2, s > 0 ? w / 2 : -w / 2 + t, y, d / 2 - t, 0, h); g.box('cer', -w / 2 + t, o - q, y, y + t, 0, h); g.box('cer', o + q, w / 2 - t, y, y + t, 0, h); g.box('cer', o - q, o + q, y, y + t, 2.05, h); },
+  // its door, a piece of its own (see coldRooms() below); x[2], x[3] of the room: an opening in the back wall, into the room behind it
+  cold_door(g, w, d, h) { g.box('inox', -w / 2, w / 2, -d / 2, d / 2, 0.02, h); g.box('blk', w / 2 - 0.12, w / 2 - 0.08, -d / 2 - 0.06, -d / 2, 0.95, 1.2); },
   cooker(g, w, d, h, x) { const n = x[0] || 4; g.box('inox', -w / 2, w / 2, -d / 2 + 0.03, d / 2, 0.12, h); g.legs('inox', w / 2, d / 2, 0.12, 0.025, 0.06); g.box('scr', -w / 2 + 0.08, w / 2 - 0.08, -d / 2 + 0.024, -d / 2 + 0.03, 0.25, h - 0.3); g.rod('chrome', [-w / 2 + 0.1, -d / 2, h - 0.24], [w / 2 - 0.1, -d / 2, h - 0.24], 0.012, 5); g.box('inox', -w / 2, w / 2, d / 2 - 0.03, d / 2, h, h + 0.18); const c = Math.max(1, Math.ceil(n / 2)), r = n > 1 ? 2 : 1; let k = 0; for (let i = 0; i < c; i++) for (let j = 0; j < r && k < n; j++, k++) { const X = -w / 2 + w * (i + 0.5) / c, Y = r === 1 ? 0 : (j ? 0.24 : -0.24) * d; g.cyl('blk', X, Y, Math.min(w / c, d / r) * 0.36, h, h + 0.03, 12); g.cyl('blk', X, -d / 2 + 0.02, 0.022, h - 0.13, h - 0.09, 6); } },
   cold(g, w, d, h, x) { g.box('blk', -w / 2 + 0.05, w / 2 - 0.05, -d / 2 + 0.07, d / 2 - 0.05, 0, 0.1); g.box('inox', -w / 2, w / 2, -d / 2 + 0.05, d / 2, 0.1, h); doors(g, 'inox', -w / 2, w / 2, -d / 2 + 0.05, 0.12, h - 0.12, x[0] || 2, x[1] || 2); g.box('scr', -0.1, 0.1, -d / 2 + 0.03, -d / 2 + 0.05, h - 0.09, h - 0.04); },
   // cooking line; x: 0 plain top, 1 flat griddle, 2 griddle part ribbed, 3 clay pot stove, 4 pasta cooker, 5 two-tank fryer, 6 ribbed grill, 7 tilting pan, 8 jacketed pot, 9 teppanyaki, 10 wok range
@@ -226,16 +245,33 @@ export function create(X) {
     for (const name of Object.keys(parts[0].attributes)) { if (q.geo.attributes[name]) continue; const a0 = parts[0].attributes[name], out = new a0.array.constructor(q.S.pos.length / 3 * a0.itemSize); let o = 0; for (const g of parts) { out.set(g.attributes[name].array, o); o += g.attributes[name].array.length; } q.geo.setAttribute(name, new THREE.BufferAttribute(out, a0.itemSize, a0.normalized)); } for (const g of parts) g.dispose(); }
   const SH = new Map(), shape = i => { let s = SH.get(i); if (!s) SH.set(i, s = geometry(D.T[i])); return s; };
   let D = null;
-  function load(d) { D = d; const m4 = new THREE.Matrix4(), up = new THREE.Vector3(0, 1, 0), one = new THREE.Vector3(1, 1, 1), v = new THREE.Vector3(), qt = new THREE.Quaternion();
+  // a door that the walls of the model have too (a toilet cubicle, a walk-in cold room): in the walkthrough that one is shown, as it opens (walkdoors.js)
+  const twin = T => T[0] === 'cold_door' || (T[0] === 'cubicle' && / door$/.test(T[4]));
+  // the door of a walk-in cold room becomes a piece of its own, with the words of its room; and a room through which one enters another one gets an opening in its back wall
+  function coldRooms(d) { const T = new Map(), type = (key, t) => { if (!T.has(key)) { T.set(key, d.T.length); d.T.push(t); } return T.get(key); }; for (const b of d.B) { const R = b.p.filter(p => d.T[p[0]][0] === 'cold_room'), D0 = R.map(p => { const t = d.T[p[0]], a = p[3] * Math.PI / 180, x = (t[7][0] || 0) / 1000, y = 0.04 - t[2] / 2000, w = t[7][1] || 900; b.p.push([type(p[0], ['cold_door', w, 60, 2050, t[4], t[5], t[6], []]), p[1] + x * Math.cos(a) - y * Math.sin(a), p[2] + x * Math.sin(a) + y * Math.cos(a), ...p.slice(3)]); return [...b.p[b.p.length - 1].slice(1, 3), w]; });
+    for (const p of R) { const t = d.T[p[0]], a = p[3] * Math.PI / 180; for (const [e, n, w] of D0) { const x = (e - p[1]) * Math.cos(a) + (n - p[2]) * Math.sin(a), y = (n - p[2]) * Math.cos(a) - (e - p[1]) * Math.sin(a); if (Math.abs(y - t[2] / 2000) < 0.2 && Math.abs(x) < (t[1] / 1000 - w / 1000) / 2) p[0] = type(p[0] + 'b', [...t.slice(0, 7), [t[7][0] || 0, t[7][1] || 900, x * 1000, w]]); } } } }
+  function load(d) { D = d; coldRooms(d); const m4 = new THREE.Matrix4(), up = new THREE.Vector3(0, 1, 0), one = new THREE.Vector3(1, 1, 1), v = new THREE.Vector3(), qt = new THREE.Quaternion();
     for (const b of d.B) { const by = new Map(); let e0 = 1e9, e1 = -1e9, n0 = 1e9, n1 = -1e9; for (const p of b.p) { const k = p[0] + '|' + (p[4] || 0) + '|' + (p[5] || 0); if (!by.has(k)) by.set(k, []); by.get(k).push(p); e0 = Math.min(e0, p[1]); e1 = Math.max(e1, p[1]); n0 = Math.min(n0, p[2]); n1 = Math.max(n1, p[2]); }
       const L = []; for (const P of by.values()) { const ti = P[0][0], S = shape(ti), geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(S.pos, 3)); geo.setAttribute('normal', new THREE.BufferAttribute(S.nor, 3)); geo.setAttribute('color', new THREE.BufferAttribute(new Float32Array(S.pos.length), 3)); geo.computeBoundingBox();
-        const mesh = new THREE.InstancedMesh(geo, own, P.length); P.forEach((p, i) => { qt.setFromAxisAngle(up, p[3] * Math.PI / 180); v.set(p[1] - E0, b.f[p[4] || 0] - FGL + (p[7] || 0) / 1000, -(p[2] - N0)); mesh.setMatrixAt(i, m4.compose(v, qt, one)); }); mesh.computeBoundingSphere(); mesh.visible = false; scene.add(mesh); const q = { mesh, geo, S, P, t: ti, hold: !!P[0][5], fl: P[0][4] || 0 }; L.push(q); paint(q); }
+        const mesh = new THREE.InstancedMesh(geo, own, P.length); P.forEach((p, i) => { qt.setFromAxisAngle(up, p[3] * Math.PI / 180); v.set(p[1] - E0, b.f[p[4] || 0] - FGL + (p[7] || 0) / 1000, -(p[2] - N0)); mesh.setMatrixAt(i, m4.compose(v, qt, one)); }); mesh.computeBoundingSphere(); mesh.visible = false; scene.add(mesh); const q = { mesh, geo, S, P, t: ti, hold: !!P[0][5], fl: P[0][4] || 0, twin: twin(d.T[ti]) }; L.push(q); paint(q); }
       G.push({ b, L, box: [e0, n0, e1, n1] }); }
     shown = ''; if (real) look(real); inval(); }
   /* what is on show: Floor plan tab (ground floor), Upper floors tab (floors above); on the All tab both, only around the walker */
-  function tick(cam, walking) { const c = body.classList, all = c.contains('allv'), ar = c.contains('archv') && !c.contains('fdnv') && !c.contains('strv'), up = ar && c.contains('auv'), flo = ar && !up && !c.contains('arv') && !c.contains('alv'), any = walking ? (all || ar) : (flo || up) && cam.dist < NEAR, e = cam.x + E0, n = N0 - cam.z; let s = '';
-    for (const g of G) { let on = any; if (on && walking) { const b = g.box; on = Math.hypot(Math.max(b[0] - e, 0, e - b[2]), Math.max(b[1] - n, 0, n - b[3])) < WALK; } for (const q of g.L) { const v = on && (q.fl ? up || all : flo || all); q.mesh.visible = v; s += v ? 1 : 0; } }
+  const seen = walking => { const c = body.classList, all = c.contains('allv'), ar = c.contains('archv') && !c.contains('fdnv') && !c.contains('strv'), up = ar && c.contains('auv'), flo = ar && !up && !c.contains('arv') && !c.contains('alv'); return (walking ? all || ar : flo || up) ? [flo || all, up || all] : [false, false]; };   // [ground floor, the floors above]
+  function tick(cam, walking) { const V = seen(walking), any = walking || cam.dist < NEAR, e = cam.x + E0, n = N0 - cam.z; let s = '';
+    for (const g of G) { let on = any; if (on && walking) { const b = g.box; on = Math.hypot(Math.max(b[0] - e, 0, e - b[2]), Math.max(b[1] - n, 0, n - b[3])) < WALK; } for (const q of g.L) { const v = on && V[q.fl ? 1 : 0] && !(walking && q.twin); q.mesh.visible = v; s += v ? 1 : 0; } }
     if (s !== shown) { shown = s; if (!s.includes('1')) hide(); } }
+
+  /* ----- for the walker (walkdoors.js) ----- */
+  const within = (p, P) => { for (let i = 0; i < P.length; i++) { const a = P[i], b = P[(i + 1) % P.length], l = Math.hypot(b[0] - a[0], b[1] - a[1]); if (((b[0] - a[0]) * (p[1] - a[1]) - (b[1] - a[1]) * (p[0] - a[0])) / l < -0.015) return false; } return true; };
+  // the bodies of a type between two levels over its floor; what lies within the outline of another one is left out
+  const plans = new Map(), bands = new Map();
+  function planOf(t, lo, hi) { lo = Math.round(lo * 20) / 20; hi = Math.round(hi * 20) / 20; const key = t + '|' + lo + '|' + hi; let L = bands.get(key); if (L) return L; let A = plans.get(t); if (!A) { const T = D.T[t], g = new Plan(); if (FULL.has(T[0])) g.box('', -T[1] / 2000, T[1] / 2000, -T[2] / 2000, T[2] / 2000, 0, T[3] / 1000); else if (!PASS.has(T[0])) (KIND[T[0]] || KIND.box)(g, T[1] / 1000, T[2] / 1000, T[3] / 1000, T[7] || []); plans.set(t, A = g.L); }
+    const B = A.filter(q => q.z1 > lo && q.z0 < hi); L = B.filter((q, i) => !B.some((o, j) => j !== i && q.p.every(p => within(p, o.p)) && (j < i || !o.p.every(p => within(p, q.p))))); if (bands.size > 3000) bands.clear(); bands.set(key, L); return L; }
+  // calls put([x, z, x, z ...], level of its top, piece, whether it is a chair) for the outlines of the shown pieces within r metres (in x and z) that stand between the levels y0 and y1
+  function solid(x, z, r, y0, y1, put) { const V = seen(true), e = x + E0, n = N0 - z; if (!D || !(V[0] || V[1])) return;
+    for (const g of G) { const b = g.box; if (e < b[0] - r - 6 || e > b[2] + r + 6 || n < b[1] - r - 6 || n > b[3] + r + 6) continue; for (const q of g.L) { if (!V[q.fl ? 1 : 0] || q.twin) continue; const T = D.T[q.t], seat = /^(chair|stool)/.test(T[0]), m = r + Math.hypot(T[1], T[2]) / 1000, f = g.b.f[q.fl] - FGL;
+      for (const p of q.P) { if (Math.abs(p[1] - e) > m || Math.abs(p[2] - n) > m) continue; const o = f + (p[7] || 0) / 1000, L = planOf(q.t, y0 - o, y1 - o); if (!L.length) continue; const c = Math.cos(p[3] * Math.PI / 180), s = Math.sin(p[3] * Math.PI / 180); for (const h of L) { const P = []; for (const v of h.p) P.push(p[1] - E0 + v[0] * c - v[1] * s, N0 - p[2] - v[0] * s - v[1] * c); put(P, o + h.z1, p, seat); } } } } }
   const theme = () => { for (const g of G) for (const q of g.L) paint(q); };
   function look(RL) { real = RL || null; for (const g of G) for (const q of g.L) { if (real) { dress(q, real); q.mesh.material = real.mat; if (real.cast && !q.cast) { q.cast = true; real.cast(q.mesh); } } else q.mesh.material = own; } inval(); }
   /* picking: the ray in the piece's own axes, first its box, then its triangles */
@@ -253,5 +289,5 @@ export function create(X) {
   function hide() { pop.classList.remove('on'); room = null; }
   addEventListener('keydown', e => { if (e.key === 'Escape' && pop.classList.contains('on')) { hide(); e.stopPropagation(); } }, true);
   const tipOf = h => { const r = nice(roomOf(h)); return h.T[4] + (r ? ' · ' + r : '') + ' · for information only'; };
-  return { load, tick, theme, look, pick, show, hide, tipOf, get ready() { return !!D; }, G, KIND, geometry };
+  return { load, tick, theme, look, pick, show, hide, tipOf, solid, get ready() { return !!D; }, G, KIND, geometry };
 }

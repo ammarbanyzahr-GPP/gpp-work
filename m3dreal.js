@@ -216,9 +216,13 @@ void main(){
   else L=mix(vec3(.46,.43,.39),vec3(.56,.61,.69),N.y*.5+.5)*ao*am+vec3(1.02,.95,.84)*.62*su*uSc;
   if(uLE.x>0.&&!room) L+=yard(vP,N);
   vec3 o=lin(c)*max(s,.05)*L; float fr=pow(1.-max(dot(N,V),0.),5.); if(k==${K.LAMP}&&(room||uAm.g<.6)) o=lin(c);   // lamp faces shine, those outside only after dark
-  // glass: what is behind it shows through. From a room (inn) it is almost clear, with a faint picture of the room at a flat angle; from outside it is a little darker and mirrors the sky and the sun
-  if(uGl>.5){ vec3 r=reflect(-V,N); if(inn) gl_FragColor=vec4(mix(lin(vec3(.60,.74,.76)),lin(vec3(.75,.74,.71)),fr),.07+.45*fr);
-    else { vec3 sk=mix(vec3(.62,.66,.68),mix(vec3(.72,.80,.87),vec3(.34,.52,.78),clamp(r.y,0.,1.)),smoothstep(-.03,.05,r.y)); float su2=pow(max(dot(r,uS),0.),220.)*step(.01,su); gl_FragColor=vec4(mix(mix(vec3(.055,.085,.095),lin(sk),.35+.6*fr)*uAm,min(uSc,vec3(1.)),su2),max(mix(.40,.88,fr),su2*.9)); } }
+  // glass (Ammar 26 Dec: "add a light tint to glass and a slight reflection"): what is behind it shows through a light blue green tint (tn), and a slight reflection lies over it (rf, rc): pale soft bands across the pane that slide along as one walks,
+  // stronger at a flat angle. From a room (inn) it mirrors the light walls, from outside the sky and the sun, there with a little more of both. All of it from the angle of view alone, no second drawing
+  if(uGl>.5){ vec3 r=reflect(-V,N); float g=(dot(r.xz,vec2(N.z,-N.x))+r.y*.5)/max(dot(r,N),.02)*1.1+.2, q=fract(g), sh=(smoothstep(.08,.15,q)*smoothstep(.50,.43,q)*.75+smoothstep(.55,.60,q)*smoothstep(.69,.64,q))*(1.-smoothstep(.15,.5,fwidth(g)));
+    float tn, rf, su2=0.; vec3 tc=vec3(.105,.27,.30), rc;
+    if(inn){ float d=uLn>.5?max(uAm.g,min(rl,1.)):1.; tn=.18; rf=.03+.17*sh+.42*fr; rc=lin(vec3(.86,.90,.90))*d; tc*=d; }
+    else { tn=.36; rf=.12+.20*sh+.60*fr; rc=lin(mix(vec3(.62,.66,.68),mix(vec3(.78,.85,.91),vec3(.40,.58,.82),clamp(r.y,0.,1.)),smoothstep(-.03,.05,r.y)))*uAm; tc*=.6*uAm; su2=pow(max(dot(r,uS),0.),220.)*step(.01,su); }
+    float al=1.-(1.-tn)*(1.-rf); gl_FragColor=vec4(mix(mix(tc,rc,rf/al),min(uSc,vec3(1.)),su2),max(al,su2*.9)); }
   else { if(gl>0.){ vec3 r=reflect(-V,N); vec3 sk=inn?vec3(.75,.74,.71):mix(vec3(.55,.52,.46),vec3(.62,.72,.84),smoothstep(-.1,.3,r.y)); o+=lin(sk)*gl*(.02+.45*fr)*(!inn?am:room&&uLn>.5?.2+.7*L:vec3(.8)); if(!inn) o+=vec3(.22)*gl*pow(max(dot(r,uS),0.),40.)*step(.01,su)*uSc; }
     gl_FragColor=vec4(o,uA); }
   if(uHz>0.) gl_FragColor.rgb=mix(gl_FragColor.rgb,uHc,(1.-exp(-dist*dist*uHz))*.75);

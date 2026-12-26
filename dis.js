@@ -99,7 +99,8 @@ const KIND = {
   tee(g, w, d, h, x) { const b = -x[0] / 1000; g.box('stl', -w / 2, w / 2, -0.03, 0.03, -0.05, 0); g.box('stl', -0.035, 0.035, -0.035, 0.035, b, -0.05); g.box('stl', -0.1, 0.1, -0.1, 0.1, b, b + 0.012); },
   // x[0] = 1: a frame of two posts, 0: one post at the back; then the height of every arm (mm, top) above its foot
   stand(g, w, d, h, x) { const L = x.slice(1).map(v => v / 1000); if (x[0]) { for (const s of [-1, 1]) { g.box('stl', s * w / 2 - 0.02, s * w / 2 + 0.02, -0.02, 0.02, 0, h); g.box('stl', s * w / 2 - 0.06, s * w / 2 + 0.06, -0.06, 0.06, 0, 0.01); } for (const z of L) g.box('stl', -w / 2, w / 2, -d / 2, d / 2, z - 0.041, z); } else { g.box('stl', -w / 2, w / 2, -0.041, 0, 0, h); for (const z of L) g.box('stl', -0.021, 0.021, -d, -0.041, z - 0.041, z); } },
-  trap(g, w, d, h, x) { g.box('stl', -w / 2, w / 2, -0.021, 0.021, -0.041, 0); for (const s of [-1, 1]) g.rod('stl', [s * (w / 2 - 0.025), 0, -0.06], [s * (w / 2 - 0.025), 0, x[0] / 1000], 0.006, 5); }
+  trap(g, w, d, h, x) { if (x[1]) { g.box('stl', -w / 2, w / 2, -0.025, 0.025, -0.006, 0); g.box('stl', -w / 2, w / 2, 0.019, 0.025, -0.05, -0.006); } else g.box('stl', -w / 2, w / 2, -0.021, 0.021, -0.041, 0);   // x[1]: angle and M16 rods, x[1] mm apart
+    const r = x[1] ? x[1] / 2000 : w / 2 - 0.025; for (const s of [-1, 1]) g.rod('stl', [s * r, 0, -0.06], [s * r, 0, x[0] / 1000], x[1] ? 0.008 : 0.006, 5); }
 };
 
 /* ---------- runs: a section carried along a line, with bends of the usual radius ---------- */
@@ -117,6 +118,9 @@ function pieces(P, turn = 0) { const S = []; for (let i = 1; i < P.length; i++) 
 const RUN = {
   // plain bar, closed at both ends: the arms, struts and posts under the trays
   bar(g, S, w, h) { const a = w / 2; for (const s of S) { s.strip(g, 'stl', -a, 0, a, 0, [0, -1]); s.strip(g, 'stl', -a, h, a, h, [0, 1]); for (const q of [-1, 1]) s.strip(g, 'stl', q * a, 0, q * a, h, [q, 0]); g.quad('stl', s.A(-a, 0), s.A(a, 0), s.A(a, h), s.A(-a, h), s.t.map(v => -v)); g.quad('stl', s.B(-a, 0), s.B(a, 0), s.B(a, h), s.B(-a, h), s.t); } },
+  // rolled steel section, w = flange, h = height, x = [web, flange thickness, 1: channel instead of H]
+  sec(g, S, w, h, x) { const a = w / 2, t = x[0] / 1000, f = x[1] / 1000, R = [[-a, 0, a, f], [-a, h - f, a, h], x[2] ? [-a, f, -a + t, h - f] : [-t / 2, f, t / 2, h - f]];
+    for (const s of S) for (const [p, q, u, v] of R) { s.strip(g, 'stl', p, q, u, q, [0, -1]); s.strip(g, 'stl', p, v, u, v, [0, 1]); s.strip(g, 'stl', p, q, p, v, [-1, 0]); s.strip(g, 'stl', u, q, u, v, [1, 0]); g.quad('stl', s.A(p, q), s.A(u, q), s.A(u, v), s.A(p, v), s.t.map(c => -c)); g.quad('stl', s.B(p, q), s.B(u, q), s.B(u, v), s.B(p, v), s.t); } },
   // perforated tray, x[0]: with a cover
   tray(g, S, w, h, x) { const a = w / 2; let d = 0.05; for (const s of S) { s.strip(g, 'stl', -a, 0, a, 0, [0, -1]); for (const q of [-1, 1]) { s.strip(g, 'stl', q * a, 0, q * a, h, [q, 0]); s.strip(g, 'stl', q * a, h, q * (a - 0.018), h, [0, 1]); }
       if (!x[0]) { s.strip(g, 'stl', -a, 0.0005, a, 0.0005, [0, 1]); for (const q of [-1, 1]) s.strip(g, 'stl', q * (a - 0.002), 0, q * (a - 0.002), h, [-q, 0]); }

@@ -596,7 +596,10 @@ export function create(A) {
   /* ================= scene ================= */
   root.insertAdjacentHTML('beforeend', '<canvas></canvas><svg id="m3o" xmlns="http://www.w3.org/2000/svg"><g id="m3u"></g><g id="m3w"></g><g id="m3n"></g><g id="m3c"></g><g id="m3me"></g><path id="m3p"/></svg>');
   const canvas = root.querySelector('canvas'), ov = $('m3o');
-  let renderer; try { renderer = new THREE.WebGLRenderer({ canvas, antialias: true, stencil: true /* realistic look: the sand is left out where a road or a paving is, see m3dreal.js */, powerPreference: 'high-performance' }); } catch (e) { msg.textContent = '3D needs WebGL, which this browser or device has switched off.'; throw e; }
+  // stencil: the realistic look leaves the sand out where a road or a paving is, see m3dreal.js. A browser that refuses the strong graphics card may still give the other one, so it is asked twice.
+  // Refused twice: e.gl tells index.html (no3d) that the browser is the reason, e.why is what the browser says about it
+  let renderer, glWhy = ''; canvas.addEventListener('webglcontextcreationerror', e => { glWhy = e.statusMessage || glWhy; });
+  for (const o of [{ powerPreference: 'high-performance' }, {}]) if (!renderer) try { renderer = new THREE.WebGLRenderer({ canvas, antialias: true, stencil: true, ...o }); } catch (e) { if (o.powerPreference) continue; e.gl = 1; e.why = glWhy; throw e; }
   renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
   const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(36, 1, 1, 20000);
   const cam = { x: 0, z: 0, az: 0, tilt: 0.95, dist: 900 }, FOV = 36;
@@ -1425,9 +1428,11 @@ export function create(A) {
   new ResizeObserver(() => { const r = root.getBoundingClientRect(); if (!r.width || !r.height) return; vw = r.width; vh = r.height; renderer.setSize(vw, vh, false); camera.aspect = vw / vh; ov.setAttribute('viewBox', `0 0 ${vw} ${vh}`); inval(); }).observe(root);
   new MutationObserver(() => { if (on) tab(); }).observe(body, { attributes: true, attributeFilter: ['class'] });
   new MutationObserver(theme).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
-  canvas.addEventListener('webglcontextlost', e => e.preventDefault()); canvas.addEventListener('webglcontextrestored', inval);
+  // the graphics can stop while the app is open (driver, sleep, a crash of the browser's graphics part). Mostly the browser gives them back by itself; if not within 6 s of being looked at, index.html shows the flat map and says so
+  const glGone = () => renderer.getContext().isContextLost(); let glT = 0; const glWait = () => { clearTimeout(glT); glT = setTimeout(() => { if (glGone() && !document.hidden && on) A.lost(); }, 6000); };
+  canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); glWait(); }); canvas.addEventListener('webglcontextrestored', () => { clearTimeout(glT); inval(); }); document.addEventListener('visibilitychange', () => { if (!document.hidden && glGone()) glWait(); });
   const api = {
-    get on() { return on; }, cam, E0, N0, redraw: inval, lvText /* only the check scripts read this one */, lvOf: it => LVL.get(it), vol, fit, centre, me,
+    get on() { return on; }, get lost() { return glGone(); }, cam, E0, N0, redraw: inval, lvText /* only the check scripts read this one */, lvOf: it => LVL.get(it), vol, fit, centre, me,
     // the drawn shape of one item for the site camera view (ar.js), a foundation without the blinding and fill under it: its triangles (pos, sh from vertex v0, vn of them, pv = where each solid of P ends), box and levels. null for steel frames
     shape(it) { const r = REC.get(it); if (!r || r.fr) return null; const n = it.ly ? r.P.findIndex(s => s.ly) : -1; return { pos: B[r.k].pos, sh: B[r.k].sh, v0: r.v0, vn: n > 0 ? r.pv[n - 1] - r.v0 : r.vn, P: n > 0 ? r.P.slice(0, n) : r.P, pv: r.pv, bb: r.bb, L: LVL.get(it) }; },
     show() { on = true; wk.keys.clear(); const r = root.getBoundingClientRect(); if (r.width) { vw = r.width; vh = r.height; renderer.setSize(vw, vh, false); camera.aspect = vw / vh; ov.setAttribute('viewBox', `0 0 ${vw} ${vh}`); } if (!wk.on) fromMap(); /* a walker stays where it stood */ tab(); me(); inval(); },

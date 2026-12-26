@@ -2719,10 +2719,11 @@ function waArea(it){const nm=String(it.nm||''),cut=t=>t.replace(/, grids? /g,', 
   let m=/(?:\b(?:between|outside|near) )?\bgrids? .+$/.exec(nm);if(m)return cut(m[0]);
   m=(it.ty==='SLB'?/\b(grids? [^·(]+?)(?:, (?:open|up) .*)?(?= · |$)/:/(?:^|· |, )((?:between )?grids? [\w.\/]+(?:-[\w.\/]+)?(?: (?:\/|to|and) [\w.]+(?:-[\w.]+)?|, [A-Z](?:-[A-Z]| to [A-Z])?(?!\w))*)/).exec(String(it.info||''));return m?cut(m[1]):'';}
 /* WhatsApp report (Ammar, 22 Dec): only elements with a photo on the day; entries that read the same within a unit are one entry with their photos together. pl = building or area, '' for what lies straight under the unit; ar = the grid area in it.
-   Ammar, 26 Dec ("Plinth beams: formwork" ongoing and "Plinth beams: rebar fixing" completed): "these two statement conflict each other, we need to mention the grid group area to make it clear". So the groups of one kind are told apart by their grid area, foundations too. Elements without one (underground works, rooms) get their name or tag, only where one of them has something ongoing and another something completed */
+   Ammar, 26 Dec ("Plinth beams: formwork" ongoing and "Plinth beams: rebar fixing" completed): "these two statement conflict each other, we need to mention the grid group area to make it clear". So the groups of one kind are told apart by their grid area, foundations too. Elements without one (rooms, for example) get their name or tag, only where one of them has something ongoing and another something completed. Later that day: "add the specific area mention for the admin building only, keep all other areas general", so everywhere else a line names only the kind of element */
+const waSpec=it=>/^Administration & Control/.test(it.bn||'');
 function waGroups(d){const{rows,touched,ph}=repData(d),shown=rows.filter(it=>ph.some(q=>q.id===it.id));
   return repGroups(shown).map(U=>{const m=new Map(),A=new Map();
-    for(const G of U.g)for(const it of G.rows){const ar=waArea(it),f=d>=FNDJ&&isFdn(it),k=[repPlace(it),f?'Foundations':repType(it),ar].join('|');if(!A.has(k))A.set(k,{ar,one:f&&!!ar,its:[]});A.get(k).its.push(it);}
+    for(const G of U.g)for(const it of G.rows){const sp=waSpec(it),ar=sp?waArea(it):'',f=d>=FNDJ&&isFdn(it),k=[repPlace(it),f?'Foundations':repType(it),ar].join('|');if(!A.has(k))A.set(k,{ar,one:!sp||f&&!!ar,its:[]});A.get(k).its.push(it);}
     const put=(its,ar)=>{for(const E of repEntries(its,d,touched,ph)){const pl=/^(Unit \d\d|Site)$/.test(E.pl)?'':E.pl,k=[pl,E.kd,ar,E.sh.map(a=>a[0]+a[1]).join()].join('|').toLowerCase();if(!m.has(k))m.set(k,{pl,kd:E.kd,ar,sh:E.sh,mine:[]});m.get(k).mine.push(...E.mine);}};
     for(const{ar,one,its}of A.values()){const st=one||its.length<2?[]:its.map(it=>repEntries([it],d,touched,ph)[0].sh),has=c=>st.map((a,i)=>a.some(x=>x[1]===c)?i:-1).filter(i=>i>=0),on=has(0),dn=has(1);
       if(!on.length||!dn.length||on.length===1&&dn.length===1&&on[0]===dn[0]){put(its,ar);continue;}
@@ -2736,6 +2737,8 @@ function waText(d,groups){const L=['*GPP DAILY PROGRESS REPORT*','TotalEnergies 
   for(const U of groups){L.push('','━━━━━━━━━━━━','*'+U.t.toUpperCase()+(U.nm?' – '+U.nm:'')+'*');const P=new Map();
     for(const E of U.e){if(!P.has(E.pl))P.set(E.pl,[new Map(),new Map()]);for(const[n,c,o]of E.sh){const K=P.get(E.pl)[c],k=E.kd+'|'+E.ar;if(!K.has(k))K.set(k,{kd:E.kd,ar:E.ar,A:new Map()});const A=K.get(k).A;if(n&&!A.has(n))A.set(n,o);}}
     for(const[pl,S]of[...P].sort((a,b)=>!!a[0]-!!b[0])){if(pl)L.push('','*'+pl+'*');
+      /* where elements are not told apart, an activity still ongoing on one of them is not also listed as completed (the same rule as for the foundations, repFdn) */
+      for(const[k,e]of S[1]){const on=S[0].get(k);if(!on)continue;for(const n of[...e.A.keys()])if(on.A.has(n))e.A.delete(n);if(!e.A.size)S[1].delete(k);}
       S.forEach((K,c)=>{if(!K.size)return;L.push(c?'✅ _Completed_':'▶️ _Ongoing_');const R=new Map();
         for(const{kd,ar,A}of K.values()){const w=[...A].sort((a,b)=>a[1]-b[1]).map(a=>a[0]).join(', '),k=[kd,w,!!ar].join('|');if(!R.has(k))R.set(k,{kd,w,ar:[]});if(ar)R.get(k).ar.push(ar);}
         for(const{kd,w,ar}of R.values())L.push('• '+kd+(ar.length?' ('+ar.join('; ')+')':'')+(w?': '+w:''));});}}

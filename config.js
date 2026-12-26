@@ -14,5 +14,5 @@ window.GPP_CONFIG = {
   photoBase: 'https://gpp-photos.gpp-work.workers.dev',
   // Hands out the key of the design review (review.enc), to the admin only (cloudflare/review-worker.js).
   reviewBase: 'https://gpp-review.gpp-work.workers.dev',
-  dataVersion:391
+  dataVersion:392
 };

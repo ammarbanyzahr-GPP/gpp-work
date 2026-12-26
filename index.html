@@ -279,15 +279,15 @@ body.archv #items .it:not(.t-FEX):not(.t-FND):not(.t-COL):not(.t-BM):not(.t-SLB)
 .phd{flex-wrap:wrap}@media(max-width:600px){.phd b{flex:1 0 100%}}
 #phe{display:block;margin-top:4px;font-weight:600;color:light-dark(#166534,#86efac)}#phe:empty{display:none}#phe.bad{color:light-dark(#b91c1c,#fca5a5)}
 /* To do tab (admin only) and the follow-up panel of the item pop-up */
-/* Data tab: the switch between its three parts, Progress, Materials and Clash report. It looks like the page tabs, so that it is not taken for one of the filters beside it. In the toolbar of each part; where the page tabs are at the bottom, in the title bar */
+/* Data tab: the switch between its two parts, Progress and Materials. It looks like the page tabs, so that it is not taken for one of the filters beside it. In the toolbar of each part; where the page tabs are at the bottom, in the title bar */
 .dsw{flex:none;display:flex;gap:2px;padding:2px;border-radius:8px}.dsw button{height:24px;padding:0 11px;border:0;border-radius:6px;background:none;white-space:nowrap;cursor:pointer}
-:is(#tbar,#mtbar,#clbar) .dsw{border:1px solid var(--gl);background:var(--shh)}:is(#tbar,#mtbar,#clbar) .dsw button{font-weight:600}:is(#tbar,#mtbar,#clbar) .dsw .on{background:light-dark(#0b1f4b,#fff);color:light-dark(#fff,#0b1f4b)}:is(#tbar,#mtbar,#clbar) .dsw button:hover:not(.on){background:color-mix(in srgb,var(--acc) 14%,transparent)}
+:is(#tbar,#mtbar) .dsw{border:1px solid var(--gl);background:var(--shh)}:is(#tbar,#mtbar) .dsw button{font-weight:600}:is(#tbar,#mtbar) .dsw .on{background:light-dark(#0b1f4b,#fff);color:light-dark(#fff,#0b1f4b)}:is(#tbar,#mtbar) .dsw button:hover:not(.on){background:color-mix(in srgb,var(--acc) 14%,transparent)}
 header .dsw{display:none;background:rgba(255,255,255,.08)}header .dsw button{height:28px;color:rgba(255,255,255,.85);font:inherit;font-size:13.5px;font-weight:600}header .dsw .on{background:#fff;color:var(--band)}
-@media(max-width:900px),(max-width:1000px) and (max-height:480px) and (pointer:coarse){:is(#tbar,#mtbar,#clbar) .dsw{display:none}body:is(.listv,.matv,.clashv) header .dsw{display:flex}}
+@media(max-width:900px),(max-width:1000px) and (max-height:480px) and (pointer:coarse){:is(#tbar,#mtbar) .dsw{display:none}body:is(.listv,.matv) header .dsw{display:flex}}
 /* a narrow computer window: the text at the right gives way before the search */
 @media(min-width:901px) and (max-width:1300px){#partinfo{flex-shrink:50}}@media(min-width:601px) and (max-width:1100px){#tbn{display:none!important}}
 /* a phone held upright: the switch takes the place of the app name, and the circles of the people online are left out here, as on the 3D tab */
-@media(max-width:600px){body:is(.listv,.matv,.clashv) :is(.brand,#ppl){display:none}}@media(max-width:400px){body:is(.listv,.matv,.clashv) header .ring{display:none}header .dsw button{padding:0 9px}}@media(max-width:355px){header .dsw button{padding:0 5px;font-size:12.5px}}@media(max-width:335px){header .dsw button{padding:0 3px;font-size:12px}body:is(.listv,.matv,.clashv) header{gap:4px;padding-left:4px;padding-right:4px}}/* the third part (Clash report): its short name where the bar is narrow */@media(max-width:1180px){.dsw span{display:none}}@media(max-width:1000px){body.clpv .maplegend{display:none}}@media(min-width:901px) and (max-width:1060px){:is(#tbar,#mtbar,#clbar) .dsw button{padding:0 8px}}@media(max-width:350px){body:is(.listv,.matv,.clashv) header .kpi{visibility:hidden;width:0}}
+@media(max-width:600px){body:is(.listv,.matv) :is(.brand,#ppl){display:none}}@media(max-width:400px){body:is(.listv,.matv) header .ring{display:none}header .dsw button{padding:0 9px}}@media(max-width:355px){header .dsw button{padding:0 5px;font-size:12.5px}}@media(max-width:335px){header .dsw button{padding:0 3px;font-size:12px}body:is(.listv,.matv) header{gap:4px;padding-left:4px;padding-right:4px}}@media(max-width:1000px){body.clpv .maplegend{display:none}}@media(min-width:901px) and (max-width:1060px){:is(#tbar,#mtbar) .dsw button{padding:0 8px}}@media(max-width:350px){body:is(.listv,.matv) header .kpi{visibility:hidden;width:0}}
 /* Progress (named Table before 24 Dec): a workbook (Ammar 24 Dec: "arrange the table tab as an excel sheet style tab", "per area first, then per building/location, then per item type"), in the look of the Materials sheet. One sheet per unit at the bottom, the first one with everything.
    On a sheet the lines fold: .tl = unit (.v0), building or location (.v1), item type (.v2); an open item type is a table whose heading holds the stage names. The column names (.th0), the location and the heading stay in sight, and so do the row numbers and the item column.
    Every row has the same height (--rh), because rows are only built when they come near the screen (tabBuild). */
@@ -338,9 +338,9 @@ aside button{font:inherit;color:inherit;cursor:pointer}
 #tbm button[aria-checked=true]{background:color-mix(in srgb,var(--acc) 22%,transparent);font-weight:700}#tbm svg{flex:none;width:17px;height:17px}#tbm .k1 svg{color:#d97706}#tbm .k2 svg{color:#16a34a}#tbm button small{display:block;font-weight:400;font-size:11.5px;color:var(--mute)}#tbm button>i{margin-left:auto;padding-left:10px;font-style:normal;font-weight:400;font-size:12px;color:var(--mute)}
 /* Materials: a compact sheet (Ammar 24 Dec: "make it more compact and excel sheet like"). Header row, row numbers and the material column stay in sight; one line per material, a tap opens the row in full.
    On a phone (last block of this style) the opened row is a panel as wide as the screen, .msd. */
-body:is(.matv,.clashv) main{display:none}:is(#mat,#clr){--gl:light-dark(#d3d9e4,#26345c);--sh:light-dark(#ffffff,#0b1531);--shh:light-dark(#e9edf5,#152248);--lk:light-dark(#1d4ed8,#8ab4ff);flex:1;min-height:0;display:flex;flex-direction:column;gap:8px;padding:8px 10px 10px}:is(#mat,#clr)[hidden]{display:none}
+body:is(.matv,.designv) main{display:none}:is(#mat,#clr){--gl:light-dark(#d3d9e4,#26345c);--sh:light-dark(#ffffff,#0b1531);--shh:light-dark(#e9edf5,#152248);--lk:light-dark(#1d4ed8,#8ab4ff);flex:1;min-height:0;display:flex;flex-direction:column;gap:8px;padding:8px 10px 10px}:is(#mat,#clr)[hidden]{display:none}
 :is(#mat,#clr) button{font:inherit;color:inherit;cursor:pointer}
-:is(#mtbar,#clbar){display:flex;align-items:center;gap:8px;font-size:13px}:is(#mtf,#clf){display:flex;flex:none;border:1px solid var(--gl);border-radius:7px;overflow:hidden;background:var(--sh)}
+#clbar b{flex:none;font-size:14px;white-space:nowrap}:is(#mtbar,#clbar){display:flex;align-items:center;gap:8px;font-size:13px}#mtf{display:flex;flex:none;border:1px solid var(--gl);border-radius:7px;overflow:hidden;background:var(--sh)}
 :is(#mat,#clr) .mf{display:flex;align-items:center;gap:5px;height:28px;padding:0 10px;border:0;border-right:1px solid var(--gl);background:none;white-space:nowrap}:is(#mat,#clr) .mf:last-child{border-right:0}:is(#mat,#clr) .mf.on{background:var(--acc);color:#fff}
 .mf b{font-weight:700}.mf.s0 b{color:light-dark(#b91c1c,#fca5a5)}.mf.s1 b{color:light-dark(#92600a,#fcd34d)}.mf.s2 b{color:light-dark(#166534,#86efac)}:is(#mat,#clr) .mf.on b{color:#fff}
 :is(#mtq,#clq){flex:0 1 320px;min-width:0;height:30px;border:1px solid var(--gl);border-radius:7px;background:var(--sh);color:var(--ink);font:inherit;padding:0 8px;box-sizing:border-box}
@@ -360,14 +360,18 @@ body:is(.matv,.clashv) main{display:none}:is(#mat,#clr){--gl:light-dark(#d3d9e4,
 .ml{cursor:pointer;color:var(--lk)}.ml:hover{text-decoration:underline}.mln{display:none;color:var(--ink)}
 .mr.op .c{white-space:normal}.mr.op .cp{display:none}.mr.op :is(.ml,.mo){display:block}.mr.op .mln{display:inline}:is(#mtbody,#clbody) .mr.op td:not(.cs,.c0){background:color-mix(in srgb,var(--acc) 7%,var(--sh))}
 :is(#mtbody,#clbody) .mg td{padding:0;background:var(--shh)}:is(#mat,#clr) .mg button{position:sticky;left:0;display:flex;align-items:center;gap:7px;height:22px;padding:0 6px 0 12px;border:0;background:none;font-weight:700}.mg button::before{content:"\2212";width:12px;height:12px;border:1px solid var(--mute);line-height:10px;font-size:12px;font-weight:400;text-align:center;border-radius:2px}.mg button[aria-expanded=false]::before{content:"+"}
-.mg i{font-style:normal;font-weight:400;color:var(--mute)}.mg i+i{color:light-dark(#b91c1c,#fca5a5)}.msd{display:none}
+.mg i{font-style:normal;font-weight:400;color:var(--mute)}.msd{display:none}
 .mtn{position:sticky;left:0;box-sizing:border-box;max-width:min(900px,100vw - 24px);margin:0;padding:8px 12px;font-size:12px;line-height:1.4;color:var(--mute)}
-/* Clash report (clash.js): the sheet of Materials with a type column; an opened row has its text in full under it. #clp = the card over the 3D view that says which point is shown there */
-#clr #clpdf{display:flex;align-items:center;gap:6px;flex:none;margin-left:auto;height:28px;padding:0 10px;border:1px solid var(--gl);border-radius:7px;background:var(--sh);white-space:nowrap}#clpdf:hover{border-color:var(--acc)}#clpdf i{font-style:normal}#clpdf:disabled{color:var(--mute);cursor:default}#clpdf svg{flex:none;width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-#clbody{container-type:inline-size}#clbody col.cm{width:24%}#clbody col.ck{width:104px}#clbody col.cs{width:88px}#clbody col.ca{width:176px}#clbody col.ci{width:206px}#clbody col.cd{width:142px}
-#clbody .p1 .cs{background:light-dark(#fde2e2,#45161f);color:light-dark(#9b1c1c,#fca5a5)}#clbody .p2 .cs{background:light-dark(#fdf0cd,#42330d);color:light-dark(#8a5a00,#fcd34d)}
+/* Design review (review.js, page tab Design, admin only): the sheet of Materials with a button on every row that goes to the place in the walkthrough; an opened row has its text in full under it. #clp = the card over the 3D view that says which point is shown there */
+#clr :is(#clpdf,#clpop){display:flex;align-items:center;gap:6px;flex:none;height:28px;padding:0 10px;border:1px solid var(--gl);border-radius:7px;background:var(--sh);white-space:nowrap}#clr #clpop[hidden]{display:none}#cln{margin-right:auto}:is(#clpdf,#clpop):hover{border-color:var(--acc)}#clpdf i{font-style:normal}#clpdf:disabled{color:var(--mute);cursor:default}:is(#clpdf,#clpop) svg{flex:none;width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#clbody{container-type:inline-size}#clbody col.cw{width:84px}#clbody col.cm{width:25%}#clbody col.ca{width:176px}#clbody col.ci{width:206px}#clbody col.cd{width:142px}
+#clbody .cw{position:sticky;left:36px;z-index:1}#clbody th.cw{z-index:3;padding:5px 6px}#clbody td.cw{padding:0 3px;vertical-align:middle}#clbody .cm{left:120px}
+#clr .clgo{display:flex;align-items:center;justify-content:center;gap:3px;width:100%;height:20px;margin:1px 0;padding:0 3px;border:0;border-radius:5px;background:light-dark(#dbe7ff,#1b3a7a);color:light-dark(#1d4ed8,#cfe0ff);font-size:11.5px;font-weight:700;white-space:nowrap}#clr .clgo:hover,#clbody .cur .clgo{background:var(--acc);color:#fff}.clgo svg{flex:none;width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2.200;stroke-linecap:round;stroke-linejoin:round}
+/* the review in its own window (review.js pop), and the note that stands in its place here */
+body.clwin{height:100vh;padding:0;overflow:hidden}.clwin #clr{padding:8px}@media(max-width:1100px){.clwin #clbody table{min-width:900px}}
+.clrest{margin:auto;display:flex;flex-wrap:wrap;justify-content:center;gap:8px;padding:20px;text-align:center}.clrest p{flex:1 0 100%;margin:0 0 6px}#clr .clrest button{height:34px;padding:0 14px;border:1px solid var(--gl);border-radius:8px;background:var(--sh)}#clr .clrest button:first-of-type{border-color:var(--acc);background:var(--acc);color:#fff}
 #clbody .mr.op .c{white-space:nowrap}#clbody .mr.op .cm .c{font-weight:700}#clbody .cld td{padding:0;background:color-mix(in srgb,var(--acc) 7%,var(--sh))}
-#clbody .cld>td>div{position:sticky;left:0;box-sizing:border-box;max-width:min(880px,100cqw);padding:7px 12px 10px 42px;font-size:13.5px;line-height:1.42}#clbody .cld b{display:block;font-size:14px}#clbody .cld p{margin:1px 0 0}#clbody .cld h4{margin:8px 0 1px;font-size:11.5px;font-weight:600;color:var(--mute)}
+#clbody .cld>td>div{position:sticky;left:0;box-sizing:border-box;max-width:min(880px,100cqw);padding:7px 12px 10px 46px;font-size:13.5px;line-height:1.42}#clbody .cld b{display:block;font-size:14px}#clbody .cld p{margin:1px 0 0;white-space:pre-line}#clbody .cld h4{margin:8px 0 1px;font-size:11.5px;font-weight:600;color:var(--mute)}
 #clbody .cld ul{margin:0;padding:0;list-style:none}#clbody .cld li{padding:1px 0;color:var(--mute)}#clbody .cld li .ml{padding:0;border:0;background:none;text-align:left;color:var(--lk)}
 .clb{display:flex;flex-wrap:wrap;gap:5px;margin-top:3px}.clb+.clb{margin-top:9px}#clr .clb button{display:flex;align-items:center;gap:5px;min-height:26px;padding:2px 9px 2px 6px;border:1px solid var(--gl);border-radius:6px;background:var(--sh);font-size:12.5px;text-align:left}#clr .clb button:hover{border-color:var(--acc)}#clbody .clb span b{font-size:inherit}#clr .clb [data-copy]{padding-left:9px}
 .clb svg{flex:none;width:15px;height:15px;fill:none;stroke:light-dark(#dc2626,#f87171);stroke-width:2}
@@ -634,8 +638,8 @@ body.allv svg.near .lab.t-FND:not(.pb){display:inline!important;fill:light-dark(
   .mr.op .cm .c{-webkit-line-clamp:none}.mr.op .cp{display:inline}.mr.op :is(.ml,.mo){display:inline}.mr.op .mln{display:none}
   :is(#mat,#clr) .mg button{height:30px;font-size:12.5px}
   #mtbody .msd{display:table-row}#mtbody .msd td{padding:0;background:color-mix(in srgb,var(--acc) 7%,var(--sh))}.msd>td>div{position:sticky;left:0;box-sizing:border-box;width:calc(100vw - 10px);padding:4px 10px 8px;font-size:13px;line-height:1.35}
-  /* Clash report on a phone: the opened row is as wide as the screen; the card over the 3D view fills the lower edge, the walking stick stands above it */
-  #clbody table{width:970px}#clbody col.cm{width:190px}#clbody col.ck{width:84px}#clbody col.cs{width:86px}#clbody col.ca{width:150px}#clbody col.ci{width:170px}#clbody col.cd{width:112px}#clbody .mr.op .c{white-space:normal}#clr #clpdf{height:36px}#clpdf i{display:none}#clf{overflow-x:auto;scrollbar-width:none}#clr .mf{flex:1 0 auto;padding:0 6px}
+  /* Design review on a phone: the opened row is as wide as the screen; the card over the 3D view fills the lower edge, the walking stick stands above it */
+  #clbody table{width:840px}#clbody col.cw{width:38px}#clbody col.cm{width:190px}#clbody col.ca{width:150px}#clbody col.ci{width:170px}#clbody col.cd{width:112px}#clbody .cw{left:26px}#clbody .cm{left:64px}#clbody th.cw{padding:8px 4px}#clr .clgo{height:29px;margin:0}.clgo span{display:none}.clgo svg{width:18px;height:18px}#clbody .mr.op .c{white-space:normal}#clr #clpdf{height:36px}#clpdf i{display:none}
   #clbody .cld>td>div{max-width:none;width:100cqw;padding:5px 10px 10px;font-size:14px}#clbody .cld li{padding:0}#clbody .cld li .ml{padding:6px 0}#clr .clb{gap:6px}#clr .clb button{min-height:36px;padding:3px 11px 3px 8px;font-size:13.5px}
   #clp{left:4px;right:4px;bottom:4px;width:auto;max-width:none;transform:none;padding:5px 6px 5px 9px}body.clpv{--clu:calc(var(--clh,80px) + 2px)}body.clpv :is(#wkj,#wkv,#wkh,#wkd){margin-bottom:var(--clu)}body.clpv.wlk .zb{max-height:calc(100% - 142px - var(--clu))}#clp button{height:34px;min-width:34px}#clp [data-a=x]{height:28px}
   .msd b{display:block;margin-top:6px;font-size:11px;font-weight:600;color:var(--mute)}.msd :is(.ml,.mo){display:block;padding:7px 0;border-bottom:1px solid var(--gl)}.msd .mln{display:inline}.msd .cp{display:none}
@@ -663,7 +667,7 @@ body.allv svg.near .lab.t-FND:not(.pb){display:inline!important;fill:light-dark(
   #wkh{top:auto;bottom:136px;max-width:calc(100% - 100px)}
   #wkd{left:calc(50% + 65px);bottom:58px}body.clpv #wkd{margin-bottom:0;bottom:calc(var(--clh,80px) + 10px)}
   body.v3d.wlk #mapwrap #gpsmsg{left:260px;top:auto;bottom:12px;max-width:calc(100% - 400px)}
-  /* the card of the clash report stands between the mini-map and the up / down buttons */#clp{left:258px;right:128px}body.clpv{--clu:0px}body.clpv.wlk .zb{max-height:calc(100% - 76px)}
+  /* the card of the design review stands between the mini-map and the up / down buttons */#clp{left:258px;right:128px}body.clpv{--clu:0px}body.clpv.wlk .zb{max-height:calc(100% - 76px)}
 }
 </style>
 </head>
@@ -959,29 +963,40 @@ function drawParts(){
   if(0)$('parts').innerHTML=parts.map(p=>`<g class="part"><rect x="${p.e0}" y="${-p.n1}" width="${(p.e1-p.e0).toFixed(2)}" height="${(p.n1-p.n0).toFixed(2)}"/><text x="${p.e0+1.5}" y="${-p.n1+11}">${esc(p.id)}</text></g>`).join('');
   tabSheets();
 }
-/* ---- Data tab (Ammar 24 Dec: "Rename the Table tab to Progress, then combine it with Material under one tab called Data"): one page tab with three parts, Progress (the sheet of the items, `aside`), Materials (#mat) and, since 25 Dec, the Clash report (#clr, clash.js).
+/* ---- Data tab (Ammar 24 Dec: "Rename the Table tab to Progress, then combine it with Material under one tab called Data"): one page tab with two parts, Progress (the sheet of the items, `aside`) and Materials (#mat).
    It opens on the part used last on this device (gpp-data), the first time on Progress. ---- */
 let dataP=null;
-const DSW='<div class="dsw" role="tablist" aria-label="Data">'+[['prog','Progress','Every item with its stages'],['mat','Materials','Materials on the drawings and their material approvals'],['clash','Clash<span> report</span>','Clashes, disagreements between drawings and odd design points']].map(([p,l,t])=>`<button type="button" role="tab" data-dp="${p}" title="${t}">${l}</button>`).join('')+'</div>';
+const DSW='<div class="dsw" role="tablist" aria-label="Data">'+[['prog','Progress','Every item with its stages'],['mat','Materials','Materials on the drawings and their material approvals']].map(([p,l,t])=>`<button type="button" role="tab" data-dp="${p}" title="${t}">${l}</button>`).join('')+'</div>';
 $('tbar').insertAdjacentHTML('afterbegin',DSW);document.querySelector('.brand').insertAdjacentHTML('afterend',DSW);
 /* on = the Data tab is open; p = the part to show, without it the last one */
-const DPV={prog:'listv',mat:'matv',clash:'clashv'};
+const DPV={prog:'listv',mat:'matv'};
 function dataOpen(on,p){if(p){dataP=p;try{localStorage.setItem('gpp-data',p);}catch(_){}}else if(on&&!dataP)try{dataP=localStorage.getItem('gpp-data');}catch(_){}
-  if(on&&dataP==='clash'&&!$('clr')){const s=document.createElement('section');s.id='clr';s.innerHTML='<div id="clbar">'+DSW+'</div><div id="clbody"><p class="mtn">Loading…</p></div>';$('rep').after(s);}
-  const s=$('mat'),q=dataP==='clash'||dataP==='mat'&&s?dataP:'prog';for(const k in DPV)document.body.classList.toggle(DPV[k],on&&k===q);if(s)s.hidden=!(on&&q==='mat');if($('clr'))$('clr').hidden=!(on&&q==='clash');
+  const s=$('mat'),q=dataP==='mat'&&s?dataP:'prog';for(const k in DPV)document.body.classList.toggle(DPV[k],on&&k===q);if(s)s.hidden=!(on&&q==='mat');
   for(const b of document.querySelectorAll('.dsw button')){const o=b.dataset.dp===q;b.classList.toggle('on',o);b.setAttribute('aria-selected',o);}
-  if(on)q==='mat'?drawMat():q==='clash'?clashOpen():tabOpen();}
-/* Clash report (clash.js, clash.enc): loaded when it is opened. A place of a point is shown in 3D on the layer with everything, from above, or, inside a building, as somebody standing in front of it sees it */
-let CLR=null,clrP=null,pinTo=null;
-function clashOpen(){if(CLR)return CLR.load();
-  clrP=clrP||import('./clash.js?v='+(CFG.dataVersion||1)).then(m=>{CLR=m.create({DSW,esc,loadEnc,openDrawing,pdf:{doc:pdfDoc,head:pdfHead,save:saveFile},go:clashGo,unpin:clashOff,back(){document.querySelector('.tabs [data-tab="data"]').click();dataOpen(true,'clash');}});dataOpen(document.body.classList.contains('clashv'));}).catch(e=>{clrP=null;const b=$('clbody');if(b)b.innerHTML='<p class="mtn">The clash report could not be loaded. Please check the connection and open it again.</p>';console.warn('clash report',e);});}
-function clashGo(q){desel();if(document.body.classList.contains('no3d')){const m=Math.max(24,q.m)/2;planTo={e0:q.p[0]-m,e1:q.p[0]+m,n0:q.p[1]-m,n1:q.p[1]+m};document.querySelector('.tabs button[data-tab="map"]').click();return;}
-  const l=document.querySelector('#lyr .on');clashWas=clashWas||{l:l&&l.dataset.l,r:document.body.classList.contains('realv')};if(!document.body.classList.contains('allv'))document.querySelector('#lyr [data-l="all"]').click();
+  if(on)q==='mat'?drawMat():tabOpen();}
+/* ---- Design tab (Ammar 26 Dec: "the design review will have its own tab called design", "keep the design tab visible only to me"): review.js, loaded when the tab is opened. The tab is made for the admin only, and hiding it is not all: its data (review.enc) is encrypted with a key
+   of its own, which the server gives to the admin's sign-in only (cloudflare/review-worker.js). The key is then kept on the device like the project key, so the tab also works without internet. ---- */
+let RVW=null,rvP=null,rvK=null,pinTo=null;
+function initDesign(){
+  const b=document.createElement('button');b.setAttribute('role','tab');b.dataset.tab='design';b.title='Design review: points to raise with the designer (only you see this)';
+  b.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1-4.500L16 4.500a1.800 1.800 0 0 1 2.500 0l1 1a1.800 1.800 0 0 1 0 2.500L8.500 19zM13.500 7l3.500 3.500M13 20h7"/></svg><span>Design</span>';document.querySelector('.tabs').append(b);
+  const s=document.createElement('section');s.id='clr';s.hidden=true;s.innerHTML='<div id="clbar"><b>Design review</b></div><div id="clbody"><p class="mtn">Loading…</p></div>';$('rep').after(s);
+  document.querySelector('.tabs').addEventListener('click',e=>{const x=e.target.closest('button');if(!x)return;const on=x.dataset.tab==='design';document.body.classList.toggle('designv',on);$('clr').hidden=!on;if(on)designOpen();});}
+async function reviewKey(again){let k=again?null:rvK||KQ&&KQ.ok&&await KQ.adminKey()||null;if(!k){const session=await sess();if(!session)throw new Error('no connection');const r=await fetch(CFG.reviewBase+'/key',{headers:{authorization:'Bearer '+session.access_token}});if(!r.ok)throw new Error('review key: '+r.status);
+    k=await crypto.subtle.importKey('raw',unhex((await r.json()).k),'AES-GCM',false,['decrypt']);if(KQ&&KQ.ok)await KQ.adminKey(k);}return rvK=k;}
+async function reviewData(){const k=await reviewKey();try{return await loadEnc('review',null,k);}catch(err){if(!(err&&err.name==='OperationError'))throw err;return loadEnc('review',null,await reviewKey(true));}/* the key was changed since it was kept */}
+function designOpen(){if(RVW)return RVW.load();
+  rvP=rvP||import('./review.js?v='+(CFG.dataVersion||1)).then(m=>{const tab=t=>document.querySelector('.tabs button[data-tab="'+t+'"]').click();
+    RVW=m.create({esc,data:reviewData,openDrawing,pdf:{doc:pdfDoc,head:pdfHead,save:saveFile},go:rvGo,unpin:rvOff,back(){tab('design');},to3d(){if(!v3())tab(document.body.classList.contains('no3d')?'map':'3d');},windows:!!window.GPPDesk&&matchMedia('(hover:hover) and (pointer:fine)').matches,key:window.GPPKey});return RVW.load();})
+  .catch(e=>{rvP=null;const b=$('clbody');if(b)b.innerHTML='<p class="mtn">The design review could not be loaded. Please check the connection and open it again.</p>';console.warn('design review',e);});}
+/* shows a place of a point in 3D, on the layer with everything */
+function rvGo(q){desel();if(document.body.classList.contains('no3d')){const m=Math.max(24,q.m)/2;planTo={e0:q.p[0]-m,e1:q.p[0]+m,n0:q.p[1]-m,n1:q.p[1]+m};document.querySelector('.tabs button[data-tab="map"]').click();return;}
+  const l=document.querySelector('#lyr .on');rvWas=rvWas||{l:l&&l.dataset.l,r:document.body.classList.contains('realv')};if(!document.body.classList.contains('allv'))document.querySelector('#lyr [data-l="all"]').click();
   if(g3&&v3())return pinGo(q);pinTo=q;document.querySelector('.tabs button[data-tab="3d"]').click();}
-/* inside a building the point is seen in the realistic look, from above in the progress look, where the ground is see-through. The look, and on the way back to the report the layer and the view, are those of before again */
-let clashWas=null;
-function pinGo(q){g3.pin(q);const r=q.from!=='';if(r!==!!g3.real)setLook(r);CLR.top();}
-function clashOff(back){pinTo=null;if(g3)g3.pin(null,back);const w=clashWas;clashWas=null;if(!w)return;if(g3&&w.r!==!!document.body.classList.contains('realv'))setLook(w.r);if(back&&w.l&&w.l!=='all'){const b=document.querySelector('#lyr [data-l="'+w.l+'"]');if(b)b.click();}}
+/* what is above the ground is seen in the realistic look, what is buried, and everything seen from above, in the progress look, where the ground is see-through. The look, and on the way back to the review the layer and the view, are those of before again */
+let rvWas=null;
+function pinGo(q){g3.pin(q);const r=!q.top&&(!q.up||q.p[2]>102.5);if(r!==!!g3.real)setLook(r);RVW.back();}
+function rvOff(back){pinTo=null;if(g3)g3.pin(null,back);const w=rvWas;rvWas=null;if(!w)return;if(g3&&w.r!==!!document.body.classList.contains('realv'))setLook(w.r);if(back&&w.l&&w.l!=='all'){const b=document.querySelector('#lyr [data-l="'+w.l+'"]');if(b)b.click();}}
 document.addEventListener('click',e=>{const b=e.target.closest('.dsw button');if(!b)return;dataOpen(true,b.dataset.dp);
   /* the pressed button goes with its toolbar: the same one of the other part takes the focus */const n=[...document.querySelectorAll('.dsw .on')].find(x=>x.offsetWidth);if(n)n.focus({preventScroll:true});});
 /* ---- Progress (named Table before 24 Dec): a workbook (Ammar 24 Dec: "arrange the table tab as an excel sheet style tab", then "arrange the table tab per area first, then per building/location, then per item type", area = unit).
@@ -1578,12 +1593,12 @@ async function connect(){
 }
 const unhex=s=>new Uint8Array(s.match(/../g).map(x=>parseInt(x,16)));
 /* A data file is AES-GCM encrypted; since 22 Dec its content may be gzip-compressed before the encryption (the plan is about 9 times smaller that way, which matters on a slow line). Both forms are read: a compressed one starts with the gzip mark 1f 8b. onP(received, total) reports the download for the loading message */
-async function loadEnc(name,onP){let f;const e=early&&name==='data'?early:null;if(e){early=null;e.onP=onP;f=await e.p.catch(()=>null);}if(!f)f=await encGet(name,onP);
-  let pt;try{pt=await decEnc(f.b);}catch(err){if(!f.kept)throw err;/* the kept copy is damaged */f=await encGet(name,onP,true);pt=await decEnc(f.b);}
+async function loadEnc(name,onP,key){let f;const e=early&&name==='data'?early:null;if(e){early=null;e.onP=onP;f=await e.p.catch(()=>null);}if(!f)f=await encGet(name,onP);
+  let pt;try{pt=await decEnc(f.b,key);}catch(err){if(!f.kept)throw err;/* the kept copy is damaged */f=await encGet(name,onP,true);pt=await decEnc(f.b,key);}
   if(!f.kept)encKeep(name,f.b);const h=new Uint8Array(pt,0,Math.min(2,pt.byteLength));
   if(h[0]===0x1f&&h[1]===0x8b)pt=await new Response(new Blob([pt]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
   return new TextDecoder().decode(pt);}
-const decEnc=b=>crypto.subtle.decrypt({name:'AES-GCM',iv:b.subarray(0,12)},cryptoKey,b.subarray(12));
+const decEnc=(b,key)=>crypto.subtle.decrypt({name:'AES-GCM',iv:b.subarray(0,12)},key||cryptoKey,b.subarray(12));
 /* Kept copies (24 Dec, "can we optimize the app"): every publish makes the browser forget all files of the site, so the whole plan (over 1 MB) was downloaded again after each small change. The data files are therefore kept on the device
    (Cache storage gpp-enc, still encrypted; the key is only given out after the sign-in). Since the worker sw.js keeps the whole program for use without internet, this is only the way of the very first visit and of browsers without such a worker. A file starts with 12 random bytes that are new each time it is written: only those are asked for, and the file is downloaded when they or its size differ from the kept copy. */
 const ENCC='gpp-enc';
@@ -1630,12 +1645,12 @@ async function whoIs(){const[a,k]=await Promise.all([sb.rpc('my_role'),sb.from('
 let kept=null,netOn=null,leaving=false,vfT=0,vfOn=false,vfNew=false;
 async function enter(email,role){myRole=role;isOwn=role!=='viewer';myEmail=email;$('login').hidden=true;$('who').title=uName(email)+' · '+role;$('who').hidden=false;
   if(KQ&&KQ.ok)for(const[a,b]of await KQ.pics().catch(()=>[]))purls.set(a,URL.createObjectURL(b));/* photos that still wait to be sent */
-  open3();start(hot.data||{});if(isOwn)initLasso();initMat();if(role==='admin'){initTodo();initSettings();}
+  open3();start(hot.data||{});if(isOwn)initLasso();initMat();if(role==='admin'){initDesign();initTodo();initSettings();}
   window.GPPRefresh?.tab();/* after the refresh button: the tab that was open */
 }
 /* the sign-in is good and the line works */
 function goLive(session,fresh){netOn=session;line=true;startPresence(session.user);logVisit(fresh);/* daily backup, second line of defence: the database takes it itself when its newest copy is older than a day (backups.sql) */if(isOwn)setTimeout(()=>{try{sb.rpc('backup_due').then(()=>{},()=>{});}catch(_){}},15000);if(db)liveDb();}
-function liveDb(){db.live();checkImport();setTimeout(signPhotos,500);setTimeout(tdSign,800);if(KQ)setTimeout(()=>KQ.docs.auto(),6000);}
+function liveDb(){db.live();checkImport();setTimeout(signPhotos,500);setTimeout(tdSign,800);if(myRole==='admin')setTimeout(()=>reviewKey().catch(()=>{}),5000);if(KQ)setTimeout(()=>KQ.docs.auto(),6000);}
 /* checks the sign-in the app was opened with, now or as soon as there is internet. It has ended, or the account lost its access: the kept records go and the sign-in page comes. Another role: start again with it */
 async function verify(n=0){if(netOn||!kept)return;if(vfOn){vfNew=true;return;}vfOn=true;vfNew=false;clearTimeout(vfT);let next=0;
   try{const session=await sess();if(!session){if(Object.keys(localStorage).some(k=>/^sb-.+-auth-token$/.test(k)))throw new Error('no connection');return gone();}
@@ -2244,7 +2259,7 @@ function repGroups(rows){const U=new Map();for(const it of rows){const u=unitOf(
 let rptLogo=null;
 /* the PDF library (130 KB) is fetched when the Report tab is opened, not at the start */
 let pdfP=null;const pdfLib=()=>window.jspdf?Promise.resolve():pdfP||(pdfP=new Promise((ok,no)=>{const e=document.createElement('script');e.src='vendor/jspdf.umd.min.js';e.onload=ok;e.onerror=()=>{pdfP=null;e.remove();no(new Error('the PDF library could not be loaded, check the connection'));};document.head.appendChild(e);}));
-/* an empty A4 document, and the header and footer of the template on all its pages; used by the daily report and the clash report (clashpdf.js) */
+/* an empty A4 document, and the header and footer of the template on all its pages; used by the daily report and the design review (reviewpdf.js) */
 async function pdfDoc(opt){await pdfLib();if(!rptLogo){try{rptLogo=JSON.parse(await loadEnc('rpt'));}catch(_){rptLogo={};}}return new window.jspdf.jsPDF({unit:'mm',format:'a4',...opt});}
 /* compact header (Ammar, 22 Dec): logos, company, project and report title, then one row with Revision, Rev. Date and Page; document number, step, type, system, discipline, phase and class removed. a, b = the first two cells of that row, [label, value] */
 function pdfHead(doc,title,a,b){
@@ -2386,7 +2401,7 @@ function drawStr(list){let s='';strB=[];const P=q=>q[0]+' '+(-q[1]),all=[];const
     const xs=bp.map(q=>q[0]),ys=bp.map(q=>q[1]);strB.push({b,e0:Math.min(...xs)-1,e1:Math.max(...xs)+1,n0:Math.min(...ys)-1,n1:Math.max(...ys)+1});all.push(...bp);}
   $('str').innerHTML=s;if(all.length)strExt={e0:Math.min(...all.map(q=>q[0]))-4,e1:Math.max(...all.map(q=>q[0]))+4,n0:Math.min(...all.map(q=>q[1]))-4,n1:Math.max(...all.map(q=>q[1]))+4};}
 // Save a file without the browser opening it afterwards (generic binary type + download link, no new window)
-function saveFile(blob,name){const u=URL.createObjectURL(blob);const a=document.createElement('a');a.href=u;a.download=name;a.rel='noopener';a.style.display='none';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000);}
+function saveFile(blob,name,doc=document/* the page of the button, when that is another window */){const u=URL.createObjectURL(blob);const a=doc.createElement('a');a.href=u;a.download=name;a.rel='noopener';a.style.display='none';doc.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000);}
 // Building pop-up and in-app drawing viewer (drawings are AES-encrypted like the map data, so they only open after sign-in)
 const bpop=document.createElement('div');bpop.id='bpop';bpop.setAttribute('role','dialog');
 bpop.innerHTML='<div class="hd"><b id="bpn"></b><button class="x" id="bpx" type="button" aria-label="Close">×</button></div><div id="bpw"></div><small id="bpr"></small><div class="bb"><button id="bpo" type="button">Open drawing</button><button id="bpd" type="button">Download AutoCAD file (.dwg)</button></div><small id="bpm"></small>';
@@ -2395,13 +2410,13 @@ $('mapwrap').appendChild(bpop);
    There is one such window: it stays where it was put and shows the next drawing. "Keep" in it gives it another name, so the next drawing gets a new window. If the browser does not open a window, the drawing covers the app here too. */
 const DV=GPPViewer({cfg:CFG,docs:KQ&&KQ.docs,key:()=>cryptoKey,save:saveFile,opened:()=>backOpen('dv',DV.close),closed:()=>backDone('dv')}),dv=DV.el;
 window.GPPKey=()=>cryptoKey;/* asked by drawing.html where the browser keeps nothing on the device (offline.js) */
-function openDrawing(b){if(!b||!b.dr)return;hideBPop();if(!drawWin(b))DV.open(b);}
-function drawWin(b){if(!window.GPPDesk||!matchMedia('(hover:hover) and (pointer:fine)').matches)return false;
+function openDrawing(b,from=window/* the window of the button that was pressed: only that one may open another */){if(!b||!b.dr)return;hideBPop();if(!drawWin(b,from||window))DV.open(b);}
+function drawWin(b,from){if(!window.GPPDesk||!matchMedia('(hover:hover) and (pointer:fine)').matches)return false;
   const{pdf,dwg,file,ref,pg,doc}=b.dr,S=screen,L=S.availLeft||0,T=S.availTop||0,W=S.availWidth,H=S.availHeight;
   /* a new window: the right half of the screen, or the size and place the last one had (drawing.html writes them down) */
   let r=null;try{r=JSON.parse(localStorage.getItem('gpp-dwg-win'));}catch(_){}
   let w=Math.round(W/2),h=H-70,x=L+W-w,y=T;if(r&&r.w>=320&&r.h>=240){w=Math.min(r.w,W);h=Math.min(r.h,H);x=L+W-w;if(r.x>L-w/2&&r.x<L+W-100&&r.y>=T-10&&r.y<T+H-100){x=r.x;y=r.y;}}
-  let v=null;try{v=window.open('drawing.html#'+encodeURIComponent(JSON.stringify({name:b.name,dr:{pdf,dwg,file,ref,pg,doc}})),'gpp-drawing',`popup=yes,width=${Math.round(w)},height=${Math.round(h)},left=${Math.round(x)},top=${Math.round(y)}`);if(v)v.focus();}catch(_){}
+  let v=null;try{v=from.open(new URL('drawing.html',location.href).href.split('#')[0]+'#'+encodeURIComponent(JSON.stringify({name:b.name,dr:{pdf,dwg,file,ref,pg,doc}})),'gpp-drawing',`popup=yes,width=${Math.round(w)},height=${Math.round(h)},left=${Math.round(x)},top=${Math.round(y)}`);if(v)v.focus();}catch(_){}
   return!!v;}
 let bpB=null;
 function colAt(E,N,t){let best=null,bd=Math.max(0.6,t||0);for(const it of items){if(it.ty!=='COL'||!it.g.length||!inTab(it))continue;const d=Math.min(...it.g.map(x=>{let e0=1e9,e1=-1e9,n0=1e9,n1=-1e9;for(const q of x.p||[]){e0=Math.min(e0,q[0]);e1=Math.max(e1,q[0]);n0=Math.min(n0,q[1]);n1=Math.max(n1,q[1]);}return Math.hypot(Math.max(e0-E,0,E-e1),Math.max(n0-N,0,N-n1));}));if(d<bd||d===bd&&best&&best.stl&&!it.stl){bd=d;best=it;}}return best;}
@@ -2743,7 +2758,7 @@ $('g3ar').addEventListener('click',openAr);
 document.querySelector('.tabs').addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;
   if(b.dataset.tab!=='3d'){if(v3()){document.body.classList.remove('v3d');if(g3)g3.hide();fdn3Out();}return;}
   if(v3())return;document.body.classList.add('v3d');hidePop();hideBPop();$('tip').style.display='none';if(!g3)$('m3msg').textContent='Loading the 3D view…';
-  try{await load3();/* graphics lost while another tab was open: the browser gets a moment to give them back */for(let i=0;g3.lost&&i<15;i++)await new Promise(r=>setTimeout(r,200));if(g3.lost&&v3())throw{gl:1,lost:1};clearTimeout(no3d.t);const first=auto3;auto3=false;document.body.classList.remove('no3d');$('n3d').hidden=true;if(v3()){g3.show();if(lookKept()&&!g3.real&&!pinTo)setLook(true);if(pinTo){pinGo(pinTo);pinTo=null;}else if(planTo){g3.fit(planTo,1);planTo=null;}else if(!window.GPPRefresh?.view(g3)&&first&&full)g3.fit(full,1.25);}}catch(err){if(!g3)g3p=null;auto3=false;no3d(err);if(pinTo){const q=pinTo;pinTo=null;clashGo(q);}}});
+  try{await load3();/* graphics lost while another tab was open: the browser gets a moment to give them back */for(let i=0;g3.lost&&i<15;i++)await new Promise(r=>setTimeout(r,200));if(g3.lost&&v3())throw{gl:1,lost:1};clearTimeout(no3d.t);const first=auto3;auto3=false;document.body.classList.remove('no3d');$('n3d').hidden=true;if(v3()){g3.show();if(lookKept()&&!g3.real&&!pinTo)setLook(true);if(pinTo){pinGo(pinTo);pinTo=null;}else if(planTo){g3.fit(planTo,1);planTo=null;}else if(!window.GPPRefresh?.view(g3)&&first&&full)g3.fit(full,1.25);}}catch(err){if(!g3)g3p=null;auto3=false;no3d(err);if(pinTo){const q=pinTo;pinTo=null;rvGo(q);}}});
 boot();
 document.querySelector('.tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;dataOpen(b.dataset.tab==='data');if(b.dataset.tab==='map'){drawMap();if(vb)setTimeout(()=>setVB(vb),0);}
   /* Show on plan from the Progress sheet: go to the item once every tab handler has run and the plan is on screen */

@@ -47,7 +47,7 @@ export function sources(t, p) {
     case 'exlin': return [o(0.3, 0, DN, 1, 0.12)];
     case 'highbay': case 'exbay': return [o(0, 0, DN, 2, 0)];
     case 'flood': case 'exflood': return [o(0.25, -0.12, F35, 2, 0)];                                 // looks down by 35 degrees
-    case 'tpole': return [0, 120, 240].map(d => { const b = a + d * Math.PI / 180; return [p[1] + Math.sin(b) * 0.3, y + t[3] / 1000, -p[2] + Math.cos(b) * 0.3, Math.sin(b) * 0.82, -0.572, Math.cos(b) * 0.82, lm / 3, 2, 0]; });
+    case 'tpole': { const [, m = 3, g = 0] = t[7] || []; return Array.from({ length: m }, (_, i) => { const b = a + (i - (m - 1) / 2) * g * Math.PI / 180; return [p[1] + Math.sin(b) * 0.45, y + t[3] / 1000, -p[2] + Math.cos(b) * 0.45, Math.sin(b) * 0.82, -0.572, Math.cos(b) * 0.82, lm / m, 2, 0]; }); }   // m heads, g degrees apart, each 35 degrees down
     case 'street': return [o(1.25, t[3] / 1000, [fe * 0.17, -0.985, fs * 0.17], 1, 0)];               // the head is turned up by 10 degrees
     case 'wlight': return [o(0.12, -0.04, [fe * 0.45, -0.893, fs * 0.45], 1, 0.2)];
     case 'bulk': return [(t[7] || [])[0] ? o(0, -0.12, DN, 1, 0.1) : o(0.14, 0, [fe, 0, fs], 1, 0.2)]; }

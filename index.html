@@ -363,6 +363,7 @@ body:is(.matv,.clashv) main{display:none}:is(#mat,#clr){--gl:light-dark(#d3d9e4,
 .mg i{font-style:normal;font-weight:400;color:var(--mute)}.mg i+i{color:light-dark(#b91c1c,#fca5a5)}.msd{display:none}
 .mtn{position:sticky;left:0;box-sizing:border-box;max-width:min(900px,100vw - 24px);margin:0;padding:8px 12px;font-size:12px;line-height:1.4;color:var(--mute)}
 /* Clash report (clash.js): the sheet of Materials with a type column; an opened row has its text in full under it. #clp = the card over the 3D view that says which point is shown there */
+#clr #clpdf{display:flex;align-items:center;gap:6px;flex:none;margin-left:auto;height:28px;padding:0 10px;border:1px solid var(--gl);border-radius:7px;background:var(--sh);white-space:nowrap}#clpdf:hover{border-color:var(--acc)}#clpdf i{font-style:normal}#clpdf:disabled{color:var(--mute);cursor:default}#clpdf svg{flex:none;width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 #clbody{container-type:inline-size}#clbody col.cm{width:27%}#clbody col.ck{width:104px}#clbody col.cs{width:88px}#clbody col.ca{width:132px}#clbody col.cd{width:178px}
 #clbody .p1 .cs{background:light-dark(#fde2e2,#45161f);color:light-dark(#9b1c1c,#fca5a5)}#clbody .p2 .cs{background:light-dark(#fdf0cd,#42330d);color:light-dark(#8a5a00,#fcd34d)}
 #clbody .mr.op .c{white-space:nowrap}#clbody .mr.op .cm .c{font-weight:700}#clbody .cld td{padding:0;background:color-mix(in srgb,var(--acc) 7%,var(--sh))}
@@ -630,7 +631,7 @@ body.allv svg.near .lab.t-FND:not(.pb){display:inline!important;fill:light-dark(
   :is(#mat,#clr) .mg button{height:30px;font-size:12.5px}
   #mtbody .msd{display:table-row}#mtbody .msd td{padding:0;background:color-mix(in srgb,var(--acc) 7%,var(--sh))}.msd>td>div{position:sticky;left:0;box-sizing:border-box;width:calc(100vw - 10px);padding:4px 10px 8px;font-size:13px;line-height:1.35}
   /* Clash report on a phone: the opened row is as wide as the screen; the card over the 3D view fills the lower edge, the walking stick stands above it */
-  #clbody table{width:800px}#clbody col.cm{width:190px}#clbody col.ck{width:84px}#clbody col.cs{width:86px}#clbody col.ca{width:104px}#clbody col.cd{width:112px}#clbody .mr.op .c{white-space:normal}#clf{overflow-x:auto;scrollbar-width:none}#clr .mf{flex:1 0 auto;padding:0 6px}
+  #clbody table{width:800px}#clbody col.cm{width:190px}#clbody col.ck{width:84px}#clbody col.cs{width:86px}#clbody col.ca{width:104px}#clbody col.cd{width:112px}#clbody .mr.op .c{white-space:normal}#clr #clpdf{height:36px}#clpdf i{display:none}#clf{overflow-x:auto;scrollbar-width:none}#clr .mf{flex:1 0 auto;padding:0 6px}
   #clbody .cld>td>div{max-width:none;width:100cqw;padding:5px 10px 10px;font-size:14px}#clbody .cld li{padding:0}#clbody .cld li .ml{padding:6px 0}#clr .clb{gap:6px}#clr .clb button{min-height:36px;padding:3px 11px 3px 8px;font-size:13.5px}
   #clp{left:4px;right:4px;bottom:4px;width:auto;max-width:none;transform:none;padding:5px 6px 5px 9px}body.clpv{--clu:calc(var(--clh,80px) + 2px)}body.clpv :is(#wkj,#wkv,#wkh){margin-bottom:var(--clu)}body.clpv.wlk .zb{max-height:calc(100% - 142px - var(--clu))}#clp button{height:34px;min-width:34px}#clp [data-a=x]{height:28px}
   .msd b{display:block;margin-top:6px;font-size:11px;font-weight:600;color:var(--mute)}.msd :is(.ml,.mo){display:block;padding:7px 0;border-bottom:1px solid var(--gl)}.msd .mln{display:inline}.msd .cp{display:none}
@@ -968,7 +969,7 @@ function dataOpen(on,p){if(p){dataP=p;try{localStorage.setItem('gpp-data',p);}ca
 /* Clash report (clash.js, clash.enc): loaded when it is opened. A place of a point is shown in 3D on the layer with everything, from above, or, inside a building, as somebody standing in front of it sees it */
 let CLR=null,clrP=null,pinTo=null;
 function clashOpen(){if(CLR)return CLR.load();
-  clrP=clrP||import('./clash.js?v='+(CFG.dataVersion||1)).then(m=>{CLR=m.create({DSW,esc,loadEnc,openDrawing,go:clashGo,unpin:clashOff,back(){document.querySelector('.tabs [data-tab="data"]').click();dataOpen(true,'clash');}});dataOpen(document.body.classList.contains('clashv'));}).catch(e=>{clrP=null;const b=$('clbody');if(b)b.innerHTML='<p class="mtn">The clash report could not be loaded. Please check the connection and open it again.</p>';console.warn('clash report',e);});}
+  clrP=clrP||import('./clash.js?v='+(CFG.dataVersion||1)).then(m=>{CLR=m.create({DSW,esc,loadEnc,openDrawing,pdf:{doc:pdfDoc,head:pdfHead,save:saveFile},go:clashGo,unpin:clashOff,back(){document.querySelector('.tabs [data-tab="data"]').click();dataOpen(true,'clash');}});dataOpen(document.body.classList.contains('clashv'));}).catch(e=>{clrP=null;const b=$('clbody');if(b)b.innerHTML='<p class="mtn">The clash report could not be loaded. Please check the connection and open it again.</p>';console.warn('clash report',e);});}
 function clashGo(q){desel();if(document.body.classList.contains('no3d')){const m=Math.max(24,q.m)/2;planTo={e0:q.p[0]-m,e1:q.p[0]+m,n0:q.p[1]-m,n1:q.p[1]+m};document.querySelector('.tabs button[data-tab="map"]').click();return;}
   const l=document.querySelector('#lyr .on');clashWas=clashWas||{l:l&&l.dataset.l,r:document.body.classList.contains('realv')};if(!document.body.classList.contains('allv'))document.querySelector('#lyr [data-l="all"]').click();
   if(g3&&v3())return pinGo(q);pinTo=q;document.querySelector('.tabs button[data-tab="3d"]').click();}
@@ -2238,9 +2239,22 @@ function repGroups(rows){const U=new Map();for(const it of rows){const u=unitOf(
 let rptLogo=null;
 /* the PDF library (130 KB) is fetched when the Report tab is opened, not at the start */
 let pdfP=null;const pdfLib=()=>window.jspdf?Promise.resolve():pdfP||(pdfP=new Promise((ok,no)=>{const e=document.createElement('script');e.src='vendor/jspdf.umd.min.js';e.onload=ok;e.onerror=()=>{pdfP=null;e.remove();no(new Error('the PDF library could not be loaded, check the connection'));};document.head.appendChild(e);}));
+/* an empty A4 document, and the header and footer of the template on all its pages; used by the daily report and the clash report (clashpdf.js) */
+async function pdfDoc(opt){await pdfLib();if(!rptLogo){try{rptLogo=JSON.parse(await loadEnc('rpt'));}catch(_){rptLogo={};}}return new window.jspdf.jsPDF({unit:'mm',format:'a4',...opt});}
+/* compact header (Ammar, 22 Dec): logos, company, project and report title, then one row with Revision, Rev. Date and Page; document number, step, type, system, discipline, phase and class removed. a, b = the first two cells of that row, [label, value] */
+function pdfHead(doc,title,a,b){
+  const pages=doc.getNumberOfPages(),X0=12,x5=198.5,x1=X0+45,x3=x5-51.5,Y0=10,Y1=31,Y2=36,cw=(x5-X0)/3;
+  const cell=(k,v,x,yy)=>{doc.setFont('helvetica','normal');doc.setFontSize(8);doc.text(k,x+1.5,yy);doc.setFont('helvetica','bold');doc.text(v,x+1.5+doc.getTextWidth(k+' ')*1,yy);};
+  for(let i=1;i<=pages;i++){doc.setPage(i);doc.setDrawColor(0);doc.setTextColor(0);doc.setLineWidth(.35);doc.rect(X0,Y0,x5-X0,Y2-Y0);doc.setLineWidth(.2);
+    doc.line(X0,Y1,x5,Y1);doc.line(x1,Y0,x1,Y1);doc.line(x3,Y0,x3,Y1);doc.line(X0+cw,Y1,X0+cw,Y2);doc.line(X0+2*cw,Y1,X0+2*cw,Y2);
+    try{if(rptLogo.a)doc.addImage(rptLogo.a,'PNG',X0+(45-19)/2,Y0+1,19,19);if(rptLogo.b)doc.addImage(rptLogo.b,'PNG',x3+(x5-x3-31)/2,Y0+.8,31,19.5);}catch(_){}
+    const cx=(x1+x3)/2;doc.setFont('helvetica','normal');doc.setFontSize(11);doc.text('TotalEnergies EP Ratawi Hub · TEPRH',cx,Y0+6,{align:'center'});
+    doc.setFont('helvetica','bold');doc.setFontSize(11);doc.text('GMP PROJECT',cx,Y0+12,{align:'center'});doc.text(title,cx,Y0+17.2,{align:'center'});
+    cell(...a,X0,Y1+3.5);cell(...b,X0+cw,Y1+3.5);cell('Page:',i+' of '+pages,X0+2*cw,Y1+3.5);
+    doc.setFont('helvetica','normal');doc.setFontSize(6.5);doc.text('This document is the property of TOTALENERGIES. It must not be stored, reproduced or disclosed to others without written authorisation from the COMPANY.',105,290,{align:'center'});}
+}
 async function makePdf(d){
-  await pdfLib();const{jsPDF}=window.jspdf;const doc=new jsPDF({unit:'mm',format:'a4'});const L=17.5,R=192.5,CW=R-L,TOP=42,BOT=283;let y=TOP;
-  if(!rptLogo){try{rptLogo=JSON.parse(await loadEnc('rpt'));}catch(_){rptLogo={};}}
+  const doc=await pdfDoc();const L=17.5,R=192.5,CW=R-L,TOP=42,BOT=283;let y=TOP;
   const{rows,touched,ph}=repData(d);
   const dt=new Date(d+'T00:00'),mon=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'],rd=String(dt.getDate()).padStart(2,'0')+'-'+mon[dt.getMonth()]+'-'+dt.getFullYear();
   const need=h=>{if(y+h>BOT){doc.addPage();y=TOP;}};
@@ -2279,16 +2293,7 @@ async function makePdf(d){
     }
     const off=offList(A);if(off.length)nowork('No work:',off.join('; ')+'.');
     y+=4;}
-  /* compact header (Ammar, 22 Dec): logos, company, project and report title, then one row with Revision, Rev. Date and Page; document number, step, type, system, discipline, phase and class removed */
-  const pages=doc.getNumberOfPages(),X0=12,x5=198.5,x1=X0+45,x3=x5-51.5,Y0=10,Y1=31,Y2=36,cw=(x5-X0)/3;
-  const cell=(k,v,x,yy)=>{doc.setFont('helvetica','normal');doc.setFontSize(8);doc.text(k,x+1.5,yy);doc.setFont('helvetica','bold');doc.text(v,x+1.5+doc.getTextWidth(k+' ')*1,yy);};
-  for(let i=1;i<=pages;i++){doc.setPage(i);doc.setDrawColor(0);doc.setTextColor(0);doc.setLineWidth(.35);doc.rect(X0,Y0,x5-X0,Y2-Y0);doc.setLineWidth(.2);
-    doc.line(X0,Y1,x5,Y1);doc.line(x1,Y0,x1,Y1);doc.line(x3,Y0,x3,Y1);doc.line(X0+cw,Y1,X0+cw,Y2);doc.line(X0+2*cw,Y1,X0+2*cw,Y2);
-    try{if(rptLogo.a)doc.addImage(rptLogo.a,'PNG',X0+(45-19)/2,Y0+1,19,19);if(rptLogo.b)doc.addImage(rptLogo.b,'PNG',x3+(x5-x3-31)/2,Y0+.8,31,19.5);}catch(_){}
-    const cx=(x1+x3)/2;doc.setFont('helvetica','normal');doc.setFontSize(11);doc.text('TotalEnergies EP Ratawi Hub · TEPRH',cx,Y0+6,{align:'center'});
-    doc.setFont('helvetica','bold');doc.setFontSize(11);doc.text('GMP PROJECT',cx,Y0+12,{align:'center'});doc.text('GPP DAILY PROGRESS REPORT',cx,Y0+17.2,{align:'center'});
-    cell('Revision:','00',X0,Y1+3.5);cell('Rev. Date:',rd,X0+cw,Y1+3.5);cell('Page:',i+' of '+pages,X0+2*cw,Y1+3.5);
-    doc.setFont('helvetica','normal');doc.setFontSize(6.5);doc.text('This document is the property of TOTALENERGIES. It must not be stored, reproduced or disclosed to others without written authorisation from the COMPANY.',105,290,{align:'center'});}
+  pdfHead(doc,'GPP DAILY PROGRESS REPORT',['Revision:','00'],['Rev. Date:',rd]);
   saveFile(new Blob([doc.output('arraybuffer')],{type:'application/octet-stream'}),`GPP-daily-report-${d}.pdf`);
 }
 /* ---- WhatsApp share (Ammar, 22 Dec). The share sheet only opens straight from a tap, so the tap on the WhatsApp button opens a panel that prepares everything first, and the panel's own button does the sharing. WhatsApp may drop the caption when several photos are shared, so the report also goes as the first image and every photo carries its own label. ---- */

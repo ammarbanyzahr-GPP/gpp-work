@@ -1,28 +1,32 @@
 /* Design review, the page tab "Design" of the admin (Ammar 25 Dec: "look for similar clashes and make a new tab under data for clash detection report";
    26 Dec: "lets call it design review rather than clash report, make it visible to me only", "the design review will have its own tab called design").
    One row per point. A tap opens the row: what is wrong, what to ask the designer, the drawings and the places. "Go there" shows the place in the walkthrough. The sheet can stand in a window of its own beside the app.
-   The points come from review.enc, which has its own key, given to the admin only (index.html reviewData, cloudflare/review-worker.js): {d: date, D: {drawing: [document no., revision, file, name]}, R: [[no., unit, location, title, what, ask, [[drawing, sheets...]], [[[building or '', room or area or '', affected items], E, N, EL, from, metres, eye level or 0, [elements in blue, elements in orange]]], how the model shows it]]}.
+   The points come from review.enc, which has its own key, given to the admin only (index.html reviewData, cloudflare/review-worker.js): {d: date, D: {drawing: [document no., revision, file, name]}, R: [[no., unit, location, title, what, ask, [[drawing, sheets...]], [[[building or '', room or area or '', affected items], E, N, EL, from, metres, eye level or 0, [elements in blue, elements in orange]]], how the model shows it, [buildings and units it also concerns, without a place there]]]}.
    from = the bearing on which the walker stands, metres from the place; as a text ('' or '90') the place is buried or on a roof: the walker stands above it, and it can also be seen from above, metres across.
    Ammar 26 Dec: "remove the coordinates from the clash report, the location reference is the name of the building and the name of the room, and the tag of the effected item". The coordinates of a place only move the 3D view, they are never shown.
+   Ammar 26 Dec: "allow me to export the design review report per building": the PDF button asks what to save. A point belongs to every building of Unit 01 and every other unit in which it has a place (at), so it is in the PDF of each of them.
    A number is never given to another point: the numbers are quoted in letters. The sheet looks like Materials (same styles in index.html). This repository is public: nothing about the points themselves in its files, comments or change texts. */
 const HEAD = [['t', 'Point', ''], ['l', 'Room', 'g'], ['i', 'Item', ''], ['d', 'Drawings', 'd'], ['w', 'What is wrong', '']], N = HEAD.length + 2;
 
 export function create(o) {   // o: esc, data() = the text of review.enc, openDrawing, pdf {doc, head, save} = the PDF page of the project, go(place) = shows a place in 3D, back() = returns to this sheet, to3d() = opens the 3D tab, unpin(), key = GPPKey
   const s = document.getElementById('clr'), { esc } = o, $ = id => s.querySelector('#' + id);   // made by index.html, which shows "Loading" until this file is here. Its things are looked for in it, because it can stand in another window
-  let DR = {}, R = [], G = [], day = '', got = null, q = '', pin = null; const F = { g: '', d: '' }, S = { k: '', d: 1 }, open = new Set(), shut = new Set();
+  let DR = {}, R = [], G = [], B = [], day = '', got = null, q = '', pin = null; const F = { g: '', d: '' }, S = { k: '', d: 1 }, open = new Set(), shut = new Set();
   const opt = (v, l) => '<option value="' + esc(v) + '">' + esc(l) + '</option>', place = r => (r.u ? 'Unit ' + r.u + ' · ' : '') + r.b, uniq = a => [...new Set(a)].join('; '),
     /* the reference of a place: building (outside the buildings of Unit 01 the unit and its area), room */ area = r => r.u && r.u !== '01' ? 'Unit ' + r.u + ', ' + (r.b === 'Underground works' ? 'underground works' : r.b) : r.b, where = (r, p) => (p[0][0] || area(r)) + (p[0][1] ? ', ' + p[0][1].replace(/^(Outside|Roofs?|Road|Limit|Between|Under|At|South|North|Tank)\b/, t => t.toLowerCase()) : ''), doc = d => { const x = DR[d[0]]; return x[0] + (x[1] ? ' rev ' + x[1] : '') + (d.length > 1 ? ', sheet ' + d.slice(1).join(', ') : ''); };
 
+  /* the building (Unit 01) or the units a place is in */ const at = (r, p) => { const m = /Units? (\d\d)/.exec(p[0][0]) || (r.u ? /^Limit of Units (\d\d) and (\d\d)/ : /Unit (\d\d)/).exec(p[0][1]); return m ? m.slice(1).map(u => 'Unit ' + u) : [r.u === '01' ? p[0][0] || r.b : 'Unit ' + r.u]; };
+  const units = b => /^Unit \d\d$/.test(b), groups = () => [['Unit 01, by building', B.filter(b => !units(b))], ['Other units', B.filter(units)]].map(([l, a]) => '<optgroup label="' + l + '">' + a.map(b => opt(b, b + ' (' + R.filter(r => r.at.has(b)).length + ')')).join('') + '</optgroup>').join('');
+
   /* ----- the sheet ----- */
-  s.innerHTML = '<div id="clbar"><b>Design review</b><input id="clq" type="search" placeholder="Search" autocomplete="off" aria-label="Search the design review"><span id="cln" role="status"></span><button type="button" id="clx" hidden></button><button type="button" id="clpop" title="Open the design review in a window of its own, beside the app" hidden></button><button type="button" id="clpdf" title="Save the points shown here as a PDF file" disabled></button></div><div id="clbody" tabindex="0" aria-label="Design review"><p class="mtn">Loading…</p></div>';
+  s.innerHTML = '<div id="clbar"><b>Design review</b><input id="clq" type="search" placeholder="Search" autocomplete="off" aria-label="Search the design review"><span id="cln" role="status"></span><button type="button" id="clx" hidden></button><button type="button" id="clpop" title="Open the design review in a window of its own, beside the app" hidden></button><span class="clpx"><button type="button" id="clpdf" tabindex="-1" disabled></button><select id="clpdw" title="Save the whole review, or one building, as a PDF file" aria-label="Export PDF" disabled></select></span></div><div id="clbody" tabindex="0" aria-label="Design review"><p class="mtn">Loading…</p></div>';
   const box = $('clbody');
   function load() { return got || (got = o.data().then(t => { const J = JSON.parse(t); DR = J.D; day = J.d;
-    R = J.R.map(a => { const r = { n: a[0], u: a[1], b: a[2], t: a[3], w: a[4], ask: a[5], d: a[6], pl: a[7], m: a[8] }; r.g = place(r); r.l = uniq(r.pl.map(p => p[0][1] || p[0][0] || r.b)); r.i = uniq(r.pl.map(p => p[0][2]));
+    R = J.R.map(a => { const r = { n: a[0], u: a[1], b: a[2], t: a[3], w: a[4], ask: a[5], d: a[6], pl: a[7], m: a[8] }; r.at = new Set([...r.pl.flatMap(p => at(r, p)), ...a[9] || []]); r.g = place(r); r.l = uniq(r.pl.map(p => p[0][1] || p[0][0] || r.b)); r.i = uniq(r.pl.map(p => p[0][2]));
       r.q = [r.n, r.g, r.t, r.w, r.ask, r.m, ...r.pl.map(p => where(r, p) + ' ' + p[0][2]), ...r.d.map(d => DR[d[0]][0] + ' ' + DR[d[0]][3])].join(' ').toLowerCase(); return r; });
     const U = {}; for (const r of R) U[r.g] = r.u === '' ? 99 : r.u === '00' ? 98 : +r.u;   // groups in the order of the units, site-wide and several units last
-    G = Object.keys(U).sort((a, b) => U[a] - U[b]); table(); draw(); $('clpdf').disabled = false; }).catch(e => { got = null; box.innerHTML = '<p class="mtn">The design review could not be loaded. Please check the connection and open it again.</p>'; console.warn('design review', e); })); }
+    G = Object.keys(U).sort((a, b) => U[a] - U[b]); B = [...new Set(R.flatMap(r => [...r.at]))].sort((a, b) => units(a) - units(b) || a.localeCompare(b, 'en', { numeric: true })); table(); draw(); }).catch(e => { got = null; box.innerHTML = '<p class="mtn">The design review could not be loaded. Please check the connection and open it again.</p>'; console.warn('design review', e); })); }
   const note = () => 'Points found by laying the drawings over each other, checked on the drawings (revisions in the folder on ' + new Date(day + 'T12:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }) + '). The 3D model shows every element where its own drawing puts it, so the points can be seen there. The foundation drawings ask that a clash with existing services is reported to the Company before work starts. Early Works are left out.';
-  function table() { const ds = [...new Set(R.flatMap(r => r.d.map(d => d[0])))].sort((a, b) => a.localeCompare(b, 'en', { numeric: true })), L = { g: opt('', 'All places') + G.map(g => opt(g, g)).join(''), d: opt('', 'All drawings') + ds.map(d => opt(d, d + ' ' + DR[d][3])).join('') };
+  function table() { const ds = [...new Set(R.flatMap(r => r.d.map(d => d[0])))].sort((a, b) => a.localeCompare(b, 'en', { numeric: true })), L = { g: opt('', 'All places') + groups(), d: opt('', 'All drawings') + ds.map(d => opt(d, d + ' ' + DR[d][3])).join('') };
     const th = ([k, l, f]) => '<th scope="col"' + (k === 't' ? ' class="cm"' : '') + '><div class="msh"><button type="button" data-k="' + k + '" title="Sort by ' + l.toLowerCase() + '">' + l + '<i></i></button>' + (f ? '<label title="Filter"><select data-v="' + f + '" aria-label="Filter by ' + l.toLowerCase() + '">' + L[f] + '</select></label>' : '') + '</div></th>';
     box.innerHTML = '<table><colgroup><col class="c0"><col class="cw"><col class="cm"><col class="ca"><col class="ci"><col class="cd"><col></colgroup><thead><tr><th class="c0"><button type="button" id="clall"></button></th><th scope="col" class="cw"><span title="Shows the place in the 3D view, in the walkthrough">Walk</span></th>' + HEAD.map(th).join('') + '</tr></thead><tbody id="clrows"></tbody></table><p class="mtn">' + note() + '</p>'; }
   const on = () => !!(q.trim() || F.g || F.d);
@@ -36,14 +40,14 @@ export function create(o) {   // o: esc, data() = the text of review.enc, openDr
       return '<li>' + (x[2] ? b(doc(d.slice(0, 2)), 1) + d.slice(2).map((s, k) => ', ' + b(s, k + 2)).join('') : '<span title="No file in the app">' + esc(doc(d)) + '</span>') + ' ' + esc(x[3]) + '</li>'; }).join('') + '</ul>' +
     '<h4>Location and affected item (press one to go there in the walkthrough)</h4><div class="clb">' + r.pl.map((p, i) => '<button type="button" data-go="' + i + '">' + pinIcon + '<span>' + esc(where(r, p)) + '<b>' + esc(p[0][2]) + '</b></span></button>').join('') + '</div><div class="clb"><button type="button" data-copy="1">Copy as text</button></div></div></td></tr>'; }
   /* the points that the filters leave, in the order of the sheet: by unit and building, or by the column it is sorted by */
-  function list() { const t = q.trim().toLowerCase(), k = S.k, L = R.filter(r => (!F.g || r.g === F.g) && (!F.d || r.d.some(d => d[0] === F.d)) && (!t || t.split(/\s+/).every(w => r.q.includes(w))));
+  function list() { const t = q.trim().toLowerCase(), k = S.k, L = R.filter(r => (!F.g || r.at.has(F.g)) && (!F.d || r.d.some(d => d[0] === F.d)) && (!t || t.split(/\s+/).every(w => r.q.includes(w))));
     if (!k) return G.flatMap(g => L.filter(r => r.g === g)); const v = r => k === 'd' ? nums(r) : r[k];
     return L.sort((x, y) => { const a = v(x), b = v(y); return (typeof a === 'string' ? a.localeCompare(b, 'en', { numeric: true }) : a - b) * S.d || x.n - y.n; }); }
   function draw() { const tb = $('clrows'); if (!tb) return; const f = on(), k = S.k;
     const L = list(); let h = '';
     if (k) h = L.map(row).join('');
     else for (const g of G) { const X = L.filter(r => r.g === g), c = shut.has(g); if (X.length) h += '<tr class="mg"><td colspan="' + N + '"><button type="button" data-g="' + esc(g) + '" aria-expanded="' + !c + '">' + esc(g) + '<i>' + X.length + '</i>' + '</button></td></tr>' + (c ? '' : X.map(row).join('')); }
-    if (!pdfOn) $('clpdf').disabled = !L.length;
+    if (!pdfOn) pdfL(L.length);
     tb.innerHTML = h || '<tr><td class="c0"></td><td colspan="' + (N - 1) + '">Nothing matches.</td></tr>';
     $('cln').textContent = (f ? L.length + ' of ' : '') + R.length + ' points'; $('clx').hidden = !f && !k; $('clx').textContent = f ? 'Clear filters' : 'Clear sort';
     for (const b of box.querySelectorAll('[data-k]')) { const a = b.dataset.k === k; b.querySelector('i').textContent = a ? (S.d > 0 ? '▲' : '▼') : ''; b.closest('th').setAttribute('aria-sort', a ? (S.d > 0 ? 'ascending' : 'descending') : 'none'); }
@@ -53,17 +57,22 @@ export function create(o) {   // o: esc, data() = the text of review.enc, openDr
   function toggle(tr) { const n = +tr.dataset.r, op = !open.has(n); op ? open.add(n) : open.delete(n); tr.classList.toggle('op', op); tr.setAttribute('aria-expanded', op);
     if (op) tr.insertAdjacentHTML('afterend', more(R.find(r => r.n === n))); else if (tr.nextElementSibling && tr.nextElementSibling.classList.contains('cld')) tr.nextElementSibling.remove(); }
 
-  /* ----- the points shown as a PDF file (reviewpdf.js) ----- */
-  let pdfOn = false; const pdfB = $('clpdf'), pdfT = t => { pdfB.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m-4.500-4.500L12 15l4.500-4.500M5 20h14"/></svg><span>' + t + '</span>'; }; pdfT('<i>Export</i> PDF');
-  pdfB.addEventListener('click', async () => { if (pdfOn) return; pdfOn = pdfB.disabled = true; pdfT('Preparing…'); let say = '';
+  /* ----- as a PDF file (reviewpdf.js) ----- */
+  /* The list of what can be saved lies unseen over the button, so the phone shows it its own way: the points shown now (when the sheet is filtered or sorted), all points, one building, one unit */
+  let pdfOn = false; const pdfB = $('clpdf'), pdfW = $('clpdw'), pdfT = t => { pdfB.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m-4.500-4.500L12 15l4.500-4.500M5 20h14"/></svg><span>' + t + '</span>'; }; pdfT('<i>Export</i> PDF');
+  function pdfL(n = list().length) { pdfW.innerHTML = '<option value="" disabled hidden>Export PDF</option>' + ((on() || S.k) && n ? opt('*now', 'Points shown now (' + n + ')') : '') + opt('*all', 'All points (' + R.length + ')') + groups(); pdfW.value = ''; pdfB.disabled = pdfW.disabled = false; }
+  pdfW.addEventListener('change', async () => { const v = pdfW.value; if (pdfOn || !v) return; pdfOn = pdfB.disabled = pdfW.disabled = true; pdfT('Preparing…'); let say = '';
     try { await new Promise(r => setTimeout(r, 30));   // lets the button show its text first
-      const rows = list(), S0 = S.k, now = new Date(), two = v => String(v).padStart(2, '0'), f = [F.g, F.d && 'drawing ' + F.d + ' ' + DR[F.d][3], q.trim() && 'search "' + q.trim() + '"'].filter(Boolean).join(', ');
+      const now = v === '*now', b = now ? F.g : v === '*all' ? '' : v, S0 = now && S.k, rows = now ? list() : G.flatMap(g => R.filter(r => r.g === g && (!b || r.at.has(b)))), d0 = new Date(), two = v => String(v).padStart(2, '0');
+      const f = [b, now && F.d && 'drawing ' + F.d + ' ' + DR[F.d][3], now && q.trim() && 'search "' + q.trim() + '"'].filter(Boolean).join(', ');
       const [M, d] = await Promise.all([import('./reviewpdf.js' + new URL(import.meta.url).search), o.pdf.doc({ compress: true })]);
-      M.reviewPdf(d, { rows, all: R.length, group: r => S0 ? '' : r.g, shown: f, note: note(), doc, where, name: d => DR[d[0]][3] });
-      o.pdf.head(d, 'GPP DESIGN REVIEW', ['Points:', rows.length === R.length ? R.length + '' : rows.length + ' of ' + R.length], ['Date:', two(now.getDate()) + '-' + now.toLocaleDateString('en-GB', { month: 'short' }).slice(0, 3) + '-' + now.getFullYear()]);
-      o.pdf.save(new Blob([d.output('arraybuffer')], { type: 'application/octet-stream' }), 'GPP-design-review-' + now.getFullYear() + '-' + two(now.getMonth() + 1) + '-' + two(now.getDate()) + '.pdf', s.ownerDocument);
+      /* the PDF of one building lists the places there, and names the other buildings and units of the point */
+      const here = r => { const P = b ? r.pl.filter(p => at(r, p).includes(b)) : []; return P.length ? P : r.pl; };
+      M.reviewPdf(d, { rows, all: R.length, group: r => S0 ? '' : r.g, shown: f, note: note(), doc, where, places: here, also: r => b ? [...r.at].filter(x => x !== b).sort((x, y) => B.indexOf(x) - B.indexOf(y)).join(', ') : '', name: d => DR[d[0]][3] });
+      o.pdf.head(d, 'GPP DESIGN REVIEW' + (b ? ' · ' + b.toUpperCase() : ''), ['Points:', rows.length === R.length ? R.length + '' : rows.length + ' of ' + R.length], ['Date:', two(d0.getDate()) + '-' + d0.toLocaleDateString('en-GB', { month: 'short' }).slice(0, 3) + '-' + d0.getFullYear()]);
+      o.pdf.save(new Blob([d.output('arraybuffer')], { type: 'application/octet-stream' }), 'GPP-design-review-' + (b ? b.replace(/[^A-Za-z0-9]+/g, '-') + '-' : '') + d0.getFullYear() + '-' + two(d0.getMonth() + 1) + '-' + two(d0.getDate()) + '.pdf', s.ownerDocument);
     } catch (e) { console.warn('design review PDF', e); say = 'Not made, try again'; }
-    pdfOn = false; pdfB.disabled = !list().length; pdfT(say || '<i>Export</i> PDF'); if (say) setTimeout(() => { if (!pdfOn) pdfT('<i>Export</i> PDF'); }, 4000); });
+    pdfOn = false; pdfL(); pdfT(say || '<i>Export</i> PDF'); if (say) setTimeout(() => { if (!pdfOn) pdfT('<i>Export</i> PDF'); }, 4000); });
 
   $('clq').addEventListener('input', e => { q = e.target.value; filter(); });
   $('clx').addEventListener('click', () => { if (on()) { q = $('clq').value = ''; for (const k in F) F[k] = ''; } else S.k = ''; filter(); });

@@ -3,7 +3,7 @@
    The standard fonts of a PDF hold the Latin letters only (build.py of the report checks its texts for that). */
 const L = 17.5, R = 192.5, CW = R - L, TOP = 42, BOT = 283, X = L + 25, W = R - X - 1.5, FS = 8.8, LH = 3.9;   // mm; X = where the text beside the labels starts
 
-/* x: rows (the points, in their order), all (number of points in the report), group(row) = heading or '' when the points are not grouped, where(row, place) = building and room of a place, shown = the filter in words or '', note, doc(d) = document no., revision and sheets, name(d) = title of the drawing */
+/* x: rows (the points, in their order), all (number of points in the report), group(row) = heading or '' when the points are not grouped, where(row, place) = building and room of a place, places(row) = the places to list, also(row) = the other buildings and units of the point in the PDF of one building, or '', shown = the filter in words or '', note, doc(d) = document no., revision and sheets, name(d) = title of the drawing */
 export function reviewPdf(doc, x) {
   let y = TOP;
   const font = (b, s = FS, c = 0) => { doc.setFont('helvetica', b ? 'bold' : 'normal'); doc.setFontSize(s); Array.isArray(c) ? doc.setTextColor(...c) : doc.setTextColor(c); };
@@ -19,9 +19,9 @@ export function reviewPdf(doc, x) {
     font(true, 9.8); const title = wrap(r.t, CW - 14), part = [], add = (label, lines, h) => part.push({ label, lines, h: h || lines.length * LH }); font(false);
     /* the places: building and room, beside it the tag of the affected item */
     let P, c2; for (const c of [66, 70, 62, 74, 58, 78, 54, 82, 86, 90]) { const T = []; let last = '';   // c = where the tags start: 66 mm, or the next best that takes fewer lines
-      for (const p of r.pl) { const w = x.where(r, p), a = w === last ? [] : wrap(w, c - 3); last = w; font(true); const b = wrap(p[0][2], W - c); font(false); for (let i = 0; i < Math.max(a.length, b.length); i++) T.push([a[i] || '', b[i] || '']); }
+      for (const p of x.places(r)) { const w = x.where(r, p), a = w === last ? [] : wrap(w, c - 3); last = w; font(true); const b = wrap(p[0][2], W - c); font(false); for (let i = 0; i < Math.max(a.length, b.length); i++) T.push([a[i] || '', b[i] || '']); }
       if (!P || T.length < P.length) { P = T; c2 = c; } }
-    add('Location, item', P);
+    add('Location, item', P); const o = x.also(r); if (o) add('Also in', wrap(o, W));
     add('What is wrong', wrap(r.w, W)); add('To raise', wrap(r.ask, W));
     /* a drawing: number, revision and sheets, then its title in grey, on the same line when it fits */
     const D = []; for (const d of r.d) { const a = x.doc(d), b = x.name(d), w = doc.getTextWidth(a) + 3; if (w + doc.getTextWidth(b) <= W) D.push([a, b, w]); else { for (const t of wrap(a, W)) D.push([t]); for (const t of wrap(b, W - 4)) D.push(['', t, 4]); } } add('Drawings', D);

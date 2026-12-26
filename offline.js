@@ -109,7 +109,10 @@
     state:()=>ask({do:'state'}),
     /* called once the plan is on the screen (start() in index.html): the kept version works; and on the first visit the worker starts, after the 3D view had the line for itself */
     ready(){if(!can)return;const hello=()=>ask({do:'hello',t:Date.parse(document.lastModified)||0}).catch(()=>{});if(SW.controller)hello();
-      setTimeout(async()=>{try{const first=!SW.controller;await SW.register('sw.js',{updateViaCache:'none'});await SW.ready;for(let i=0;i<50&&!SW.controller;i++)await new Promise(r=>setTimeout(r,200));if(first&&SW.controller){await keep.update();await hello();}}catch(err){console.warn('offline copy',err);}},SW.controller?3000:8000);},
+      setTimeout(async()=>{try{const first=!SW.controller;
+        /* first visit: only when the page has had all its data files for 6 s. The copy asks for the same files again and for all others, so on a slow line it took the line from the roads and equipment being waited for (26 Dec: at 50 KB/s everything on All layers was there after 168 s instead of 97 s) */
+        const E=window.GPPEnc;if(first&&E)for(let i=0;i<600&&(E.n||performance.now()-E.t<6000);i++)await new Promise(r=>setTimeout(r,1000));
+        await SW.register('sw.js',{updateViaCache:'none'});await SW.ready;for(let i=0;i<50&&!SW.controller;i++)await new Promise(r=>setTimeout(r,200));if(first&&SW.controller){await keep.update();await hello();}}catch(err){console.warn('offline copy',err);}},SW.controller?3000:8000);},
 
     /* ---- 2. sign-in ---- */
     ok:false,/* the browser's database works and somebody is signed in */

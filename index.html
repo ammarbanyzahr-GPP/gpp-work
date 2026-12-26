@@ -2383,7 +2383,7 @@ async function waPhoto(url,lb){const bm=await createImageBitmap(await (await fet
   return waCanvasJpeg(c);}
 /* what the label of a photo says */
 function waLabel(U,E,d){const say=c=>E.sh.filter(a=>a[1]===c&&a[0]).map(a=>a[0]).join(', '),on=say(0),dn=say(1),ln=[];if(on||!dn)ln.push(['#4da3ff',on?'Ongoing: '+on:'Ongoing']);if(dn)ln.push(['#35c46a','Completed: '+dn]);
-  return{top:U.t+' · '+(E.pl||U.nm||'Site'),day:new Date(d+'T00:00').toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'}),kd:E.kd,ln};}
+  return{top:U.t+' · '+(E.pl||U.nm||'Site'),day:new Date(d+'T00:00').toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'}),kd:E.kd+(E.ar?' · '+E.ar:''),ln};}
 function waPanel(){let p=$('wap');if(p)p.remove();p=document.createElement('div');p.id='wap';p.style.cssText='position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.55);display:flex;align-items:flex-end;justify-content:center';
   p.innerHTML='<div style="background:var(--panel);color:var(--ink);width:min(560px,100%);max-height:92vh;overflow:auto;border-radius:16px 16px 0 0;padding:16px;display:flex;flex-direction:column;gap:10px;box-shadow:0 -8px 30px rgba(0,0,0,.4)"><b style="font-size:17px">Send the daily report to WhatsApp</b><div id="waps">Preparing…</div><div id="wapv" style="display:flex;gap:6px;overflow-x:auto"></div><pre id="wapt" style="margin:0;white-space:pre-wrap;font:14px/1.4 system-ui,sans-serif;max-height:40vh;overflow:auto;border-radius:10px;padding:10px 12px;'+(document.documentElement.dataset.theme==='light'?'background:#d9fdd3;color:#111b21':'background:#005c4b;color:#e9edef')+'"></pre>'
     +'<button id="wapa" type="button" disabled style="height:52px;border:0;border-radius:12px;background:#1faa59;color:#fff;font:inherit;font-weight:700;font-size:16px">Share to WhatsApp</button>'
@@ -2714,19 +2714,31 @@ function repShort(it,x,s,p0){const names=stg(it),st=names.map((n,i)=>s3(String(s
   const b3=i=>s3(String((p0||[])[i]??'').trim()),on=[];let dn=-1;st.forEach((v,i)=>{if(v===1)on.push(i);else if(v===2&&b3(i)<2)dn=i;});
   if(on.length)return on.concat(dn>=0?[dn]:[]).map(one);
   k=last();return k<0?[['',0,0]]:[one(k)];}
-/* WhatsApp report (Ammar, 22 Dec): only elements with a photo on the day; entries that read the same within a unit are one entry with their photos together. pl = building or area, '' for what lies straight under the unit */
+/* where in its building an element or group stands, by grid lines ("grids 1-12, A-E"), as its name or description says it; '' when neither names a grid */
+function waArea(it){const nm=String(it.nm||''),cut=t=>t.replace(/, grids? /g,', ').replace(/\)$/,'');if(it.gm&&it.ty!=='AWL'&&/\bgrids?\b/.test(nm))return nm.split(' · ').filter(t=>/\bgrids?\b/.test(t)).pop();
+  let m=/(?:\b(?:between|outside|near) )?\bgrids? .+$/.exec(nm);if(m)return cut(m[0]);
+  m=(it.ty==='SLB'?/\b(grids? [^·(]+?)(?:, (?:open|up) .*)?(?= · |$)/:/(?:^|· |, )((?:between )?grids? [\w.\/]+(?:-[\w.\/]+)?(?: (?:\/|to|and) [\w.]+(?:-[\w.]+)?|, [A-Z](?:-[A-Z]| to [A-Z])?(?!\w))*)/).exec(String(it.info||''));return m?cut(m[1]):'';}
+/* WhatsApp report (Ammar, 22 Dec): only elements with a photo on the day; entries that read the same within a unit are one entry with their photos together. pl = building or area, '' for what lies straight under the unit; ar = the grid area in it.
+   Ammar, 26 Dec ("Plinth beams: formwork" ongoing and "Plinth beams: rebar fixing" completed): "these two statement conflict each other, we need to mention the grid group area to make it clear". So the groups of one kind are told apart by their grid area, foundations too. Elements without one (underground works, rooms) get their name or tag, only where one of them has something ongoing and another something completed */
 function waGroups(d){const{rows,touched,ph}=repData(d),shown=rows.filter(it=>ph.some(q=>q.id===it.id));
-  return repGroups(shown).map(U=>{const m=new Map();for(const G of U.g)for(const E of repEntries(G.rows,d,touched,ph)){const pl=/^(Unit \d\d|Site)$/.test(E.pl)?'':E.pl,k=(pl+'|'+E.kd+'|'+E.sh.map(a=>a[0]+a[1]).join()).toLowerCase();if(!m.has(k))m.set(k,{pl,kd:E.kd,sh:E.sh,mine:[]});m.get(k).mine.push(...E.mine);}
+  return repGroups(shown).map(U=>{const m=new Map(),A=new Map();
+    for(const G of U.g)for(const it of G.rows){const ar=waArea(it),f=d>=FNDJ&&isFdn(it),k=[repPlace(it),f?'Foundations':repType(it),ar].join('|');if(!A.has(k))A.set(k,{ar,one:f&&!!ar,its:[]});A.get(k).its.push(it);}
+    const put=(its,ar)=>{for(const E of repEntries(its,d,touched,ph)){const pl=/^(Unit \d\d|Site)$/.test(E.pl)?'':E.pl,k=[pl,E.kd,ar,E.sh.map(a=>a[0]+a[1]).join()].join('|').toLowerCase();if(!m.has(k))m.set(k,{pl,kd:E.kd,ar,sh:E.sh,mine:[]});m.get(k).mine.push(...E.mine);}};
+    for(const{ar,one,its}of A.values()){const st=one||its.length<2?[]:its.map(it=>repEntries([it],d,touched,ph)[0].sh),has=c=>st.map((a,i)=>a.some(x=>x[1]===c)?i:-1).filter(i=>i>=0),on=has(0),dn=has(1);
+      if(!on.length||!dn.length||on.length===1&&dn.length===1&&on[0]===dn[0]){put(its,ar);continue;}
+      const nm=it=>it.nm&&it.nm!=='whole building'&&!its.some(o=>o!==it&&o.nm===it.nm)?it.nm:it.gm?String(elType(it)).toLowerCase():idT(it);for(const it of its)put([it],ar?ar+', '+idT(it):nm(it));}
     const[t,...nm]=U.t.split(' · ');return{t,nm:nm.join(' · '),e:[...m.values()]};});}
 const waDay=d=>new Date(d+'T00:00').toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
-/* The message (Ammar, 26 Dec: "more visually appealing and better organized and professional"): project and date, then a block per unit; in it each building or area lists what is ongoing first, then what was completed (his order of 23 Dec), one line per kind of element with its activities in construction order.
+/* The message (Ammar, 26 Dec: "more visually appealing and better organized and professional"): project and date, then a block per unit; in it each building or area lists what is ongoing first, then what was completed (his order of 23 Dec), one line per kind of element and grid area with its activities in construction order; areas with the same activities share a line.
    Only *bold* and _italic_ are used, which WhatsApp also shows in a photo caption, and "•" typed as a character instead of its list format. The two symbols are old, short ones (▶️ ✅): newer emoji can arrive as "?" on a computer when the text goes through the wa.me link. */
 function waText(d,groups){const L=['*GPP DAILY PROGRESS REPORT*','TotalEnergies EP Ratawi Hub · GMP Project','_'+waDay(d)+'_'];
   if(!groups.length)L.push('','No photos on this day.');
   for(const U of groups){L.push('','━━━━━━━━━━━━','*'+U.t.toUpperCase()+(U.nm?' – '+U.nm:'')+'*');const P=new Map();
-    for(const E of U.e){if(!P.has(E.pl))P.set(E.pl,[new Map(),new Map()]);for(const[n,c,o]of E.sh){const K=P.get(E.pl)[c];if(!K.has(E.kd))K.set(E.kd,new Map());if(n&&!K.get(E.kd).has(n))K.get(E.kd).set(n,o);}}
+    for(const E of U.e){if(!P.has(E.pl))P.set(E.pl,[new Map(),new Map()]);for(const[n,c,o]of E.sh){const K=P.get(E.pl)[c],k=E.kd+'|'+E.ar;if(!K.has(k))K.set(k,{kd:E.kd,ar:E.ar,A:new Map()});const A=K.get(k).A;if(n&&!A.has(n))A.set(n,o);}}
     for(const[pl,S]of[...P].sort((a,b)=>!!a[0]-!!b[0])){if(pl)L.push('','*'+pl+'*');
-      S.forEach((K,c)=>{if(!K.size)return;L.push(c?'✅ _Completed_':'▶️ _Ongoing_');for(const[kd,A]of K)L.push('• '+kd+(A.size?': '+[...A].sort((a,b)=>a[1]-b[1]).map(a=>a[0]).join(', '):''));});}}
+      S.forEach((K,c)=>{if(!K.size)return;L.push(c?'✅ _Completed_':'▶️ _Ongoing_');const R=new Map();
+        for(const{kd,ar,A}of K.values()){const w=[...A].sort((a,b)=>a[1]-b[1]).map(a=>a[0]).join(', '),k=[kd,w,!!ar].join('|');if(!R.has(k))R.set(k,{kd,w,ar:[]});if(ar)R.get(k).ar.push(ar);}
+        for(const{kd,w,ar}of R.values())L.push('• '+kd+(ar.length?' ('+ar.join('; ')+')':'')+(w?': '+w:''));});}}
   return L.join('\n');}
 /* the message as WhatsApp shows it, for the preview in the panel */
 const waHtml=t=>esc(t).replace(/^\*(.+)\*$/gm,'<b>$1</b>').replace(/(^|\s)_([^_\n]+)_$/gm,'$1<i>$2</i>');

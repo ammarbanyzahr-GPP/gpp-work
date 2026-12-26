@@ -380,6 +380,11 @@ body.clwin{height:100vh;padding:0;overflow:hidden}.clwin #clr{padding:8px}@media
 :is(#clbody,#itbody) .cld ul{margin:0;padding:0;list-style:none}:is(#clbody,#itbody) .cld li{padding:1px 0;color:var(--mute)}:is(#clbody,#itbody) .cld li .ml{padding:0;border:0;background:none;text-align:left;color:var(--lk)}
 .clb{display:flex;flex-wrap:wrap;gap:5px;margin-top:3px}.clb+.clb{margin-top:9px}:is(#clr,#itp) .clb button{display:flex;align-items:center;gap:5px;min-height:26px;padding:2px 9px 2px 6px;border:1px solid var(--gl);border-radius:6px;background:var(--sh);font-size:12.5px;text-align:left}:is(#clr,#itp) .clb button:hover{border-color:var(--acc)}#clbody .clb span b{font-size:inherit}:is(#clr,#itp) .clb [data-copy]{padding-left:9px}
 .clb svg{flex:none;width:15px;height:15px;fill:none;stroke:light-dark(#dc2626,#f87171);stroke-width:2}
+/* the pictures of the drawings in an opened row, side by side where there is room; #clbig = one of them large, over the page */
+.clpc{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(330px,100%),1fr));gap:8px 10px;align-items:start;margin:8px 0 2px}.clpc figure{margin:0;min-width:0}.clpc figcaption{padding:2px 1px 0;font-size:12px;line-height:1.35;color:var(--mute)}.clpc figcaption span{color:var(--ink)}
+#clr .clpc button{display:block;width:100%;padding:0;border:1px solid var(--gl);border-radius:6px;background:#fff;overflow:hidden;cursor:zoom-in}#clr .clpc button:hover{border-color:var(--acc)}.clpc img{display:block;width:100%;height:auto}.clpc img:not([src]){visibility:hidden}.clpc.no::before{content:"The pictures could not be loaded. Close and open the point to try again.";grid-column:1/-1;font-size:12.5px;color:var(--mute)}.clpc.no figure{display:none}
+#clbig{position:fixed;inset:0;z-index:55;display:flex;flex-direction:column;background:rgba(6,10,20,.94);color:#fff}#clbig .cbb{display:flex;align-items:center;gap:6px;flex:none;padding:6px 8px 6px 12px}#clbig .cbb span{flex:1;min-width:0;font-size:13px;line-height:1.3}#clbig .cbb i{font-style:normal;font-size:12.5px;white-space:nowrap}#clbig .cbb button{flex:none;min-width:36px;height:36px;padding:0 10px;border:1px solid rgba(255,255,255,.35);border-radius:8px;background:none;color:#fff;font:inherit;font-size:13px;white-space:nowrap}#clbig .cbb button:hover{border-color:#fff}
+#clbig .cbi{flex:1;min-height:0;display:flex;overflow:auto;overscroll-behavior:contain}#clbig img{display:block;flex:none;margin:auto;background:#fff;cursor:zoom-in}#clbig .full img{cursor:zoom-out}
 /* ITPs (itp.js): the same sheet; an opened row lists the checklists of the plan with their pages */
 #itbody table{min-width:960px}#itbody col.cm{width:25%}#itbody col.ci{width:112px}#itbody col.cr{width:52px}#itbody col.cb{width:172px}#itbody col.ce{width:98px}
 #itbody .mr.op td:not(.cm) .c{white-space:nowrap}#itbody .mr.op .cm .c{font-weight:700}#itbody .itm{margin-top:4px;font-size:12.5px;color:var(--mute)}#itp .clb svg{stroke:currentColor}
@@ -656,7 +661,7 @@ body.allv svg.near .lab.t-FND:not(.pb){display:inline!important;fill:light-dark(
   /* ITPs on a phone: title, document, revision and vendor fit the width, the rest is a swipe away or in the opened row */
   #itbody table{width:820px}#itbody col.cm{width:166px}#itbody col.ci{width:94px}#itbody col.cr{width:34px}#itbody col.cb{width:104px}#itbody col.ce{width:88px}#itbody .mr.op td:not(.cm) .c{white-space:normal}#itbody .itc{columns:auto}#itbody .itc .ml{padding:6px 0}#itp .mf{flex:1 1 auto}
   #clbody table{width:840px}#clbody col.cw{width:38px}#clbody col.cm{width:190px}#clbody col.ca{width:150px}#clbody col.ci{width:170px}#clbody col.cd{width:112px}#clbody .cw{left:26px}#clbody .cm{left:64px}#clbody th.cw{padding:8px 4px}#clr .clgo{height:29px;margin:0}.clgo span{display:none}.clgo svg{width:18px;height:18px}#clbody .mr.op .c{white-space:normal}#clr #clpdf{height:36px}#clpdw{font-size:16px}#clpdf i{display:none}
-  :is(#clbody,#itbody) .cld>td>div{max-width:none;width:100cqw;padding:5px 10px 10px;font-size:14px}:is(#clbody,#itbody) .cld li{padding:0}:is(#clbody,#itbody) .cld li .ml{padding:6px 0}:is(#clr,#itp) .clb{gap:6px}:is(#clr,#itp) .clb button{min-height:36px;padding:3px 11px 3px 8px;font-size:13.5px}
+  :is(#clbody,#itbody) .cld>td>div{max-width:none;width:100cqw;padding:5px 10px 10px;font-size:14px}.clpc figcaption{font-size:12.5px}#clbig .cbb{flex-wrap:wrap;justify-content:flex-end;padding:6px 8px}#clbig .cbb span{flex:1 0 100%}:is(#clbody,#itbody) .cld li{padding:0}:is(#clbody,#itbody) .cld li .ml{padding:6px 0}:is(#clr,#itp) .clb{gap:6px}:is(#clr,#itp) .clb button{min-height:36px;padding:3px 11px 3px 8px;font-size:13.5px}
   #clp{left:4px;right:4px;bottom:4px;width:auto;max-width:none;transform:none;padding:5px 6px 5px 9px}body.clpv{--clu:calc(var(--clh,80px) + 2px)}body.clpv :is(#wkj,#wkv,#wkh,#wkd,#wks){margin-bottom:var(--clu)}body.clpv.wlk .zb{max-height:calc(100% - 142px - var(--clu))}#clp button{height:34px;min-width:34px}#clp [data-a=x]{height:28px}
   .msd b{display:block;margin-top:6px;font-size:11px;font-weight:600;color:var(--mute)}.msd :is(.ml,.mo){display:block;padding:7px 0;border-bottom:1px solid var(--gl)}.msd .mln{display:inline}.msd .cp{display:none}
   #todo .rpt{padding:0;border:0;background:none;box-shadow:none}#tdf{margin:6px 0 0}#tdmsg:empty{display:none}
@@ -1008,9 +1013,17 @@ function initDesign(){
 async function reviewKey(again){let k=again?null:rvK||KQ&&KQ.ok&&await KQ.adminKey()||null;if(!k){const session=await sess();if(!session)throw new Error('no connection');const r=await fetch(CFG.reviewBase+'/key',{headers:{authorization:'Bearer '+session.access_token}});if(!r.ok)throw new Error('review key: '+r.status);
     k=await crypto.subtle.importKey('raw',unhex((await r.json()).k),'AES-GCM',false,['decrypt']);if(KQ&&KQ.ok)await KQ.adminKey(k);}return rvK=k;}
 async function reviewData(){const k=await reviewKey();try{return await loadEnc('review',null,k);}catch(err){if(!(err&&err.name==='OperationError'))throw err;return loadEnc('review',null,await reviewKey(true));}/* the key was changed since it was kept */}
+/* the pictures of the drawings (Ammar 26 Dec: "add a snap shot of the drawings highlighting the issue"): one file per point in review-pics/, encrypted with the same key, fetched when the point is opened and then kept on the device, still encrypted. The name of a file changes with its content.
+   They stand in a folder of their own, because the worker keeps the files of the root on every user's device. offline.js deletes them with the key */
+const RPC='gpp-rev-pics';
+async function reviewPic(f){const u='review-pics/'+f+'.enc';let C=null,r=null;try{C=await caches.open(RPC);r=await C.match(u);}catch(_){}
+  if(!r){r=await fetch(u);if(!r.ok)throw new Error(u+': '+r.status);if(C)await C.put(u,r.clone()).catch(()=>{});}
+  try{return await decEnc(new Uint8Array(await r.arrayBuffer()),await reviewKey());}catch(e){if(C)C.delete(u).catch(()=>{});throw e;}}
+/* L = the files of the review of today: the others go */
+async function reviewPicsKeep(L){try{const C=await caches.open(RPC);for(const q of await C.keys())if(!L.has(q.url.replace(/^.*\/|\.enc$/g,'')))await C.delete(q);}catch(_){}}
 function designOpen(){if(RVW)return RVW.load();
   rvP=rvP||import('./review.js?v='+(CFG.dataVersion||1)).then(m=>{const tab=t=>document.querySelector('.tabs button[data-tab="'+t+'"]').click();
-    RVW=m.create({esc,data:reviewData,openDrawing,pdf:{doc:pdfDoc,head:pdfHead,save:saveFile},go:rvGo,unpin:rvOff,back(){tab('design');},to3d(){if(!v3())tab(document.body.classList.contains('no3d')?'map':'3d');},windows:!!window.GPPDesk&&matchMedia('(hover:hover) and (pointer:fine)').matches,key:window.GPPKey});return RVW.load();})
+    RVW=m.create({esc,data:reviewData,pic:reviewPic,picsKeep:reviewPicsKeep,openDrawing,pdf:{doc:pdfDoc,head:pdfHead,save:saveFile},go:rvGo,unpin:rvOff,back(){tab('design');},to3d(){if(!v3())tab(document.body.classList.contains('no3d')?'map':'3d');},windows:!!window.GPPDesk&&matchMedia('(hover:hover) and (pointer:fine)').matches,key:window.GPPKey});return RVW.load();})
   .catch(e=>{rvP=null;const b=$('clbody');if(b)b.innerHTML='<p class="mtn">The design review could not be loaded. Please check the connection and open it again.</p>';console.warn('design review',e);});}
 /* shows a place of a point in 3D, on the layer with everything */
 function rvGo(q){desel();if(document.body.classList.contains('no3d')){const m=Math.max(24,q.m)/2;planTo={e0:q.p[0]-m,e1:q.p[0]+m,n0:q.p[1]-m,n1:q.p[1]+m};document.querySelector('.tabs button[data-tab="map"]').click();return;}
@@ -2353,25 +2366,35 @@ async function makePdf(d){
   pdfHead(doc,'GPP DAILY PROGRESS REPORT',['Revision:','00'],['Rev. Date:',rd]);
   saveFile(new Blob([doc.output('arraybuffer')],{type:'application/octet-stream'}),`GPP-daily-report-${d}.pdf`);
 }
-/* ---- WhatsApp share (Ammar, 22 Dec). The share sheet only opens straight from a tap, so the tap on the WhatsApp button opens a panel that prepares everything first, and the panel's own button does the sharing. WhatsApp may drop the caption when several photos are shared, so the report also goes as the first image and every photo carries its own label. ---- */
+/* ---- WhatsApp share (Ammar, 22 Dec). The share sheet only opens straight from a tap, so the tap on the WhatsApp button opens a panel that prepares everything first, and the panel's own button does the sharing. WhatsApp may drop the caption when several photos are shared, so every photo carries its own label. ---- */
 function waCanvasJpeg(c){return new Promise(r=>c.toBlob(b=>r(b),'image/jpeg',.85));}
-/* a photo with its label on a band along the bottom */
-async function waPhoto(url,label){const bm=await createImageBitmap(await (await fetch(url)).blob()),k=Math.min(1,1280/Math.max(bm.width,bm.height)),c=document.createElement('canvas');c.width=Math.round(bm.width*k);c.height=Math.round(bm.height*k);
-  const x=c.getContext('2d');x.drawImage(bm,0,0,c.width,c.height);const F='system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif',pad=c.width*.02;let fs=Math.round(c.width*.034);x.font='600 '+fs+'px '+F;
-  const lines=[];let cur='';for(const wd of label.split(' ')){const n=cur?cur+' '+wd:wd;if(cur&&x.measureText(n).width>c.width-2*pad){lines.push(cur);cur=wd;}else cur=n;}if(cur)lines.push(cur);const L=lines.slice(0,3),h=L.length*fs*1.25+pad*1.2;
-  x.fillStyle='rgba(0,0,0,.62)';x.fillRect(0,c.height-h,c.width,h);x.fillStyle='#fff';x.textBaseline='alphabetic';L.forEach((l,i)=>x.fillText(l,pad,c.height-h+pad*.6+fs*(1+i*1.25)-fs*.15));
+/* a photo with its label on a band along the bottom: unit and building with the date, the kind of element, then what is ongoing and what was completed */
+async function waPhoto(url,lb){const bm=await createImageBitmap(await (await fetch(url)).blob()),k=Math.min(1,1280/Math.max(bm.width,bm.height)),c=document.createElement('canvas');c.width=Math.round(bm.width*k);c.height=Math.round(bm.height*k);
+  const x=c.getContext('2d');x.drawImage(bm,0,0,c.width,c.height);const fs=Math.max(12,Math.round(Math.min(c.width,c.height)*.034)),pad=Math.round(fs*.9),X=pad+Math.round(fs*.55),R=c.width-pad;
+  const F=(w,z)=>{x.font=w+' '+Math.round(fs*z)+'px system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif';},rows=[];
+  /* text broken into at most n lines of the given width; what is left over ends in … */
+  const wrap=(t,wd,n)=>{const o=[];let cur='';for(const w of t.split(' ')){const j=cur?cur+' '+w:w;if(cur&&x.measureText(j).width>wd){o.push(cur);cur=w;}else cur=j;}o.push(cur);if(o.length>n){o.length=n;while(o[n-1]&&x.measureText(o[n-1]+'…').width>wd)o[n-1]=o[n-1].slice(0,-1);o[n-1]+='…';}return o;};
+  F(600,.78);const dw=x.measureText(lb.day).width;for(const t of wrap(lb.top,R-X-dw-fs,2))rows.push([600,.78,'#b9c8e6',t,0]);
+  F(700,1.12);for(const t of wrap(lb.kd,R-X,2))rows.push([700,1.12,'#fff',t,0]);
+  F(500,.92);const tx=fs*.95;for(const[col,t]of lb.ln)wrap(t,R-X-tx,2).forEach((q,i)=>rows.push([500,.92,'#fff',q,tx,i?'':col]));
+  const h=rows.reduce((a,q)=>a+fs*q[1]*1.32,0)+pad*1.5,y0=c.height-h;
+  x.fillStyle='rgba(11,31,75,.86)';x.fillRect(0,y0,c.width,h);x.fillStyle='#f0a020';x.fillRect(0,y0,Math.round(fs*.3),h);x.textBaseline='middle';let y=y0+pad*.75;
+  rows.forEach(([w,z,col,t,dx,dot],i)=>{const H=fs*z*1.32,m=y+H/2;if(dot){x.fillStyle=dot;x.beginPath();x.arc(X+fs*.3,m,fs*.26,0,7);x.fill();}F(w,z);x.fillStyle=col;x.fillText(t,X+dx,m);if(!i)x.fillText(lb.day,R-dw,m);y+=H;});
   return waCanvasJpeg(c);}
+/* what the label of a photo says */
+function waLabel(U,E,d){const say=c=>E.sh.filter(a=>a[1]===c&&a[0]).map(a=>a[0]).join(', '),on=say(0),dn=say(1),ln=[];if(on||!dn)ln.push(['#4da3ff',on?'Ongoing: '+on:'Ongoing']);if(dn)ln.push(['#35c46a','Completed: '+dn]);
+  return{top:U.t+' · '+(E.pl||U.nm||'Site'),day:new Date(d+'T00:00').toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'}),kd:E.kd,ln};}
 function waPanel(){let p=$('wap');if(p)p.remove();p=document.createElement('div');p.id='wap';p.style.cssText='position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.55);display:flex;align-items:flex-end;justify-content:center';
-  p.innerHTML='<div style="background:var(--panel);color:var(--ink);width:min(560px,100%);max-height:92vh;overflow:auto;border-radius:16px 16px 0 0;padding:16px;display:flex;flex-direction:column;gap:10px;box-shadow:0 -8px 30px rgba(0,0,0,.4)"><b style="font-size:17px">Send the daily report to WhatsApp</b><div id="waps">Preparing…</div><div id="wapv" style="display:flex;gap:6px;overflow-x:auto"></div><pre id="wapt" style="margin:0;white-space:pre-wrap;font:13px/1.4 system-ui,sans-serif;max-height:24vh;overflow:auto;border:1px solid var(--line);border-radius:10px;padding:8px"></pre>'
+  p.innerHTML='<div style="background:var(--panel);color:var(--ink);width:min(560px,100%);max-height:92vh;overflow:auto;border-radius:16px 16px 0 0;padding:16px;display:flex;flex-direction:column;gap:10px;box-shadow:0 -8px 30px rgba(0,0,0,.4)"><b style="font-size:17px">Send the daily report to WhatsApp</b><div id="waps">Preparing…</div><div id="wapv" style="display:flex;gap:6px;overflow-x:auto"></div><pre id="wapt" style="margin:0;white-space:pre-wrap;font:14px/1.4 system-ui,sans-serif;max-height:40vh;overflow:auto;border-radius:10px;padding:10px 12px;'+(document.documentElement.dataset.theme==='light'?'background:#d9fdd3;color:#111b21':'background:#005c4b;color:#e9edef')+'"></pre>'
     +'<button id="wapa" type="button" disabled style="height:52px;border:0;border-radius:12px;background:#1faa59;color:#fff;font:inherit;font-weight:700;font-size:16px">Share to WhatsApp</button>'
     +'<div style="display:flex;gap:8px;flex-wrap:wrap"><a id="wapl" target="_blank" rel="noopener" style="flex:1;text-align:center;line-height:44px;border:1px solid var(--line);border-radius:10px;color:inherit;text-decoration:none">Text only</a><button id="waps2" type="button" style="flex:1;height:46px;border:1px solid var(--line);border-radius:10px;background:transparent;color:inherit;font:inherit">Save images</button><button id="wapx" type="button" style="flex:1;height:46px;border:1px solid var(--line);border-radius:10px;background:transparent;color:inherit;font:inherit">Close</button></div><small id="wapd" style="opacity:.75"></small></div>';
   const shut=()=>{const q=$('wap');if(q)q.remove();backDone('wa');};document.body.appendChild(p);backOpen('wa',shut);p.addEventListener('click',e=>{if(e.target===p)shut();});$('wapx').addEventListener('click',shut);return p;}
 $('rwa').addEventListener('click',async()=>{const d=$('rd').value||today(),p=waPanel(),st=t=>{if($('waps'))$('waps').textContent=t;},MAX=30;let text='',files=[],bad=0,total=0;
   try{if(photos.some(q=>q.d===d&&!purls.has(q.a)))await signPhotos();
     const groups=waGroups(d);
-    text=waText(d,groups);$('wapt').textContent=text;$('wapl').href='https://wa.me/?text='+encodeURIComponent(text);
+    text=waText(d,groups);$('wapt').innerHTML=waHtml(text);$('wapl').href='https://wa.me/?text='+encodeURIComponent(text);
     const add=(b,name)=>{files.push(new File([b],name,{type:'image/jpeg'}));const im=document.createElement('img');im.src=URL.createObjectURL(b);im.style.cssText='height:72px;border-radius:6px;flex:none';$('wapv').appendChild(im);};
-    const list=groups.flatMap(U=>U.e.flatMap(E=>E.mine.map(q=>[q,E.subj.replace(/^Unit \d\d – /,'')+': '+E.sh])));total=list.length;
+    const list=groups.flatMap(U=>U.e.flatMap(E=>E.mine.map(q=>[q,waLabel(U,E,d)])));total=list.length;
     for(const[q,label]of list.slice(0,MAX)){if(!document.body.contains(p))return;st(`Preparing photo ${files.length+1} of ${Math.min(total,MAX)}…`);try{const u=blobUrl(q);if(!u)throw new Error('no link');add(await waPhoto(u,label),`GPP-${d}-${String(files.length+1).padStart(2,'0')}.jpg`);}catch(_){bad++;}}
   }catch(err){st('Could not prepare the report: '+(err&&err.message||'error'));return;}
   if(!document.body.contains(p))return;
@@ -2672,34 +2695,41 @@ function repFdn(a){const A=new Map(),is=(s,i)=>s3(String((s||[])[i]??'').trim())
     const put=(i,k)=>{const n=sn(it,L[i]),j=H.indexOf(L[i]);if(!A.has(n))A.set(n,{n:n.toLowerCase().replace(/\bhdpe\b/,'HDPE'),w:repWork(it,L[i]).replace(/\bthe (footings|foundation)\b(?! area)/g,'the foundations'),o:j<0?i/L.length:j/H.length});A.get(n)[k]=1;};
     L.forEach((n,i)=>{const v=is(s,i);if(v===1)put(i,'on');if(v===2){c=i;if(x&&is(p0,i)<2){put(i,'dn');f=i;}}else all=false;});
     if(f>=0)put(f,'far');if(c>=0)put(c,'last');}
-  const E=[...A.values()].sort((p,q)=>p.o-q.o),on=E.filter(e=>e.on),dn=E.filter(e=>e.dn&&!e.on),old=on.length||dn.length?[]:E.filter(e=>e.last),sh=[...on.map(e=>e.n+' ongoing'),...(old.length?old:dn.filter(e=>e.far)).map(e=>e.n+' completed')];
-  return{txt:old.length&&all?'All works on these elements are completed.':repSay((old.length?old:dn).map(e=>e.w),on.map(e=>e.w))||'Work is ongoing.',sh:sh.join(', ')||'ongoing'};}
+  const E=[...A.values()].sort((p,q)=>p.o-q.o),on=E.filter(e=>e.on),dn=E.filter(e=>e.dn&&!e.on),old=on.length||dn.length?[]:E.filter(e=>e.last),sh=[...on.map(e=>[e.n,0,e.o]),...(old.length?old:dn.filter(e=>e.far)).map(e=>[e.n,1,e.o])];
+  return{txt:old.length&&all?'All works on these elements are completed.':repSay((old.length?old:dn).map(e=>e.w),on.map(e=>e.w))||'Work is ongoing.',sh:sh.length?sh:[['',0,0]]};}
 /* entries of one report group: elements of the same kind, at the same place, with the same work, become one entry with their photos together */
 function repEntries(rows,d,touched,ph){const m=new Map();for(const it of rows){const x=touched.get(it.id),s=x?x.s:stateOn(it,d),p0=x&&x.p?x.p:prevState(it.id,d),mine=ph.filter(p=>p.id===it.id);
-    if(d>=FNDJ&&isFdn(it)){const subj=repPlace(it)+' – Foundations';if(!m.has(subj))m.set(subj,{subj,mine:[],ps:[],fd:[]});const e=m.get(subj);e.fd.push({it,x,s,p0});e.mine.push(...mine);e.ps.push(prog(s));continue;}
-    const subj=repPlace(it)+' – '+repType(it),txt=repNarr(it,x,s,p0),k=subj+'|'+txt;if(!m.has(k))m.set(k,{subj,txt,sh:repShort(it,x,s,p0),mine:[],ps:[]});const e=m.get(k);e.mine.push(...mine);e.ps.push(prog(s));}
+    if(d>=FNDJ&&isFdn(it)){const subj=repPlace(it)+' – Foundations';if(!m.has(subj))m.set(subj,{subj,pl:repPlace(it),kd:'Foundations',mine:[],ps:[],fd:[]});const e=m.get(subj);e.fd.push({it,x,s,p0});e.mine.push(...mine);e.ps.push(prog(s));continue;}
+    const subj=repPlace(it)+' – '+repType(it),txt=repNarr(it,x,s,p0),k=subj+'|'+txt;if(!m.has(k))m.set(k,{subj,pl:repPlace(it),kd:repType(it),txt,sh:repShort(it,x,s,p0),mine:[],ps:[]});const e=m.get(k);e.mine.push(...mine);e.ps.push(prog(s));}
   for(const e of m.values())if(e.fd)Object.assign(e,repFdn(e.fd));
   return[...m.values()].map(e=>({...e,mine:e.mine.sort((a,b)=>a.at-b.at),p:e.ps.reduce((a,b)=>a+b,0)/e.ps.length,txt:e.txt+repNote(e.mine)}));}
-/* the same in a few words, for the WhatsApp message */
+/* the same in a few words, for the WhatsApp message: a list of [activity, 1 when completed / 0 when ongoing, its place in the construction order] */
 function repShort(it,x,s,p0){const names=stg(it),st=names.map((n,i)=>s3(String(s[i]??'').trim())),w=n=>sn(it,n).toLowerCase().replace(/\bhdpe\b/,'HDPE');
   /* only the latest activity (Ammar, 22 Dec): the furthest stage in the construction order that has any progress, as ongoing or completed; earlier stages are not mentioned */
   /* a stage that is ongoing is the latest activity even when a later stage in the list is already complete (parapets list Formwork before Rebar Fixing, on site the rebar came first): the furthest ongoing stage wins, else the furthest complete one */
-  const last=()=>{let o=-1,c=-1;st.forEach((v,i)=>{if(v===1)o=i;else if(v===2)c=i;});return o>=0?o:c;};let k=-1;st.forEach((v,i)=>{if(v>0)k=i;});const one=i=>w(names[i])+(st[i]===2?' completed':' ongoing');
+  const last=()=>{let o=-1,c=-1;st.forEach((v,i)=>{if(v===1)o=i;else if(v===2)c=i;});return o>=0?o:c;};let k=-1;st.forEach((v,i)=>{if(v>0)k=i;});const one=i=>[w(names[i]),st[i]===2?1:0,i/names.length];
   /* a precast valve pit has two independent groups: the latest activity of each, unless backfilling has begun */
-  if(isPC(it)&&k>=0&&names[k]!=='Backfilled'){let c=-1,e=-1;st.forEach((v,i)=>{if(v>0){if(vpc(it,names[i]))c=i;else e=i;}});return[c,e].filter(i=>i>=0).map(one).join(', ');}
+  if(isPC(it)&&k>=0&&names[k]!=='Backfilled'){let c=-1,e=-1;st.forEach((v,i)=>{if(v>0){if(vpc(it,names[i]))c=i;else e=i;}});return[c,e].filter(i=>i>=0).map(one);}
   /* Ammar, 23 Dec: the ongoing activities first, then an activity completed on the report day. The records do not tell a stage marked by hand from one completed automatically with a later stage, so of the stages completed that day only the furthest is named. With neither, the latest activity as before */
   const b3=i=>s3(String((p0||[])[i]??'').trim()),on=[];let dn=-1;st.forEach((v,i)=>{if(v===1)on.push(i);else if(v===2&&b3(i)<2)dn=i;});
-  if(on.length)return on.concat(dn>=0?[dn]:[]).map(one).join(', ');
-  k=last();return k<0?'ongoing':one(k);}
-/* very short plain-text report for a WhatsApp group (Ammar, 22 Dec): date, then one line per entry under its unit */
-/* WhatsApp report (Ammar, 22 Dec): only elements with a photo on the day; entries that read the same within a unit become one line with their photos together */
+  if(on.length)return on.concat(dn>=0?[dn]:[]).map(one);
+  k=last();return k<0?[['',0,0]]:[one(k)];}
+/* WhatsApp report (Ammar, 22 Dec): only elements with a photo on the day; entries that read the same within a unit are one entry with their photos together. pl = building or area, '' for what lies straight under the unit */
 function waGroups(d){const{rows,touched,ph}=repData(d),shown=rows.filter(it=>ph.some(q=>q.id===it.id));
-  return repGroups(shown).map(U=>{const m=new Map();for(const G of U.g)for(const E of repEntries(G.rows,d,touched,ph)){const subj=E.subj.replace(/^Unit \d\d – /,''),k=(subj+'|'+E.sh).toLowerCase();if(!m.has(k))m.set(k,{subj,sh:E.sh,mine:[]});m.get(k).mine.push(...E.mine);}
-    return{t:U.t.split(' · ')[0],e:[...m.values()]};});}
-function waText(d,groups){const dt=new Date(d+'T00:00'),L=['*GPP Daily Progress Report*',dt.toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long',year:'numeric'})];
+  return repGroups(shown).map(U=>{const m=new Map();for(const G of U.g)for(const E of repEntries(G.rows,d,touched,ph)){const pl=/^(Unit \d\d|Site)$/.test(E.pl)?'':E.pl,k=(pl+'|'+E.kd+'|'+E.sh.map(a=>a[0]+a[1]).join()).toLowerCase();if(!m.has(k))m.set(k,{pl,kd:E.kd,sh:E.sh,mine:[]});m.get(k).mine.push(...E.mine);}
+    const[t,...nm]=U.t.split(' · ');return{t,nm:nm.join(' · '),e:[...m.values()]};});}
+const waDay=d=>new Date(d+'T00:00').toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+/* The message (Ammar, 26 Dec: "more visually appealing and better organized and professional"): project and date, then a block per unit; in it each building or area lists what is ongoing first, then what was completed (his order of 23 Dec), one line per kind of element with its activities in construction order.
+   Only *bold* and _italic_ are used, which WhatsApp also shows in a photo caption, and "•" typed as a character instead of its list format. The two symbols are old, short ones (▶️ ✅): newer emoji can arrive as "?" on a computer when the text goes through the wa.me link. */
+function waText(d,groups){const L=['*GPP DAILY PROGRESS REPORT*','TotalEnergies EP Ratawi Hub · GMP Project','_'+waDay(d)+'_'];
   if(!groups.length)L.push('','No photos on this day.');
-  for(const U of groups){L.push('','*'+U.t+'*');for(const E of U.e)L.push('- '+E.subj+': '+E.sh);}
+  for(const U of groups){L.push('','━━━━━━━━━━━━','*'+U.t.toUpperCase()+(U.nm?' – '+U.nm:'')+'*');const P=new Map();
+    for(const E of U.e){if(!P.has(E.pl))P.set(E.pl,[new Map(),new Map()]);for(const[n,c,o]of E.sh){const K=P.get(E.pl)[c];if(!K.has(E.kd))K.set(E.kd,new Map());if(n&&!K.get(E.kd).has(n))K.get(E.kd).set(n,o);}}
+    for(const[pl,S]of[...P].sort((a,b)=>!!a[0]-!!b[0])){if(pl)L.push('','*'+pl+'*');
+      S.forEach((K,c)=>{if(!K.size)return;L.push(c?'✅ _Completed_':'▶️ _Ongoing_');for(const[kd,A]of K)L.push('• '+kd+(A.size?': '+[...A].sort((a,b)=>a[1]-b[1]).map(a=>a[0]).join(', '):''));});}}
   return L.join('\n');}
+/* the message as WhatsApp shows it, for the preview in the panel */
+const waHtml=t=>esc(t).replace(/^\*(.+)\*$/gm,'<b>$1</b>').replace(/(^|\s)_([^_\n]+)_$/gm,'$1<i>$2</i>');
 function repNote(mine){const c=[...new Set(mine.filter(p=>p.c).map(p=>p.c.trim()))].join('; ');return c?' Site note: '+c+(/[.!?]$/.test(c)?'':'.'):'';}
 /* exported reports list the elements with a photo on the day plus every element that has an ongoing stage on that day (Ammar, 22 Dec) */
 function repShown(d,rows,ph){const out=rows.filter(it=>ph.some(q=>q.id===it.id)),have=new Set(out);for(const it of d<today()?items.concat(lgs):items)if(!it.top&&!have.has(it)&&!(frOf(it)&&d<=bday(it.fa)&&!(dayOf.get(it.id)||[]).some(x=>x.d===d))/* up to the day it was split off, the group it was part of tells it */&&stateOn(it,d).some(v=>s3(String(v??'').trim())===1))out.push(it);return out;}

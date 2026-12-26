@@ -28,7 +28,7 @@ const DESIGN = [
   ['CAN-R-01', 294, 0.85], ['CAN-R-03', 408, 0.85], ['CAN-R-04', 267, 0.85], ['CAN-R-05', 308, 0.85], ['CAN-R-06', 315, 0.85], ['CAN-R-07', 750, 0.85], ['CAN-R-08', 513, 0.85], ['CAN-R-09', 517, 0.85], ['CAN-R-10', 475, 0.85], ['CAN-R-11', 517, 0.85], ['CAN-R-12', 196, 0], ['CAN-R-13', 510, 0.85], ['CAN-R-14', 472, 0.85], ['CAN-R-16', 675, 0.85], ['CAN-R-21', 457, 0.85], ['CAN-R-22', 213, 0.85], ['CAN-R-23', 215, 0.85], ['CAN-R-24', 216, 0.85], ['CAN-R-02', 227, 0], ['CAN-R-30', 219, 0], ['CAN-R-15', 222, 0], ['CAN-R-26', 272, 0], ['CAN-R-18', 228, 0], ['CAN-R-20', 342, 0], ['CAN-R-19', 332, 0], ['CAN-R-27', 245, 0], ['CAN-R-28', 258, 0], ['CAN-R-17', 246, 0.85], ['CAN-R-25', 203, 0.85], ['CAN-R-29', 256, 0.85],
   ['TEL-R-01', 302, 0.85]];
 const MF = 0.8, RHO = [0.7, 0.5, 0.2];                                      // maintenance factor; ceiling, walls, floor
-const LM = { panel: 123, panels: 123, down: 118, batten: 141, highbay: 155, flood: 155, bulk: 118, wlight: 141 };   // lumen per watt. The drawings print the watts only: these values are worked back from the 23 rooms of DESIGN (they agree within about 10 percent per kind); bulkhead as the down light, wall light as the linear light
+const LM = { panel: 123, panels: 123, down: 118, batten: 141, highbay: 155, flood: 155, bulk: 118, wlight: 141, street: 121 };   // lumen per watt. The drawings print the watts only: these values are worked back from the 23 rooms of DESIGN (they agree within about 10 percent per kind); bulkhead as the down light, wall light as the linear light, street light as the 10 m pole of 140035 (110.6 W, 13,345 lm)
 const DIM = 90;                                                             // lux in rooms where no fixture is drawn, and over the false ceilings: enough to see them
 const EVEN = 400;                                                           // lux in a building for which there is no lighting drawing
 // daylight, at noon in the default light: lux of the sky on the ground and of the sun across its beam; what the ground outside throws back; share that glass and frame let through
@@ -46,6 +46,7 @@ export function sources(t, p) {
     case 'batten': return [-0.4, 0, 0.4].map(s => o(0, 0, DN, 1, 0.12, 1 / 3, s));
     case 'highbay': return [o(0, 0, DN, 2, 0)];
     case 'flood': return [o(0.25, -0.12, [fe * 0.82, -0.572, fs * 0.82], 2, 0)];           // looks down by 35 degrees
+    case 'street': return [o(1.25, t[3] / 1000, [fe * 0.17, -0.985, fs * 0.17], 1, 0)];           // the head is turned up by 10 degrees
     case 'wlight': return [o(0.12, -0.04, [fe * 0.45, -0.893, fs * 0.45], 1, 0.2)];
     case 'bulk': return [(t[7] || [])[0] ? o(0, -0.12, DN, 1, 0.1) : o(0.14, 0, [fe, 0, fs], 1, 0.2)]; }
   return []; }

@@ -3,6 +3,7 @@
 // realisic light simulation that cause the app to crash". So this is made to cost the graphics chip next to nothing:
 //  - The light is worked out ONCE, by the processor, a few milliseconds at a time, and kept in small flat pictures (8 bit): uLi for the rooms (20 cm cells, laid out like the room map uMap of m3dreal.js), uLo and uLp for outside (1 m cells).
 //    The shaders only look it up, once or twice for each point (roomL and yard in m3dreal.js). No loop over lamps, no 3D pictures, no light thrown back step by step, no daylight, nothing drawn again while the view stands still.
+//  - A light that is switched off (D.off of dis.js, Ammar 26 Dec: "allow me to switch lights on and off using the related switch") is taken out of the numbers that are kept for its building, and its room is written again (relight in solve): some 50 ms of the processor, once.
 //  - If the graphics stop while this light is shown, it is left out on that device from then on (guard, below).
 // It comes from the fixtures in dis.enc, so a fixture that is added or moved there changes the light by itself. A new kind needs a line in LM (lumens per watt) and in sources(); one that stands on a platform also in ABOVE.
 //
@@ -79,28 +80,35 @@ export function* solve(v) {
   // in sight: no wall between the light and a cell, nor an upper floor that the light stands over
   function sees(ax, ay, az, bx, bz) { const dx = bx - ax, dz = bz - az, L = Math.hypot(dx, dz), n = Math.ceil(L / 0.11); let free = false; for (let i = 1; i < n; i++) { const t = i / n, c = Math.floor((az + dz * t) / C) * W + Math.floor((ax + dx * t) / C); if (sb && sb[c] && ay > sb[c] && ay * (1 - t) + t > sb[c]) return false; if (!blk[c]) { free = true; continue; } if (free || t * L > 0.4) return false; } return true; }
   const up = new Float32Array(N), side = new Float32Array(N), vx = new Float32Array(N), vz = new Float32Array(N);
-  for (const l of v.L) { const ax = l[0] - m.x0, az = l[2] + m.y0, ay = l[1], a = at(ax, az); if (a < 0) { v.lost = (v.lost || 0) + 1; continue; } if (st) { const c = Math.min(m.h - 1, ((a / nx) | 0) * 2) * W + (a % nx) * 2; if (st[c] && ay > st[c]) continue; } /* it stands on an upper floor that has no map */ const r = R[id[a]], P = l[6] * MF, nn = l[7], kn = P * (1 - l[8]) * (nn + 1) / (2 * Math.PI), ku = P * l[8] / (4 * Math.PI), rad = Math.max(6, Math.min(26, Math.sqrt((kn + ku) / 0.5))), h = r.want ? r.want.h : 0.85; r.lm += P; r.any = true; r.hi = Math.max(r.hi || 0, ay);
+  // light l added to the cells that it reaches (sg 1), or taken away again (-1); gives its room
+  function* shine(l, sg) { const ax = l[0] - m.x0, az = l[2] + m.y0, ay = l[1], a = at(ax, az); if (a < 0) { v.lost = (v.lost || 0) + 1; return null; } if (st) { const c = Math.min(m.h - 1, ((a / nx) | 0) * 2) * W + (a % nx) * 2; if (st[c] && ay > st[c]) return null; } /* it stands on an upper floor that has no map */ const r = R[id[a]], P = l[6] * MF * sg, nn = l[7], kn = P * (1 - l[8]) * (nn + 1) / (2 * Math.PI), ku = P * l[8] / (4 * Math.PI), rad = Math.max(6, Math.min(26, Math.sqrt(Math.abs(kn + ku) / 0.5))), h = r.want ? r.want.h : 0.85; r.lm += P; r.on = (r.on || 0) + sg; r.any = true; r.hi = Math.max(r.hi || 0, ay);
     const g = r.cells.length > 9000 ? 2 : 1, i0 = Math.max(0, Math.floor((ax - rad) / HX / g)), i1 = Math.min(Math.ceil(nx / g) - 1, Math.floor((ax + rad) / HX / g)), j0 = Math.max(0, Math.floor((az - rad) / HX / g)), j1 = Math.min(Math.ceil(nz / g) - 1, Math.floor((az + rad) / HX / g));   // in a hall one look for 2 x 2 cells
     for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { let q = -1; for (let d = 0; d < g && q < 0; d++) for (let e = 0; e < g; e++) { const x = i * g + e, z = j * g + d; if (x < nx && z < nz && id[z * nx + x] === id[a]) { q = z * nx + x; break; } } if (q < 0) continue; const ex = ax - (i + 0.5) * g * HX, ez = az - (j + 0.5) * g * HX; if (ex * ex + ez * ez > rad * rad) continue; work += 1 + Math.hypot(ex, ez); if (!sees(ax, ay, az, ((q % nx) + 0.5) * HX, (((q / nx) | 0) + 0.5) * HX)) continue;
       for (let d = 0; d < g; d++) for (let e = 0; e < g; e++) { const cx = i * g + e, cz = j * g + d, c = cz * nx + cx; if (cx >= nx || cz >= nz || id[c] !== id[a]) continue; const x = ax - (cx + 0.5) * HX, z = az - (cz + 0.5) * HX, h2 = x * x + z * z + 0.02;
         for (const s of [0, 1]) { const y = ay - (s ? HS : h), d2 = h2 + y * y, dd = Math.sqrt(d2), cs = -(x * l[3] + y * l[4] + z * l[5]) / dd, f = ((cs > 0 ? kn * (nn === 1 ? cs : Math.pow(cs, nn)) : 0) + ku) / (d2 * dd); if (s) { side[c] += f * (Math.abs(x) + Math.abs(z)) / 4; vx[c] += f * x / 2; vz[c] += f * z / 2; } else if (y > 0) up[c] += f * y; } }
-      if (work > 6000) { work = 0; yield; } } }
+      if (work > 6000) { work = 0; yield; } } return r; }
+  for (const l of v.L) yield* shine(l, 1);
   // the light thrown back: ceiling, walls and floor of each room, one value each
-  for (const r of R) { if (!r.any) { r.lux = DIM; continue; } const n = r.cells.length, A = n * HX * HX, H = Math.max(2, Math.min(r.hi, v.ceil(r.cells[n >> 1]) || r.hi)); let ff = 0; for (const c of r.cells) ff += up[c]; ff /= n;
-    const hp = r.per / 2, dc = hp * hp / 4 - A, s1 = dc > 0 ? hp / 2 + Math.sqrt(dc) : Math.sqrt(A), Aw = Math.max(1, r.per * H), fw = Math.max(0, r.lm - ff * A) / Aw, F = facing(s1, A / s1, H), Fw = Math.min(0.5, A * (1 - F) / Aw); let c = 0, w = fw, f = ff; for (let i = 0; i < 60; i++) { const c1 = F * RHO[2] * f + (1 - F) * RHO[1] * w, f1 = ff + F * RHO[0] * c + (1 - F) * RHO[1] * w, w1 = fw + Fw * (RHO[0] * c + RHO[2] * f) + (1 - 2 * Fw) * RHO[1] * w; c = c1; f = f1; w = w1; } r.back = [c, w - fw, f - ff];
+  function back(r) { if (!r.any) { r.lux = DIM; return; } if (!r.on) { for (const c of r.cells) up[c] = side[c] = vx[c] = vz[c] = 0; r.lm = 0; r.back = [0, 0, 0]; return; } const n = r.cells.length, A = n * HX * HX, H = Math.max(2, Math.min(r.hi, v.ceil(r.cells[n >> 1]) || r.hi)); let ff = 0; for (const c of r.cells) ff += up[c]; ff /= n;
+    const hp = r.per / 2, dc = hp * hp / 4 - A, s1 = dc > 0 ? hp / 2 + Math.sqrt(dc) : Math.sqrt(A), Aw = Math.max(1, r.per * H), fw = Math.max(0, r.lm - ff * A) / Aw, F = facing(s1, A / s1, H), Fw = Math.min(0.5, A * (1 - F) / Aw); let c = 0, w = fw, f = ff; for (let i = 0; i < 60; i++) { const c1 = F * RHO[2] * f + (1 - F) * RHO[1] * w, f1 = ff + F * RHO[0] * c + (1 - F) * RHO[1] * w, w1 = fw + Fw * (RHO[0] * c + RHO[2] * f) + (1 - 2 * Fw) * RHO[1] * w; c = c1; f = f1; w = w1; } r.back = [c, w - fw, f - ff]; if (r.f) return;   // with some lights off the room keeps the scale of all its lights
     // average at the working height, half a metre off the walls as in the calculation, against the calculated one of the drawing
-    let s = 0, k = 0; const deep = d => { s = k = 0; for (const c of r.cells) { const x = c % nx, z = (c / nx) | 0; if (x < d || z < d || x >= nx - d || z >= nz - d || id[c - d] !== id[c] || id[c + d] !== id[c] || id[c - d * nx] !== id[c] || id[c + d * nx] !== id[c]) continue; s += up[c]; k++; } return k; }; deep(2) || deep(0); r.avg = s / k + r.back[2]; r.area = A; r.lux = r.want ? r.want.lux : r.avg; r.f = T(r.lux) / r.avg; r.tall = r.hi > v.rf - 0.1; if ((work += n) > 2e4) { work = 0; yield; } }
+    let s = 0, k = 0; const deep = d => { s = k = 0; for (const c of r.cells) { const x = c % nx, z = (c / nx) | 0; if (x < d || z < d || x >= nx - d || z >= nz - d || id[c - d] !== id[c] || id[c + d] !== id[c] || id[c - d * nx] !== id[c] || id[c + d * nx] !== id[c]) continue; s += up[c]; k++; } return k; }; deep(2) || deep(0); r.avg = s / k + r.back[2]; r.area = A; r.lux = r.want ? r.want.lux : r.avg; r.f = T(r.lux) / r.avg; r.tall = r.hi > v.rf - 0.1; }
+  for (const r of R) { back(r); if ((work += r.cells.length) > 2e4) { work = 0; yield; } }
   // the picture; the cells in the walls (the half of a wall that belongs to the room) take the light of the cells beside them
-  const G = new Float32Array(N * 4), done = new Uint8Array(N), out = v.out = new Uint8Array(N * 4), tall = v.tall = new Uint8Array(N), dim = T(DIM);
+  function* draw() { const G = new Float32Array(N * 4), done = new Uint8Array(N), out = new Uint8Array(N * 4), tall = new Uint8Array(N), dim = T(DIM);
   for (let c = 0; c < N; c++) { if (!ok[c]) continue; const r = R[id[c]], o = c * 4; done[c] = 1; if (r.tall) tall[c] = Math.max(1, Math.min(254, Math.round((r.hi + v.f0 - FGL) * 10))); if (!r.any) { G[o] = dim; G[o + 1] = dim * 0.9; continue; } G[o] = (up[c] + r.back[2]) * r.f; G[o + 1] = (side[c] + r.back[1]) * r.f; G[o + 2] = vx[c] * r.f; G[o + 3] = vz[c] * r.f; }
   yield;
   for (let pass = 1; pass < 4; pass++) for (let c = 0; c < N; c++) { if (done[c] || !rim[c]) continue; const x = c % nx, o = c * 4; let n = 0; for (const d of [x ? -1 : 0, x < nx - 1 ? 1 : 0, c >= nx ? -nx : 0, c < N - nx ? nx : 0]) { if (!d || !done[c + d] || done[c + d] > pass) continue; n++; if (tall[c + d]) tall[c] = tall[c + d]; for (let i = 0; i < 4; i++) G[o + i] += G[(c + d) * 4 + i]; } if (n) { for (let i = 0; i < 4; i++) G[o + i] /= n; done[c] = pass + 1; } }
   for (let c = 0; c < N; c++) { if (!done[c]) continue; const o = c * 4, s = Math.max(1e-4, G[o + 1]); out[o] = root(G[o]); out[o + 1] = Math.max(14, root(s)); out[o + 2] = way(G[o + 2] / s); out[o + 3] = way(G[o + 3] / s); }
+  v.out = out; v.tall = tall; }
+  yield* draw();
+  // lights switched on or off: Q [[light, 1 or -1]]
+  v.relight = function* (Q) { const S = new Set(); for (const [l, sg] of Q) { const r = yield* shine(l, sg); if (r) S.add(r); } S.forEach(back); yield; yield* draw(); };
   v.nx = nx; v.nz = nz; v.R = R; v.id = id; v.at = at; return v; }
 
 /* H: {THREE, renderer, scene, camera, U: shared uniforms of m3dreal.js, LT: the picture uLi {d, w, h}, XT: the index uLx {d, at(e, n) -> cell}, RF: height of the flat roof of each building, MAPS, IX, FIN, codeOf, bldLevels, D, A, E0, N0, inval} */
 export function create(H) {
-  const { THREE, renderer, scene, camera, U, LT, XT, RF, MAPS, IX, FIN, codeOf, bldLevels, D, A, E0, N0, inval } = H, VOL = []; let dis = null, yard = null, yardOf = '', glow = null;
+  const { THREE, renderer, scene, camera, U, LT, XT, RF, MAPS, IX, FIN, codeOf, bldLevels, D, A, E0, N0, inval } = H, VOL = []; let dis = null, loft = null, yard = null, yardOf = '', glow = null;
 
   /* ----- guard: if the graphics stop while this light is shown, or the app ends in the seconds after it was first drawn, the light stays out on this device for 7 days ----- */
   const KEY = 'gpp-lamps', mem = { get: () => { try { return localStorage.getItem(KEY) || ''; } catch (_) { return ''; } }, set: v => { try { v ? localStorage.setItem(KEY, v) : localStorage.removeItem(KEY); } catch (_) { } } }, out = () => mem.set('off ' + Date.now());
@@ -109,26 +117,31 @@ export function create(H) {
   function first() { lit = true; mem.set('start'); const end = () => { if (mem.get() === 'start') mem.set(''); }; setTimeout(end, 8000); addEventListener('pagehide', end, { once: true }); document.addEventListener('visibilitychange', end, { once: true }); }
 
   /* ----- what is lit: one volume per building, and the second floor of the Maintenance Workshop, which has a room map of its own ----- */
-  function plan(d) { VOL.length = 0; const by = new Map();
-    for (const g of d.B) for (const p of g.p) { const t = d.T[p[0]]; if (!LM[t[0]] || p[5] & 2) continue; const rm = g.rm && g.rm[p[8]] && A.byId ? A.byId(g.rm[p[8]]) : null, upper = rm && rm.ty === 'AXT' && rm.sol, code = codeOf(g.b); if (upper && !/^MW-2F/.test(rm.id)) continue; /* the room on the roof of Admin keeps the even light */ const key = upper ? 'MW2' : code; if (!IX.has(key)) continue; if (!by.has(key)) by.set(key, { b: g.b, P: [] }); by.get(key).P.push([t, p, rm, g.f]); }
+  function plan(d) { VOL.length = 0; loft = null; const by = new Map();
+    for (const g of d.B) for (const p of g.p) { const t = d.T[p[0]]; if (!LM[t[0]] || p[5] & 2) continue; const rm = g.rm && g.rm[p[8]] && A.byId ? A.byId(g.rm[p[8]]) : null, upper = rm && rm.ty === 'AXT' && rm.sol, code = codeOf(g.b); if (upper && !/^MW-2F/.test(rm.id)) { if (IX.has(code)) (loft = loft || { i: IX.get(code), P: [] }).P.push(p); continue; } /* the room on the roof of Admin keeps the even light, as much of it as lamps are on */ const key = upper ? 'MW2' : code; if (!IX.has(key)) continue; if (!by.has(key)) by.set(key, { b: g.b, P: [] }); by.get(key).P.push([t, p, rm, g.f]); }
     for (const [key, e] of by) { const b = (D.arch || []).find(x => x.name === e.b), i = IX.get(key), m = MAPS[i]; if (!b) continue; const up = key === 'MW2', rm = up && e.P.find(q => q[2] && q[2].sol), f0 = up ? Math.max(...rm[2].sol[0].z) : bldLevels(b).ffl, v = { key, mi: i, m, f0, slabs: [], want: [], part: [], rf: up ? 1e3 : RF[i] + FGL - f0 };
       v.room = c => { const o = FIN[m.a[c]]; return !!(o && o.i); }; v.ceil = c => { const nx = Math.ceil(m.w / 2), o = FIN[m.a[Math.min(m.h - 1, ((c / nx) | 0) * 2) * m.w + (c % nx) * 2]]; return o && o.top ? o.top - 0.1 - f0 : 0; };
       if (up) v.part = A.items.filter(q => q.xk === 'partition' && q.bn === e.b && q.sol).flatMap(q => q.sol.map(s => s.r[0])); else { v.part = A.items.filter(q => q.ty === 'AWL' && q.sol && q.bn === e.b && /artition/.test(q.nm || '') && !/ubicle/.test(q.nm)).flatMap(q => q.g.filter(g => g.k === 'p').map(g => g.p)); for (const s of A.items) if (s.ty === 'SLB' && s.z && s.bn === e.b && s.z[0] - f0 > 2) for (const g of s.g) if (g.k === 'p') v.slabs.push({ r: g.p, z0: s.z[0] - f0, z1: s.z[1] - f0 }); }
-      v.L = e.P.flatMap(([t, p, , f]) => sources(t, p).map(q => (q[1] += f - f0, q))); const hi = Math.max(...v.L.map(l => l[1])); v.slabs = v.slabs.filter(s => s.z1 < hi);
+      v.L = e.P.flatMap(([t, p, , f]) => sources(t, p).map(q => (q[1] += f - f0, q[9] = p, q))); const hi = Math.max(...v.L.map(l => l[1])); v.slabs = v.slabs.filter(s => s.z1 < hi);
       // where a room of the table has its fixtures; the parts of one room item are told apart by the fixtures in them
       const parts = {}; for (const w of DESIGN) { const Q = e.P.filter(q => q[2] && q[2].id === w[0]).map(q => q[1]); if (!Q.length) continue; if (w[3]) { (parts[w[0]] = parts[w[0]] || { Q, w: [] }).w.push(w); continue; } const lowest = Math.min(...Q.map(q => q[4])); for (const q of Q) if (q[4] === lowest) v.want.push({ e: q[1], n: q[2], lux: w[1], h: w[2], id: w[0] }); }
       for (const k in parts) { const { Q, w } = parts[k]; for (const q of Q) { const n = PART[k] ? PART[k](q[1], q[2]) : 0; if (w[n]) v.want.push({ e: q[1], n: q[2], lux: w[n][1], h: w[n][2], id: k + ' ' + w[n][3] }); } }
       v.c = [m.x0 - E0 + m.w * C / 2, N0 - m.y0 + m.h * C / 2]; VOL.push(v); } }
   const PART = { 'FS-R-03': (e, n) => n > 1494.05 ? e > 1085.4 ? 2 : 1 : 0 };
   // into the picture of all buildings
-  function ready(v) { const { m, nx, nz, out, tall } = v; for (let j = 0; j < nz; j++) for (let i = 0, p = j * nx * 4, o = ((m.ay / 2 + j) * LT.w + m.ax / 2) * 4; i < nx; i++, p += 4, o += 4) { if (!out[p + 1]) { if (LT.d[o + 1]) LT.d.fill(0, o, o + 4); continue; } LT.d[o] = out[p]; LT.d[o + 1] = out[p + 1]; LT.d[o + 2] = out[p + 2]; LT.d[o + 3] = out[p + 3]; }
+  function put(v) { const { m, nx, nz, out, tall } = v; for (let j = 0; j < nz; j++) for (let i = 0, p = j * nx * 4, o = ((m.ay / 2 + j) * LT.w + m.ax / 2) * 4; i < nx; i++, p += 4, o += 4) { if (!out[p + 1]) { if (LT.d[o + 1]) LT.d.fill(0, o, o + 4); continue; } LT.d[o] = out[p]; LT.d[o + 1] = out[p + 1]; LT.d[o + 2] = out[p + 2]; LT.d[o + 3] = out[p + 3]; } U.uLi.value.needsUpdate = true; }
+  function ready(v) { const { m, nx, tall } = v; put(v);
     if (v.R.some(r => r.tall)) { if (v.key !== 'MW2') U.uLH.value[v.mi] = 1e3; for (let c = 0; c < tall.length; c++) if (tall[c]) { const o = XT.at(m.x0 + ((c % nx) + 0.5) * 2 * C, m.y0 - (((c / nx) | 0) + 0.5) * 2 * C); if (o >= 0) { XT.d[o * 4 + 1] = 255; if (XT.d[o * 4 + 3] === 255) XT.d[o * 4 + 2] = Math.min(255, tall[c]); } } U.uLx.value.needsUpdate = true; }
-    v.out = v.tall = null; v.done = true; U.uLi.value.needsUpdate = true; if (!next() || !drawn++) inval(); }   // a picture after the first building and one after the last, not one for each
+    v.out = v.tall = null; v.done = true; press(v); if (!next() || !drawn++) inval(); }   // a picture after the first building and one after the last, not one for each
+
+  // lights of a building that were switched since its picture was made: at once, before other buildings; what is switched meanwhile follows
+  function press(v) { if (!v.done || v.busy) return; const Q = v.L.filter(l => dis.off.has(l[9]) !== !!l.off).map(l => [l, (l.off = !l.off) ? -1 : 1]); if (!Q.length) return; v.busy = true; if (job) held.push(job); start(v, v.relight(Q), again); }
+  function again(v) { put(v); v.out = v.tall = null; v.busy = false; press(v); next(); inval(); }
 
   /* ----- working it out, a few milliseconds at a time: the building nearest to the camera first, then outside when it is dark ----- */
-  const chan = new MessageChannel(); let job = null, drawn = 0; const slice = 6;
-  chan.port1.onmessage = () => { if (!job) return; const t = performance.now(); try { let r; do r = job.g.next(); while (!r.done && performance.now() - t < slice); const q = performance.now() - t; job.ms += q; job.max = Math.max(job.max, q); if (r.done) { const v = job.v; v.ms = Math.round(job.ms); v.max = Math.round(job.max); job = null; v.ready(v); } else chan.port2.postMessage(0); } catch (e) { console.warn('lamps', e); job.v.bad = true; job = null; } };
-  const start = (v, g, f) => { v.ready = f; job = { v, g, ms: 0, max: 0 }; chan.port2.postMessage(0); return true; };
+  const chan = new MessageChannel(); let job = null, drawn = 0, sent = false, seen = 0; const slice = 6, held = [], post = () => { if (!sent) { sent = true; chan.port2.postMessage(0); } };
+  chan.port1.onmessage = () => { sent = false; const J = job; if (!J) return; const t = performance.now(); try { let r; do r = J.g.next(); while (!r.done && performance.now() - t < slice); const q = performance.now() - t; J.ms += q; J.max = Math.max(J.max, q); if (r.done) { J.v.ms = Math.round(J.ms); J.v.max = Math.round(J.max); job = held.pop() || null; J.f(J.v); } } catch (e) { console.warn('lamps', e); J.v.bad = true; if (job === J) job = held.pop() || null; } if (job) post(); };
+  const start = (v, g, f) => { job = { v, g, f, ms: 0, max: 0 }; post(); return true; };
   function next() { if (job) return true; const p = camera.position, at = v => Math.hypot(v.c[0] - p.x, v.c[1] - p.z), wait = VOL.filter(v => !v.done && !v.bad).sort((a, b) => at(a) - at(b)); if (yard && !yard.done && !yard.bad && !(wait.length && at(wait[0]) < 40)) return start(yard, outside(yard), open_); return wait.length ? start(wait[0], solve(wait[0]), ready) : false; }
 
   /* ----- outside ----- */
@@ -168,8 +181,8 @@ export function create(H) {
       if (d !== dis) { dis = d; plan(d); yard = null; }
       const p = camera.position, night = Math.max(0, Math.min(1, (0.62 - U.uAm.value.y) / 0.17));   // photocell: on when the daylight has gone down to dusk
       if (night > 0) { const k = A.byId && A.byId('EW-PL-001') ? 'ew' : 'no'; if (!yard || yardOf !== k) { yardOf = k; const Y = lights(); yard = Y.length ? { Y } : { Y, done: true, none: true }; } }
-      next();
-      U.uLn.value = 1; const on = yard && yard.done && !yard.none ? night : 0; U.uLE.value.set(on, U.uLp.value.image.width > 1 ? 1 : 0); if (glow) { glow.visible = on > 0; glow.material.uniforms.uOn.value = on; glow.material.uniforms.uPx.value = renderer.domElement.height / (2 * Math.tan(camera.fov * Math.PI / 360)); } },
+      next(); if (d.off && d.ov !== seen) { seen = d.ov; VOL.forEach(press); if (loft) U.uLA.value.set(loft.i, Math.max(0.12, 0.8 * loft.P.filter(p => !d.off.has(p)).length / loft.P.length)); }
+      U.uLn.value = d.off && d.off.size ? 2 : 1; const on = yard && yard.done && !yard.none ? night : 0; U.uLE.value.set(on, U.uLp.value.image.width > 1 ? 1 : 0); if (glow) { glow.visible = on > 0; glow.material.uniforms.uOn.value = on; glow.material.uniforms.uPx.value = renderer.domElement.height / (2 * Math.tan(camera.fov * Math.PI / 360)); } },
     get off() { return off; }, get busy() { return !!job; }, get VOL() { return VOL; }, get yard() { return yard; }, get glow() { return glow; }
   };
   return api;

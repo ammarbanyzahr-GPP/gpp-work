@@ -70,7 +70,7 @@ const KIND = {
   sk1(g, w, d, h, x) { post(g, x); outlet(g, 0, 1, box86(g, w, x) - 0.0005); },
   sk2(g, w, d, h, x) { post(g, x); const y = box86(g, w, x) - 0.0005; for (const s of [-1, 1]) outlet(g, s * 0.036, 1, y); },
   sku(g, w, d, h, x) { post(g, x); const y = box86(g, w, x) - 0.0005; for (const s of [-1, 1]) outlet(g, s * 0.036, 1, y, true); },
-  sk25(g, w, d, h) { g.box('gry', -w / 2, w / 2, -0.06, 0, -h / 2, h / 2); plate(g, 'blu', 0.034, 0.034, -0.06, -d, 1, 2, 14, 'blu', 0, -0.02); g.obox('blu', [0, -d - 0.004, -0.018], [0.038, 0, 0], [0, 0.005, 0], [0, 0, 0.042]); },
+  sk25(g, w, d, h, x) { post(g, x, 0.07); g.box('gry', -w / 2, w / 2, -0.06, 0, -h / 2, h / 2); plate(g, 'blu', 0.034, 0.034, -0.06, -d, 1, 2, 14, 'blu', 0, -0.02); g.obox('blu', [0, -d - 0.004, -0.018], [0.038, 0, 0], [0, 0.005, 0], [0, 0, 0.042]); },
   sk63(g, w, d, h, x) { post(g, x, 0.09); g.box('gry', -w / 2, w / 2, -0.11, 0, -h / 2, h / 2); plate(g, 'red', 0.055, 0.055, -0.11, -d, 1, 2, 16, 'red', 0, -0.07); g.obox('red', [0, -d - 0.006, -0.066], [0.06, 0, 0], [0, 0.007, 0], [0, 0, 0.066]); plate(g, 'blk', 0.028, 0.028, -0.11, -0.118, 1, 2, 12, 'yel', 0, 0.09); g.box('red', -0.008, 0.008, -0.14, -0.118, 0.066, 0.114); },
   // x[0]: built into the wall, only the frame and the door stand out
   db(g, w, d, h, x) { const a = w / 2, b = h / 2, y = x[0] ? -0.012 : -d; g.box('gry', -a, a, y, 0, -b, b); g.box('gry', -a + 0.02, a - 0.02, y - 0.014, y, -b + 0.02, b - 0.02); front(g, 'hole', -a + 0.016, a - 0.016, -b + 0.016, b - 0.016, y - 0.001); g.box('blk', a - 0.075, a - 0.045, y - 0.034, y - 0.014, -0.07, 0.07);

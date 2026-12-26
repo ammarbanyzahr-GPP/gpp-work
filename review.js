@@ -63,7 +63,7 @@ export function create(o) {   // o: esc, data() = the text of review.enc, openDr
   pdfW.addEventListener('change', async () => { const v = pdfW.value; if (pdfOn || !v) return; pdfOn = pdfB.disabled = pdfW.disabled = true; pdfT('Preparing…'); let say = '';
     try { await new Promise(r => setTimeout(r, 30));   // lets the button show its text first
       const now = v === '*now', b = now ? F.g : v === '*all' ? '' : v, S0 = now && S.k, rows = now ? list() : G.flatMap(g => R.filter(r => r.g === g && (!b || r.at.has(b)))), d0 = new Date(), two = v => String(v).padStart(2, '0');
-      const f = [b, now && F.d && 'drawing ' + F.d + ' ' + DR[F.d][3], now && q.trim() && 'search "' + q.trim() + '"'].filter(Boolean).join(', ');
+      const f = [now && F.d && 'drawing ' + F.d + ' ' + DR[F.d][3], now && q.trim() && 'search "' + q.trim() + '"'].filter(Boolean).join(', ');
       const [M, d] = await Promise.all([import('./reviewpdf.js' + new URL(import.meta.url).search), o.pdf.doc({ compress: true })]);
       /* the PDF of one building lists the places there, and names the other buildings and units of the point */
       const here = r => { const P = b ? r.pl.filter(p => at(r, p).includes(b)) : []; return P.length ? P : r.pl; };

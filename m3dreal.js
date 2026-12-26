@@ -109,14 +109,14 @@ function finishOf(code, name) { const T = ROOMS[code]; if (!T) return null; for 
 // rounding decided at every pixel, anew for every picture, which one is in front. SEAT gives every surface a step, and one with a higher step is always in front:
 // - the position is counted from the camera, not from the middle of the site: 1.5 km away from it a coordinate is only good to 0.1 mm, which made even the same surface jump;
 // - only the depth is changed, never the place on the screen, by exactly as much as if the surface had been moved towards the viewer by 0.12 mm and 1/80 of a pixel for each step, so no edge moves and no gap opens.
-// The steps: LV for each mesh group (4 apart), and mostly 0 to 3 more for the faces of one group among themselves (steps() below). e: from the point to the camera, N: normal, lv: step, k: 1 for round shapes, whose normal is not that of the triangle
+// The steps: LV for each mesh group (4 apart), and mostly 0, 2 or 4 more for the faces of one group among themselves (steps() below; two at a time, as one alone is lost in the rounding of the depth from about 30 m on while walking). e: from the point to the camera, N: normal, lv: step, k: 1 for round shapes, whose normal is not that of the triangle
 const SEAT = `
 vec4 seat(vec3 e,vec3 N,float lv,float k){ vec4 q=projectionMatrix*vec4(mat3(viewMatrix)*-e,1.); float h=max(max(abs(dot(N,e)),.05),q.w*(k>.5?.25:.003));
   q.z-=lv*(-projectionMatrix[3][2]/h*(.00012+q.w*1.2e-5)+q.w*1.5e-7); return q; }`;
 const VERT = `
 attribute vec4 rn; attribute vec4 rc; varying vec3 vP; varying vec3 vN; varying vec3 vC; flat varying int vK; flat varying int vM; uniform float uGl; uniform float uLv;
 ${SEAT}
-void main(){ vN=rn.xyz; vC=rc.rgb; int k=int(rn.w*127.+.5); vK=k&63; vM=int(rc.w*255.+.5); float lv=uLv+float(vM>>6|k>>6<<2);
+void main(){ vN=rn.xyz; vC=rc.rgb; int k=int(rn.w*127.+.5); vK=k&63; vM=int(rc.w*255.+.5); float lv=uLv+2.*float(vM>>6|k>>6<<2);
   #ifdef USE_INSTANCING
   vec3 q=mat3(instanceMatrix)*position; vP=q+instanceMatrix[3].xyz; vN=mat3(instanceMatrix)*vN; gl_Position=seat(cameraPosition-instanceMatrix[3].xyz-q,vN,lv+4.,1.);   /* things in rooms and on walls: in front of the floor or wall that they are flush with */
   #else
@@ -414,7 +414,7 @@ export function createReal(H) {
   const GIN = sp(K.GLASS, '#8fb0ba', 15, 1), GOUT = sp(K.GLASS, '#8fb0ba'), paneS = (nx, ny, nz, x, y, z) => { for (const [code, i] of IX) { const q = MAPS[i], e = x + E0 + nx * 0.45, n = -z + N0 - nz * 0.45; if (code !== 'MW2' && e > q.x0 && e < q.x0 + q.w * C && n < q.y0 && n > q.y0 - q.h * C && idAt(q, e, n) !== q.out) return GIN; } return GOUT; };
   const done = new Set(), glass = {}, byK = {}; for (const r of REC.values()) (byK[r.k] = byK[r.k] || []).push(r);
   function mesh(g, m, ro) { const o = new THREE.Mesh(g, m); o.frustumCulled = false; o.renderOrder = ro; o.visible = false; scene.add(o); return o; }
-  // Faces of one group that lie in the same place, or one up to 2 cm over the other, and look different: the outer one, or the smaller of two in the same place, gets a higher step (0 to 7: bits 6 and 7 of rc.w and bit 6 of rn.w, see SEAT).
+  // Faces of one group that lie in the same place, or one up to 2 cm over the other, and look different: the outer one, or the smaller of two in the same place, gets a higher step (0 to 7, which count double: bits 6 and 7 of rc.w and bit 6 of rn.w, see SEAT).
   // Only faces along the three axes, which is how the buildings and the equipment stand. The faces of each solid are put in cells of 2 cm x 8 m x 8 m, so only neighbours are compared.
   function steps(k, rn, rc) { const pos = B[k].pos, n = pos.length / 9, W = 6, F = new Float32Array(n * W), look = new Int32Array(n), area = new Float32Array(n), dir = new Uint8Array(n), of = new Int32Array(n).fill(-1), col = new Int32Array(rc.buffer); let m = 0;   // F: how far out the face is, its box along the other two axes [from, to, from, to]
     for (const r of byK[k] || []) { let v = r.v0; for (let j = 0; j < r.pv.length; j++) { const e = r.pv[j], m0 = m; if (e <= v) continue; const kd = rn[v * 4 + 3]; if (kd === K.GLASS || kd === K.HIDE) { v = e; continue; } const pt = r.P[j].pt;

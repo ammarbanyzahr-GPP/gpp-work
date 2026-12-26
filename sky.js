@@ -1,4 +1,4 @@
-// The sky of the walkthrough in the realistic look: sun, drifting clouds, dusk and stars.
+// The sky of the realistic look: sun, clouds, dusk and stars.
 // Ammar 25 Dec: "in walkthrough of the realistic mode, add cloudes and sun, the sun follow its realistic path, a button will either place the sun on its default location, or in the locattion currenlty in according to the time of day".
 //
 //  - Default place: the light direction the realistic look has always had. The light, shadows and colours of the model are then exactly as before.
@@ -6,12 +6,10 @@
 //  - Night (Ammar 25 Dec: "add a third switch to the sun button to make it night time"): midnight on the site, at any hour of the day.
 //  - At night the sun is under the horizon and the light is a dim blue one from the default place, strong enough to read the model. Rooms keep their lamp light.
 //  - m3dreal.js loads this file with the first picture in the realistic look and calls tick() before every picture. Since 25 Dec it is also in the normal 3D view (Ammar: "in realistic mode, add the lighting simulation button to the 3d view as well,
-//    not just the walkthrough"), where the clouds stand still.
+//    not just the walkthrough").
+//  - Very light on purpose (Ammar 26 Dec: "keep it very light and basic"): the clouds are worked out once into a picture of the whole sky, which every view then only looks at. They do not drift, and nothing is drawn while the view stands still.
 
 const R = Math.PI / 180, KEEP = 'gpp-sun';     // the choice stays on the device: 'now' = the sun of this moment, 'night' = night
-const IDLE = 20, STEP = 70;                    // somebody who stands still sees the clouds move for IDLE more seconds, one picture every STEP milliseconds, then no more pictures are drawn (battery)
-const WIND = [-0.0105, 0.0065];                // kilometres a second at the height of the clouds
-
 /* ---------- where the sun is ----------
    The formulas of the Astronomical Almanac for the position of the sun (0.01 degrees until 2050). ms: time as Date counts it. Answer in degrees: el above the horizon, az from true north to the east. */
 export function sunAt(ms, lat, lon) {
@@ -39,10 +37,11 @@ const KEYS = [
 export function lightAt(el) { let i = 1; while (i < KEYS.length - 1 && KEYS[i].el < el) i++; const a = KEYS[i - 1], b = KEYS[i], t = Math.max(0, Math.min(1, (el - a.el) / (b.el - a.el))), o = {}; for (const k in a) o[k] = Array.isArray(a[k]) ? a[k].map((v, j) => v + (b[k][j] - v) * t) : a[k] + (b[k] - a[k]) * t; return o; }
 
 /* ---------- the clouds ----------
-   Fair weather clouds: flat undersides 1.25 km over the ground, heaped up to 600 m on them, and thin streaks of ice high above. They stand over the site, so they move past somebody who walks, and drift with the wind.
-   NOISE: a small picture of noise, drawn once. CLOUD: follows the lines of sight through the cloud layer, into a picture of at most BUF pixels, whatever the screen (a phone has millions). FRAG: the sky behind it, the sun and the stars in full
-   sharpness, with that picture over them; drawn last, behind everything, so it costs only where the sky is seen. */
-const BUF = 420000;
+   Fair weather clouds: flat undersides 1.25 km over the ground, heaped up to 600 m on them, and thin streaks of ice high above.
+   NOISE: a small picture of noise, drawn once. CLOUD: follows the lines of sight through the cloud layer, into the picture of the whole sky: SW points round the horizon, SH from the horizon to overhead (height = root of the height of the line of
+   sight, so most points are low, where the clouds are small). It is made in TILES pieces, a few milliseconds apart, and again only when the sun has moved by TURN degrees. FRAG: the sky behind it, the sun and the stars in full sharpness, with that
+   picture over them; drawn last, behind everything, so it costs only where the sky is seen. */
+const SW = 3072, SH = 512, TILES = 48, TURN = 2;
 const NOISE = `precision highp float; precision highp int; varying vec2 vQ;
 uvec2 hs(ivec2 p, int per, int s) { p = ((p % per) + per) % per; uvec2 v = uvec2(p) + uvec2(uint(s) * 1973u, uint(s) * 9277u); v = v * 1664525u + 1013904223u; v.x += v.y * 1664525u; v.y += v.x * 1664525u; v ^= v >> 16u; v.x += v.y * 1664525u; v.y += v.x * 1664525u; v ^= v >> 16u; return v; }
 vec2 h2(ivec2 p, int per, int s) { return vec2(hs(p, per, s) >> 8u) / 16777215.; }
@@ -52,6 +51,7 @@ float pf(vec2 p, int f, int n, int s) { float v = 0., a = .5, w = 0.; for (int i
 float wf(vec2 p, int f, int s) { return wo(p * float(f), f, s) * .58 + wo(p * float(f * 2), f * 2, s + 1) * .27 + wo(p * float(f * 4), f * 4, s + 2) * .15; }
 void main() { vec2 p = vQ; float b = pf(p, 5, 5, 3) * .95 + .5, w = wf(p, 9, 20);
   gl_FragColor = vec4(clamp(b * .60 + w * .40, 0., 1.), wf(p, 9, 40), clamp(pf(p, 3, 3, 60) + .5, 0., 1.), clamp(pf(p + .03 * vec2(pf(p, 4, 3, 70), pf(p, 4, 3, 80)), 6, 6, 90) * 1.3 + .5, 0., 1.)); }`;
+const DOME = `varying vec3 vD; varying vec2 vQ; void main() { vQ = position.xy * .5 + .5; vD = vec3(0.); gl_Position = vec4(position.xy, 0., 1.); }`;   // for CLOUD
 const VERT = `varying vec3 vD; uniform mat4 uIP; uniform mat4 uCW; void main() { vec4 a = uIP * vec4(position.xy, 1., 1.); vD = (uCW * vec4(a.xyz / a.w, 0.)).xyz; gl_Position = vec4(position.xy, 1., 1.); }`;
 const AIR = `precision highp float; precision highp int; varying vec3 vD; uniform vec3 uS, uZe, uHo, uGl;
 vec3 over(vec3 a, vec3 b) { return 1. - (1. - a) * (1. - min(b, vec3(1.))); }
@@ -60,16 +60,16 @@ float low() { return 1. - smoothstep(.0, .42, uS.y); }
 vec3 air(vec3 d, float m) { float l = low(), k = l * smoothstep(.9, -.7, dot(normalize(d.xz + 1e-5), normalize(uS.xz + 1e-5))); vec3 h = mix(uHo, mix(uZe, vec3(dot(uHo, vec3(.3, .5, .2))), .62) * vec3(1.02, .97, 1.04), k * .8);
   return over(mix(h, uZe, pow(max(d.y, 0.), mix(.55, .42, l))), uGl * pow(m, 6.) * .26 * (.3 + 1.1 * l)); }`;
 const CLOUD = AIR + `
-uniform sampler2D uN; uniform vec3 uCl, uCs; uniform vec2 uO; uniform float uPx;
+varying vec2 vQ; uniform sampler2D uN; uniform vec3 uCl, uCs; uniform vec2 uO; uniform float uPx;
 const float H0 = 1.25, TH = .62, RE = 900.;
 float far(float y, float h) { float b = RE * max(y, 0.); return sqrt(b * b + 2. * RE * h + h * h) - b; }   // km along the line of sight to the height h; the bend of the earth, stronger than it is, brings the clouds down to the horizon
 // how high the cloud over the point p is heaped (0 to 1), l: level of detail
 float cloud(vec2 p, float l, float cut) { float b = textureLod(uN, p * .105, max(l - 3.25, 2.1)).r - cut; if (b < .54) return 0.; float c = textureLod(uN, p * .021 + .37, l - 5.5).b, x = clamp((b - mix(.83, .545, smoothstep(.15, .85, c))) * 4.4, 0., 1.); return x * (2. - x); }
-void main() { vec3 d = normalize(vD); if (d.y < -.01) { gl_FragColor = vec4(0.); return; } float mu = dot(d, uS), m = max(mu, 0.), y = max(d.y, 0.); vec3 c = vec3(0.), s = vec3(0.); float q = 0., a = 0.;
+void main() { float az = vQ.x * 6.2831853, hy = vQ.y * vQ.y; vec3 d = vec3(vec2(cos(az), sin(az)) * sqrt(1. - hy * hy), hy).xzy; float mu = dot(d, uS), m = max(mu, 0.), y = max(d.y, 0.); vec3 c = vec3(0.), s = vec3(0.); float q = 0., a = 0.;
   // thin ice clouds, 7 km up
   { vec2 p = d.xz * far(d.y, 7.); float l = log2(max(length(p) * uPx * 512. * .02, 1e-3)), t = length(p); p += uO * .4; vec2 r = vec2(p.x * .8 + p.y * .6, p.y * .8 - p.x * .6); float v = textureLod(uN, r * vec2(.012, .034), l).a, k = textureLod(uN, r * .009 + .2, l - 1.).b; q = smoothstep(.46, .95, v) * smoothstep(.40, .72, k) * exp(-t * .022) * .5; c = over(uCl, uGl * pow(m, 10.) * .4) * q; }
   float t0 = far(d.y, H0), t1 = far(d.y, H0 + TH), open = .10 * smoothstep(.972, .9985, mu);
-  if (t0 < 50.) { vec2 sun = normalize(uS.xz + 1e-4) * mix(.34, .20, clamp(uS.y, 0., 1.)); float lod = log2(max(t0 * uPx * 512., 1e-3)); int N = int(clamp((t1 - t0) / .05, 18., 34.)); float dl = (t1 - t0) / float(N), j = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715))));
+  if (t0 < 50.) { vec2 sun = normalize(uS.xz + 1e-4) * mix(.34, .20, clamp(uS.y, 0., 1.)); float lod = log2(max(t0 * uPx * 512., 1e-3)); int N = int(clamp((t1 - t0) / .03, 24., 48.)); float dl = (t1 - t0) / float(N), j = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715))));
     for (int i = 0; i < N; i++) { float f = (float(i) + j) / float(N); vec2 p = uO + d.xz * (t0 + (t1 - t0) * f); float h = cloud(p, lod, open); if (h <= f * .8) continue;
       float w = textureLod(uN, p * .46 + vec2(.11, .3) * f, lod - 1.1).g, e = h - f - (1. - w) * mix(.70, .36, h) + .08; if (e <= 0.) continue;
       float g = 1. - exp(-min(e * 5., 1.) * dl * 15.), o = max(h - f, 0.) * .75 + max(cloud(p + sun, lod + 1., 0.) - f, 0.) * .85 + max(cloud(p + sun * 2.3, lod + 1.5, 0.) - f - .1, 0.) * .5;
@@ -78,13 +78,13 @@ void main() { vec3 d = normalize(vD); if (d.y < -.01) { gl_FragColor = vec4(0.);
     float z = exp(-max(t0 - 3., 0.) * .036) * smoothstep(50., 30., t0); s = mix(air(d, m) * a, s, z); }
   gl_FragColor = vec4(c * (1. - a) + s, 1. - (1. - q) * (1. - a)); }`;
 const FRAG = AIR + `
-uniform sampler2D uB; uniform vec3 uDi, uGr; uniform vec2 uBs; uniform float uSt, uPx; uniform vec2 uDd;
+uniform sampler2D uB; uniform vec3 uDi, uGr; uniform vec2 uBs; uniform float uSt, uPx, uBa;
 float h13(vec3 p) { p = fract(p * .1031); p += dot(p, p.zyx + 31.32); return fract((p.x + p.y) * p.z); }
 void main() { vec3 d = normalize(vD); float mu = dot(d, uS), m = max(mu, 0.), y = max(d.y, 0.), up = smoothstep(-.012, .012, d.y); vec3 c = air(d, m);
   c = over(c, uGl * (pow(m, 60.) * .34 + pow(m, 900.) * .75));
   if (uSt > 0. && d.y > 0.) { vec3 q = d * 150., i = floor(q); float r = h13(i); if (r > .985) { vec3 o = vec3(h13(i + 3.1), h13(i + 7.7), h13(i + 13.3)) * .6 + .2; float e = length(q - i - o), w = max(uPx * 150. * 1.2, .035); c += uSt * smoothstep(0., .25, y) * smoothstep(w, 0., e) * mix(.25, .95, fract(r * 977.)) * vec3(.9, .95, 1.); } }
   c = over(c, uDi * smoothstep(cos(.0094), cos(.0074), mu));                       // the sun itself, about 0.9 degrees wide: bright things look larger than they are
-  vec2 p = gl_FragCoord.xy * uDd; vec4 b = vec4(0.); for (int k = 0; k < 9; k++) b += texture2D(uB, p + uBs * vec2(k % 3 - 1, k / 3 - 1)); b /= 9.; c = c * (1. - b.a) + b.rgb;   // the grain of the marching evens out over 3 x 3 points
+  vec2 p = vec2(atan(d.z, d.x) / 6.2831853, sqrt(y)); vec4 b = (texture2D(uB, p + uBs * vec2(-.7, -.3)) + texture2D(uB, p + uBs * vec2(.3, -.7)) + texture2D(uB, p + uBs * vec2(.7, .3)) + texture2D(uB, p + uBs * vec2(-.3, .7))) * .25 * uBa; c = c * (1. - b.a) + b.rgb;   // the grain of the marching evens out over the points beside it
   c = mix(mix(uHo, uGr, smoothstep(0., .06, -d.y)), c, up);
   gl_FragColor = vec4(pow(clamp(c, 0., 1.), vec3(2.2)), 1.);
   #include <colorspace_fragment>
@@ -93,23 +93,24 @@ void main() { vec3 d = normalize(vD); float mu = dot(d, uS), m = max(mu, 0.), y 
 /* H: {THREE, renderer, scene, camera, cam, wk, U: the shared light of m3dreal.js (uS direction, uSc sunlight, uAm sky light, uHc haze), toPlant, centre: [E, N] of the site, inval, say: a short word beside a button, root: the 3D view} */
 export function create({ THREE, renderer, scene, camera, cam, wk, U, toPlant, centre, inval, say, root }) {
   const DEF = U.uS.value.clone(), HAZE = U.uHc.value.clone(), v3 = () => new THREE.Vector3(), lin = (v, a) => v.set(...a.map(x => Math.pow(x, 2.2)));
-  let on = false, mode = 0 /* of the button: 0 default place, 1 sun of this moment, 2 night */, pos = null, el = 90, offs = [0, 0], last = 0, timer = 0, idle = 0, moved = 0, slow = false, hold = false, was = '', night = false; try { mode = Math.max(0, ['', 'now', 'night'].indexOf(localStorage.getItem(KEEP))); } catch (_) { }
+  let on = false, mode = 0 /* of the button: 0 default place, 1 sun of this moment, 2 night */, pos = null, el = 90, timer = 0, night = false; try { mode = Math.max(0, ['', 'now', 'night'].indexOf(localStorage.getItem(KEEP))); } catch (_) { }
   const site = whereIs(toPlant, centre[0], centre[1]), dir = v3().copy(DEF);
 
   /* ----- the picture of the noise, drawn once by the graphics chip ----- */
   const tri = new THREE.BufferGeometry(); tri.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1, -1, 0, 3, -1, 0, -1, 3, 0]), 3));
-  const rt = new THREE.WebGLRenderTarget(512, 512, { format: THREE.RGBAFormat, type: THREE.UnsignedByteType, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter, wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping, generateMipmaps: true, depthBuffer: false }); let baked = false;
+  const rt = new THREE.WebGLRenderTarget(512, 512, { format: THREE.RGBAFormat, type: THREE.UnsignedByteType, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter, wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping, generateMipmaps: true, depthBuffer: false }); let baked = false, made = null /* the place of the sun that the clouds were drawn for */, job = 0;
   function bake() { baked = true; const m = new THREE.Mesh(tri, new THREE.ShaderMaterial({ vertexShader: 'varying vec2 vQ; void main() { vQ = position.xy * .5 + .5; gl_Position = vec4(position.xy, 0., 1.); }', fragmentShader: NOISE, depthTest: false, depthWrite: false })); m.frustumCulled = false; const s = new THREE.Scene(); s.add(m); const a = renderer.getRenderTarget(); try { renderer.setRenderTarget(rt); renderer.render(s, camera); } finally { renderer.setRenderTarget(a); m.material.dispose(); } }
-  renderer.domElement.addEventListener('webglcontextrestored', () => { baked = false; });
+  renderer.domElement.addEventListener('webglcontextrestored', () => { baked = false; made = null; job++; });
 
   /* ----- the sky: drawn after everything solid, only where nothing stands in front of it. If a device cannot run it, the plain sky of m3dreal.js behind it is seen ----- */
-  const u = { uIP: { value: camera.projectionMatrixInverse }, uCW: { value: camera.matrixWorld }, uN: { value: rt.texture }, uS: { value: dir }, uO: { value: new THREE.Vector2() }, uSt: { value: 0 }, uPx: { value: 0.001 }, uB: { value: null }, uBs: { value: new THREE.Vector2() }, uDd: { value: new THREE.Vector2() } }; for (const k of ['uZe', 'uHo', 'uGl', 'uDi', 'uCl', 'uCs', 'uGr']) u[k] = { value: v3() };
+  const u = { uIP: { value: camera.projectionMatrixInverse }, uCW: { value: camera.matrixWorld }, uN: { value: rt.texture }, uS: { value: dir }, uO: { value: new THREE.Vector2(centre[0] / 1000 % 1, 0) }, uSt: { value: 0 }, uPx: { value: 0.001 }, uB: { value: null }, uBs: { value: new THREE.Vector2(1 / SW, 1 / SH) }, uBa: { value: 0 } }; for (const k of ['uZe', 'uHo', 'uGl', 'uDi', 'uCl', 'uCs', 'uGr']) u[k] = { value: v3() };
   const sky = new THREE.Mesh(tri, new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, uniforms: u, depthWrite: false, depthFunc: THREE.LessEqualDepth })); sky.frustumCulled = false; sky.renderOrder = 1000; sky.visible = false; scene.add(sky);
-  // the picture of the clouds as they stand on the screen, for this view
-  const box = new THREE.Scene(), cm = new THREE.Mesh(tri, new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: CLOUD, uniforms: { ...u, uPx: { value: 0.001 } }, depthTest: false, depthWrite: false })); cm.frustumCulled = false; box.add(cm);
-  const cb = new THREE.WebGLRenderTarget(4, 4, { format: THREE.RGBAFormat, type: THREE.UnsignedByteType, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, depthBuffer: false }); u.uB.value = cb.texture;
-  function clouds() { const W = renderer.domElement.width, H = renderer.domElement.height, k = Math.min(1, Math.sqrt((slow ? BUF / 3 : BUF) / (W * H))), w = Math.max(4, Math.round(W * k)), h = Math.max(4, Math.round(H * k)); if (cb.width !== w || cb.height !== h) cb.setSize(w, h); const f = 2 * Math.tan(camera.fov * Math.PI / 360);
-    u.uBs.value.set(1 / w, 1 / h); u.uDd.value.set(1 / W, 1 / H); u.uPx.value = f / H; cm.material.uniforms.uPx.value = f / h; const a = renderer.getRenderTarget(); try { renderer.setRenderTarget(cb); renderer.render(box, camera); } finally { renderer.setRenderTarget(a); } }
+  // the picture of the clouds, all round. While the first one for a new light is made, the sky is clear
+  const box = new THREE.Scene(), cm = new THREE.Mesh(tri, new THREE.ShaderMaterial({ vertexShader: DOME, fragmentShader: CLOUD, uniforms: { ...u, uPx: { value: 2 * Math.PI / SW } }, depthTest: false, depthWrite: false })); cm.frustumCulled = false; box.add(cm);
+  let cb = null; const target = () => new THREE.WebGLRenderTarget(SW, SH, { format: THREE.RGBAFormat, type: THREE.UnsignedByteType, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, wrapS: THREE.RepeatWrapping, depthBuffer: false });
+  function clouds() { if (made && made.angleTo(dir) < TURN * R) return; const far = !made || made.angleTo(dir) > 4 * TURN * R; made = dir.clone(); const me = ++job; if (!baked) bake(); if (!cb) cb = target(); if (far) u.uBa.value = 0; let i = 0;
+    const step = () => { if (me !== job || renderer.getContext().isContextLost()) return; if (!on) { made = null; return; } const w = SW / TILES, a = renderer.getRenderTarget(), ac = renderer.autoClear; cb.scissorTest = true; cb.scissor.set(i * w, 0, w, SH); renderer.autoClear = false; try { renderer.setRenderTarget(cb); renderer.render(box, camera); } finally { renderer.setRenderTarget(a); renderer.autoClear = ac; }
+      if (++i < TILES) setTimeout(step, 12); else { u.uB.value = cb.texture; u.uBa.value = 1; inval(); } }; setTimeout(step, 30); }
 
   /* ----- light ----- */
   // the direction to the sun in the 3D view: x = plant east, y = up, z = plant south. Plant north is turned 44 degrees from true north: toPlant() knows how much
@@ -120,6 +121,7 @@ export function create({ THREE, renderer, scene, camera, cam, wk, U, toPlant, ce
     const s = U.uS.value; if (!pos || el < -3.5) s.copy(DEF); else { const e = Math.max(el, 4) * R, h = Math.hypot(pos.d.x, pos.d.z) || 1; s.set(pos.d.x / h * Math.cos(e), Math.sin(e), pos.d.z / h * Math.cos(e)); }
     U.uSc.value.set(...K.sc); U.uAm.value.set(...K.am); if (pos) lin(U.uHc.value, K.hz); else U.uHc.value.copy(HAZE);
     u.uZe.value.set(...K.ze); u.uHo.value.set(...K.ho); u.uGl.value.set(...K.gl); u.uCl.value.set(...K.cl); u.uCs.value.set(...K.cs); u.uSt.value = K.st; const b = Math.max(0, Math.min(1, (el + 1.2) / 3)); u.uDi.value.set(1.2 * b, 1.1 * b, .95 * b); u.uGr.value.set(.78 * K.hz[0] / .8, .735 * K.hz[1] / .84, .64 * K.hz[2] / .86);
+    if (on) clouds();
     if (night !== el < -2) { night = !night; root.classList.toggle('dusk', night); } }   // names over the model turn light
   function plain() { U.uS.value.copy(DEF); U.uSc.value.set(1, 1, 1); U.uAm.value.set(1, 1, 1); U.uHc.value.copy(HAZE); if (night) { night = false; root.classList.remove('dusk'); } }
 
@@ -133,18 +135,10 @@ export function create({ THREE, renderer, scene, camera, cam, wk, U, toPlant, ce
   if (site) { const g = document.querySelector('.zb .grp') || document.querySelector('.zb'); g.append(btn); }
 
   /* ----- before every picture ----- */
-  // is any sky in the picture: the upper edge of it looks over the horizon
-  const ray = v3(); function skyward() { for (const x of [-1, 0, 1]) { ray.set(x, 1, 0.5).applyMatrix4(camera.projectionMatrixInverse).transformDirection(camera.matrixWorld); if (ray.y > -0.01) return true; } return false; }
-  // clouds keep moving for a while in front of somebody who stands still. A device that needs long for a picture leaves them where they are and gets them in a third of the points
-  function drift() { idle = 0; if (!on || !wk.on /* the normal 3D view stands still between two gestures: the whole site is a lot to draw */ || slow || hold || document.hidden || performance.now() - moved > IDLE * 1000) return; requestAnimationFrame(() => { if (!on) return; const t = performance.now(); inval(1); requestAnimationFrame(() => requestAnimationFrame(() => { if (on && !document.hidden && performance.now() - t > 90) slow = true; })); }); }
   const api = {
     time: () => Date.now(),
-    tick(v) { if (!v) { if (on) { on = false; sky.visible = false; btn.hidden = true; clearInterval(timer); clearTimeout(idle); idle = 0; plain(); } return; }
-      const t = performance.now(); if (!on) { on = true; sky.visible = true; btn.hidden = false; last = t; moved = t; slow = false; light(); timer = setInterval(() => { if (mode === 1 && on && !document.hidden) { light(); inval(); } }, 30000); } if (!baked) bake();
-      const s = cam.x.toFixed(2) + '|' + cam.z.toFixed(2) + '|' + cam.az.toFixed(3) + '|' + wk.pitch.toFixed(3) + '|' + wk.h.toFixed(2); if (s !== was) { was = s; moved = t; }
-      const dt = Math.min(0.25, Math.max(0, (t - last) / 1000)); last = t; offs[0] += WIND[0] * dt; offs[1] += WIND[1] * dt; u.uO.value.set(cam.x / 1000 - offs[0], cam.z / 1000 - offs[1]); if (skyward()) clouds();
-      if (!idle && wk.on) idle = setTimeout(drift, STEP); },
-    get dbg() { return { set(m) { mode = m; face(); light(); inval(); }, site, pos, el, mode, on, slow, dir, u, sunNow, light, btn, set still(v) { hold = v; }, set quick(v) { slow = !v; } }; }
+    tick(v) { if (v) u.uPx.value = 2 * Math.tan(camera.fov * Math.PI / 360) / Math.max(1, renderer.domElement.height); if (v === on) { if (v && !made) clouds(); return; } on = v; sky.visible = v; btn.hidden = !v; clearInterval(timer); if (!v) { plain(); return; } light(); timer = setInterval(() => { if (mode === 1 && on && !document.hidden) { light(); inval(); } }, 30000); },
+    get dbg() { return { set(m) { mode = m; face(); light(); inval(); }, site, pos, el, mode, on, dir, u, sunNow, light, btn, get ready() { return u.uBa.value === 1; } }; }
   };
   return api;
 }

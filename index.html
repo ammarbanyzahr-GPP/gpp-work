@@ -1639,7 +1639,9 @@ const decEnc=(b,key)=>crypto.subtle.decrypt({name:'AES-GCM',iv:b.subarray(0,12)}
    (Cache storage gpp-enc, still encrypted; the key is only given out after the sign-in). Since the worker sw.js keeps the whole program for use without internet, this is only the way of the very first visit and of browsers without such a worker. A file starts with 12 random bytes that are new each time it is written: only those are asked for, and the file is downloaded when they or its size differ from the kept copy. */
 const ENCC='gpp-enc';
 async function encKeep(name,b){try{await(await caches.open(ENCC)).put(name+'.enc',new Response(b));}catch(_){}}
-async function encGet(name,onP,fresh){const u=name+'.enc?v='+(CFG.dataVersion||1);let r=null;
+async function encGet(name,onP,fresh){encOn.n++;try{return await encGet1(name,onP,fresh);}finally{encOn.n--;encOn.t=performance.now();}}
+const encOn=window.GPPEnc={n:0,t:0};/* data files on their way, and when the last one came: the copy for use without internet waits for them (ready() in offline.js) */
+async function encGet1(name,onP,fresh){const u=name+'.enc?v='+(CFG.dataVersion||1);let r=null;
   if(!fresh)try{const k=await(await caches.open(ENCC)).match(name+'.enc');if(k){const b=new Uint8Array(await k.arrayBuffer());if(b.length>28){r=await fetch(u,{cache:'no-store',headers:{Range:'bytes=0-11'}});
     if(r.status===206){const h=new Uint8Array(await r.arrayBuffer()),n=+(/\/(\d+)$/.exec(r.headers.get('content-range')||'')||[])[1];r=null;if(h.length===12&&n===b.length&&h.every((x,i)=>x===b[i]))return{b,kept:true};}else if(!r.ok)r=null;/* 200: the server sent the whole file, it is read below */}}}catch(_){r=null;}
   if(!r)r=await fetch(u,{cache:fresh?'reload':'no-cache'});if(!r.ok)throw new Error('missing '+name);let b;const own=r.headers.has('x-gpp-kept');/* the worker sw.js keeps the file itself */

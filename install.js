@@ -8,7 +8,7 @@
   if(phone)return;
   const inApp=()=>mm('(display-mode: standalone)')||mm('(display-mode: minimal-ui)')||mm('(display-mode: window-controls-overlay)');
   const get=()=>{try{return localStorage.getItem(KEY)==='1';}catch(_){return false;}},set=v=>{try{v?localStorage.setItem(KEY,'1'):localStorage.removeItem(KEY);}catch(_){}};
-  window.GPPDesk={get inApp(){return inApp();}}; /* for the WhatsApp panel, which names the app in use */
+  window.GPPDesk={get inApp(){return inApp();}}; /* only on computers: the WhatsApp panel and the drawing window look for it */
   if(inApp()){set(true);return;} /* the browser tab shares this memory, so it hides its button too */
   let ev=null,dlg=null;
   const show=()=>{const on=!get();for(const b of document.querySelectorAll('.inst'))b.hidden=!on;};

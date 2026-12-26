@@ -70,7 +70,7 @@ const KIND = {
   sk1(g, w, d, h, x) { post(g, x); outlet(g, 0, 1, box86(g, w, x) - 0.0005); },
   sk2(g, w, d, h, x) { post(g, x); const y = box86(g, w, x) - 0.0005; for (const s of [-1, 1]) outlet(g, s * 0.036, 1, y); },
   sku(g, w, d, h, x) { post(g, x); const y = box86(g, w, x) - 0.0005; for (const s of [-1, 1]) outlet(g, s * 0.036, 1, y, true); },
-  sk25(g, w, d, h) { g.box('gry', -w / 2, w / 2, -0.06, 0, -h / 2, h / 2); plate(g, 'blu', 0.034, 0.034, -0.06, -d, 1, 2, 14, 'blu', 0, -0.02); g.obox('blu', [0, -d - 0.004, -0.018], [0.038, 0, 0], [0, 0.005, 0], [0, 0, 0.042]); },
+  sk25(g, w, d, h, x) { post(g, x, 0.07); g.box('gry', -w / 2, w / 2, -0.06, 0, -h / 2, h / 2); plate(g, 'blu', 0.034, 0.034, -0.06, -d, 1, 2, 14, 'blu', 0, -0.02); g.obox('blu', [0, -d - 0.004, -0.018], [0.038, 0, 0], [0, 0.005, 0], [0, 0, 0.042]); },
   sk63(g, w, d, h, x) { post(g, x, 0.09); g.box('gry', -w / 2, w / 2, -0.11, 0, -h / 2, h / 2); plate(g, 'red', 0.055, 0.055, -0.11, -d, 1, 2, 16, 'red', 0, -0.07); g.obox('red', [0, -d - 0.006, -0.066], [0.06, 0, 0], [0, 0.007, 0], [0, 0, 0.066]); plate(g, 'blk', 0.028, 0.028, -0.11, -0.118, 1, 2, 12, 'yel', 0, 0.09); g.box('red', -0.008, 0.008, -0.14, -0.118, 0.066, 0.114); },
   // x[0]: built into the wall, only the frame and the door stand out
   db(g, w, d, h, x) { const a = w / 2, b = h / 2, y = x[0] ? -0.012 : -d; g.box('gry', -a, a, y, 0, -b, b); g.box('gry', -a + 0.02, a - 0.02, y - 0.014, y, -b + 0.02, b - 0.02); front(g, 'hole', -a + 0.016, a - 0.016, -b + 0.016, b - 0.016, y - 0.001); g.box('blk', a - 0.075, a - 0.045, y - 0.034, y - 0.014, -0.07, 0.07);
@@ -170,7 +170,7 @@ export function create(X) {
     m.uniforms.uK.value.set(real ? '#6c7278' : MAT.stl[dark() ? 2 : 1]).multiplyScalar(real ? 1 : 0.75); return m; }
   /* on show: the All layer only, near enough to see something of that size */
   function tick(cam, walking) { const all = body.classList.contains('allv'), e = cam.x + E0, n = N0 - cam.z; let s = '', busy = false, more = false;
-    for (const g of G) { const b = g.box, far = Math.hypot(Math.max(b[0] - e, 0, e - b[2]), Math.max(b[1] - n, 0, n - b[3])), i = all && (walking ? far < WALK : cam.dist < NEAR && far < NEAR), fo = g.b.far, o = all && (walking ? far < (fo || WALKO) : cam.dist < (fo || NEARO) && far < (fo || NEARO)); if (!g.done && (i && g.ins || o && g.out)) { if (busy) more = true; else { build(g); busy = true; } } for (const q of g.L) { const v = q.out ? o : i; q.mesh.visible = v; if (q.line) q.line.visible = v; s += v ? 1 : 0; } }
+    for (const g of G) { const b = g.box, far = Math.hypot(Math.max(b[0] - e, 0, e - b[2]), Math.max(b[1] - n, 0, n - b[3])), i = all && (walking ? far < WALK : cam.dist < NEAR && far < Math.min(NEAR, cam.dist + 15)), fo = g.b.far, o = all && (walking ? far < (fo || WALKO) : cam.dist < (fo || NEARO) && far < (fo || NEARO)); if (!g.done && (i && g.ins || o && g.out)) { if (busy) more = true; else { build(g); busy = true; } } for (const q of g.L) { const v = q.out ? o : i; q.mesh.visible = v; if (q.line) q.line.visible = v; s += v ? 1 : 0; } }
     if (more) inval(); if (s !== shown) { shown = s; if (!s.includes('1')) hide(); } }
   const theme = () => { wireMat(); for (const g of G) for (const q of g.L) paint(q); };
   const wear = q => { if (q.line) q.line.material = wireMat(); if (real) { dress(q, real); q.mesh.material = real.mat; if (q.out && real.cast && !q.cast && !q.line) { q.cast = true; real.cast(q.mesh); } } else q.mesh.material = own; };

@@ -84,16 +84,35 @@ drop policy if exists "admin reads history" on logins;
 create policy "admin reads history" on logins for select to authenticated using (is_admin());
 create index if not exists logins_at on logins (at desc);
 
--- The key that unlocks the plan can only be changed by the admin.
+-- 4. The saved records. The key that unlocks the plan and the list of people who see the To do list can only be
+-- changed by the admin. The To do list itself (coll = todo) is read and changed only by the admin and the people
+-- ticked under To do in Settings > Users; the ones among them who are viewers read it and change nothing.
+create or replace function can_todo() returns boolean
+language sql stable security definer set search_path = public as $$
+  select is_admin() or exists (select 1 from docs where coll = 'app' and id = 'todo_share'
+                               and data -> 'users' ? lower(auth.jwt() ->> 'email'));
+$$;
+revoke all on function can_todo() from public, anon;
+grant execute on function can_todo() to authenticated;
+drop policy if exists "signed-in users read" on docs;
+create policy "signed-in users read" on docs for select to authenticated
+  using (coll <> 'todo' or (select can_todo()));
 drop policy if exists "editors insert" on docs;
 create policy "editors insert" on docs for insert to authenticated
-  with check (is_editor() and (is_admin() or not (coll = 'app' and id = 'key')));
+  with check (is_editor() and (is_admin() or not (coll = 'app' and id in ('key', 'todo_share')))
+              and (coll <> 'todo' or can_todo()));
 drop policy if exists "editors update" on docs;
 create policy "editors update" on docs for update to authenticated
-  using (is_editor() and (is_admin() or not (coll = 'app' and id = 'key')))
-  with check (is_editor() and (is_admin() or not (coll = 'app' and id = 'key')));
+  using (is_editor() and (is_admin() or not (coll = 'app' and id in ('key', 'todo_share')))
+         and (coll <> 'todo' or can_todo()))
+  with check (is_editor() and (is_admin() or not (coll = 'app' and id in ('key', 'todo_share')))
+              and (coll <> 'todo' or can_todo()));
+drop policy if exists "editors delete" on docs;
+create policy "editors delete" on docs for delete to authenticated
+  using (is_editor() and not (coll = 'app' and id = 'key') and (is_admin() or not (coll = 'app' and id = 'todo_share'))
+         and (coll <> 'todo' or can_todo()));
 
--- 4. What the Settings tab calls. Each one first checks that the caller is the admin.
+-- 5. What the Settings tab calls. Each one first checks that the caller is the admin.
 create or replace function admin_users()
 returns table (email text, role text, created_at timestamptz, last_sign_in_at timestamptz, me boolean)
 language plpgsql stable security definer set search_path = public as $$

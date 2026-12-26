@@ -105,14 +105,30 @@ function doorRal(it, code) { const m = /type\s+([A-Z]+)-?(\d+)/.exec(it.info || 
 function finishOf(code, name) { const T = ROOMS[code]; if (!T) return null; for (const [r, f] of T) if (!r || r.test(name || '')) return f; return null; }
 
 /* ---------- shader ---------- */
+// No flickering (Ammar 26 Dec: "in realistic mode, correct flickering objects issue"). Where two surfaces lie in the same place or a few millimetres apart (a beam under the edge of a roof, tiles on a slab, paint on a cover),
+// rounding decided at every pixel, anew for every picture, which one is in front. SEAT gives every surface a step, and one with a higher step is always in front:
+// - the position is counted from the camera, not from the middle of the site: 1.5 km away from it a coordinate is only good to 0.1 mm, which made even the same surface jump;
+// - only the depth is changed, never the place on the screen, by exactly as much as if the surface had been moved towards the viewer by 0.12 mm and 1/80 of a pixel for each step, so no edge moves and no gap opens.
+// The steps: LV for each mesh group (4 apart), and mostly 0 to 3 more for the faces of one group among themselves (steps() below). e: from the point to the camera, N: normal, lv: step, k: 1 for round shapes, whose normal is not that of the triangle
+const SEAT = `
+vec4 seat(vec3 e,vec3 N,float lv,float k){ vec4 q=projectionMatrix*vec4(mat3(viewMatrix)*-e,1.); float h=max(max(abs(dot(N,e)),.05),q.w*(k>.5?.25:.003));
+  q.z-=lv*(-projectionMatrix[3][2]/h*(.00012+q.w*1.2e-5)+q.w*1.5e-7); return q; }`;
 const VERT = `
-attribute vec4 rn; attribute vec4 rc; varying vec3 vP; varying vec3 vN; varying vec3 vC; flat varying int vK; flat varying int vM; uniform float uGl;
-void main(){ vec4 p=vec4(position,1.); vN=rn.xyz;
+attribute vec4 rn; attribute vec4 rc; varying vec3 vP; varying vec3 vN; varying vec3 vC; flat varying int vK; flat varying int vM; uniform float uGl; uniform float uLv;
+${SEAT}
+void main(){ vN=rn.xyz; vC=rc.rgb; int k=int(rn.w*127.+.5); vK=k&63; vM=int(rc.w*255.+.5); float lv=uLv+float(vM>>6|k>>6<<2);
   #ifdef USE_INSTANCING
-  p=instanceMatrix*p; vN=mat3(instanceMatrix)*vN;
+  vec3 q=mat3(instanceMatrix)*position; vP=q+instanceMatrix[3].xyz; vN=mat3(instanceMatrix)*vN; gl_Position=seat(cameraPosition-instanceMatrix[3].xyz-q,vN,lv+4.,1.);   /* things in rooms and on walls: in front of the floor or wall that they are flush with */
+  #else
+  vP=position; vec3 e=cameraPosition-position;
+  #ifdef TWO
+  if(dot(vN,e)<0.) gl_Position=seat(e,vN,-4.,1.); else   /* the far side of a thin plate stays behind its near side */
   #endif
-  vP=p.xyz; vC=rc.rgb; vK=int(rn.w*127.+.5); vM=int(rc.w*255.+.5);
-  gl_Position=projectionMatrix*viewMatrix*p; bool g=vK==${K.GLASS}; if(vK==${K.HIDE}||g!=(uGl>.5)) gl_Position=vec4(2.,2.,2.,1.); }`;
+  gl_Position=seat(e,vN,lv,0.);
+  #endif
+  bool g=vK==${K.GLASS}; if(vK==${K.HIDE}||g!=(uGl>.5)) gl_Position=vec4(2.,2.,2.,1.); }`;
+// steps of the mesh groups, back to front; every other group 0. sc, sw: beams, columns and concrete walls that end flush with walls and floors; roofs in front of the beams and steel flush with them; ls: tiles and grass behind covers flush with them; mark: paint on roads, also where the road is an item (camp, air locks)
+const LV = { sand: -20, road: -16, ls: -12, fg: -8, par: -8, ug: -4, ff: -4, fp: -4, mark: 4, sw: 4, colm: 6, steel: 6, sc: 8, ar: 16, sr: 18, at: 18 };
 // the light of the fixtures (lamps.js) in GLSL. LAMPS: light in the rooms (uLi) and outside after dark (uLo, uLp), looked up in flat pictures that the processor has made once. Also used by the steel shader of m3d.js (api.lamps)
 const LAMPS = `
 uniform sampler2D uLi; uniform sampler2D uLx; uniform sampler2D uLo; uniform sampler2D uLp; uniform vec4 uLX; uniform float uLH[12]; uniform float uLn; uniform vec4 uLR; uniform vec2 uLE; uniform vec2 uLA; /* building with a room on its roof, light in there */
@@ -138,6 +154,8 @@ float h2(vec2 p){ p=fract(p*vec2(.1031,.1030)); p+=dot(p,p.yx+33.33); return fra
 // a joint line of half width w every p metres, fading to its average when it gets thinner than a pixel
 float ln(float x,float p,float w,float f){ float d=abs(fract(x/p-.5)-.5)*p, e=f*.7+1e-5, a=1.-smoothstep(w-e,w+e,d); return mix(a*min(1.,w/e*1.2+.02),min(1.,2.*w/p),smoothstep(.25,.6,f/p)); }
 float grid(vec2 u,vec2 p,float w,vec2 f){ return max(ln(u.x,p.x,w,f.x),ln(u.y,p.y,w,f.y)); }
+// the difference between one tile of size p and the next, gone where a tile gets smaller than a pixel (else far roofs and walls glitter)
+float each(vec2 u,vec2 p,float z,vec2 f){ return (h2(floor(u/p)+z)-.5)*(1.-smoothstep(.35,1.1,max(f.x/p.x,f.y/p.y))); }
 const vec2 PD[4]=vec2[4](vec2(-.9,-.4),vec2(.4,-.9),vec2(.9,.4),vec2(-.4,.9));
 float shd(vec3 p){ if(uSO<.5) return 1.; vec3 q=(uSM*vec4(p,1.)).xyz; if(q.x<.002||q.y<.002||q.x>.998||q.y>.998||q.z>1.) return 1.;
   float s=0.; for(int i=0;i<4;i++) s+=textureLod(uSh,vec3(q.xy+uSt*PD[i],q.z),0.);
@@ -174,25 +192,25 @@ void main(){
   else if(inn&&m<12&&abs(N.y)>.6){ vec2 q=clamp((vP.xz-uMR[m].xy)*10.,vec2(.5),uMS[m]-.5); ao=mix(.74,1.,smoothstep(.02,.62,texture2D(uMap,(q+uMR[m].zw)/vec2(2048.,uAH)).g*1.275)); }
   float s=1.;
   if(k==${K.PAINT}) s+=(n0.g-.5)*.05+(n1.r-.5)*.05;
-  else if(k==${K.TILE}){ vec2 p=vec2(.6); float g=grid(u,p,.0022,f), h=h2(floor(u/p)+7.); s+=(h-.5)*.07+(n1.r-.5)*.07+(n0.r-.5)*.05; c=mix(c,c*.60,g); gl=.5*(1.-g); }
-  else if(k==${K.WTILE}){ vec2 p=vec2(.6,.3); /* 600 wide, 300 high (244602 sheet 10) */ float g=grid(u-vec2(0.,.3),p,.0016,f), h=h2(floor(u/p)+3.); s+=(h-.5)*.035; c=mix(c,c*.74,g); gl=.6*(1.-g); }
+  else if(k==${K.TILE}){ vec2 p=vec2(.6); float g=grid(u,p,.0022,f); s+=each(u,p,7.,f)*.07+(n1.r-.5)*.07+(n0.r-.5)*.05; c=mix(c,c*.60,g); gl=.5*(1.-g); }
+  else if(k==${K.WTILE}){ vec2 p=vec2(.6,.3); /* 600 wide, 300 high (244602 sheet 10) */ float g=grid(u-vec2(0.,.3),p,.0016,f); s+=each(u,p,3.,f)*.035; c=mix(c,c*.74,g); gl=.6*(1.-g); }
   else if(k==${K.EPOXY}){ s+=(n2.r-.5)*.05+(n1.r-.5)*.03; gl=.75; }
   else if(k==${K.VINYL}){ s+=(n0.a-.5)*.10*(1.-smoothstep(.002,.02,f.x))+(n1.r-.5)*.03; gl=.35; }
-  else if(k==${K.RAISED}){ s+=(n0.a-.5)*.14*(1.-smoothstep(.002,.02,f.x))+(h2(floor(u/.6))-.5)*.03; gl=.3; }
+  else if(k==${K.RAISED}){ s+=(n0.a-.5)*.14*(1.-smoothstep(.002,.02,f.x))+each(u,vec2(.6),0.,f)*.03; gl=.3; }
   else if(k==${K.CARPET}) s+=(n0.g-.5)*.55*(1.-smoothstep(.004,.03,f.x))+(n1.r-.5)*.12;
   else if(k==${K.MINERAL}) s+=-(1.-smoothstep(.18,.34,n0.a))*.22*(1.-smoothstep(.002,.012,f.x));
   else if(k==${K.PERF}){ vec2 d=fract(u/.018)-.5; float o=1.-smoothstep(.16,.30,length(d)); s-=mix(o*.45,.06,smoothstep(.12,.45,f.x/.018)); gl=.25; }
   else if(k==${K.STONE}){ float q=1.-smoothstep(.01,.12,f.x); s+=(n0.g-.5)*.26*q+(n0.a-.5)*.16*q+(n1.r-.5)*.08+(n2.r-.5)*.05; }
   else if(k==${K.RIB}){ float up=abs(N.y)>.6?(abs(N.x)>abs(N.z)?vP.z:vP.x):u.x, fx=fwidth(up), x=fract(up/.25), e=fx/.25*.7+.03; float a=smoothstep(.10-e,.10+e,x)-smoothstep(.24-e,.24+e,x), b=smoothstep(.55-e,.55+e,x)-smoothstep(.69-e,.69+e,x); float q=1.-smoothstep(.2,.7,fx/.25); s+=(a*.13-b*.22)*q-.02+(n2.r-.5)*.04-ln(up,1.,.004,fx)*.25; gl=.35; }
-  else if(k==${K.CORR}){ float up=abs(N.y)>.6?(abs(N.x)>abs(N.z)?vP.z:vP.x):u.x, fx=fwidth(up); s+=cos(up*6.2832/.076)*.20*(1.-smoothstep(.2,.6,fx/.076))+(h2(floor(vec2(up/.76,3.)))-.5)*.06+(n1.r-.5)*.08-ln(up,.76,.004,fx)*.2; gl=.45; }
+  else if(k==${K.CORR}){ float up=abs(N.y)>.6?(abs(N.x)>abs(N.z)?vP.z:vP.x):u.x, fx=fwidth(up); s+=cos(up*6.2832/.076)*.20*(1.-smoothstep(.2,.6,fx/.076))+each(vec2(up,3.),vec2(.76,1.),0.,vec2(fx,0.))*.06+(n1.r-.5)*.08-ln(up,.76,.004,fx)*.2; gl=.45; }
   else if(k==${K.PANEL}){ s+=(n2.r-.5)*.03-ln(u.x,1.,.004,f.x)*.28; gl=.4; }
   else if(k==${K.CONC}){ s+=(n1.r-.5)*.17+(n2.r-.5)*.10+(n0.g-.5)*.07; s-=max(ln(u.x,1.22,.004,f.x),ln(u.y,2.44,.004,f.y))*.10; }
   else if(k==${K.SCREED}) s+=(n1.r-.5)*.18+(n2.r-.5)*.10+(n0.g-.5)*.10;
-  else if(k==${K.PAVER}){ vec2 p=vec2(.4); float g=grid(u,p,.005,f); s+=(h2(floor(u/p))-.5)*.13+(n2.r-.5)*.12+(n0.g-.5)*.08; c=mix(c,c*.52,g); }
+  else if(k==${K.PAVER}){ vec2 p=vec2(.4); float g=grid(u,p,.005,f); s+=each(u,p,0.,f)*.13+(n2.r-.5)*.12+(n0.g-.5)*.08; c=mix(c,c*.52,g); }
   else if(k==${K.GRAVEL}) s+=(n0.b-.5)*.9*(1.-smoothstep(.01,.08,f.x))+(n1.r-.5)*.2;
   else if(k==${K.GALV}){ s+=(h2(floor(u/.05+n1.rg*2.))-.5)*.09*(1.-smoothstep(.2,.8,f.x/.05))+(n1.r-.5)*.05; gl=.4; }
   else if(k==${K.STEEL}) gl=.45;
-  else if(k==${K.GRES}){ vec2 p=vec2(.24,.115); float r=floor(u.y/p.y), g=max(ln(u.x+mod(r,2.)*.12,p.x,.004,f.x),ln(u.y,p.y,.004,f.y)); s+=(h2(vec2(floor((u.x+mod(r,2.)*.12)/p.x),r))-.5)*.12; c=mix(c,vec3(.42,.40,.37),g); gl=.3*(1.-g); }
+  else if(k==${K.GRES}){ vec2 p=vec2(.24,.115); float r=floor(u.y/p.y), g=max(ln(u.x+mod(r,2.)*.12,p.x,.004,f.x),ln(u.y,p.y,.004,f.y)); s+=(h2(vec2(floor((u.x+mod(r,2.)*.12)/p.x),r))-.5)*.12*(1.-smoothstep(.35,1.1,max(f.x/p.x,f.y/p.y))); c=mix(c,vec3(.42,.40,.37),g); gl=.3*(1.-g); }
   else if(k==${K.SAND}) s+=(n2.r-.5)*.16+(texture2D(uNo,u*.0043).r-.5)*.14+(n1.r-.5)*.08+(n0.b-.5)*.22*(1.-smoothstep(.01,.10,f.x));
   else if(k==${K.ASPH}) s+=(n0.g-.5)*.5*(1.-smoothstep(.006,.05,f.x))+(n2.r-.5)*.14+(n1.r-.5)*.08;
   else if(k==${K.WOOD}){ vec2 w=vec2(u.x*.9,u.y*9.); s+=(texture2D(uNo,w).r-.5)*.30+(n0.g-.5)*.06; gl=.25; }
@@ -314,11 +332,11 @@ export function createReal(H) {
   const U = { uNo: { value: noise() }, uMap: { value: tex(AT, AW, AH, THREE.RGFormat, 1) }, uPal: { value: tex(PT, 256, 7, THREE.RGBAFormat) }, uMR: { value: uMR }, uMS: { value: uMS }, uSh: { value: noSh }, uSM: { value: new THREE.Matrix4() }, uSO: { value: 0 }, uSt: { value: 1 / 2048 }, uS: { value: SUN }, uBare: { value: 0 }, uHz: { value: 0 }, uR: { value: 180 }, uAH: { value: AH },
     uSc: { value: new THREE.Vector3(1, 1, 1) }, uAm: { value: new THREE.Vector3(1, 1, 1) }, uHc: { value: new THREE.Vector3(...[0.80, 0.84, 0.86].map(v => v ** 2.2)) } /* the light of the hour while walking, set by sky.js */ };
   const none = tex(new Uint8Array(4), 1, 1, THREE.RGBAFormat); Object.assign(U, { uLi: { value: tex(LT.d, LT.w, LT.h, THREE.RGBAFormat, 1) }, uLx: { value: tex(XT.d, XT.w, XT.h, THREE.RGBAFormat) }, uLo: { value: none }, uLp: { value: none }, uLX: { value: new THREE.Vector4(XT.x0 - E0, N0 - XT.y0, XT.w, XT.h) }, uLH: { value: RF.slice() }, uLn: { value: 0 }, uLR: { value: new THREE.Vector4(1e9, 1e9, 1, 1) }, uLE: { value: new THREE.Vector2() }, uLA: { value: new THREE.Vector2(-1, 0.8) } });   // see LAMPS
-  function mat(o = {}) { const m = new THREE.ShaderMaterial({ ...(o.leaf || o.two || o.cut ? { defines: { [o.leaf ? 'LEAVES' : o.two ? 'TWO' : 'CUT0']: 1 } } : {}) /* the see-through gaps of leaves are cut in a shader of their own, so the other surfaces keep their early depth test; cut: nothing below the ground is drawn */, vertexShader: VERT, fragmentShader: FRAG, uniforms: { ...U, uA: { value: o.a || 1 }, uGl: { value: o.glass ? 1 : 0 } }, transparent: !!(o.a || o.glass), depthWrite: !(o.a || o.glass), side: o.a ? THREE.DoubleSide : THREE.FrontSide }); /* glass: only the face of a pane that looks at the viewer; its far face, seen from behind, was a mirror that hid the outside */ if (o.po) { m.polygonOffset = true; m.polygonOffsetFactor = Math.max(0, o.po); m.polygonOffsetUnits = o.po * 8; } /* in front: a fixed step only; a slope factor would pull the sides of beams seen from above through the slab over them */ return m; }
+  function mat(o = {}) { const m = new THREE.ShaderMaterial({ ...(o.leaf || o.two || o.cut ? { defines: { [o.leaf ? 'LEAVES' : o.two ? 'TWO' : 'CUT0']: 1 } } : {}) /* the see-through gaps of leaves are cut in a shader of their own, so the other surfaces keep their early depth test; cut: nothing below the ground is drawn */, vertexShader: VERT, fragmentShader: FRAG, uniforms: { ...U, uA: { value: o.a || 1 }, uGl: { value: o.glass ? 1 : 0 }, uLv: { value: o.lv || 0 } }, transparent: !!(o.a || o.glass), depthWrite: !(o.a || o.glass), side: o.a ? THREE.DoubleSide : THREE.FrontSide }); /* glass: only the face of a pane that looks at the viewer; its far face, seen from behind, was a mirror that hid the outside */ return m; }   // lv: see SEAT
   // Roads, yards, tiles and grass are drawn before the sand and leave a mark (stencil 1) on their pixels; the sand is drawn only where there is no mark. So a surface that lies in the sand, or a few cm over it, is
   // always seen whole. All of them keep their true depth for everything that stands on them.
   const mark = m => Object.assign(m, { stencilWrite: true, stencilRef: 1, stencilFunc: THREE.AlwaysStencilFunc, stencilZPass: THREE.ReplaceStencilOp }), unmarked = m => Object.assign(m, { stencilWrite: true, stencilRef: 1, stencilFunc: THREE.NotEqualStencilFunc });
-  const base = mat(), glassM = mat({ glass: 1 }), RM = {}; for (const k in M) RM[k] = k === 'sc' ? mat({ po: -3 }) : k === 'sw' ? mat({ po: -1 }) : k === 'lt' || k === 'et' ? mat({ leaf: 1 }) : k === 'eq' || k === 'ew' ? mat({ two: 1 }) /* equipment and Early Works are also seen from the inside while walking (eqSide in m3d.js) */ : k === 'ls' ? mark(mat({ cut: 1, po: 1 })) /* landscaping ground; a step behind, so manhole covers flush with the tiles stay in front */ : k === 'sr' || k === 'at' ? mat({ po: -5 }) /* roofs in front of the beams and steel that end flush with them */ : base;
+  const base = mat(), glassM = mat({ glass: 1 }), RM = {}; for (const k in M) RM[k] = k === 'lt' || k === 'et' ? mat({ leaf: 1 }) : k === 'eq' || k === 'ew' ? mat({ two: 1 }) /* equipment and Early Works are also seen from the inside while walking (eqSide in m3d.js) */ : k === 'ls' ? mark(mat({ cut: 1, lv: LV.ls })) /* landscaping ground */ : LV[k] ? mat({ lv: LV[k] }) : base;
 
   /* ----- what each item is made of ----- */
   const spc = new Map(); function sp(k, c, m = 15, inn = 0) { const q = k + c + m + '/' + inn; let s = spc.get(q); if (!s) { const [r, g, b] = hex(c); s = { k, r, g, b, w: m | (inn ? 16 : 0) }; spc.set(q, s); } return s; }
@@ -330,7 +348,7 @@ export function createReal(H) {
   const kerbS = (o, m) => { const M0 = MAPS[m], a = sp(K.PAINT, RAL[7035], 15, 1); return !o || !M0 ? sp(K.CONC, CONCRETE) : (nx, ny, nz, x, y, z) => Math.abs(ny) < 0.7 && idAt(M0, x + E0 + nx * 0.45, -z + N0 - nz * 0.45) === M0.out ? pair(o.w) : a; };
   // ITR-1: finishing schedule on 243921 rev 02 sheet 5; it is not one of the buildings with a room map, so its rooms are given here
   function itr1(it, s, ty) { const ivory = sp(K.PAINT, RAL[1015], 15, 1), render = sp(K.PAINT, RAL[1014]), conc = sp(K.CONC, CONCRETE);
-    const wall = (nx, ny, nz, x, y, z) => { const e = x + E0 + nx * 0.2, n = -z + N0 - nz * 0.2; return e < 2046 || e > 2075 || n < 1853.4 || n > 1881.3 ? render : ivory; }; switch (ty) {   // outer faces of the building: E 2046.0 to 2075.0, N 1853.4 to 1881.3
+    const wall = (nx, ny, nz, x, y, z) => { const e = x + E0 + nx * 0.2, n = -z + N0 - nz * 0.2; return e < 2046.15 || e > 2074.85 || n < 1853.55 || n > 1881.15 ? render : ivory; }; switch (ty) {   // outer faces of the building: E 2046.0 to 2075.0, N 1853.4 to 1881.3; 15 cm in from them, so that the sides of the narrow joints beside columns and beams do not show as light dotted lines
     case 'AEX': case 'PAR': return render;                                                                             // resin render, ivory RAL 1014
     case 'AWL': case 'COL': case 'BM': return wall;                                                                    // cement plaster, emulsion paint, light ivory RAL 1015
     case 'ADR': return sp(K.STEEL, mul(RAL[1024], s.f === 0.45 ? 0.5 : eqs(s.f)));                                     // steel, painted ochre yellow RAL 1024 (printed for the outside doors, the inner ones taken the same)
@@ -396,8 +414,24 @@ export function createReal(H) {
   const GIN = sp(K.GLASS, '#8fb0ba', 15, 1), GOUT = sp(K.GLASS, '#8fb0ba'), paneS = (nx, ny, nz, x, y, z) => { for (const [code, i] of IX) { const q = MAPS[i], e = x + E0 + nx * 0.45, n = -z + N0 - nz * 0.45; if (code !== 'MW2' && e > q.x0 && e < q.x0 + q.w * C && n < q.y0 && n > q.y0 - q.h * C && idAt(q, e, n) !== q.out) return GIN; } return GOUT; };
   const done = new Set(), glass = {}, byK = {}; for (const r of REC.values()) (byK[r.k] = byK[r.k] || []).push(r);
   function mesh(g, m, ro) { const o = new THREE.Mesh(g, m); o.frustumCulled = false; o.renderOrder = ro; o.visible = false; scene.add(o); return o; }
+  // Faces of one group that lie in the same place, or one up to 2 cm over the other, and look different: the outer one, or the smaller of two in the same place, gets a higher step (0 to 7: bits 6 and 7 of rc.w and bit 6 of rn.w, see SEAT).
+  // Only faces along the three axes, which is how the buildings and the equipment stand. The faces of each solid are put in cells of 2 cm x 8 m x 8 m, so only neighbours are compared.
+  function steps(k, rn, rc) { const pos = B[k].pos, n = pos.length / 9, W = 6, F = new Float32Array(n * W), look = new Int32Array(n), area = new Float32Array(n), dir = new Uint8Array(n), of = new Int32Array(n).fill(-1), col = new Int32Array(rc.buffer); let m = 0;   // F: how far out the face is, its box along the other two axes [from, to, from, to]
+    for (const r of byK[k] || []) { let v = r.v0; for (let j = 0; j < r.pv.length; j++) { const e = r.pv[j], m0 = m; if (e <= v) continue; const kd = rn[v * 4 + 3]; if (kd === K.GLASS || kd === K.HIDE) { v = e; continue; } const pt = r.P[j].pt;
+        for (; v < e; v += 3) { const i = v * 3, ax = pos[i + 1] === pos[i + 4] && pos[i + 1] === pos[i + 7] ? 1 : pos[i] === pos[i + 3] && pos[i] === pos[i + 6] ? 0 : pos[i + 2] === pos[i + 5] && pos[i + 2] === pos[i + 8] ? 2 : -1, t = v * 4 + ax;
+          if (ax < 0 || rn[t] !== rn[t + 4] || rn[t] !== rn[t + 8] || Math.abs(rn[t]) < 127) { if (pt) for (let j = v * 4 + 3; j < v * 4 + 15; j += 4) rc[j] |= 64; continue; }   // not along an axis, or part of a round surface; paint (pt) on a sloping cover is still in front of it
+          const up = rn[t] > 0, d = ax * 2 + (up ? 1 : 0), o = up ? pos[i + ax] : -pos[i + ax], p = i + (ax ? 0 : 1), q = i + (ax === 2 ? 1 : 2), a = pos[p], b = pos[p + 3], c = pos[p + 6], g = pos[q], h = pos[q + 3], l = pos[q + 6];
+          let f = m - 1; const f0 = Math.max(m0, m - 24); while (f >= f0 && !(dir[f] === d && F[f * W] === o)) f--; if (f < f0) { f = m++; dir[f] = d; F[f * W] = o; F[f * W + 1] = F[f * W + 3] = 1e9; F[f * W + 2] = F[f * W + 4] = -1e9; look[f] = (col[v] & 0x3fffffff) ^ rn[v * 4 + 3] * 0x1000193; }
+          const w = f * W; F[w + 1] = Math.min(F[w + 1], a, b, c); F[w + 2] = Math.max(F[w + 2], a, b, c); F[w + 3] = Math.min(F[w + 3], g, h, l); F[w + 4] = Math.max(F[w + 4], g, h, l); area[f] += Math.abs((b - a) * (l - g) - (c - a) * (h - g)) / 2; of[v / 3] = f; } } }
+    const H = 1 << 18, head = new Int32Array(H).fill(-1), next = [], node = [], lo = [], hi = [], cell = (d, o, a, b) => (Math.imul(o, 73856093) ^ Math.imul(a * 8 + d, 19349663) ^ Math.imul(b, 83492791)) & H - 1, q4 = f => Math.round(F[f * W] * 2500);
+    const over = (f, g) => { const o = q4(f) - q4(g); return o ? o > 0 : area[f] !== area[g] ? area[f] < area[g] : f > g; };
+    for (let f = 0; f < m; f++) { const w = f * W, d = dir[f], o = Math.floor(F[w] * 50), a1 = Math.floor(F[w + 2] / 8), b1 = Math.floor(F[w + 4] / 8); if ((a1 - Math.floor(F[w + 1] / 8) + 1) * (b1 - Math.floor(F[w + 3] / 8) + 1) > 16384) continue;
+      for (let a = Math.floor(F[w + 1] / 8); a <= a1; a++) for (let b = Math.floor(F[w + 3] / 8); b <= b1; b++) { for (let z = o - 1; z <= o + 1; z++) for (let i = head[cell(d, z, a, b)]; i >= 0; i = next[i]) { const g = node[i], u = g * W; if (look[g] === look[f] || dir[g] !== d || Math.abs(F[u] - F[w]) > 0.02 || Math.min(F[u + 2], F[w + 2]) - Math.max(F[u + 1], F[w + 1]) < 0.002 || Math.min(F[u + 4], F[w + 4]) - Math.max(F[u + 3], F[w + 3]) < 0.002) continue; if (over(f, g)) { hi.push(f); lo.push(g); } else { hi.push(g); lo.push(f); } }
+        const c = cell(d, o, a, b); next.push(head[c]); head[c] = node.push(f) - 1; } }
+    if (!hi.length) return; const st = new Uint8Array(m); for (let t = 1; t < 8; t++) for (let i = 0; i < hi.length; i++) if (st[hi[i]] <= st[lo[i]] && st[hi[i]] < 7) st[hi[i]] = st[lo[i]] + 1;
+    for (let t = 0; t < n; t++) { const s = of[t] < 0 ? 0 : st[of[t]]; if (s) for (let j = t * 12 + 3; j < t * 12 + 12; j += 4) { rc[j] |= (s & 3) << 6; rn[j] |= s >> 2 << 6; } } }
   function ensure(k) { if (done.has(k)) return; done.add(k); const pos = B[k].pos, g = M[k].geometry, n = pos.length / 3; if (!n) return; let gl = 0;
-    const rn = attrs(g, n, (rn, rc) => { for (const r of byK[k] || []) { const it = r.it, code = it.part === 'OSA' ? codeOf(it.bn) : '', o = OUT[code] || null, X = { code, o, m: IX.has(code) ? IX.get(code) : 15 }; let v = r.v0; const Q = r.P, pv = r.pv; for (let i = 0; i < Q.length; i++) { const e = pv[i]; if (e <= v) continue; const S = specOf(it, Q[i], X); if (S.k === K.GLASS) gl += e - v; paint(pos, v, e, S, rn, rc, Q[i].ax); v = e; } } }); unshare(k);
+    const rn = attrs(g, n, (rn, rc) => { for (const r of byK[k] || []) { const it = r.it, code = it.part === 'OSA' ? codeOf(it.bn) : '', o = OUT[code] || null, X = { code, o, m: IX.has(code) ? IX.get(code) : 15 }; let v = r.v0; const Q = r.P, pv = r.pv; for (let i = 0; i < Q.length; i++) { const e = pv[i]; if (e <= v) continue; const S = specOf(it, Q[i], X); if (S.k === K.GLASS) gl += e - v; paint(pos, v, e, S, rn, rc, Q[i].ax); v = e; } } steps(k, rn, rc); }); unshare(k);
     if (gl) { const p = new Float32Array(gl * 3); let j = 0; for (let v = 0; v < n; v++) if (rn[v * 4 + 3] === K.GLASS) { p[j++] = pos[v * 3]; p[j++] = pos[v * 3 + 1]; p[j++] = pos[v * 3 + 2]; } const q = new THREE.BufferGeometry(); q.setAttribute('position', new THREE.BufferAttribute(p, 3)); attrs(q, gl, (a, b) => paint(p, 0, gl, paneS, a, b)); glass[k] = mesh(q, glassM, 6); } }
   const fromBuf = (b, S, m, ro) => { const p = new Float32Array(b.p), g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(p, 3)); attrs(g, p.length / 3, (a, c) => paint(p, 0, p.length / 3, S, a, c)); return mesh(g, m, ro); };
 
@@ -406,15 +440,15 @@ export function createReal(H) {
   // the sand: 50 m squares over the site and wide strips around it (in one sheet of two triangles kilometres long the depth is rounded so much that it covered the foot of a ramp beside a walker)
   const cuts = w => { const n = Math.ceil(w / 50), L = [-w - 2600]; for (let i = -n; i <= n; i++) L.push(i * 50); L.push(w + 2600); return L; };
   const sheet = (X, Z, y) => { const b = new Buf(); for (let i = 1; i < X.length; i++) for (let j = 1; j < Z.length; j++) { const p = [X[i - 1], y, Z[j - 1]], q = [X[i], y, Z[j]]; b.tri(p, [p[0], y, q[2]], q, 0, 1, 0); b.tri(p, q, [q[0], y, p[2]], 0, 1, 0); } return b; };
-  const sand = fromBuf(sheet(cuts((full.e1 - full.e0) / 2), cuts((full.n1 - full.n0) / 2), -0.01), sp(K.SAND, '#cbb894'), unmarked(mat({ po: 2 })), -2);
+  const sand = fromBuf(sheet(cuts((full.e1 - full.e0) / 2), cuts((full.n1 - full.n0) / 2), -0.01), sp(K.SAND, '#cbb894'), unmarked(mat({ lv: LV.sand })), -2);
   // roads.enc (read by m3d.js) has the road surfaces at their levels, by the surface that the drawings give: asphalt, gravel service road (230006), concrete yards, car parks and forecourts (230006, 234699); side = shoulders and side slopes (230011), back-dressed and compacted fill
   const SURF = { asphalt: sp(K.ASPH, '#6d6c69'), gravel: sp(K.GRAVEL, '#a29b90'), concrete: sp(K.CONC, '#bab6ad'), side: sp(K.SAND, '#cbb894'), grade: sp(K.SAND, '#cbb894'), plug: sp(K.SAND, '#cbb894'), dip: sp(K.SAND, '#cbb894'), tile: sp(K.BLOCK, '#b3aa9c'), kerb: sp(K.CONC, '#c9c5bb'), gzone: sp(K.GRAVEL, '#a29b90'), gpav: sp(K.GRAVEL, '#a29b90'), green: sp(K.GRASS, '#7a8f58'), mark: sp(K.PAINT, '#e6e4dd') /* RAL 9016, dusty */, myel: sp(K.PAINT, '#d3ab35'), cmark: sp(K.PAINT, '#e6e4dd') };   // grade, plug: the ground of the perimeter band; plug = where ditch and berm are, while they are not shown
-  const road = [], shown = k => !(k === 'plug' && ctx.open) && !(k === 'dip' && !ctx.open) && !(k === 'cmark' && !ctx.camp); function roads() { if (road.length || !ctx.rfill) return; const put = (b, S, k) => { const pt = S.k === K.PAINT, o = fromBuf(b, S, mark(mat({ po: pt ? -1 : 1 })), pt ? -2.9 : -3); o.userData.k = k; o.visible = on && solid && shown(k); road.push(o); };
+  const road = [], shown = k => !(k === 'plug' && ctx.open) && !(k === 'dip' && !ctx.open) && !(k === 'cmark' && !ctx.camp); function roads() { if (road.length || !ctx.rfill) return; const put = (b, S, k) => { const pt = S.k === K.PAINT, o = fromBuf(b, S, mark(mat({ lv: pt ? LV.mark : LV.road + (/^(asphalt|concrete|tile)$/.test(k) ? 2 : /^(kerb|green)$/.test(k) ? 3 : /^g(ravel|zone|pav)$/.test(k) ? 1 : 0) })), pt ? -2.9 : -3); o.userData.k = k; o.visible = on && solid && shown(k); road.push(o); };
     if (ctx.rd) { const v = ctx.rd.v, at = i => [v[i * 3], v[i * 3 + 1], v[i * 3 + 2]]; for (const k in SURF) { const f = ctx.rd.t[k] || [], b = new Buf(); for (let i = 0; i < f.length; i += 3) b.tri(at(f[i]), at(f[i + 1]), at(f[i + 2]), 0, 1, 0); if (b.n) put(b, SURF[k], k); } }
     else { const p = ctx.rfill.geometry.toNonIndexed().attributes.position.array, b = new Buf(); for (let i = 0; i < p.length; i += 9) b.tri([p[i], 0.012, p[i + 2]], [p[i + 3], 0.012, p[i + 5]], [p[i + 6], 0.012, p[i + 8]], 0, 1, 0); put(b, SURF.asphalt); } }
   let extra = null; function extras() { if (extra) return; const b = new Buf(), P0 = [], S0 = []; for (const r of byK.ar || []) { const code = codeOf(r.it.bn), o = OUT[code]; if (!o || !o.rf || r.it.sh) continue; if (r.it.ty === 'ARF') { P0.push(...r.P.map(s => ({ ...s, f: 0, tn: 0 }))); S0.push([code, 'r', r.P.length]); }
         else if (code === 'FPS') { P0.push(...r.P.map(s => ({ ...s, f: 0, tn: 0, z0: 103.325 }))); S0.push([code, 'c', r.P.length]); } }
-      const at = []; for (const s of P0) { emit(b, [s]); at.push(b.n); } if (!b.n) return; const p = new Float32Array(b.p), g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(p, 3)); attrs(g, p.length / 3, (a, c) => { let v = 0, i = 0; for (const [code, t, n] of S0) for (let q = 0; q < n; q++) { const o = OUT[code], M0 = MAPS[IX.get(code)]; paint(p, v, at[i], t === 'r' ? roofS(o) : (nx, ny, nz, x, y, z) => Math.abs(ny) > 0.7 ? sp(K.PAINT, RAL[o.cl]) : M0 && idAt(M0, x + E0 + nx * 1, -z + N0 - nz * 1) !== M0.out ? sp(o.sg ? K.CORR : K.PANEL, RAL[o.ci], 15, 1) : sp(o.sg ? K.CORR : K.RIB, RAL[o.cl]), a, c); v = at[i++]; } }); extra = mesh(g, base, 1); }
+      const at = []; for (const s of P0) { emit(b, [s]); at.push(b.n); } if (!b.n) return; const p = new Float32Array(b.p), g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(p, 3)); attrs(g, p.length / 3, (a, c) => { let v = 0, i = 0; for (const [code, t, n] of S0) for (let q = 0; q < n; q++) { const o = OUT[code], M0 = MAPS[IX.get(code)]; paint(p, v, at[i], t === 'r' ? roofS(o) : (nx, ny, nz, x, y, z) => Math.abs(ny) > 0.7 ? sp(K.PAINT, RAL[o.cl]) : M0 && idAt(M0, x + E0 + nx * 1, -z + N0 - nz * 1) !== M0.out ? sp(o.sg ? K.CORR : K.PANEL, RAL[o.ci], 15, 1) : sp(o.sg ? K.CORR : K.RIB, RAL[o.cl]), a, c); v = at[i++]; } }); extra = mesh(g, RM.ar, 1); }
   // context meshes of m3d.js that stay: plan columns (their own finish), loose pedestals
   // roof parapets: painted as the outside walls, on both sides and on top
   const parS = (nx, ny, nz, x, y, z) => { for (const [code, i] of IX) { const q = MAPS[i], e = x + E0, n = -z + N0; if (code !== 'MW2' && e > q.x0 && e < q.x0 + q.w * C && n < q.y0 && n > q.y0 - q.h * C) return pair(OUT[code].w); } return sp(K.CONC, CONCRETE); };
@@ -422,7 +456,7 @@ export function createReal(H) {
   const colS = (nx, ny, nz, x, y, z) => { for (const [code, i] of IX) { const q = MAPS[i]; if (code === 'MW2') continue; const e = x + E0, n = -z + N0; if (e > q.x0 && e < q.x0 + q.w * C && n < q.y0 && n > q.y0 - q.h * C) return OUT[code].rf ? sp(K.STEEL, '#b9bfc4') : ny > 0.7 ? sp(K.SCREED, CUT) : sp(K.ROOM, CONCRETE, i); } return sp(K.CONC, CONCRETE); };
 
   /* ----- sun shadows: one depth picture around the view, redrawn when the view has moved to another cell or the shown groups change ----- */
-  const SS = 2048, lcam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1), dMat = new THREE.ShaderMaterial({ vertexShader: `attribute vec4 rn; void main(){ int k=int(rn.w*127.+.5); vec4 p=vec4(position,1.);
+  const SS = 2048, lcam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1), dMat = new THREE.ShaderMaterial({ vertexShader: `attribute vec4 rn; void main(){ int k=int(rn.w*127.+.5)&63; vec4 p=vec4(position,1.);
 #ifdef USE_INSTANCING
 p=instanceMatrix*p;
 #endif
@@ -431,7 +465,8 @@ gl_Position=projectionMatrix*viewMatrix*p; if(k==${K.GLASS}||k==${K.HIDE}) gl_Po
   renderer.domElement.addEventListener('webglcontextrestored', () => { shKey = ''; });   // the picture of the shadows is gone too
   function shadow(casters, ver) { if (shOff) return; const need = wk.on ? 80 : Math.max(80, cam.dist * 1.0); let R = 90; while (R < need && R < 1440) R *= 2; const st = R / 2, px = Math.round(cam.x / st) * st, pz = Math.round(cam.z / st) * st, key = ver + '|' + R + '|' + px + '|' + pz + '|' + wk.on + '|' + SUN.x.toFixed(4) + '|' + SUN.z.toFixed(4); if (key === shKey) return; shKey = key;
     try { if (!rt) { rt = new THREE.WebGLRenderTarget(SS, SS, { format: THREE.RedFormat, type: THREE.UnsignedByteType, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, generateMipmaps: false }); const dt = new THREE.DepthTexture(SS, SS, THREE.UnsignedIntType); dt.compareFunction = THREE.LessEqualCompare; dt.minFilter = dt.magFilter = THREE.LinearFilter; rt.depthTexture = dt; }
-      const L = R * 1.3 + 90; lcam.left = -R; lcam.right = R; lcam.top = R; lcam.bottom = -R; lcam.near = 0; lcam.far = L * 2; lcam.position.set(px + SUN.x * L, SUN.y * L, pz + SUN.z * L); lcam.lookAt(px, 0, pz); lcam.updateProjectionMatrix(); lcam.updateMatrixWorld(true);
+      const L = R * 1.3 + 90; lcam.left = -R; lcam.right = R; lcam.top = R; lcam.bottom = -R; lcam.near = 0; lcam.far = L * 2; lcam.position.set(px + SUN.x * L, SUN.y * L, pz + SUN.z * L); lcam.lookAt(px, 0, pz); lcam.updateMatrixWorld(true);
+      { const e = lcam.matrixWorldInverse.elements, q = 2 * R / SS, x = e[12] - Math.round(e[12] / q) * q, y = e[13] - Math.round(e[13] / q) * q; lcam.left += x; lcam.right += x; lcam.top += y; lcam.bottom += y; lcam.updateProjectionMatrix(); }   // on whole pixels of the picture, counted from a fixed place on the site, so the edges of the shadows do not jump when the view moves on to the next cell
       const vis = scene.children.map(o => o.visible); for (const o of scene.children) o.visible = casters.includes(o); scene.overrideMaterial = dMat; dMat.side = wk.on ? THREE.DoubleSide : THREE.FrontSide; /* walking: the false ceilings, seen only from below, keep the sun out too */
       const a = renderer.getRenderTarget(); U.uSO.value = 0; try { renderer.setRenderTarget(rt); renderer.clear(); cull(lcam, SS / (2 * R)); /* only what stands in the picture of the shadows */ renderer.render(scene, lcam);
           if (steel) { scene.overrideMaterial = null; const ms = steel.m.map(o => o.material), ac = renderer.autoClear; for (const o of scene.children) o.visible = false; for (const o of steel.m) { o.visible = true; o.material = steel.mat; } renderer.autoClear = false; try { renderer.render(scene, lcam); } finally { renderer.autoClear = ac; steel.m.forEach((o, i) => { o.material = ms[i]; }); } } } finally { renderer.setRenderTarget(a); scene.overrideMaterial = null; scene.children.forEach((o, i) => { o.visible = vis[i]; }); }
@@ -455,7 +490,7 @@ gl_Position=projectionMatrix*viewMatrix*p; if(k==${K.GLASS}||k==${K.HIDE}) gl_Po
       if (t.alv && !t.all) M.fg.visible = M.at.visible = M.au.visible = M.sr.visible = true;  // Landscaping: the finished buildings stand around it, with their roofs, aprons, ramps and steps (not tappable here)
       if (sit && !t.all) { M.ap.visible = M.sw.visible = M.au.visible = true; }       // Roof & external: the walls under the external finish, with their doors and windows, also those of the upper floors
       extras(); if (extra) extra.visible = t.all || (t.ar && sit); if (extra && t.ar && sit && !t.all) M.ar.visible = true;
-      roads(); ctxMesh('colm', colS, mat({ po: -2 })); ctxMesh('lp', sp(K.CONC, CONCRETE), base); ctxMesh('par', parS, mat({ po: 2 }));
+      roads(); ctxMesh('colm', colS, mat({ lv: LV.colm })); ctxMesh('lp', sp(K.CONC, CONCRETE), base); ctxMesh('par', parS, mat({ lv: LV.par }));
       for (const k in cx) ctx[k].material = cx[k].rm; ctx.colm.visible = plan || (sit && t.ar && !t.all); ctx.par.visible = !!(sit && t.ar && !t.all); if (t.all) ctx.sf.visible = false;
       for (const k of OFF) if (ctx[k]) ctx[k].visible = false; if (ctx.units) ctx.units.visible = below; if (ctx.roads) ctx.roads.material.color.set(below ? roadC : '#8d877c');
       for (const k in M) if (M[k].visible) ensure(k); for (const k in glass) glass[k].visible = M[k].visible;
@@ -467,7 +502,7 @@ gl_Position=projectionMatrix*viewMatrix*p; if(k==${K.GLASS}||k==${K.HIDE}) gl_Po
     frame(dis) { const sk = on && solid; if (SKY) SKY.tick(sk); else if (sk) skyLoad(); const li = sk && all && dis && dis.D; if (LMP) LMP.tick(li ? dis.D : null); else if (li) lampLoad(); if (!on) return; if (!road.length) roads(); U.uHz.value = wk.on && solid ? 2.2e-6 : 0; if (casters.length || steel) shadow(guests.length ? casters.concat(guests.filter(m => m.visible)) : casters, ver); else U.uSO.value = 0; },
     // for other modules of the 3D view (furniture): dress() gives a geometry (also of an InstancedMesh) the two vertex attributes, mat is the shared material, cast() lets a mesh throw a shadow.
     // kind: a name of K; hex: colour; inside: lamp light of a room instead of daylight
-    K, mat: base, glassMat: glassM, dress(g, kind, hex, inside = 1) { const p = g.attributes.position, q = g.attributes.normal, n = p.count, s = sp(K[kind] || K.PAINT, hex, 15, inside), rn = new Int8Array(n * 4), rc = new Uint8Array(n * 4); if (!q) { if (g.index) throw new Error('dress: an indexed geometry needs normals'); paint(p.array, 0, n, s, rn, rc); } else for (let i = 0; i < n; i++) { rn.set([Math.round(q.getX(i) * 127), Math.round(q.getY(i) * 127), Math.round(q.getZ(i) * 127), s.k], i * 4); rc.set([s.r, s.g, s.b, s.w], i * 4); }
+    K, mat: base, glassMat: glassM, seat: SEAT, LV /* for the shaders of other modules: the step of a surface, see SEAT */, dress(g, kind, hex, inside = 1) { const p = g.attributes.position, q = g.attributes.normal, n = p.count, s = sp(K[kind] || K.PAINT, hex, 15, inside), rn = new Int8Array(n * 4), rc = new Uint8Array(n * 4); if (!q) { if (g.index) throw new Error('dress: an indexed geometry needs normals'); paint(p.array, 0, n, s, rn, rc); } else for (let i = 0; i < n; i++) { rn.set([Math.round(q.getX(i) * 127), Math.round(q.getY(i) * 127), Math.round(q.getZ(i) * 127), s.k], i * 4); rc.set([s.r, s.g, s.b, s.w], i * 4); }
       g.setAttribute('rn', new THREE.BufferAttribute(rn, 4, true)); g.setAttribute('rc', new THREE.BufferAttribute(rc, 4, true)); return g; },
     cast(m) { if (!guests.includes(m)) guests.push(m); ver++; }, recast() { ver++; },
     // for the steel shader of m3d.js: gl goes before its main(), lit after its light L is known (N: normal, su: sun); u: what they read

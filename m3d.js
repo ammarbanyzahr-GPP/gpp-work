@@ -756,7 +756,8 @@ export function create(A) {
   /* ----- steel frames (it.fr): plates as instances, see the section notes at the top ----- */
   const FRV = `attribute vec3 iA; attribute vec3 iB; attribute vec4 iU; attribute vec4 iP; attribute vec2 iQ; uniform float uGrow;
     #ifdef REAL
-    attribute vec4 iF; varying vec3 vP; varying vec3 vN; flat varying int vF;
+    attribute vec4 iF; varying vec3 vP; varying vec3 vN; flat varying int vF; uniform float uLv;
+    //SEAT
     #else
     const vec4 iF = vec4(0.0);
     varying float vS; varying float vT;
@@ -769,13 +770,11 @@ export function create(A) {
       #else
         float x = iP.x + position.x * (hx + uGrow), y = cy + position.y * (hy + uGrow); vec3 N = X2 * normal.x + Y2 * normal.y + ax * normal.z;
       #endif
-      vec3 P = mix(iA, iB, t) + ax * ((t * 2.0 - 1.0) * uGrow) + X2 * x + Y2 * y;
-      #ifdef REAL
-        vP = P; vN = N; vF = int(iF.x + 0.5);
+      #ifdef REAL   // counted from the camera, with a step of its own in depth, see SEAT in m3dreal.js
+        vec3 P = mix(iA - cameraPosition, iB - cameraPosition, t) + X2 * x + Y2 * y; vP = P + cameraPosition; vN = N; vF = int(iF.x + 0.5); gl_Position = seat(-P, N, uLv, 1.0); }
       #else
-        vS = sh(N); vT = sh(-N);
-      #endif
-      gl_Position = projectionMatrix * viewMatrix * vec4(P, 1.0); }`;
+        vec3 P = mix(iA, iB, t) + ax * ((t * 2.0 - 1.0) * uGrow) + X2 * x + Y2 * y; vS = sh(N); vT = sh(-N); gl_Position = projectionMatrix * viewMatrix * vec4(P, 1.0); }
+      #endif`;
   const FRF = `uniform vec3 uColor; uniform float uOp; uniform float uSh; varying float vS; varying float vT;
     void main() { gl_FragColor = vec4(uColor * mix(1.0, gl_FrontFacing ? vS : vT, uSh), uOp);
       #include <colorspace_fragment>
@@ -838,7 +837,7 @@ export function create(A) {
     for (const c of FR.ch) { const b = c.bb, d = Math.hypot(Math.max(b[0] - p.x, 0, p.x - b[3]), Math.max(b[1] - p.y, 0, p.y - b[4]), Math.max(b[2] - p.z, 0, p.z - b[5])), n = d < lim; c.nm.visible = vis && n; c.fm.visible = vis && !n; c.fm.geometry.instanceCount = c.n[d < l1 ? 3 : d < l2 ? 2 : d < l3 ? 1 : 0]; }
     const lb = clamp(px * 0.045 / 0.3, 70, 220); for (const c of FR.bars) { const b = c.bb; c.nm.visible = M.eq.visible && Math.hypot(Math.max(b[0] - p.x, 0, p.x - b[3]), Math.max(b[1] - p.y, 0, p.y - b[4]), Math.max(b[2] - p.z, 0, p.z - b[5])) < lb; } }
   // the materials and the shadow of the frames in the realistic look
-  function frLook() { if (!FR.near) return; const v = real(); if (v && !FR.rn) { const U = RL.dbg.U, col = { value: RL.steelC.map(c => new THREE.Color(c)) }, mk = (side, d) => new THREE.ShaderMaterial({ vertexShader: FRV, fragmentShader: FRR.replace('//LAMPS', RL.lamps.gl).replace('//LIT', RL.lamps.lit), side, defines: { REAL: 1, ...d }, uniforms: { ...RL.lamps.u, uSh: U.uSh, uSM: U.uSM, uSO: U.uSO, uSt: U.uSt, uR: U.uR, uS: U.uS, uHz: U.uHz, uSc: U.uSc, uAm: U.uAm, uHc: U.uHc, uNo: U.uNo, uFc: col, uGrow: { value: 0 } } }); FR.rn = mk(THREE.FrontSide, {}); FR.rf = mk(THREE.DoubleSide, { FLAT: 1 }); FR.dm = frMat({ side: THREE.DoubleSide, colorWrite: false, polygonOffset: true, polygonOffsetFactor: 1.5, polygonOffsetUnits: 3 }, null, { FLAT: 1 }); }
+  function frLook() { if (!FR.near) return; const v = real(); if (v && !FR.rn) { const U = RL.dbg.U, col = { value: RL.steelC.map(c => new THREE.Color(c)) }, mk = (side, d) => new THREE.ShaderMaterial({ vertexShader: FRV.replace('//SEAT', RL.seat), fragmentShader: FRR.replace('//LAMPS', RL.lamps.gl).replace('//LIT', RL.lamps.lit), side, defines: { REAL: 1, ...d }, uniforms: { ...RL.lamps.u, uSh: U.uSh, uSM: U.uSM, uSO: U.uSO, uSt: U.uSt, uR: U.uR, uS: U.uS, uHz: U.uHz, uSc: U.uSc, uAm: U.uAm, uHc: U.uHc, uNo: U.uNo, uFc: col, uGrow: { value: 0 }, uLv: { value: RL.LV.steel } } }); FR.rn = mk(THREE.FrontSide, {}); FR.rf = mk(THREE.DoubleSide, { FLAT: 1 }); FR.dm = frMat({ side: THREE.DoubleSide, colorWrite: false, polygonOffset: true, polygonOffsetFactor: 1.5, polygonOffsetUnits: 3 }, null, { FLAT: 1 }); }
     for (const c of FR.ch) { c.nm.material = v ? FR.rn : FR.near; c.fm.material = v ? FR.rf : FR.far; } for (const c of FR.bars) c.nm.material = v ? FR.rn : FR.near;
     if (v) RL.steel(M.sc.visible ? { m: FR.ch.map(c => c.fm), mat: FR.dm } : null); }
   function frTheme() { if (!FR.near) return; const c = colour({ inf: 1 }); FR.near.uniforms.uColor.value.copy(c); FR.far.uniforms.uColor.value.copy(c); }
@@ -1067,7 +1066,7 @@ export function create(A) {
       uniforms: { uV: { value: new THREE.Vector2() }, uR: { value: 1 }, uM: { value: 1 }, uW: { value: 1 }, uP: { value: 8 }, uFar: { value: 1e6 }, uC: { value: new THREE.Color() }, uE: { value: new THREE.Color() }, uO: { value: new THREE.Vector2() } },
       // each piece is turned into a strip of a fixed width on the screen, at least 14 cm on the ground, so that a border close to a walker looks like a painted line
       vertexShader: `attribute vec3 a, b; attribute vec3 t; uniform vec2 uV; uniform float uR, uM, uW; varying vec4 vS; varying float vL, vK, vD;
-        void main() { vec4 A = viewMatrix * vec4(a, 1.), B = viewMatrix * vec4(b, 1.); float n = -projectionMatrix[3][2] / (1. - projectionMatrix[2][2]) * 1.02, s = 0., e = 1.; vK = t.z;
+        void main() { vec4 A = viewMatrix * vec4(a, 1.), B = viewMatrix * vec4(b, 1.); float n = max(-projectionMatrix[3][2] / (1. - projectionMatrix[2][2]) * 1.02, .5 * abs(cameraPosition.y - a.y)), s = 0., e = 1.; vK = t.z;   // cut off where the ground is out of the picture anyway: with an end right at the camera the dashes jumped
           if (A.z > -n && B.z > -n) { gl_Position = vec4(2., 2., 2., 1.); return; } if (A.z > -n) { s = (-n - A.z) / (B.z - A.z); A = mix(A, B, s); } else if (B.z > -n) { e = (-n - A.z) / (B.z - A.z); B = mix(A, B, e); }
           vec4 p = projectionMatrix * A, q = projectionMatrix * B; vec2 d = (q.xy / q.w - p.xy / p.w) * uV; d = length(d) > 1e-4 ? normalize(d) : vec2(1., 0.);
           vec4 V = position.x < .5 ? A : B, c = position.x < .5 ? p : q; float w = max((vK < .5 ? 2.4 : vK < 1.5 ? 1.9 : 1.4) * uR * uW, .14 * uM / -V.z) * .5, h = w + uR + 1.;

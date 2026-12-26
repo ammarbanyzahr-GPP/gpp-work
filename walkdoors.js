@@ -4,14 +4,14 @@
 //
 // Walls: the walker is a circle of radius R in plan. Of the solids around it only the pieces between knee and eye count (BAND), as lines in plan; a step into a line is pushed back out of it,
 //   which leaves the part of the step along the wall. So one passes over kerbs, thresholds and steps, and under lintels, and with E over a wall.
-//   Solid: walls, concrete walls, columns, windows, doors, cladding, the camp, air lock and guard buildings, T walls and their gates. Not solid: equipment, tanks (one walks into them), furniture, handrails, roofs, floors, the site fence.
+//   Solid: walls, concrete walls, parapets, columns, windows, doors, cladding, the camp, air lock and guard buildings, T walls and their gates. Not solid: equipment, tanks (one walks into them), furniture, handrails, roofs, floors, the site fence.
 //   Only what the shown layer draws is solid, and nothing is while the eye is under the ground.
 // Doors: m3d.js marks the solids of a leaf (s.dr = {o opening, k leaf, w [hinge end, side it opens to], from the plan}). A leaf is turned, lifted or slid by moving its corners in the drawn buffers, so its colour, its glass and the taps
 //   on it stay as they are. Doors stay open until they are closed, or until the walk ends: then the model is as it was drawn.
 
 const R = 0.22, BAND = [-1.25, 0.1], STUB = 0.5, CELL = 4.5, STEP = 0.12, NEAR = 0.25;       // m: the walker, the band from the eye, what one steps over from the ground (floors are 0.3 above it), how far around it the walls are gathered, one step, the near plane of the camera
 const REACH = 2.2, WIDE = 4.5;                                                   // from how far a door can be opened; gates and shutters
-const WALLS = new Set(['AWL', 'AWN', 'ADR', 'COL']), PARTS = new Set(['partition', 'inwall', 'door', 'window']), CAMP = new Set(['Camp building', 'Air lock building', 'Guard house', 'Transformer shed', 'T wall', 'Sliding gate']);
+const WALLS = new Set(['AWL', 'AWN', 'ADR', 'COL', 'PAR']), PARTS = new Set(['partition', 'inwall', 'door', 'window', 'upstand']), CAMP = new Set(['Camp building', 'Air lock building', 'Guard house', 'Transformer shed', 'T wall', 'Sliding gate']);
 const ease = t => t * t * (3 - 2 * t);
 
 export function create({ cam, camera, M, B, REC, LVL, E0, N0, FGL, shade, paneOf, paintRec, inval, ground, eye, arch, RL, outline, ui, say }) {
@@ -29,7 +29,7 @@ export function create({ cam, camera, M, B, REC, LVL, E0, N0, FGL, shade, paneOf
     const line = (ax, az, bx, bz) => { if ((ax < x0 && bx < x0) || (ax > x1 && bx > x1) || (az < z0 && bz < z0) || (az > z1 && bz > z1)) return; S.push([ax, az, bx, bz]); };
     if (y < -0.2) return;
     for (const r of solids) { const b = r.bb; if (b[0] > x1 || b[3] < x0 || b[2] > z1 || b[5] < z0 || b[1] > hi || b[4] < lo || !drawn(r)) continue;
-      if (r.fr) { for (const m of r.fr) { if (m.w !== 'c' || m.a[0] > x1 || m.a[0] < x0 || m.a[2] > z1 || m.a[2] < z0 || Math.min(m.a[1], m.b[1]) > hi || Math.max(m.a[1], m.b[1]) < lo) continue; const h = m.s.h / 2, w = m.s.b / 2, [ux, uy] = m.up, c = [[h, w], [-h, w], [-h, -w], [h, -w]].map(([i, j]) => [m.a[0] + ux * i - uy * j, m.a[2] - uy * i - ux * j]); c.forEach((p, i) => { const q = c[(i + 1) % 4]; line(p[0], p[1], q[0], q[1]); }); } continue; }
+      if (r.fr) { for (const m of r.fr) { if (m.w !== 'c' || (m.s.h < 0.09 && m.s.b < 0.09) /* the posts of a handrail */ || m.a[0] > x1 || m.a[0] < x0 || m.a[2] > z1 || m.a[2] < z0 || Math.min(m.a[1], m.b[1]) > hi || Math.max(m.a[1], m.b[1]) < lo) continue; const h = m.s.h / 2, w = m.s.b / 2, [ux, uy] = m.up, c = [[h, w], [-h, w], [-h, -w], [h, -w]].map(([i, j]) => [m.a[0] + ux * i - uy * j, m.a[2] - uy * i - ux * j]); c.forEach((p, i) => { const q = c[(i + 1) % 4]; line(p[0], p[1], q[0], q[1]); }); } continue; }
       const pos = B[r.k].pos; let v = r.v0;
       for (let i = 0; i < r.P.length; i++) { const s = r.P[i], e = r.pv[i], a = v; v = e; if (e <= a || s.z0 - FGL > hi || s.z1 - FGL < lo) continue; if (r.off && r.off.has(i)) continue;   // off: leaves that stand open
         if (s.k === 'x' && s.rings && !s.under) { for (const g of s.rings) for (let j = 0, k = g.length - 1; j < g.length; k = j++) line(g[k][0] - E0, N0 - g[k][1], g[j][0] - E0, N0 - g[j][1]); continue; }
@@ -56,6 +56,8 @@ export function create({ cam, camera, M, B, REC, LVL, E0, N0, FGL, shade, paneOf
       if (nearest(x, z)[0] < R - 0.02) { const p = stuck ? null : out(x, z); if (p) { [x, z] = p; continue; } stuck = true; x += sx; z += sz; continue; }   // no free place near: it may walk out of there
       stuck = false; const p = push(x + sx, z + sz); if (!p || crosses(x, z, p[0], p[1])) break; const s = Math.hypot(p[0] - x, p[1] - z); [x, z] = p; if (s < 1e-4) break; }
     return [x, z]; }
+  // for walkclimb.js: whether a walker with the eye at level y can stand at a place, and whether a wall stands between two places
+  const free = (x, z, y) => { scan(); look(x, z, y); return !S.length || nearest(x, z)[0] >= R; }, blocked = (ax, az, bx, bz, y) => { scan(); look(ax, az, y); return crosses(ax, az, bx, bz); };
   // close to a wall the near plane of the camera comes closer, so that it does not cut the wall open
   function near() { if (seen < 0) return NEAR; look(cam.x, cam.z, camera.position.y); const d = S.length ? nearest(cam.x, cam.z)[0] : 9; return Math.max(0.09, Math.min(NEAR, d * 0.45)); }
 
@@ -147,12 +149,12 @@ export function create({ cam, camera, M, B, REC, LVL, E0, N0, FGL, shade, paneOf
     if (any && !more) { if (RL()) RL().recast(); outline(); } inval(); if (more) busy = requestAnimationFrame(run); }
 
   // the button at the bottom of the screen
-  let shown = ''; function button() { const t = cand ? (cand.goal ? 'Close ' : 'Open ') + cand.name : ''; if (t === shown) return; shown = t; ui.hidden = !t; if (t) { ui.querySelector('span').textContent = t; ui.classList.toggle('op', !!cand.goal); } }
+  let shown = ''; function button(o) { const t = o ? o.t : cand ? (cand.goal ? 'Close ' : 'Open ') + cand.name : ''; if (t === shown) return; shown = t; ui.hidden = !t; if (t) { ui.querySelector('span').textContent = t; ui.classList.toggle('op', !o && !!cand.goal); ui.classList.toggle('ld', !!o); } }
 
   return {
-    go, near, find, toggle, scan,
-    // before every picture of a walk
-    tick() { cand = find(); button(); },
+    go, near, find, toggle, scan, free, blocked, pieces,
+    // before every picture of a walk; o = {t: the words of a ladder that has the button, see walkclimb.js}
+    tick(o) { cand = o ? null : find(); button(o); },
     // the walk begins: out of a wall, if it starts in one
     start() { scan(); look(cam.x, cam.z, eye(cam.x, cam.z)); if (S.length && nearest(cam.x, cam.z)[0] < R) { const p = out(cam.x, cam.z); if (p) { cam.x = p[0]; cam.z = p[1]; } } stuck = false; },
     // the walk ends: every door as it was drawn

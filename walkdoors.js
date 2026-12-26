@@ -152,6 +152,8 @@ export function create({ cam, camera, M, B, REC, LVL, E0, N0, FGL, shade, paneOf
   let shown = ''; function button(o) { const t = o ? o.t : cand ? (cand.goal ? 'Close ' : 'Open ') + cand.name : ''; if (t === shown) return; shown = t; ui.hidden = !t; if (t) { ui.querySelector('span').textContent = t; ui.classList.toggle('op', !o && !!cand.goal); ui.classList.toggle('ld', !!o); } }
 
   return {
+    // the angle between where the walker looks and the opening of the door at hand (0: into it), 9 with no door: F works a light switch if the walker looks more at that (swTick in m3d.js)
+    aim() { if (!cand) return 9; const w = q => { const a = Math.atan2(q[0] - cam.x, cam.z - q[1]) - cam.az; return Math.atan2(Math.sin(a), Math.cos(a)); }, a = w(cand.a), b = w(cand.b); return a * b <= 0 && Math.abs(a - b) < Math.PI ? 0 : Math.min(Math.abs(a), Math.abs(b)); },
     go, near, find, toggle, scan, free, blocked, pieces,
     // before every picture of a walk; o = {t: the words of a ladder that has the button, see walkclimb.js}
     tick(o) { cand = o ? null : find(); button(o); },

@@ -2730,9 +2730,9 @@ function waGroups(d){const{rows,touched,ph}=repData(d),shown=rows.filter(it=>ph.
       const nm=it=>it.nm&&it.nm!=='whole building'&&!its.some(o=>o!==it&&o.nm===it.nm)?it.nm:it.gm?String(elType(it)).toLowerCase():idT(it);for(const it of its)put([it],ar?ar+', '+idT(it):nm(it));}
     const[t,...nm]=U.t.split(' · ');return{t,nm:nm.join(' · '),e:[...m.values()]};});}
 const waDay=d=>new Date(d+'T00:00').toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
-/* The message (Ammar, 26 Dec: "more visually appealing and better organized and professional"): project and date, then a block per unit; in it each building or area lists what is ongoing first, then what was completed (his order of 23 Dec), one line per kind of element and grid area with its activities in construction order; areas with the same activities share a line.
+/* The message (Ammar, 26 Dec: "more visually appealing and better organized and professional"): title and date (no project line under the title, removed at his word), then a block per unit; in it each building or area lists what is ongoing first, then what was completed (his order of 23 Dec), one line per kind of element and grid area with its activities in construction order; areas with the same activities share a line.
    Only *bold* and _italic_ are used, which WhatsApp also shows in a photo caption, and "•" typed as a character instead of its list format. The two symbols are old, short ones (▶️ ✅): newer emoji can arrive as "?" on a computer when the text goes through the wa.me link. */
-function waText(d,groups){const L=['*GPP DAILY PROGRESS REPORT*','TotalEnergies EP Ratawi Hub · GMP Project','_'+waDay(d)+'_'];
+function waText(d,groups){const L=['*GPP DAILY PROGRESS REPORT*','_'+waDay(d)+'_'];
   if(!groups.length)L.push('','No photos on this day.');
   for(const U of groups){L.push('','━━━━━━━━━━━━','*'+U.t.toUpperCase()+(U.nm?' – '+U.nm:'')+'*');const P=new Map();
     for(const E of U.e){if(!P.has(E.pl))P.set(E.pl,[new Map(),new Map()]);for(const[n,c,o]of E.sh){const K=P.get(E.pl)[c],k=E.kd+'|'+E.ar;if(!K.has(k))K.set(k,{kd:E.kd,ar:E.ar,A:new Map()});const A=K.get(k).A;if(n&&!A.has(n))A.set(n,o);}}

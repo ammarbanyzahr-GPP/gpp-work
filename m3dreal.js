@@ -123,10 +123,10 @@ float h2(vec2 p){ p=fract(p*vec2(.1031,.1030)); p+=dot(p,p.yx+33.33); return fra
 // a joint line of half width w every p metres, fading to its average when it gets thinner than a pixel
 float ln(float x,float p,float w,float f){ float d=abs(fract(x/p-.5)-.5)*p, e=f*.7+1e-5, a=1.-smoothstep(w-e,w+e,d); return mix(a*min(1.,w/e*1.2+.02),min(1.,2.*w/p),smoothstep(.25,.6,f/p)); }
 float grid(vec2 u,vec2 p,float w,vec2 f){ return max(ln(u.x,p.x,w,f.x),ln(u.y,p.y,w,f.y)); }
-const vec2 PD[8]=vec2[8](vec2(-.9,-.4),vec2(.4,-.9),vec2(.9,.4),vec2(-.4,.9),vec2(-1.9,.8),vec2(-.8,-1.9),vec2(1.9,-.8),vec2(.8,1.9));
+const vec2 PD[4]=vec2[4](vec2(-.9,-.4),vec2(.4,-.9),vec2(.9,.4),vec2(-.4,.9));
 float shd(vec3 p){ if(uSO<.5) return 1.; vec3 q=(uSM*vec4(p,1.)).xyz; if(q.x<.002||q.y<.002||q.x>.998||q.y>.998||q.z>1.) return 1.;
-  float s=0.; for(int i=0;i<8;i++) s+=textureLod(uSh,vec3(q.xy+uSt*PD[i],q.z),0.);
-  vec2 e=min(q.xy,1.-q.xy); return mix(1.,s*.125,smoothstep(.002,.04,min(e.x,e.y))); }
+  float s=0.; for(int i=0;i<4;i++) s+=textureLod(uSh,vec3(q.xy+uSt*PD[i],q.z),0.);
+  vec2 e=min(q.xy,1.-q.xy); return mix(1.,s*.25,smoothstep(.002,.04,min(e.x,e.y))); }
 void main(){
   #ifdef CUT0
   if(vP.y<-.004) discard;
@@ -398,6 +398,7 @@ p=instanceMatrix*p;
 #endif
 gl_Position=projectionMatrix*viewMatrix*p; if(k==${K.GLASS}||k==${K.HIDE}) gl_Position=vec4(2.,2.,2.,1.); }`, fragmentShader: 'void main(){ gl_FragColor=vec4(1.); }', colorWrite: false }); dMat.polygonOffset = true; dMat.polygonOffsetFactor = 1.5; dMat.polygonOffsetUnits = 3;
   let rt = null, shKey = '', shOff = false, steel = null;   // steel: the frames of m3d.js (instances with a shader of their own), so they go into the depth picture in a second pass
+  renderer.domElement.addEventListener('webglcontextrestored', () => { shKey = ''; });   // the picture of the shadows is gone too
   function shadow(casters, ver) { if (shOff) return; const need = wk.on ? 80 : Math.max(80, cam.dist * 1.0); let R = 90; while (R < need && R < 1440) R *= 2; const st = R / 2, px = Math.round(cam.x / st) * st, pz = Math.round(cam.z / st) * st, key = ver + '|' + R + '|' + px + '|' + pz + '|' + wk.on + '|' + SUN.x.toFixed(4) + '|' + SUN.z.toFixed(4); if (key === shKey) return; shKey = key;
     try { if (!rt) { rt = new THREE.WebGLRenderTarget(SS, SS, { format: THREE.RedFormat, type: THREE.UnsignedByteType, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, generateMipmaps: false }); const dt = new THREE.DepthTexture(SS, SS, THREE.UnsignedIntType); dt.compareFunction = THREE.LessEqualCompare; dt.minFilter = dt.magFilter = THREE.LinearFilter; rt.depthTexture = dt; }
       const L = R * 1.3 + 90; lcam.left = -R; lcam.right = R; lcam.top = R; lcam.bottom = -R; lcam.near = 0; lcam.far = L * 2; lcam.position.set(px + SUN.x * L, SUN.y * L, pz + SUN.z * L); lcam.lookAt(px, 0, pz); lcam.updateProjectionMatrix(); lcam.updateMatrixWorld(true);

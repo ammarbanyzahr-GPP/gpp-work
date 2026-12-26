@@ -5,23 +5,24 @@
 const KIND = { c: 'Clash', u: 'Not usable', d: 'Drawings differ', o: 'Design' }, KT = { c: 'Two elements take the same place', u: 'Cannot be used or reached as drawn', d: 'Two drawings, or two places on one drawing, do not agree', o: 'Odd or missing in the design' }, PRI = ['', 'High', 'Medium', 'Low'];
 const HEAD = [['t', 'Point', ''], ['k', 'Type', 'k'], ['p', 'Priority', 'p'], ['l', 'Place', 'g'], ['d', 'Drawings', 'd'], ['w', 'What is wrong', '']], N = HEAD.length + 1;
 
-export function create(o) {   // o: DSW (the switch of the Data tab), esc, loadEnc, openDrawing, go(place, row) = shows a place in 3D, back() = returns to this sheet, unpin()
+export function create(o) {   // o: DSW (the switch of the Data tab), esc, loadEnc, openDrawing, pdf {doc, head, save} = the PDF page of the project, go(place, row) = shows a place in 3D, back() = returns to this sheet, unpin()
   const { esc } = o, $ = id => document.getElementById(id);
   let DR = {}, R = [], G = [], day = '', got = null, q = '', pin = null; const F = { k: '', p: '', g: '', d: '' }, S = { k: '', d: 1 }, open = new Set(), shut = new Set();
   const opt = (v, l) => '<option value="' + esc(v) + '">' + esc(l) + '</option>', place = r => (r.u ? 'Unit ' + r.u + ' · ' : '') + r.b, doc = d => { const x = DR[d[0]]; return x[0] + (x[1] ? ' rev ' + x[1] : '') + (d.length > 1 ? ', sheet ' + d.slice(1).join(', ') : ''); };
 
   /* ----- the sheet ----- */
   const s = $('clr');   // made by index.html, which shows its switch and "Loading" until this file is here
-  s.innerHTML = '<div id="clbar">' + o.DSW + '<div id="clf"></div><input id="clq" type="search" placeholder="Search" autocomplete="off" aria-label="Search the clash report"><span id="cln" role="status"></span><button type="button" id="clx" hidden></button></div><div id="clbody" tabindex="0" aria-label="Clash report"><p class="mtn">Loading…</p></div>';
+  s.innerHTML = '<div id="clbar">' + o.DSW + '<div id="clf"></div><input id="clq" type="search" placeholder="Search" autocomplete="off" aria-label="Search the clash report"><span id="cln" role="status"></span><button type="button" id="clx" hidden></button><button type="button" id="clpdf" title="Save the points shown here as a PDF file" disabled></button></div><div id="clbody" tabindex="0" aria-label="Clash report"><p class="mtn">Loading…</p></div>';
   const box = $('clbody');
   function load() { return got || (got = o.loadEnc('clash').then(t => { const J = JSON.parse(t); DR = J.D; day = J.d;
     R = J.R.map(a => { const r = { n: a[0], u: a[1], b: a[2], k: a[3], p: a[4], t: a[5], w: a[6], ask: a[7], d: a[8], pl: a[9], m: a[10] }; r.g = place(r); r.l = r.pl.length > 1 ? r.pl.length + ' places' : r.pl[0][0];
       r.q = [r.n, r.g, KIND[r.k], PRI[r.p], r.t, r.w, r.ask, r.m, ...r.pl.map(p => p[0]), ...r.d.map(d => DR[d[0]][0] + ' ' + DR[d[0]][3])].join(' ').toLowerCase(); return r; });
     const U = {}; for (const r of R) U[r.g] = r.u === '' ? 99 : r.u === '00' ? 98 : +r.u;   // groups in the order of the units, site-wide and several units last
-    G = Object.keys(U).sort((a, b) => U[a] - U[b]); table(); draw(); }).catch(e => { got = null; box.innerHTML = '<p class="mtn">The clash report could not be loaded. Please check the connection and open it again.</p>'; console.warn('clash report', e); })); }
+    G = Object.keys(U).sort((a, b) => U[a] - U[b]); table(); draw(); $('clpdf').disabled = false; }).catch(e => { got = null; box.innerHTML = '<p class="mtn">The clash report could not be loaded. Please check the connection and open it again.</p>'; console.warn('clash report', e); })); }
+  const note = () => 'Points found by laying the drawings over each other, checked on the drawings (revisions in the folder on ' + new Date(day + 'T12:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }) + '). The 3D model shows every element where its own drawing puts it, so the clashes can be seen there. The foundation drawings ask that a clash with existing services is reported to the Company before work starts. Early Works are left out.';
   function table() { const ds = [...new Set(R.flatMap(r => r.d.map(d => d[0])))].sort((a, b) => a.localeCompare(b, 'en', { numeric: true })), L = { k: opt('', 'All types') + Object.keys(KIND).map(k => opt(k, KIND[k])).join(''), p: opt('', 'All') + [1, 2, 3].map(i => opt(i, PRI[i])).join(''), g: opt('', 'All places') + G.map(g => opt(g, g)).join(''), d: opt('', 'All drawings') + ds.map(d => opt(d, d + ' ' + DR[d][3])).join('') };
     const th = ([k, l, f]) => '<th scope="col"' + (k === 't' ? ' class="cm"' : '') + '><div class="msh"><button type="button" data-k="' + k + '" title="Sort by ' + l.toLowerCase() + '">' + l + '<i></i></button>' + (f ? '<label title="Filter"><select data-v="' + f + '" aria-label="Filter by ' + l.toLowerCase() + '">' + L[f] + '</select></label>' : '') + '</div></th>';
-    box.innerHTML = '<table><colgroup><col class="c0"><col class="cm"><col class="ck"><col class="cs"><col class="ca"><col class="cd"><col></colgroup><thead><tr><th class="c0"><button type="button" id="clall"></button></th>' + HEAD.map(th).join('') + '</tr></thead><tbody id="clrows"></tbody></table><p class="mtn">Points found by laying the drawings over each other, checked on the drawings (revisions in the folder on ' + new Date(day + 'T12:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }) + '). The 3D model shows every element where its own drawing puts it, so the clashes can be seen there. The foundation drawings ask that a clash with existing services is reported to the Company before work starts. Early Works are left out.</p>'; }
+    box.innerHTML = '<table><colgroup><col class="c0"><col class="cm"><col class="ck"><col class="cs"><col class="ca"><col class="cd"><col></colgroup><thead><tr><th class="c0"><button type="button" id="clall"></button></th>' + HEAD.map(th).join('') + '</tr></thead><tbody id="clrows"></tbody></table><p class="mtn">' + note() + '</p>'; }
   const on = () => !!(q.trim() || F.k || F.p || F.g || F.d);
   const nums = r => r.d.map(d => d[0]).join(', ');
   const row = r => { const op = open.has(r.n), c = (t, x) => '<td' + (x || '') + '><div class="c" title="' + esc(t) + '">' + esc(t) + '</div></td>';
@@ -31,13 +32,17 @@ export function create(o) {   // o: DSW (the switch of the Data tab), esc, loadE
     '<h4>Drawings</h4><ul>' + r.d.map((d, i) => { const x = DR[d[0]], b = (t, k) => '<button type="button" class="ml" data-doc="' + i + '" data-sh="' + (d[k] || '') + '">' + esc(t) + '</button>';   // every sheet has its own link
       return '<li>' + (x[2] ? b(doc(d.slice(0, 2)), 1) + d.slice(2).map((s, k) => ', ' + b(s, k + 2)).join('') : '<span title="No file in the app">' + esc(doc(d)) + '</span>') + ' ' + esc(x[3]) + '</li>'; }).join('') + '</ul>' +
     '<h4>Show in 3D</h4><div class="clb">' + r.pl.map((p, i) => '<button type="button" data-go="' + i + '">' + pinIcon + esc(p[0]) + '</button>').join('') + '</div><div class="clb"><button type="button" data-copy="1">Copy as text</button></div></div></td></tr>'; }
-  function draw() { const tb = $('clrows'); if (!tb) return; const t = q.trim().toLowerCase(), f = on(), k = S.k, n = x => R.filter(r => r.k === x).length;
+  /* the points that the filters leave, in the order of the sheet: by unit and building, or by the column it is sorted by */
+  function list() { const t = q.trim().toLowerCase(), k = S.k, L = R.filter(r => (!F.k || r.k === F.k) && (!F.p || r.p === +F.p) && (!F.g || r.g === F.g) && (!F.d || r.d.some(d => d[0] === F.d)) && (!t || t.split(/\s+/).every(w => r.q.includes(w))));
+    if (!k) return G.flatMap(g => L.filter(r => r.g === g)); const v = r => k === 'd' ? nums(r) : k === 'k' ? KIND[r.k] : r[k];
+    return L.sort((x, y) => { const a = v(x), b = v(y); return (typeof a === 'string' ? a.localeCompare(b, 'en', { numeric: true }) : a - b) * S.d || x.n - y.n; }); }
+  function draw() { const tb = $('clrows'); if (!tb) return; const f = on(), k = S.k, n = x => R.filter(r => r.k === x).length;
     const chip = (v, l, c) => '<button type="button" data-f="' + v + '" aria-pressed="' + (F.k === v) + '" class="mf' + (F.k === v ? ' on' : '') + '"' + (v ? ' title="' + KT[v] + '"' : '') + '><b>' + c + '</b>' + l + '</button>';
     $('clf').innerHTML = chip('', 'All', R.length) + Object.keys(KIND).map(v => chip(v, KIND[v], n(v))).join('');
-    const L = R.filter(r => (!F.k || r.k === F.k) && (!F.p || r.p === +F.p) && (!F.g || r.g === F.g) && (!F.d || r.d.some(d => d[0] === F.d)) && (!t || t.split(/\s+/).every(w => r.q.includes(w))));
-    let h = '';
-    if (k) { const v = r => k === 'd' ? nums(r) : k === 'k' ? KIND[r.k] : r[k]; h = L.sort((x, y) => { const a = v(x), b = v(y); return (typeof a === 'string' ? a.localeCompare(b, 'en', { numeric: true }) : a - b) * S.d || x.n - y.n; }).map(row).join(''); }
+    const L = list(); let h = '';
+    if (k) h = L.map(row).join('');
     else for (const g of G) { const X = L.filter(r => r.g === g), c = shut.has(g), hi = X.filter(r => r.p === 1).length; if (X.length) h += '<tr class="mg"><td colspan="' + N + '"><button type="button" data-g="' + esc(g) + '" aria-expanded="' + !c + '">' + esc(g) + '<i>' + X.length + '</i>' + (hi ? '<i>' + hi + ' high</i>' : '') + '</button></td></tr>' + (c ? '' : X.map(row).join('')); }
+    if (!pdfOn) $('clpdf').disabled = !L.length;
     tb.innerHTML = h || '<tr><td class="c0"></td><td colspan="' + (N - 1) + '">Nothing matches.</td></tr>';
     $('cln').textContent = f ? L.length + ' of ' + R.length : ''; $('clx').hidden = !f && !k; $('clx').textContent = f ? 'Clear filters' : 'Clear sort';
     for (const b of box.querySelectorAll('[data-k]')) { const a = b.dataset.k === k; b.querySelector('i').textContent = a ? (S.d > 0 ? '▲' : '▼') : ''; b.closest('th').setAttribute('aria-sort', a ? (S.d > 0 ? 'ascending' : 'descending') : 'none'); }
@@ -46,6 +51,18 @@ export function create(o) {   // o: DSW (the switch of the Data tab), esc, loadE
   const filter = () => { if (on()) shut.clear(); draw(); box.scrollTop = 0; };
   function toggle(tr) { const n = +tr.dataset.r, op = !open.has(n); op ? open.add(n) : open.delete(n); tr.classList.toggle('op', op); tr.setAttribute('aria-expanded', op);
     if (op) tr.insertAdjacentHTML('afterend', more(R.find(r => r.n === n))); else if (tr.nextElementSibling && tr.nextElementSibling.classList.contains('cld')) tr.nextElementSibling.remove(); }
+
+  /* ----- the points shown as a PDF file (clashpdf.js) ----- */
+  let pdfOn = false; const pdfB = $('clpdf'), pdfT = t => { pdfB.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m-4.500-4.500L12 15l4.500-4.500M5 20h14"/></svg><span>' + t + '</span>'; }; pdfT('<i>Export</i> PDF');
+  pdfB.addEventListener('click', async () => { if (pdfOn) return; pdfOn = pdfB.disabled = true; pdfT('Preparing…'); let say = '';
+    try { await new Promise(r => setTimeout(r, 30));   // lets the button show its text first
+      const rows = list(), S0 = S.k, now = new Date(), two = v => String(v).padStart(2, '0'), f = [F.k && 'type ' + KIND[F.k], F.p && 'priority ' + PRI[F.p], F.g, F.d && 'drawing ' + F.d + ' ' + DR[F.d][3], q.trim() && 'search "' + q.trim() + '"'].filter(Boolean).join(', ');
+      const [M, d] = await Promise.all([import('./clashpdf.js' + new URL(import.meta.url).search), o.pdf.doc({ compress: true })]);
+      M.clashPdf(d, { rows, all: R.length, group: r => S0 ? '' : r.g, shown: f, note: note(), KIND, KT, PRI, doc, name: d => DR[d[0]][3] });
+      o.pdf.head(d, 'GPP CLASH DETECTION REPORT', ['Points:', rows.length === R.length ? R.length + '' : rows.length + ' of ' + R.length], ['Date:', two(now.getDate()) + '-' + now.toLocaleDateString('en-GB', { month: 'short' }).slice(0, 3) + '-' + now.getFullYear()]);
+      o.pdf.save(new Blob([d.output('arraybuffer')], { type: 'application/octet-stream' }), 'GPP-clash-report-' + now.getFullYear() + '-' + two(now.getMonth() + 1) + '-' + two(now.getDate()) + '.pdf');
+    } catch (e) { console.warn('clash report PDF', e); say = 'Not made, try again'; }
+    pdfOn = false; pdfB.disabled = !list().length; pdfT(say || '<i>Export</i> PDF'); if (say) setTimeout(() => { if (!pdfOn) pdfT('<i>Export</i> PDF'); }, 4000); });
 
   $('clf').addEventListener('click', e => { const b = e.target.closest('button[data-f]'); if (!b) return; F.k = b.dataset.f; filter(); });
   $('clq').addEventListener('input', e => { q = e.target.value; filter(); });

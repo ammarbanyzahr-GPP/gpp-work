@@ -955,7 +955,7 @@ export function create(A) {
   }
   let ghost = null;
   const tc = new THREE.Color();
-  function colour(it) { if (it.inf) return tc.set(dark() ? '#7d848e' : '#a3a9b2'); /* shown for information only: always grey */ if (it.hold) return tc.set('#8a9099'); return hue(A.prog(it.s)); }
+  function colour(it) { if (it.inf) return tc.set(dark() ? '#7d848e' : '#a3a9b2'); /* shown for information only: always grey */ if (it.hold) return tc.set('#8a9099'); return hue(A.prog(it.s, it)); }
   function hue(p) { return tc.setHSL(Math.round(p * 230) / 360, (p > .35 && p < .65 ? 70 : 80) / 100, (p > .3 && p < .6 ? 40 : 48) / 100, THREE.SRGBColorSpace); }
   function paintRec(r) { if (GRT && inG.has(r.it)) GRT.paint(r.it); if (r.it.ty === 'ARM') lidV++; if (r.fr) return; /* steel frames: one colour for all, see frTheme() */ let v = r.v0; const it = r.it;
     if (it.ly && !it.inf && !it.hold) r.P.forEach((s, i) => { if (!s.ly) return; const a = i ? r.pv[i - 1] : r.v0, p = A.stage(it, LYN[s.ly]); if (p == null) return; if (a > v) paintSpan(r, v, a, colour(it)); paintSpan(r, a, r.pv[i], hue(p)); v = r.pv[i]; });   // blinding and structural fill: the state of their own stage

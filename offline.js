@@ -156,7 +156,7 @@
     async dropBad(){for(const[p,e]of[...Q].filter(([,e])=>isBad(e)))await done(p,e.n);tellAll();},
     onChange(f){cbs.push(f);},
     /* what a person calls an entry: a mark on an item, a photo, a tag, an issue */
-    get waiting(){let n=0,bad=0;for(const[p,e]of Q)if(/^(status|photos|tags|todo)\//.test(p)){n++;if(isBad(e))bad++;}const P=[...Q].filter(([p,e])=>p.startsWith('pic:')&&!e.bad);
+    get waiting(){let n=0,bad=0;for(const[p,e]of Q)if(/^(status|photos|tags|todo|acts)\//.test(p)){n++;if(isBad(e))bad++;}const P=[...Q].filter(([p,e])=>p.startsWith('pic:')&&!e.bad);
       return{n,bad,busy:!!(recs.on||pics.on),pics:P.length,pct:pics.on?pct:0,/* photos that wait, and how much of the first one has gone, 0 to 1 */since:Math.min(...[...Q.values()].filter(e=>!e.bad).map(e=>e.at)),/* since when the oldest entry waits */fails:Math.max(recs.f,pics.f),why:recs.why||pics.why,mem:[...Q.values()].some(e=>e.mem),storing:[...Q.values()].some(e=>!e.stored&&!e.mem)};}
   };
 

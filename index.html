@@ -429,7 +429,7 @@ body.histv main{display:none}#hist{flex:1;overflow:auto;padding:18px}#hist[hidde
 #ubody .ht,#ubody .ht tbody{display:block}#ubody .ht thead{display:none}#ubody .ht tr{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;padding:10px 0;border-bottom:1px solid var(--line)}#ubody .ht tr.upr{padding:0 0 10px}#ubody .ht tr[hidden]{display:none}#ubody .ht td{border:0;padding:0}
 #ubody .ht td:first-child{flex:1 1 100%;font-weight:600;overflow-wrap:anywhere}#ubody .ht td:nth-child(3){flex:1;color:var(--mute);font-size:13px}#ubody .ht td:nth-child(3)::before{content:"Last signed in: "}#ubody .ht td.ua{flex:1 1 100%;text-align:left}#ubody .ht td.ua button{margin:0 6px 0 0}#ubody .ht tr.upr td{flex:1 1 100%}}
 #pib{display:flex;gap:6px;margin:0 0 8px}#pib:not(:has(button:not([hidden]))){display:none}
-#pdw,#pinf,#ptd,#pop #phb,#pop #phg{flex:0 0 auto;width:32px;height:32px;display:grid;place-items:center;padding:0;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink);cursor:pointer}#pdw[hidden],#pinf[hidden],#psl[hidden],#ptd[hidden],#ptdl[hidden],#pop #phb[hidden],#pop #phg[hidden]{display:none}#pop #phb:disabled,#pop #phg:disabled{opacity:.5}#pdw[aria-expanded="true"],#pinf[aria-expanded="true"],#ptd[aria-expanded="true"]{background:var(--acc);border-color:var(--acc);color:#fff}
+#pdw,#pinf,#ptd,#pal,#pop #phb,#pop #phg{flex:0 0 auto;width:32px;height:32px;display:grid;place-items:center;padding:0;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink);cursor:pointer}#pdw[hidden],#pinf[hidden],#pal[hidden],#psl[hidden],#ptd[hidden],#ptdl[hidden],#pop #phb[hidden],#pop #phg[hidden]{display:none}#pop #phb:disabled,#pop #phg:disabled{opacity:.5}#pdw[aria-expanded="true"],#pinf[aria-expanded="true"],#ptd[aria-expanded="true"]{background:var(--acc);border-color:var(--acc);color:#fff}
 #psl{display:flex;flex-direction:column;gap:4px;margin:0 0 8px}#psl button{display:flex;gap:8px;align-items:baseline;text-align:left;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink);font:inherit;font-size:13px;padding:7px 10px;cursor:pointer}#psl button b{flex:1;min-width:0;font-weight:600}#psl button span{color:var(--mute);font-size:11.5px;white-space:nowrap}#psl .grp{display:flex;flex-direction:column;gap:4px}#psl .grp[hidden]{display:none}#psl button.hdg{border-style:dashed;background:none}#psl button.hdg span{font-weight:600;color:var(--ink)}#psl button.hdg[aria-expanded=true]{border-color:var(--ink)}#psl button.own{border-color:var(--acc)}#psl button.own b{color:var(--acc)}
 #bpop,#fpop,#dpop{position:absolute;z-index:6;width:290px;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:12px;box-shadow:0 8px 28px rgba(0,0,0,.35);padding:12px;display:none}
 #bpop.on,#fpop.on,#dpop.on{display:block}
@@ -563,7 +563,7 @@ body.allv svg.near .lab.t-FND:not(.pb){display:inline!important;fill:light-dark(
   #pop .q button{height:32px;font-size:13px;border-radius:8px}
   #pph:not([hidden]),#pph .phd{display:contents}
   #pph .phd>b{display:none}
-  #pop #pib{display:contents}#pop #psl{order:7;gap:4px}#pop #ptdl{order:7;flex:1 1 100%}#pop #pdw,#pop #pinf,#pop #ptd,#pop #phb,#pop #phg{order:6;flex:0 0 36px;width:36px;height:32px}#pop #psl button{padding:5px 8px;font-size:12.5px}
+  #pop #pib{display:contents}#pop #psl{order:7;gap:4px}#pop #ptdl{order:7;flex:1 1 100%}#pop #pdw,#pop #pinf,#pop #ptd,#pop #pal,#pop #phb,#pop #phg{order:6;flex:0 0 36px;width:36px;height:32px}#pop #psl button{padding:5px 8px;font-size:12.5px}
   #pop #phl{order:7;display:flex;gap:6px;overflow-x:auto;margin:0}#pop #phl:empty{display:none}
   #phl .ph{flex:0 0 52px}
   #pop #phs{order:8;font-size:12px;margin:0}#phs:empty,#phe:empty{display:none}
@@ -575,9 +575,9 @@ body.allv svg.near .lab.t-FND:not(.pb){display:inline!important;fill:light-dark(
   #bpop .bb,#fpop .bb,#dpop .bb{flex-direction:row;gap:6px;margin-top:8px}#bpop .bb button,#fpop .bb button,#dpop .bb button{flex:1;padding:7px 8px;font-size:13px;text-align:center}
 }
 /* ---- pop-up: compact spacing and the colour-coded icon set (Ammar 22 Dec) ---- */
-#pdw{--c:#3b82f6}#pop #phb{--c:#8b5cf6}#pop #phg{--c:#06b6d4}#pinf{--c:#64748b}#ptd{--c:#f59e0b;position:relative}
-#pdw,#pinf,#ptd,#pop #phb,#pop #phg{border-radius:10px;border:1px solid color-mix(in srgb,var(--c) 50%,transparent);background:color-mix(in srgb,var(--c) 26%,var(--panel));color:light-dark(color-mix(in srgb,var(--c) 78%,#000),color-mix(in srgb,var(--c) 50%,#fff));transition:background .12s,transform .08s}
-#pdw:active,#pinf:active,#pop #phb:active,#pop #phg:active{transform:scale(.94)}
+#pdw{--c:#3b82f6}#pop #phb{--c:#8b5cf6}#pop #phg{--c:#06b6d4}#pal{--c:#d946ef}#pinf{--c:#64748b}#ptd{--c:#f59e0b;position:relative}
+#pdw,#pinf,#ptd,#pal,#pop #phb,#pop #phg{border-radius:10px;border:1px solid color-mix(in srgb,var(--c) 50%,transparent);background:color-mix(in srgb,var(--c) 26%,var(--panel));color:light-dark(color-mix(in srgb,var(--c) 78%,#000),color-mix(in srgb,var(--c) 50%,#fff));transition:background .12s,transform .08s}
+#pdw:active,#pal:active,#pinf:active,#pop #phb:active,#pop #phg:active{transform:scale(.94)}
 #pdw[aria-expanded="true"],#pinf[aria-expanded="true"],#ptd[aria-expanded="true"]{background:var(--c);border-color:var(--c);color:#fff}
 #psl button.own{border-color:#3b82f6}#psl button.own b{color:light-dark(#1d4ed8,#8ab4ff)}
 /* compact (Ammar 24 Dec: "it needs to be more compact"): the type stands beside the tag where it fits (class ol, set in showPop), one line per stage, and as on the phone the photo date, caption,
@@ -589,7 +589,7 @@ body.allv svg.near .lab.t-FND:not(.pb){display:inline!important;fill:light-dark(
 /* first what the item does, then one line of figures; the rest waits behind the information icon */
 #pwf{font-size:13px;line-height:1.35;margin:0 0 4px}#pwf:empty,#pop #pkd:empty,#pop #prm:empty{display:none}#pop #pkd{display:block;font-size:12px;line-height:1.3;font-weight:500;color:var(--mute);margin:0 0 5px}#pop.more #pkd{display:none}
 #pop #prm{display:block;font-size:11.5px;line-height:1.35;color:var(--mute);margin:5px 0 0}#bpw,#fpop .w,#dpop .w{font-size:13px;line-height:1.35;margin:4px 0}#bpw:empty,#fpop .w:empty,#dpop .w:empty{display:none}#pop .pinfo{padding:5px 8px;font-size:12px;border-radius:8px}#pop .pinfo b{display:inline;font-size:12px}
-#pib{gap:5px;margin:0 0 5px}#pdw,#pinf,#ptd,#pop #phb,#pop #phg{width:34px;height:26px;border-radius:8px}#pib svg{width:17px;height:17px}
+#pib{gap:5px;margin:0 0 5px}#pdw,#pinf,#ptd,#pal,#pop #phb,#pop #phg{width:34px;height:26px;border-radius:8px}#pib svg{width:17px;height:17px}
 #psl{margin:0 0 6px;gap:3px}#psl button{padding:4px 8px}
 #pop #ppart{display:block;font-size:12.5px;line-height:1.3}#pop #ppart[hidden]{display:none}#pnote{margin:4px 0;padding:4px 8px;font-size:12px;line-height:1.3}#pdb{margin:4px 0}
 #pop:not(.more) #pnote:not(:empty){display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;padding-bottom:0;border-bottom:4px solid transparent}
@@ -603,7 +603,7 @@ body.allv svg.near .lab.t-FND:not(.pb){display:inline!important;fill:light-dark(
   #pop{padding:6px 10px;gap:5px;max-height:52vh}
   #pop #peq{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#pop.more:not(.ol) #peq{white-space:normal}
   #pf{gap:2px 10px}#pop .hd,#pwf,#pop #pkd,#pop #prm{margin:0}#pop{row-gap:4px}#pop #pwf,#pop #pkd{flex:0 0 100%;min-width:0}#pop #pkd{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#pop #pf .sr .tri button{height:30px}
-  #pop #pdw,#pop #pinf,#pop #ptd,#pop #phb,#pop #phg{flex:0 0 38px;width:38px;height:30px}
+  #pop #pdw,#pop #pinf,#pop #ptd,#pop #pal,#pop #phb,#pop #phg{flex:0 0 38px;width:38px;height:30px}
   #pop.more #pph:not([hidden]){display:contents}
   #pop .q.leg{order:6;flex:1 1 0;min-width:0;margin:0;justify-content:flex-end;align-content:center;gap:1px 8px;font-size:11px}
   #pop #psl{margin:0;gap:3px}#pph{margin:0;padding:0}#phd,#phc{height:32px}
@@ -695,6 +695,19 @@ body.allv svg.near .lab.t-FND:not(.pb){display:inline!important;fill:light-dark(
   body.v3d.wlk #mapwrap #gpsmsg{left:260px;top:auto;bottom:12px;max-width:calc(100% - 400px)}
   /* the card of the design review stands between the mini-map and the up / down buttons */#clp{left:258px;right:128px}body.clpv{--clu:0px}body.clpv.wlk .zb{max-height:calc(100% - 76px)}
 }
+/* the editor of the activity list (#pac, class ace on the pop-up): in place of everything but the heading */
+#pac[hidden]{display:none}#pop.on.ace{display:flex;flex-direction:column;flex-wrap:nowrap;align-items:stretch;overflow:hidden;width:330px;max-width:calc(100% - 16px);z-index:7}#pop.ace>:not(.hd):not(#pac),#pop.ace #ppc{display:none!important}
+#pop #pac{order:4;flex:0 1 auto;display:flex;flex-direction:column;gap:6px;min-height:0;overflow:auto}#pop #pac[hidden]{display:none}#pac :is(button,input,select,textarea){font:inherit;font-size:13px;color:inherit;box-sizing:border-box}#pac button{cursor:pointer}#pac :is(button,input,select,textarea):focus-visible{outline:2px solid var(--acc);outline-offset:-1px}
+#pac .acs{display:flex;flex:none;border:1px solid var(--line);border-radius:9px;overflow:hidden}#pac .acs button{flex:1 1 auto;min-height:30px;padding:3px 8px;border:0;background:none;line-height:1.15}#pac .acs button+button{border-left:1px solid var(--line)}#pac .acs button[aria-pressed="true"]{background:#2f6fed;color:#fff;font-weight:700}
+#pacf{display:flex;flex:none;flex-wrap:wrap;gap:5px}#pacn,#pacp{height:30px;min-width:0;border:1px solid var(--line);border-radius:8px;background:var(--panel);padding:0 8px}#pacn{flex:1 0 100%}#pacp{flex:1 1 0}#pacf button{height:30px;border:0;border-radius:8px;background:#2f6fed;color:#fff;font-weight:700;padding:0 14px}#pac select option{background:var(--bg);color:var(--ink)}
+#pacl{flex:0 1 auto;min-height:120px;overflow:auto;margin:0;padding:0;list-style:none;border:1px solid var(--line);border-radius:9px;position:relative}#pacl li{display:flex;align-items:center;min-height:30px;background:var(--bg);font-size:13.5px}#pacl li+li{border-top:1px solid var(--line)}#pacl li.dr{position:relative;z-index:1;box-shadow:0 4px 14px rgba(0,0,0,.4);background:var(--panel)}
+#pacl li.hi{animation:achi 1.6s ease-out}@keyframes achi{from{background:color-mix(in srgb,#2f6fed 45%,var(--bg))}}#pacl .ach,#pacl .acx{flex:none;width:32px;align-self:stretch;border:0;background:none;color:var(--mute);display:grid;place-items:center;padding:0}#pacl .ach{cursor:grab;touch-action:none}#pacl .dr .ach{cursor:grabbing}#pacl .acx:disabled{opacity:.35;cursor:default}
+#pac svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}#pacl .acn{flex:1;min-width:0;padding:4px 0;line-height:1.2;overflow-wrap:anywhere}#pacl textarea.acn{field-sizing:content;resize:none;overflow:hidden;padding:4px 5px;margin:2px 0 2px -6px;border:1px dashed var(--line);border-radius:6px;background:none;font-size:13.5px}#pacl small{flex:none;margin-left:6px;font-size:11px;color:var(--mute)}
+#pac .acr{display:flex;flex:none;flex-wrap:wrap;align-items:center;gap:4px;font-size:12px;color:var(--mute);max-height:84px;overflow:auto}#pac .acr button{border:1px dashed var(--line);border-radius:999px;background:none;color:var(--ink);font-size:12px;padding:3px 9px}#pac .acr i{font-style:normal;margin-left:5px;color:var(--mute)}
+#pace{display:block;flex:none;font-size:12px;line-height:1.3;color:var(--mute)}#pace:empty{display:none}#pace.bad{color:light-dark(#b45309,#fbbf24);font-weight:600}
+#pac .acb{display:flex;flex:none;gap:6px;position:sticky;bottom:0;background:var(--bg);border-radius:9px}#pac .acb button{flex:1;height:32px;border:1px solid var(--line);border-radius:9px;background:none}#pac .acb [data-a=ok]{border-color:#2f6fed;background:#2f6fed;color:#fff;font-weight:700}#pac .acb.fl{animation:acfl .5s 2}@keyframes acfl{50%{box-shadow:0 0 0 3px #f59e0b}}
+@media (pointer:coarse){#pacl li{min-height:38px;font-size:15px}#pacl .ach,#pacl .acx{width:42px}#pacn,#pacp,#pacf button,#pac .acs button{height:36px}#pacn,#pacp,#pacl textarea.acn{font-size:16px!important}#pacl textarea.acn{padding-block:5px}#pac .acb button{height:38px}#pac .acr button{padding:6px 11px}}
+@media (max-width:600px){#pop.on.ace{width:auto;max-width:none;max-height:calc(100dvh - 128px - env(safe-area-inset-bottom));gap:6px}#pop.ace>#pac{flex:0 1 auto}}
 </style>
 </head>
 <body>
@@ -710,7 +723,7 @@ body.allv svg.near .lab.t-FND:not(.pb){display:inline!important;fill:light-dark(
     <svg id="map" xmlns="http://www.w3.org/2000/svg"><g id="units"></g><path id="bg"/><path id="bg2" class="bgp"/><g id="bld"></g><g id="gtgf"></g><g id="arch"></g><g id="fdn"></g><g id="str"></g><g id="parts"></g><g id="items"></g><g id="labs"></g><g id="warns"></g><g id="me"></g><g id="eqn"></g></svg><div id="m3"><div id="m3msg"></div></div>
     <div class="zb"><div class="grp"><button id="gps" aria-label="Show my location" title="Show my location"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 18C8.6 14.2 6.5 11.4 6.5 8a5.5 5.5 0 0 1 11 0c0 3.4-2.1 6.2-5.5 10z"/><circle cx="12" cy="8" r="1.6"/><path d="M7 16.2c-2.4.6-4 1.6-4 2.7C3 20.7 7 22 12 22s9-1.3 9-3.1c0-1.1-1.6-2.1-4-2.7"/></svg></button><button id="edt" hidden title="Edit tags (only you see this)" aria-label="Edit tags"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16zM14 6l4 4"/></svg></button><button id="g3lk" type="button" aria-label="Realistic look" title="Realistic look: the materials and colours of the drawings instead of the progress colours" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5a8.5 8.5 0 0 0 0 17c1.3 0 1.9-.8 1.9-1.7 0-1.200-1-1.5-1-2.5 0-.9.7-1.5 1.7-1.5h2.3c2 0 3.6-1.5 3.6-3.7 0-4.3-3.800-7.6-8.5-7.6z"/><path d="M7.800 12.5h.01M9.6 8.3h.01M14 7.6h.01M17 10.3h.01" stroke-width="2.6"/></svg></button><button id="g3ar" type="button" hidden aria-label="Site camera view (trial)" title="Site camera view (trial): the underground items over the live camera picture"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5.5" y="2.5" width="13" height="19" rx="2.5"/><path d="M12 7.5l3.5 2v4L12 15.5l-3.5-2v-4zM12 11.5v4M12 11.5l3.5-2M12 11.5l-3.5-2" stroke-width="1.6"/></svg></button><button id="g3rf" type="button" class="rfb"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.500 4v5.500H15M3.500 20v-5.500H9M4.900 9.500a7.600 7.600 0 0 1 12.700-2.700l2.900 2.700M3.500 14.500l2.900 2.700a7.600 7.600 0 0 0 12.700-2.700"/></svg></button><button id="g3tu" type="button" class="tub" title="Tutorial: how to use the app" aria-label="Tutorial: how to use the app"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.400 9.300a2.700 2.700 0 1 1 3.900 2.500c-.8.4-1.300 1-1.300 1.900v.3M12 17v.1"/></svg></button></div></div><div id="ltop"><button id="lbt" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="lpan" title="Choose what the view shows"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5 3 8.2l9 4.7 9-4.7zM3 12.5l9 4.7 9-4.7M3 16.8l9 4.7 9-4.7"/></svg><b></b><i hidden>›</i><span></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9l7 7 7-7"/></svg></button><div id="lpan" hidden><div id="lyr" class="lyr" role="group" aria-label="Layer"><button type="button" data-l="ug" class="on">Underground</button><button type="button" data-l="fdn">Foundation</button><button type="button" data-l="str">Structural</button><button type="button" data-l="arch">Architecture</button><button type="button" data-l="all">All layers</button></div></div></div><div class="maplegend"><span>0%</span><div class="ramp"></div><span>100%</span></div>
     <button type="button" id="ofp" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path class="of" d="M3 3l18 18M8.500 8.700A9 9 0 0 0 5 11M2 8a14 14 0 0 1 3.500-2.300M10 5a14 14 0 0 1 12 3M12.500 9a9 9 0 0 1 6.500 2M8.500 14.500a5 5 0 0 1 6 0M12 18.500h.01"/><path class="up" d="M12 19V6M6 11.500l6-6 6 6M5 21.500h14"/></svg><span></span></button><div id="tip"></div><div id="gpsmsg"></div><div id="n3d" hidden role="status"></div>
-    <div id="pop" role="dialog" aria-label="Item status"><div class="hd"><b id="pid"></b><small id="peq" hidden></small><span class="pc" id="ppc"></span><button class="x" id="px" aria-label="Close">×</button></div><div id="pwf"></div><small id="pkd"></small><div id="pnote"></div><div id="pib"><button id="pdw" type="button" hidden aria-expanded="false" aria-label="Drawings" title="Drawings"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path fill="currentColor" fill-opacity=".24" d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M8.5 17.5l3-4 2 2.5 2-2.5"/><path d="M8.5 11h3"/></svg></button><button id="phb" type="button" hidden aria-label="Take photo" title="Take photo"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path fill="currentColor" fill-opacity=".24" d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13.2" r="3.4"/><circle cx="12" cy="13.2" r="1" fill="currentColor" stroke="none"/></svg></button><button id="phg" type="button" hidden aria-label="Choose photos from the gallery" title="Choose photos from the gallery"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4h12a2 2 0 0 1 2 2v10"/><rect fill="currentColor" fill-opacity=".24" x="3" y="7.5" width="15" height="12.5" rx="2"/><circle cx="7.6" cy="11.6" r="1.3" fill="currentColor" stroke="none"/><path d="M3.5 18l4.2-3.8 2.8 2.3 3-3.2 4 4.2"/></svg></button><button id="pinf" type="button" hidden aria-expanded="false" aria-label="Information" title="Information"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle fill="currentColor" fill-opacity=".24" cx="12" cy="12" r="9"/><path d="M12 11v6"/><circle cx="12" cy="7.6" r="1.1" fill="currentColor" stroke="none"/></svg></button><button id="ptd" type="button" hidden aria-expanded="false" aria-label="Follow-up" title="Follow-up (only you see this)"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 21V4"/><path fill="currentColor" fill-opacity=".24" d="M5 4h12l-2.500 4 2.500 4H5z"/></svg></button></div><div id="psl" hidden></div><div id="ptdl" hidden></div><small id="ppart"></small><small id="plv"></small><div id="pdb"></div><small id="prm"></small><div id="pedit"><label for="ptag">Tag</label><input id="ptag" autocomplete="off"><button id="preset" title="Back to the drawing's tag text and place">Reset</button></div><div id="pf"></div><div id="pph" hidden><div class="phd"><b>Photos</b><input type="date" id="phd" aria-label="Photo date"><input type="file" id="phf" accept="image/*" capture="environment" hidden><input type="file" id="phf2" accept="image/*" multiple hidden></div><input id="phc" placeholder="Caption for the next photo (optional)" autocomplete="off"><div id="phl"></div><small id="phs"></small><small id="phe"></small></div><div class="q leg" id="pleg"></div></div>
+    <div id="pop" role="dialog" aria-label="Item status"><div class="hd"><b id="pid"></b><small id="peq" hidden></small><span class="pc" id="ppc"></span><button class="x" id="px" aria-label="Close">×</button></div><div id="pwf"></div><small id="pkd"></small><div id="pnote"></div><div id="pib"><button id="pdw" type="button" hidden aria-expanded="false" aria-label="Drawings" title="Drawings"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path fill="currentColor" fill-opacity=".24" d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M8.5 17.5l3-4 2 2.5 2-2.5"/><path d="M8.5 11h3"/></svg></button><button id="phb" type="button" hidden aria-label="Take photo" title="Take photo"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path fill="currentColor" fill-opacity=".24" d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13.2" r="3.4"/><circle cx="12" cy="13.2" r="1" fill="currentColor" stroke="none"/></svg></button><button id="phg" type="button" hidden aria-label="Choose photos from the gallery" title="Choose photos from the gallery"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4h12a2 2 0 0 1 2 2v10"/><rect fill="currentColor" fill-opacity=".24" x="3" y="7.5" width="15" height="12.5" rx="2"/><circle cx="7.6" cy="11.6" r="1.3" fill="currentColor" stroke="none"/><path d="M3.5 18l4.2-3.8 2.8 2.3 3-3.2 4 4.2"/></svg></button><button id="pal" type="button" hidden aria-label="Change the activities" title="Change the activities"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h.01M4 12h.01M4 18h.01M8.500 6H20M8.500 12h6M8.500 18h3"/><path fill="currentColor" fill-opacity=".24" d="M19.400 11.600l2 2-6 6-2.700.7.7-2.700z"/></svg></button><button id="pinf" type="button" hidden aria-expanded="false" aria-label="Information" title="Information"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle fill="currentColor" fill-opacity=".24" cx="12" cy="12" r="9"/><path d="M12 11v6"/><circle cx="12" cy="7.6" r="1.1" fill="currentColor" stroke="none"/></svg></button><button id="ptd" type="button" hidden aria-expanded="false" aria-label="Follow-up" title="Follow-up (only you see this)"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 21V4"/><path fill="currentColor" fill-opacity=".24" d="M5 4h12l-2.500 4 2.500 4H5z"/></svg></button></div><div id="psl" hidden></div><div id="ptdl" hidden></div><small id="ppart"></small><small id="plv"></small><div id="pdb"></div><small id="prm"></small><div id="pedit"><label for="ptag">Tag</label><input id="ptag" autocomplete="off"><button id="preset" title="Back to the drawing's tag text and place">Reset</button></div><div id="pf"></div><div id="pac" hidden></div><div id="pph" hidden><div class="phd"><b>Photos</b><input type="date" id="phd" aria-label="Photo date"><input type="file" id="phf" accept="image/*" capture="environment" hidden><input type="file" id="phf2" accept="image/*" multiple hidden></div><input id="phc" placeholder="Caption for the next photo (optional)" autocomplete="off"><div id="phl"></div><small id="phs"></small><small id="phe"></small></div><div class="q leg" id="pleg"></div></div>
   </div>
   <aside>
     <div id="tbar"><div id="tbg" role="group" aria-label="Open the sheet down to"></div><div id="tbf"></div><input id="q" type="search" placeholder="Find item, name or place" autocomplete="off" aria-label="Find item, name or place"><span id="tbn" role="status"></span><button id="tbx" type="button" hidden></button><span id="partinfo"></span></div>
@@ -747,7 +760,7 @@ const ICO=['<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r=
 const LEG=SL.map((t,j)=>`<span class="lg${j}">${ICO[j]}${t}</span>`).join('');
 function tri(attr,v,nm){const k=s3(v);return`<span class="tri" ${attr} role="group" aria-label="${esc(nm)}">`+SL.map((t,j)=>`<button type="button" data-s="${j}" title="${t}" aria-label="${t}" aria-pressed="${j===k}"${RO()}>${ICO[j]}</button>`).join('')+'</span>';}
 function triSet(el,v){if(!el)return;const k=s3(v);el.querySelectorAll('button').forEach((b,j)=>b.setAttribute('aria-pressed',j===k));}
-function prog(s){const n=s.length;if(!n)return 0;/* a foundation shown for information only has no stages */let t=0;for(let i=0;i<n;i++){t+=(i===n-2&&(s[n-1]||'').trim())?1:sv(s[i]);}return t/n;}
+function prog(s,it){const n=s.length;if(!n)return 0;/* a foundation shown for information only has no stages */const v=it&&(it.top||it).ve,a=v?v.a:n-2,b=v?v.b:n-1;/* the last two stages of the standard list, wherever they stand now */let t=0;for(let i=0;i<n;i++){t+=(i===a&&(s[b]||'').trim())?1:sv(s[i]);}return t/n;}
 /* Quantities drive the progress percentages, not the number of items (Ammar 21 Dec), and every element in our scope counts (Ammar 23 Dec: "include all the elements
    within our scope into the progress percentage, add weight to them as you see fit"; this replaces his 22 Dec word that left the pipes out).
    Each item weighs its quantity times the rate of its kind of work in WQ. The rates are in "m³ of reinforced concrete in place" (rough cost and effort), so 1 m³ of concrete = 1:
@@ -772,7 +785,7 @@ function aW(it){if(it.ty==='LSC')return(+it.wm||0)*(WQ.ls[it.xk]||0);const P=gP(
   return WQ.misc;/* any other architectural item (canopies, ladders, handrails and types added later): counted by number */}
 /* progress of an item as it counts in a roll-up: a room leaves out Subgrade Compaction and Ground Slab, which the grade slab items already carry */
 const DUP=/^(Subgrade Compaction|Ground Slab)$/;
-function pOf(it){if(it.ty==='FND'&&(it.qx>0||it.qb>0))return ewP(it);if(it.ty!=='ARM')return prog(it.s);const n=stg(it);let k=0,t=0;n.forEach((x,i)=>{if(!DUP.test(x)){k++;t+=sv(it.s[i]);}});return k?t/k:prog(it.s);}
+function pOf(it){if(it.ty==='FND'&&(it.qx>0||it.qb>0))return ewP(it);if(it.ty!=='ARM')return prog(it.s,it);const n=stg(it);let k=0,t=0;n.forEach((x,i)=>{if(!DUP.test(x)){k++;t+=sv(it.s[i]);}});return k?t/k:prog(it.s,it);}
 function q3(it){if(it._q===undefined){it._q=null;if(g3&&g3.vol){try{it._q=g3.vol(it)||null;}catch(_){}}else it._q=undefined;}return it._q||null;}
 function qOf(it){if(it.inf)return 0;if(it.m)return it.m.reduce((t,m)=>t+qOf(m),0);if(it.arc||it.ty==='PIPE'||it.ty==='FEX'||it.bf||it.stl)return 0;if(it.q>0)return+it.q;const v=q3(it);return v&&v.k==='c'?v.q:0;}
 function eOf(it){return(+it.qx||0)+(+it.qb||0);}/* m³ of earthwork: the foundation's part of the excavation and of the backfilling it stands in (ewLink) */
@@ -812,12 +825,12 @@ const VBC='Base concrete',VWC='Cast / installed',XVP=[...XUN,VBC],VPC=['Rebar & 
 const STG5V=[...STG5X.slice(0,4),VBC,...STG5X.slice(4)];
 /* precast manholes (Ammar, 23 Dec, item key pc): same two independent groups as a precast valve pit, with the manhole's own stage list */
 const isPC=it=>isVP(it)||(!!it&&!!it.pc&&it.ty==='MH'&&!it.st);
-function implies(it,i,j){if(!isPC(it))return true;const L=stg(it),a=L[i],b=L[j];return a==='Backfilled'||vpc(it,a)===vpc(it,b);}
+function implies(it,i,j,L=stg(it)){if(!isPC(it))return true;return L[i]==='Backfilled'||vpc(it,acStd(L,i))===vpc(it,acStd(L,j));}
 const stgB=it=>it.st?it.st:isX(it)?(it.ty==='COL'?(it.stl?STGS:STGCR):it.ty==='BM'&&it.rw?STGCR:['BM','SLB','PAR','RPD'].includes(it.ty)?STGRR:it.ty==='FEX'?(x4(it)?STGX4:STGX):it.bf?STGB:it.pb?STGPBR:it.bk?STGPR:it.sf?STGWR:STGFPR):isTr(it)?STG6R:isP(it)?(it.ab?STGAB:STG3):it.xn&&!it._b&&isUX(it)?(isVP(it)?STG5V:STG5X):STG5R;
 /* Activity names (Ammar, 22 Dec): the stage names above are the stored keys and stay as they are; sn() gives the short professional name shown in the pop-up, the Progress sheet, the selection bar,
    the on-screen report and the WhatsApp message. The full description, worded from the drawings, is repWork() and is printed in the daily report. */
 const SNG={'Blinding':'Blinding Concrete','Protected':'Protective Coating','Protection':'Protective Coating','Concrete Protection':'Protective Coating','Backfilled':'Backfilling','Well Compacted Subgrade':'Subgrade Compaction','Base formwork & rebar':'Base Rebar & Formwork','Wall formwork & rebar':'Wall Rebar & Formwork','Base concrete':'Base Slab Concrete','Wall concrete':'Wall Concrete','Placement':'Pipe Laying','Concrete':'Concrete Casting','Base Concrete':'Footing Concrete'};
-function sn(it,n){const t=it&&it.ty;
+function sn(it,n){const t=it&&it.ty;if(isAc(n))return it&&it.ve&&it.ve.N[n]||'Added activity';
   if(isCu(n)||isFr(n)){const f=isFr(n),b=sn(it,n.slice(0,-(f?FRS:CUS).length)).replace(/\s*Concrete\b.*$/i,'').replace(/\s*&$/,'').trim(),ok=b&&!/^Ducts$/.test(b);return f?(ok?b+' ':'')+'Formwork Removal':(ok?b:'Concrete')+' Curing';}
   if(n===CVS)return it.cv?'Steel Cover Plates':'Cover Slabs';
   if(n==='Subbase')return t==='PPS'?'Base Preparation':'Subgrade Compaction';
@@ -833,15 +846,15 @@ function tankRep(it){if(!it.st||it.sq!=null||it.st.includes(RP))return;let i=it.
 const XB=[['Foundation Formwork & Rebar','Foundation Concrete']];
 function tankX(it){if(isUX(it)){it.xn=isVP(it)?XVP:XUN;return;}if(!it.st||it.sq!=null||it.xn)return;const x=it.xs||(it.st.includes('Foundation Concrete')?XB:null);if(!x)return;it.xn=[];for(const[n,b]of x){const i=it.st.indexOf(b);if(i<0||it.st.includes(n))continue;it.st=[...it.st.slice(0,i),n,...it.st.slice(i)];it.xn.push(n);}}
 /* run f with the item's list without its extra stages */
-function noX(it,f){const full=stg(it),own=it.st,base=full.filter(n=>!it.xn.includes(n));if(own)it.st=base;it._b=1;try{return f(base,full);}finally{if(own)it.st=own;it._b=0;}}
+function noX(it,f){const full=stgS(it),own=it.st,base=full.filter(n=>!it.xn.includes(n));if(own)it.st=base;it._b=1;try{return f(base,full);}finally{if(own)it.st=own;it._b=0;}}
 const hasX=it=>!!(it.xn&&it.xn.length)&&!it._b;
 const isSF=it=>!!it&&it.ty==='FND'&&!!it.sf&&!it.st;
 /* does the saved record a carry its own repair entry? */
-function repInB(it,a){if(hasX(it))return noX(it,b=>repIn(it,Array.isArray(a)?a.slice(0,b.length):a));const L=stg(it);if(it.sq!=null||!L.includes(RP)||!Array.isArray(a))return false;return isTr(it)?a.length>=10:isPB(it)?a.length>=6:isSF(it)?a.length>=5:a.length===L.length;}
+function repInB(it,a){if(hasX(it))return noX(it,b=>repIn(it,Array.isArray(a)?a.slice(0,b.length):a));const L=stgS(it);if(it.sq!=null||!L.includes(RP)||!Array.isArray(a))return false;return isTr(it)?a.length>=10:isPB(it)?a.length>=6:isSF(it)?a.length>=5:a.length===L.length;}
 function fromStoreB(it,a,dflt){a=(a||[]).map(x=>String(x??''));
   if(hasX(it))return noX(it,(base,full)=>{const d=fromStore(it,a.slice(0,base.length),dflt),X=it.xn;let k=0;const v=full.map(n=>X.includes(n)?null:d[k++]);
-    X.forEach((n,j)=>{const i=full.indexOf(n);v[i]=a.length>base.length+j?a[base.length+j]:v.some((x,k)=>k>i&&x!=null&&!!x.trim()&&sv(x)>0&&implies(it,k,i))?'100%':'';});return v;});
-  const L=stg(it),p=it.sq!=null?-1:L.indexOf(RP);
+    X.forEach((n,j)=>{const i=full.indexOf(n);v[i]=a.length>base.length+j?a[base.length+j]:v.some((x,k)=>k>i&&x!=null&&!!x.trim()&&sv(x)>0&&implies(it,k,i,stgS(it)))?'100%':'';});return v;});
+  const L=stgS(it),p=it.sq!=null?-1:L.indexOf(RP);
   if(p<0)return isP(it)&&!it.ab&&!it.st?to3(a):L.map((_,i)=>a[i]??'');
   const has=repIn(it,a);let o,r;
   if(isTr(it)){if(has){o=a.slice(0,9);r=a[9];}else o=to6(a);}
@@ -853,7 +866,7 @@ function fromStoreB(it,a,dflt){a=(a||[]).map(x=>String(x??''));
   return[...o.slice(0,p),String(r??''),...o.slice(p)];}
 function toStoreB(it,s){s=(s||[]).map(x=>String(x??''));
   if(hasX(it))return noX(it,(base,full)=>[...toStore(it,s.filter((_,i)=>!it.xn.includes(full[i]))),...it.xn.map(n=>s[full.indexOf(n)]??'')]);
-  const p=it.sq!=null?-1:stg(it).indexOf(RP);if(p<0)return s;const o=[...s.slice(0,p),...s.slice(p+1)],r=s[p]??'';return isSF(it)?[o[0],o[1],'',o[2],r]:[...o,r];}
+  const p=it.sq!=null?-1:stgS(it).indexOf(RP);if(p<0)return s;const o=[...s.slice(0,p),...s.slice(p+1)],r=s[p]??'';return isSF(it)?[o[0],o[1],'',o[2],r]:[...o,r];}
 /* Curing (Ammar, 23 Dec: "For every concreting stage in the project, add a curing activity"): every structural pour (not the blinding) is followed by its own curing stage, named <pour stage> + " Curing",
    so an item with a base and a wall pour has two. stgB() is the list without them, stg() the list on screen.
    Saving follows the rule of the repair stage: in a SAVED record the curing entries come after everything else, in the order of the list, so an earlier record is simply shorter.
@@ -875,23 +888,74 @@ const EWS=['Excavation','Well Compacted Subgrade','Structural Fill','Backfilling
 function ewPut(L,k){const i=L.indexOf('Concrete Protection'),j=i<0?L.length:i+1;return[...EWS.slice(0,k===3?2:3),...L.slice(0,j),EWS[3],...L.slice(j)];}
 const more=(a,b)=>sv(b)>sv(a)?b:a;
 /* the stage n of EWS for a record without it: what the concrete says, and with lg what the former excavation item says */
-function ewDef(it,v,n,lg){const L=stg(it),j=EWS.indexOf(n),c=j<3&&L.some((x,i)=>!isEw(it,x)&&sv(v[i])>0)?'100%':'',x=it.lgx,b=it.lgb;return lg?more(c,String((j<3?x&&x.s[j]:b?b.s[0]:x&&x.s[3])??'')):c;}
+function ewDef(it,v,n,lg,L=stgS(it)){const j=EWS.indexOf(n),c=j<3&&L.some((x,i)=>!isEw(it,x)&&!isAc(x)&&sv(v[i])>0)?'100%':'',x=it.lgx,b=it.lgb;return lg?more(c,String((j<3?x&&x.s[j]:b?b.s[0]:x&&x.s[3])??'')):c;}
 const ewIn=(it,a)=>{const c=Array.isArray(a)&&ewOn(it)?cuSplit(it,a):null;return!c||c.hasE;};
 /* after the saved records are read: the stages of every foundation whose own record does not have them (eo = it does) follow the former item. An older version of the app that is still open somewhere may mark the former item later than the foundation's own record: then the further of the two counts */
 function ewSync(){for(const it of items)if(ewOn(it)){const L=stg(it),lt=Math.max(it.lgx&&it.lgx.sat||0,it.lgb&&it.lgb.sat||0);if(it.eo&&!(lt>(it.sat||0)))continue;let ch=0;
-  EWS.forEach(n=>{const i=L.indexOf(n);if(i<0)return;let d=ewDef(it,it.s,n,1);if(it.e0&&(it.sat||0)<(it.ma||1))d=more(d,it.s0?it.s0[i]:it.s[i]);const x=it.eo?more(it.s[i],d):d;if(x!==it.s[i]){it.s[i]=x;if(it.sy)it.sy.s[i]=x;ch=1;}});
-  if(ch){if(popIt===it){$('pf').querySelectorAll('.tri').forEach(g=>triSet(g,it.s[+g.dataset.pi]));popPaint();}paint(it);}}}
+  EWS.forEach(n=>{const i=L.indexOf(n);if(i<0)return;let d=ewDef(it,it.s,n,1,L);if(it.e0&&(it.sat||0)<(it.ma||1))d=more(d,it.s0?it.s0[stgS(it).indexOf(n)]:it.s[i]);const x=it.eo?more(it.s[i],d):d;if(x!==it.s[i]){it.s[i]=x;if(it.sy)it.sy.s[i]=x;ch=1;}});
+  if(ch){if(it.ve)it.s=toView(it,toStd(it,it.s),it.xr);if(popIt===it){$('pf').querySelectorAll('.tri').forEach(g=>triSet(g,it.s[+g.dataset.pi]));popPaint();}paint(it);}}}
 /* which former items a foundation belongs to, and its part of their m³ by the area it covers */
 function ewLink(L){const ar=it=>{let t=0;for(const g of it.g||[])if(g.k==='p')t+=pA(g.p);return t||1;},G=new Map(),mid=p=>{const b=gbox(p);return[(b[0]+b[2])/2,(b[1]+b[3])/2];};for(const it of items)if(ewOn(it)&&it.fx){const x=byKey[key(it.fx)];if(!x)continue;it.lgx=x;
     let m=0;for(const z of L)if(z.bf&&z.fx===it.fx){let n=0;for(const g of it.g)if(g.k==='p'){const c=mid(g.p);if(z.g.some(h=>h.p&&inPoly(c[0],c[1],h.p)))n++;}if(n>m){m=n;it.lgb=z;}}
     for(const y of[x,it.lgb])if(y)G.set(y,[...(G.get(y)||[]),it]);}
   for(const[y,a]of G){const T=sumBy(a,ar);y.hr=a.reduce((p,i)=>ar(i)>ar(p)?i:p);y.nh=a.length;for(const i of a)i[y.bf?'qb':'qx']=(+y.qe||0)*ar(i)/T;}}
 /* progress of a foundation in a roll-up: its concrete work by its m³ of concrete, its earthwork by its m³ of earthwork */
-function ewP(it){const L=stg(it),c=it.s.filter((_,i)=>!isEw(it,L[i])),e=EWS.filter(n=>L.includes(n)).map(n=>it.s[L.indexOf(n)]),q=qOf(it),x=it.qx*WQ.earth||0,b=it.qb*WQ.earth||0;return(q*prog(c)+x*prog(it.lgb?e.slice(0,-1):e)+b*sv(e[e.length-1]))/(q+x+b);}
-function stg(it){const L=stgB(it);if(it._c||!cuOn(it))return L;const nf=noFr(it),cv=cvOn(it),ew=ewN(it),k=L.join('|')+(nf?'|#nf':'')+(cv?'|#cv':'')+(ew?'|#ew'+ew:'');let r=CUM.get(k);if(!r){r=[];for(const n of L){r.push(n);if(isPour(n)){if(!nf)r.push(n+FRS);r.push(n+CUS);}}if(cv)r.push(CVS);if(ew)r=ewPut(r,ew);CUM.set(k,r);}return r.length===L.length?L:r;}
+function ewP(it){if(it.ve)return ewPv(it);const L=stg(it),c=it.s.filter((_,i)=>!isEw(it,L[i])),e=EWS.filter(n=>L.includes(n)).map(n=>it.s[L.indexOf(n)]),q=qOf(it),x=it.qx*WQ.earth||0,b=it.qb*WQ.earth||0;return(q*prog(c)+x*prog(it.lgb?e.slice(0,-1):e)+b*sv(e[e.length-1]))/(q+x+b);}
+function stgS(it){const L=stgB(it);if(it._c||!cuOn(it))return L;const nf=noFr(it),cv=cvOn(it),ew=ewN(it),k=L.join('|')+(nf?'|#nf':'')+(cv?'|#cv':'')+(ew?'|#ew'+ew:'');let r=CUM.get(k);if(!r){r=[];for(const n of L){r.push(n);if(isPour(n)){if(!nf)r.push(n+FRS);r.push(n+CUS);}}if(cv)r.push(CVS);if(ew)r=ewPut(r,ew);CUM.set(k,r);}return r.length===L.length?L:r;}
+/* ---- Activities changed by the editors (Ammar, 28 Dec: "Allow editors to add an activity to an element and select its location within the order of activities"; "editors should also be able to delete activities or reorder them";
+   "allow the editor to select the type of edit, whether it is for a single element, or for all elements types"). The changes are saved for everybody.
+   stgS(it) is the item's standard list, from the rules above. stg(it) is the list as it stands: the standard one with the changes made for all elements of its type and then those made for this element (it.ve, null = no changes). it.s always goes with stg(it).
+   One document in the collection acts for a type (type~<item type of the Progress sheet>) and one for an element: e = {activity: {n, nt, p, t, d, dt}}. The key of an added activity is '+' and a random part, its name is n; p = the activities that stood
+   before it when it was put in its place, the nearest first (so it finds its place also in a list that lacks some of them); d = 1 taken off the list, 0 put back. nt, t and dt are the times of the three; for each the later one counts, whether it was made for the element or for the type.
+   SAVED RECORDS keep their form: s is the standard list in its saved order, also with the stages taken off (they keep what they had, it.hv, and have it again when they are put back). The added activities are in a field of their own, x = {key: state} (in a day record also xp,
+   the states when the day began). An added activity that a record does not name follows the rule of the other added stages: Complete when a later activity is Complete, else No work. */
+const isAc=n=>n[0]==='+',acD=new Map(),acOwn=new Map();let acReady=false;/* acD: the saved changes by document id; acOwn: those saved here that have not come back from the database yet */
+const acName=t=>String(t??'').replace(/[<>"`\\]/g,'').replace(/'/g,'’').replace(/\s+/g,' ').trim().slice(0,60).trim().replace(/^[a-z](?=[a-z]*(?: |$))/,c=>c.toUpperCase());
+const acType=it=>it.tk||(it.tk='type~'+key(it.ty+'-'+tabName(it)));
+/* the standard stage an activity goes with: itself, or for an added one the nearest before it, else after it */
+function acStd(L,i){for(let k=i;k>=0;k--)if(L[k]!==undefined&&!isAc(L[k]))return L[k];return L.find((n,k)=>k>i&&!isAc(n));}
+/* L the list with the changes of the documents, R what is taken off, F both together in their order, N the names of the added ones, al = {activity: [others of the same name, whose place it takes]} */
+function acList(it,docs){const S=stgS(it),E=new Map(),get=k=>E.get(k)||{};
+  for(const d of docs)for(const[k,a]of Object.entries(d&&d.e||{})){if(!a)continue;const b=get(k);E.set(k,b);if(a.n!=null&&!(b.nt>a.nt)){b.n=acName(a.n);b.nt=+a.nt||0;}if(Array.isArray(a.p)&&!(b.t>a.t)){b.p=a.p;b.t=+a.t||0;}if(a.d!=null&&!(b.dt>a.dt)){b.d=!!a.d;b.dt=+a.dt||0;}}
+  const N={},al={},by=new Map(S.filter(k=>!get(k).d).map(k=>[sn(it,k).toLowerCase(),k])),own=[];
+  for(const[k,e]of E)if(isAc(k)&&e.n){N[k]=e.n;const w=e.n.toLowerCase(),o=e.d?null:by.get(w);if(o){(al[o]=al[o]||[]).push(k);continue;}own.push(k);if(!e.d)by.set(w,k);}
+  const A=[...S,...own],L=A.filter(k=>!get(k).p);for(const k of A.filter(k=>get(k).p).sort((a,b)=>get(a).t-get(b).t)){let i=-1;for(const q of get(k).p)if((i=L.indexOf(q))>=0)break;L.splice(i+1,0,k);}
+  return{L:L.filter(k=>!get(k).d),R:L.filter(k=>get(k).d),F:L,N,al};}
+/* two documents of the same type or element, changed on two devices: for each activity the later change */
+function acMerge(a,b){const e={},cp=(k,x,ks,t)=>{const o=e[k]||(e[k]={});if(x[ks]!=null&&!(o[t]>x[t])){o[ks]=x[ks];o[t]=x[t];}};for(const d of[a,b])for(const[k,x]of Object.entries(d&&d.e||{}))if(x)for(const[q,t]of[['n','nt'],['p','t'],['d','dt']])cp(k,x,q,t);return{...a,...((+(b&&b.at)||0)>=(+(a&&a.at)||0)?b:{}),e};}
+/* from a list on screen to one in the order of the standard list, and back */
+function toStd(it,s){const v=it.ve;if(!v)return s;const h=it.hv||{};return stgS(it).map(n=>{const i=v.L.indexOf(n);return String((i<0?h[n]:s[i])??'');});}
+const acVal=(v,n,x)=>{if(!x)return;for(const k of[n,...(v.al[n]||[])])if(x[k]!=null)return String(x[k]);};
+function toView(it,a,x){const v=it.ve;if(!v)return a;const S=stgS(it),r=v.L.map(n=>isAc(n)?acVal(v,n,x):String(a[S.indexOf(n)]??''));
+  for(let i=r.length;i--;)if(r[i]===undefined)r[i]=r.some((y,j)=>j>i&&s3(y)===2&&implies(it,j,i,v.L))?'100%':'';return r;}
+/* the states of the added activities as they are saved: those on the list s, and unchanged those that are not on it */
+function acX(it,s){const x={...it.xr};if(it.ve)it.ve.L.forEach((n,i)=>{if(isAc(n))x[n]=String(s[i]??'');});return Object.keys(x).length?x:undefined;}
+function acRec(it,s){const x=acX(it,s);return{s:toStore(it,toStd(it,s)),...(x?{x}:{})};}
+const acOff=x=>Object.fromEntries(Object.entries(x||{}).map(([k,v])=>[k,s3(v)===1?'':v]));/* the end of the site day, see dayEnd */
+/* what a record says goes into the item: a = the standard list, x = the added activities */
+function acPut(it,a,x){it.xr=x||{};if(it.ve){const S=stgS(it);it.hv={};S.forEach((n,i)=>{if(!it.ve.L.includes(n))it.hv[n]=a[i];});}it.s=toView(it,a,it.xr);}
+/* a day record in the item's list; S, P, X, XP = as it was read. An added activity it does not know shows no change on that day */
+function acDay(it,x){const v=it.ve;x.s=x.S&&toView(it,x.S,x.X);if(!v){x.p=x.P;return x;}if(x.P){const m={};v.L.forEach((n,i)=>{if(isAc(n))m[n]=acVal(v,n,x.XP)??(x.s?x.s[i]:'');});x.p=toView(it,x.P,m);}return x;}
+/* gives an item the list of these documents; everything that goes by the place in the list goes over with it. Answers whether the list is another one now */
+function acSet(it,docs){const S=stgS(it),r=docs.length&&S.length?acList(it,docs):null,L=r&&r.L.length?r.L:S,v=L.length===S.length&&L.every((n,i)=>n===S[i])?null:{L,N:r.N,al:r.al,b:L.indexOf(S[S.length-1]),a:-1},g=v?JSON.stringify([L,L.map(n=>r.N[n]||''),r.al]):'';
+  if(g===(it.vs||''))return false;if(v&&v.b>=0)v.a=L.indexOf(S[S.length-2]);
+  const O=stg(it),a=toStd(it,it.s),cv=q=>stg(it).map((n,i)=>{const j=O.indexOf(n);return j>=0&&(!isAc(n)||it.xr&&it.xr[n]!=null)?q[j]:it.s[i];});
+  it.ve=v;it.vs=g;tabLM.delete(it);acPut(it,a,it.xr);if(it.sy)it.sy.s=cv(it.sy.s);
+  const D=dayOf.get(it.id)||[];for(const x of D)acDay(it,x);if(it.base){if(D.some(x=>x.d===it.base.d&&x.p))it.base=null;else it.base.s=cv(it.base.s);}return true;}
+const acDocs=it=>[acD.get(acType(it)),acD.get(key(it.id))].filter(Boolean);
+function acAll(){const ch=new Set();for(const it of items){if(it.inf)continue;const d=acDocs(it);if((d.length||it.ve)&&acSet(it,d))ch.add(it);}
+  if(!ch.size)return;for(const it of ch)paint(it);if(lsUndo&&lsUndo.c.some(c=>ch.has(c[0]))){lsUndo=null;if($('lsu'))$('lsu').hidden=true;}
+  if(ch.has(popIt)){if(!ac)popRows(popIt);popPaint();}if(lsSel.size)lsBar();drawTable();if(repOn)drawRep();}
+function applyActs(snap){const M=new Map();for(const d of snap.docs){const v=d.data();if(!v||typeof v.e!=='object')continue;const it=/^type~/.test(d.id)?null:look(d.id),id=it?key(it.id):d.id;M.set(id,M.has(id)?acMerge(M.get(id),v):v);}
+  for(const[id,v]of[...acOwn]){const h=M.get(id);if(h&&(+h.at||0)>=v.at||!pend.has('acts/'+id)&&Date.now()-v.at>20000){acOwn.delete(id);continue;}M.set(id,h?acMerge(h,v):v);}
+  acReady=true;acD.clear();for(const[k,v]of M)acD.set(k,v);acAll();if(ac&&!acDirty())acStart(ac.it);}/* a draft with changes stays as it is; they are put on top of the new state when it is saved */
+const stg=it=>it.ve?it.ve.L:stgS(it);
+/* the same as ewP for a changed list: the parts whose stages were all taken off do not count */
+function ewPv(it){const L=it.ve.L,q=qOf(it),x=it.qx*WQ.earth||0,b=it.qb*WQ.earth||0,at=n=>{const i=L.indexOf(n);return i<0?[]:[it.s[i]];},m=a=>sumBy(a,sv)/a.length,B=at(EWS[3]);
+  const P=[[q,it.s.filter((_,i)=>!isEw(it,L[i]))],[x,[...EWS.slice(0,3).flatMap(at),...(it.lgb?[]:B)]],[b,B]].filter(([w,a])=>w>0&&a.length);return P.length?sumBy(P,([w,a])=>w*m(a))/sumBy(P,p=>p[0]):prog(it.s,it);}
 function cuB(it,f){const o=it._c;it._c=1;try{return f();}finally{it._c=o;}}
 /* L = list on screen, n = length of a full saved record without curing entries, nc = number of curing stages, has = the record a carries them, hasF = it carries the formwork removal entries too, hasV = and the cover slab entry, hasE = and the four entries of the earthwork (from b on) */
-function cuSplit(it,a){const L=stg(it),B=stgB(it);if(L===B)return null;const n=cuB(it,()=>toStoreB(it,B.map(()=>'')).length),nc=L.filter(isCu).length;const b=n+2*nc;return{L,n,nc,b,has:a.length>=n+nc,hasF:a.length>=b,hasV:a.length>b,hasE:a.length>=b+4};}
+function cuSplit(it,a){const L=stgS(it),B=stgB(it);if(L===B)return null;const n=cuB(it,()=>toStoreB(it,B.map(()=>'')).length),nc=L.filter(isCu).length;const b=n+2*nc;return{L,n,nc,b,has:a.length>=n+nc,hasF:a.length>=b,hasV:a.length>b,hasE:a.length>=b+4};}
 const cuIn=(it,a)=>{const c=Array.isArray(a)&&cuOn(it)&&!it._c?cuSplit(it,a):null;return!c||c.has;},frIn=(it,a)=>{const c=Array.isArray(a)&&cuOn(it)&&!it._c?cuSplit(it,a):null;return!c||c.hasF;};
 function repIn(it,a){if(it._c||!cuOn(it)||!Array.isArray(a))return repInB(it,a);const c=cuSplit(it,a);return cuB(it,()=>repInB(it,c&&c.has?a.slice(0,c.n):a));}
 /* dflt = what a stage gets that the record does not have (without it: its usual rule); past = a record of a past day, which knows nothing of the former excavation items */
@@ -899,7 +963,7 @@ function fromStore(it,a,dflt,past){if(it._c||!cuOn(it))return fromStoreB(it,a,df
   const d=cuB(it,()=>fromStoreB(it,c.has?a.slice(0,c.n):a,dflt)),v=[];let k=0,j=0,f=0,pv='';
   for(const n of c.L){if(isEw(it,n))v.push(c.hasE?a[c.b+EWS.indexOf(n)]:'');else if(n===CVS)v.push(c.hasV?a[c.n+2*c.nc]:'');else if(isFr(n)){v.push(c.hasF?a[c.n+c.nc+f]:dflt!==undefined?dflt:cuDef(pv));f++;}else if(isCu(n)){v.push(c.has?a[c.n+j]:dflt!==undefined?dflt:cuDef(pv));j++;}else{pv=d[k++];v.push(pv);}}if(ewOn(it)&&!c.hasE)EWS.forEach(n=>{const i=c.L.indexOf(n);if(i>=0)v[i]=dflt!==undefined?dflt:ewDef(it,v,n,!past);});return v;}
 const cuDef=x=>{x=String(x??'').trim();return /^(✓|✔)$/.test(x)||sv(x)>=1?'100%':'';};
-function toStore(it,s){if(it._c||!cuOn(it))return toStoreB(it,s);const L=stg(it);if(L===stgB(it))return toStoreB(it,s);s=(s||[]).map(x=>String(x??''));
+function toStore(it,s){if(it._c||!cuOn(it))return toStoreB(it,s);const L=stgS(it);if(L===stgB(it))return toStoreB(it,s);s=(s||[]).map(x=>String(x??''));
   return[...cuB(it,()=>toStoreB(it,s.filter((_,i)=>!isAdd(L[i])&&!isEw(it,L[i])))),...s.filter((_,i)=>isCu(L[i])),...s.filter((_,i)=>isFr(L[i])),...s.filter((_,i)=>L[i]===CVS),...(ewOn(it)?EWS.map(n=>s[L.indexOf(n)]??''):[])];}
 /* days since a pour (Ammar, 23 Dec: "add the days passed since the concreting have been done below the concreting activity"): counted from the site day on which the pour stage was marked Complete
    (today's own mark, else the latest day record that shows the change), else from the pour date written into the data from a site report (it.pd = {stage name: 'YYYY-MM-DD'}). No date known = no count. */
@@ -981,7 +1045,7 @@ function drawItems(){
   items.forEach(paint);
 }
 function paint(it){if(g3)g3.paint(it);
-  const p=prog(it.s),c=it.hold?'#8a9099':col(p);
+  const p=prog(it.s,it),c=it.hold?'#8a9099':col(p);
   if(it.el) for(const e of it.el.children){ if(e.tagName==='circle') e.style.stroke=c; else if(e.classList.contains('ln')) e.style.stroke=c; else e.style.fill=c; }
   if(it.row)rowPaint(it);
 }
@@ -1052,7 +1116,7 @@ const tabF={st:'',y:'',g:new Map()}/* filters: status, item type, stage name -> 
 /* what is folded: how many levels show (1 = the first level only), and the lines opened or folded one by one. A filter or search has its own set and starts with everything open, so that no match stays hidden */
 const tabLv={a:1,u:0/* 0 = the locations, or the item types where the unit has one location */,f:9},tabX=new Map(),tabXf=new Map();
 const listOn=()=>document.body.classList.contains('listv');
-const tabStat=it=>{const p=prog(it.s);return p<=0?0:p>=.999?2:1;};
+const tabStat=it=>{const p=prog(it.s,it);return p<=0?0:p>=.999?2:1;};
 /* names of an item's stages, read once */
 const tabLM=new WeakMap(),tabLab=it=>{let l=tabLM.get(it);if(!l)tabLM.set(it,l=stg(it).map(n=>sn(it,n)));return l;};
 /* building or location: the building of the data; in Unit 02 everything of a GTG train is one location, and so is the piperack; what has no building is the underground work of the unit */
@@ -1089,13 +1153,15 @@ function tabBase(){if(tabAll&&tabAll.src===items&&tabAll.n===items.length)return
 function tabSheets(){const M=new Map();for(const i of items){const u=unitOf(i);M.set(u.n,u.t);}const L=[...M].sort((a,b)=>a[0].localeCompare(b[0]));
   $('part').insertAdjacentHTML('beforeend',L.map(([n,t])=>`<option value="${esc(n)}">${esc(t)}</option>`).join(''));$('tbt').innerHTML=[['','All units','All'],...L.map(([n,t])=>[n,t,n==='zz'?t:'Unit '+n])].map(([n,t,l])=>`<button type="button" role="tab" data-p="${esc(n)}" title="${esc(t)}">${esc(l)}</button>`).join('');}
 /* the stage columns of an item type: the stages of all its items in one order that keeps the order of each item (rooms, walls and others have their own lists); an item without the stage has a hatched cell */
-function tabCols(its){const L=new Map();for(const it of its){const l=tabLab(it),k=l.join('|');if(!L.has(k))L.set(k,[...l]);}const R=[...L.values()].sort((a,b)=>b.length-a.length);if(R.length<2)return R[0]||[];
+function tabCols(its,f=tabLab){const L=new Map();for(const it of its){const l=f(it),k=l.join('|');if(!L.has(k))L.set(k,[...l]);}const R=[...L.values()].sort((a,b)=>b.length-a.length);if(R.length<2)return R[0]||[];
   const out=[];for(let A;(A=R.filter(l=>l.length)).length;){const h=A.map(l=>l[0]),n=h.find(x=>!A.some(l=>l.indexOf(x)>0))||h[0];out.push(n);for(const l of A){const i=l.indexOf(n);if(i>=0)l.splice(i,1);}}return out;}
+/* the same by the keys of the activities, each with an item that has it */
+const acCols=its=>tabCols(its,stg).map(n=>[n,its.find(i=>stg(i).includes(n))]);
 /* does the item pass the sheet, the search and the filters? any = on whichever sheet */
 function tabTest(any){const pf=any?'':$('part').value,q=$('q').value.trim().toLowerCase(),{st,y,g}=tabF;
   return it=>(!pf||tabPl(it).n===pf)&&(!q||tabPl(it).q.includes(q))&&(!y||tabPl(it).y===y)&&(!st||(st==='o'?it.s.some(x=>s3(x)===1):tabStat(it)===+st))&&[...g].every(([n,v])=>{const i=tabLab(it).indexOf(n);return i>=0&&s3(it.s[i])===v;});}
 const tabOn=()=>!!($('q').value.trim()||tabF.st||tabF.y||tabF.g.size);
-const tabCell=k=>`data-s="${k}">${k?SL[k]:''}`,tabPct=it=>{const p=prog(it.s);return`style="--p:${(p*100).toFixed(1)}%;--c:${it.hold?'#8a9099':col(p)}">${Math.round(p*100)}%`;};
+const tabCell=k=>`data-s="${k}">${k?SL[k]:''}`,tabPct=it=>{const p=prog(it.s,it);return`style="--p:${(p*100).toFixed(1)}%;--c:${it.hold?'#8a9099':col(p)}">${Math.round(p*100)}%`;};
 function tabRow(it,C){const L=tabLab(it),P=tabPl(it),d=!!it.g.length;
   return`<tr data-k="${key(it.id)}" class="${it===sel?'sel':''}${it.hold?' hd':''}"><td class="c0">${it.tn}</td><td class="ci nm${d?' ln':''}${P.x?'':' nx'}" title="${esc(idT(it))}${it.hold?' · on hold':''} · ${d?'show in 3D':'not drawn on the plan'}"><b>${esc(idT(it))}${d?'':' *'}</b><small>${esc(P.x)}</small></td><td class="cl" title="${esc(P.x)}">${esc(P.x)}</td><td class="cp" ${tabPct(it)}</td>`+
     C.map(n=>{const i=L.indexOf(n);return i<0?'<td class="na"></td>':`<td class="g" data-i="${i}" ${tabCell(s3(it.s[i]))}</td>`;}).join('')+'<td class="cf"></td></tr>';}
@@ -1109,7 +1175,7 @@ function tabTop(){const so=(k,l)=>`<button type="button" class="so" data-so="${k
   return`<div class="th0" role="row">${c('c0','')}${c('ci',so('i','Item')+fi('y','Filter by item type'))}${c('cl',so('l','Details'))}${c('cp',so('p','%')+fi('st','Filter by status'))}${c('cf','Status and stages')}</div>`;}
 function drawTable(){tabOld=true;if(listOn())tabOpen();totals();}
 function tabOpen(){if(!items.length)return;if(!tabOld){tabSums();return;}tabOld=false;tabMenuX();tabAc=null;for(const i of items)i.row=null;
-  const pf=$('part').value,on=tabOn(),ok=tabTest(),k=tabS.k,d=tabS.d,v=it=>k==='l'?tabPl(it).x:k==='p'?prog(it.s):(i=>i<0?-1:s3(it.s[i]))(tabLab(it).indexOf(k.slice(2)));
+  const pf=$('part').value,on=tabOn(),ok=tabTest(),k=tabS.k,d=tabS.d,v=it=>k==='l'?tabPl(it).x:k==='p'?prog(it.s,it):(i=>i<0?-1:s3(it.s[i]))(tabLab(it).indexOf(k.slice(2)));
   const B=tabBase(),top=pf?B.filter(u=>u.n===pf).flatMap(u=>u.kids):B,X=on?tabXf:tabX,lv=on?tabLv.f:pf?tabLv.u||(top.length===1?2:1):tabLv.a,sortN=L=>k==='p'?L.map(S=>[S,wavg(S.all)]).sort((a,b)=>(a[1]-b[1])*d).map(x=>x[0]):k==='i'&&d<0?[...L].reverse():L;
   let no=0,n=0,H='',cg=0;{const num=L=>{for(const S of L)if(S.kids.length)num(S.kids);else for(const it of S.all)it.tn=++no;};num(top);}
   tabCh=[];tabSec=[];
@@ -1137,7 +1203,7 @@ function tabNear(){const tw=$('tw'),T=[...$('tb').querySelectorAll('tbody')],b=t
   const N=[];for(const x of T){const r=x.getBoundingClientRect();if(r.top>b)break;if(r.bottom>t)N.push(x);}N.forEach(tabBuild);
   tabIO=new IntersectionObserver(E=>{for(const e of E)if(e.isIntersecting){tabIO.unobserve(e.target);tabBuild(e.target);}},{root:tw,rootMargin:'1200px 0px'});for(const x of T)if(!N.includes(x))tabIO.observe(x);}
 function tabBuild(x){const c=tabCh[+x.dataset.c];if(!c||c.on)return;c.on=true;const I=c.S.its.slice(c.a,c.b);x.innerHTML=I.map(it=>tabRow(it,c.S.cols)).join('');I.forEach((it,i)=>{it.row=x.rows[i];});}
-function rowPaint(it){const p=prog(it.s),c=it.row.querySelector('.cp');c.textContent=Math.round(p*100)+'%';c.style.setProperty('--p',(p*100).toFixed(1)+'%');c.style.setProperty('--c',it.hold?'#8a9099':col(p));
+function rowPaint(it){const p=prog(it.s,it),c=it.row.querySelector('.cp');c.textContent=Math.round(p*100)+'%';c.style.setProperty('--p',(p*100).toFixed(1)+'%');c.style.setProperty('--c',it.hold?'#8a9099':col(p));
   for(const g of it.row.querySelectorAll('.g')){const k=s3(it.s[+g.dataset.i]);if(+g.dataset.s!==k){g.dataset.s=k;g.textContent=k?SL[k]:'';}}}
 /* figures of the open sheet that change with a mark: items per status, progress and status of each line, text at the top right */
 function tabSums(){if(tabOld||!listOn())return;const pf=$('part').value,a=pf?items.filter(i=>tabPl(i).n===pf):items,cnt=a=>{const n=[0,0,0];for(const i of a)n[tabStat(i)]++;return n;},n=cnt(a);
@@ -1174,11 +1240,11 @@ const SAR=[['ug','Underground services'],['fdn','Foundations'],['str','Structure
 const sArea=it=>it.arc?'arch':it.ty==='FND'?'fdn':NUG.has(it.ty)?'str':'ug';
 function drawSum(){const box=$('sumc');if(!box)return;const pc=v=>v>0&&v<.005?'&lt;1%':Math.round(v*100)+'%',bar=v=>`<div class="bar"><i style="width:${(v*100).toFixed(1)}%;background:${col(v)}"></i></div>`;
   const row=(k,t,a,sub)=>{const v=wavg(a),h=`<span>${t}</span>${bar(v)}<b>${pc(v)}</b>`;return sub?`<details data-k="${esc(k)}"${sumOpen.has(k)?' open':''}><summary class="sr">${h}</summary><div class="sd">${sub}</div></details>`:`<div class="sr no">${h}</div>`;};
-  const cnt=a=>{const d=a.filter(i=>prog(i.s)>=.999).length,n=a.filter(i=>prog(i.s)<=0).length;return`${d.toLocaleString('en-US')} of ${a.length.toLocaleString('en-US')} items complete · ${(a.length-d-n).toLocaleString('en-US')} in progress`;};
+  const cnt=a=>{const d=a.filter(i=>prog(i.s,i)>=.999).length,n=a.filter(i=>prog(i.s,i)<=0).length;return`${d.toLocaleString('en-US')} of ${a.length.toLocaleString('en-US')} items complete · ${(a.length-d-n).toLocaleString('en-US')} in progress`;};
   const pour=a=>{const Q=qSum(a);return Q>0?`${num3(qPour(a))} of ${m3(Q)} concrete poured`:'';};
   /* one kind of element: quantities, then the average of each stage where all its items share one list of stages */
   const kind=a=>{const E=sumBy(a,eOf),L=sumBy(a,lOf);let st='';
-    if(!a.some(i=>i.st!==a[0].st)){const names=stg(a[0]);st='<div class="st">'+names.map((n,k)=>{const v=wavg(a,i=>(k===names.length-2&&(i.s[names.length-1]||'').trim())?1:sv(i.s[k]));return`<span>${sn(a[0],n)}</span>${bar(v)}<b>${pc(v)}</b>`;}).join('')+'</div>';}
+    if(!a.some(i=>i.st!==a[0].st)){st='<div class="st">'+acCols(a).map(([n,i0])=>{const b=a.filter(i=>stg(i).includes(n)),v=wavg(b,i=>{const L=stg(i),k=L.indexOf(n),w=i.ve,x=w?w.a:L.length-2,y=w?w.b:L.length-1;return k===x&&(i.s[y]||'').trim()?1:sv(i.s[k]);});return`<span>${esc(sn(i0,n))}</span>${bar(v)}<b>${pc(v)}</b>`;}).join('')+'</div>';}
     /* the earthwork stages of the foundations, each by the m³ of earthwork */
     const ew=a.filter(i=>eOf(i)>0);if(ew.length)st=(st||'')+'<div class="st">'+EWS.map(n=>{let w=0,t=0;for(const i of ew){const k=stg(i).indexOf(n);if(k>=0){w+=eOf(i);t+=eOf(i)*sv(i.s[k]);}}return w>0?`<span>${sn(ew[0],n)}</span>${bar(t/w)}<b>${pc(t/w)}</b>`:'';}).join('')+'</div>';
     return`<small>${[pour(a),E>0?m3(E)+' of earthwork':'',L>0?num3(L)+' m of pipe':'',cnt(a)].filter(Boolean).join(' · ')}</small>${st}`;};
@@ -1233,7 +1299,7 @@ function nearest(cx,cy){const[wx,wy]=toW(cx,cy),E=wx,N=-wy,lim=16/pxPerM();let b
 svg.addEventListener('pointercancel',up);
 svg.addEventListener('dblclick',e=>zoomAt(0.5,e.clientX,e.clientY));
 svg.addEventListener('pointerleave',()=>$('tip').style.display='none');
-function hover(e){const g=e.target.closest?.('.it'),t=$('tip');if(!g){t.style.display='none';return;}const it=allOn()?(allAt(e.clientX,e.clientY)||byKey[g.dataset.k]):byKey[g.dataset.k],r=$('mapwrap').getBoundingClientRect();t.textContent=`${idT(it)} · ${elType(it)} · ${it.inf?'for information only':Math.round(prog(it.s)*100)+'%'} · ${partTxt(it)}`;t.style.display='block';t.style.left=(e.clientX-r.left+14)+'px';t.style.top=(e.clientY-r.top+10)+'px';}
+function hover(e){const g=e.target.closest?.('.it'),t=$('tip');if(!g){t.style.display='none';return;}const it=allOn()?(allAt(e.clientX,e.clientY)||byKey[g.dataset.k]):byKey[g.dataset.k],r=$('mapwrap').getBoundingClientRect();t.textContent=`${idT(it)} · ${elType(it)} · ${it.inf?'for information only':Math.round(prog(it.s,it)*100)+'%'} · ${partTxt(it)}`;t.style.display='block';t.style.left=(e.clientX-r.left+14)+'px';t.style.top=(e.clientY-r.top+10)+'px';}
 
 function bboxOf(it){let e0=1e9,n0=1e9,e1=-1e9,n1=-1e9;const pts=it.g.flatMap(g=>g.p);if(!pts.length&&it.lab)pts.push([it.lab.x,it.lab.y]);for(const[e,n]of pts){e0=Math.min(e0,e);e1=Math.max(e1,e);n0=Math.min(n0,n);n1=Math.max(n1,n);}return{e0:e0-6,e1:e1+6,n0:n0-6,n1:n1+6};}
 /* wall, base and cover slab in mm: manholes 230043 Table-1 (Type 1a, 1b and 2 are the 230008 schedule's own names), valve pits 230042 */
@@ -1311,11 +1377,15 @@ function popText(it,qty){whatLoad();const L=g3&&!it.arc&&g3.lvOf?g3.lvOf(it):nul
   $('pnote').textContent=[it.ifr?'⚠ IFR DRAWING (not IFC).':'',warn,GPPWhat.alerts(it.info),GPPWhat.alerts(L&&L.rm),GPPWhat.alerts(L&&L.as)].filter(Boolean).join(' ');
   $('plv').textContent=L?'Levels'+(L.as?' (partly assumed)':'')+': '+L.rows.map(r=>r[0]+' '+(r[1]==null?r[2]:'EL '+(r[1]<0?'':'+')+r[1].toFixed(3))).join(' · '):'';
   $('prm').textContent=[rem,GPPWhat.quiet(L&&L.rm),L&&L.as?'Not read from a drawing yet: '+GPPWhat.quiet(L.as+'.'):''].filter(Boolean).join(' ');}
+/* the stages of an item. A precast pit has two groups, the precast yard and the site; when an editor has mixed their activities, a heading stands wherever the group changes, so the rows are in the order that was chosen */
+function popRows(it){const L=stg(it),row=(n,i)=>`<div class="sr"><span>${esc(sn(it,n))}${isPour(n)&&cuOn(it)?`<small class="sd" data-pd="${i}"></small>`:''}</span>${tri(`data-pi="${i}"`,it.s[i],sn(it,n))}</div>`;
+  let h='';if(it.inf)h='<div class="pinfo"><b>For information only.</b> No progress is recorded for it.</div>';else if(!isPC(it))h=L.map(row).join('');
+  else{const T=['Earthwork on site','Precast concrete'],g=(A,i)=>+vpc(it,acStd(A,i)),run=A=>A.map((n,i)=>g(A,i)).filter((x,i,a)=>x!==a[i-1]).join('');h=run(L)===run(stgS(it))?[1,0].map(k=>`<div class="sg">${T[k]}</div>`+L.map((n,i)=>g(L,i)===k?row(n,i):'').join('')).join(''):L.map((n,i)=>(!i||g(L,i)!==g(L,i-1)?`<div class="sg">${T[g(L,i)]}</div>`:'')+row(n,i)).join('');}
+  $('pf').innerHTML=h;}
 function showPop(it,cx,cy){
-  backOpen('pop',hidePop);popIt=it;const pop=$('pop');
+  if(ac)acClose();backOpen('pop',hidePop);$('pal').hidden=!isOwn||!!it.inf||!stgS(it).length;popIt=it;const pop=$('pop');
   $('pid').textContent=idT(it)+(it.nm&&it.ty==='ARM'?' · '+it.nm:'');{const q=it.arc&&(it.m||it.ty==='LSC')&&it.nm?it.nm/* a wall run shows where it is: its grid line and stretch */:it.ty==='PIPE'&&(it.ws||it.cdt)?[it.nm,it.bn].filter(Boolean).join(' · '):it.ty==='FND'||it.ty==='EQP'||it.m?(it.eq||it.bn||''):'';{const l=elLine(it,q);$('peq').textContent=l;$('peq').hidden=!l;}}$('ppart').textContent=it.g.length?(it.info||'').replace(/( · steel)?, shown for information only/,''):'Not drawn on the plan';{const q=qOf(it),x=ewOn(it)&&it.lgx||{},l=lOf(it),t=[q>0?'Concrete '+m3(q):l>0?'Length '+num3(l)+' m':'',x.qe>0?'Excavation '+m3(x.qe)+(x.nh>1?' for all foundations of the area':''):''].filter(Boolean).join(' · ');if(t)$('ppart').textContent+=($('ppart').textContent?' · ':'')+t;$('ppart').hidden=!!it.g.length&&!it.info&&!t;popText(it,t);}stdShow(it);$('pdb').innerHTML=dbHtml(it);$('pedit').classList.toggle('on',editOn);$('ptag').value=txtOf(it);
-  {const L=stg(it),row=(n,i)=>`<div class="sr"><span>${sn(it,n)}${isPour(n)&&cuOn(it)?`<small class="sd" data-pd="${i}"></small>`:''}</span>${tri(`data-pi="${i}"`,it.s[i],sn(it,n))}</div>`,grp=(t,f)=>`<div class="sg">${t}</div>`+L.map((n,i)=>f(n)?row(n,i):'').join('');
-    $('pf').innerHTML=it.inf?'<div class="pinfo"><b>For information only.</b> No progress is recorded for it.</div>':isPC(it)?grp('Precast concrete',n=>vpc(it,n))+grp('Earthwork on site',n=>!vpc(it,n)):L.map(row).join('');}pop.classList.toggle('inf',!!it.inf);
+  popRows(it);pop.classList.toggle('inf',!!it.inf);
   photoPop(it);popPaint();popMore(false);tdPopOpen(false);tdPop();$('pinf').hidden=!['ppart','plv','pdb','prm'].some(k=>!$(k).hidden&&$(k).textContent)&&$('pph').hidden;pop.scrollTop=0;pop.classList.add('on','ol');{const e=$('peq'),b=$('pid');if(e.scrollWidth>e.clientWidth||b.offsetHeight>26)pop.classList.remove('ol');}
   if(innerWidth>600){const r=$('mapwrap').getBoundingClientRect();let x=cx-r.left+16,y=cy-r.top-20;x=Math.min(x,r.width-pop.offsetWidth-8);if(x<8)x=8;y=Math.min(y,r.height-pop.offsetHeight-8);if(y<8)y=8;pop.style.left=x+'px';pop.style.top=y+'px';}
   else{pop.style.left='';pop.style.top='';}
@@ -1394,8 +1464,8 @@ function stdShow(it){const D=drwOf(it),[M,S]=refOf(it),T=it.stl?D.splice(D.filte
   const n=D.length+T.length;$('psl').innerHTML=D.map(row).join('')+grp(T,D.length,'Steel standards')+grp(M,n,'Material approvals')+grp(S,n+M.length,'Method statements');}
 $('pdw').addEventListener('click',()=>{const on=$('psl').hidden;if(on){popMore(false);tdPopOpen(false);}stdOpen(on);});
 $('psl').addEventListener('click',e=>{const h=e.target.closest('button.hdg');if(h){const g=h.nextElementSibling,on=g.hidden;g.hidden=!on;h.setAttribute('aria-expanded',on);if(on)g.scrollIntoView({block:'nearest'});return;}const b=e.target.closest('button[data-i]');if(!b)return;const d=popDr[+b.dataset.i];if(!d)return;openDrawing(d.b);});
-function hidePop(){if(!popIt)return;popIt=null;$('pop').classList.remove('on');backDone('pop');}
-function popPaint(){if(!popIt)return;$('pf').querySelectorAll('.sd').forEach(e=>{e.textContent=pourTxt(popIt,+e.dataset.pd);});const p=prog(popIt.s),pc=$('ppc');pc.textContent=Math.round(p*100)+'%';pc.style.background=col(p);}
+function hidePop(){if(!popIt)return;if(ac)acClose();popIt=null;$('pop').classList.remove('on');backDone('pop');}
+function popPaint(){if(!popIt)return;$('pf').querySelectorAll('.sd').forEach(e=>{e.textContent=pourTxt(popIt,+e.dataset.pd);});const p=prog(popIt.s,popIt),pc=$('ppc');pc.textContent=Math.round(p*100)+'%';pc.style.background=col(p);}
 /* Saved progress arrives after the plan (on a slow line a good while after). Until it is there the plan shows no progress, and a mark made then would be saved over the real record: so marks wait for it. stNote shows / hides the notice */
 let stReady=false;
 function stNote(t){let m=$('stn');if(t==null){if(m)m.remove();return;}if(!m){m=document.createElement('div');m.id='stn';m.setAttribute('role','status');m.style.cssText='position:fixed;left:50%;top:64px;transform:translateX(-50%);z-index:45;background:#b45309;color:#fff;border-radius:10px;padding:9px 14px;font-size:14px;font-weight:600;text-align:center;width:max-content;max-width:92%;box-shadow:0 6px 24px rgba(0,0,0,.35);pointer-events:none';document.body.appendChild(m);}m.textContent=t;}
@@ -1411,19 +1481,73 @@ function markStage(it,i,v){const c=[];if(!isOwn||!stOk())return c;
   if(s3(v)===2)for(let j=0;j<i;j++)if(s3(it.s[j])<2&&implies(it,i,j)){c.push([it,j,it.s[j]]);setStage(it,j,'100%',false);}
   c.push([it,i,it.s[i]]);setStage(it,i,v,true);return c;}
 $('pf').addEventListener('click',e=>{const b=e.target.closest('.tri button');if(!b||!popIt)return;markStage(popIt,+b.parentNode.dataset.pi,SVV[+b.dataset.s]);});
-$('px').addEventListener('click',hidePop);
+$('px').addEventListener('click',()=>{if(!acLeave())hidePop();});
 /* phone: sizes, levels, the photo date and caption sit behind "More" so the card stays small */
 function popMore(on){$('pop').classList.toggle('more',on);$('pinf').setAttribute('aria-expanded',on);}
 $('pinf').addEventListener('click',()=>{const on=!$('pop').classList.contains('more');if(on){stdOpen(false);tdPopOpen(false);}popMore(on);});
 $('ptag').addEventListener('change',()=>{if(!popIt||!isOwn)return;const it=popIt,v=$('ptag').value.trim();it.tagT=null;it.tagT=(v&&v!==txtOf(it))?v:null;$('ptag').value=txtOf(it);saveTag(it);drawLabs();});
 $('preset').addEventListener('click',()=>{if(!popIt)return;const it=popIt;it.tagT=null;it.fix=null;$('ptag').value=txtOf(it);saveTag(it);drawLabs();});
-addEventListener('keydown',e=>{if(e.key==='Escape'&&dv.hidden&&!$('wap'))hidePop();});
+addEventListener('keydown',e=>{if(e.key==='Escape'&&dv.hidden&&!$('wap')&&!acLeave())hidePop();});
+/* ---- The editor of the activity list (Ammar, 28 Dec; see acList). It opens in the pop-up in place of the stages, for editors and the admin. Nothing is saved before Save, and only what was changed here is put into the document of the element or of the type,
+   so another editor's changes and those made for single elements stay. ac = the draft: L the list, R what is taken off, F the order of both, N the names of the added ones (L0, N0: as they were when it was opened), all = for every element of the type, at = after which one the next is added */
+let ac=null;
+const acNm=k=>isAc(k)?ac.N[k]||'Added activity':sn(ac.it,k),acSame=it=>items.filter(x=>!x.inf&&!x.top&&acType(x)===acType(it)),acLow=k=>acNm(k).toLowerCase();
+const acDirty=()=>!!ac&&(ac.L.join('|')!==ac.L0.join('|')||ac.L.some(k=>ac.N[k]!==ac.N0[k])||!!($('pacn')&&$('pacn').value.trim()));
+function acStart(it){const r=acList(it,acDocs(it)),L=[...stg(it)];ac={it,all:!!(ac&&ac.it===it&&ac.all),L,L0:[...L],R:r.F.filter(k=>!L.includes(k)),F:r.F,N:{...r.N},N0:{...r.N},al:r.al,at:L[L.length-1],hi:null,msg:''};if($('pacn'))$('pacn').value='';$('pop').classList.add('ace');$('pac').hidden=false;backOpen('ac',acBack);acDraw();}
+/* the back button of the phone: closes the editor, with changes in it only a reminder */
+const acBack=()=>{acLeave();setTimeout(()=>{if(ac)backOpen('ac',acBack);},0);};
+function acClose(){ac=null;$('pop').classList.remove('ace');$('pac').hidden=true;$('pac').innerHTML='';backDone('ac');if(popIt){popRows(popIt);popPaint();}}
+/* leave the editor, unless there are changes: then the two buttons are pointed out. Answers whether it was open */
+function acLeave(){if(!ac)return false;if(acDirty()){acSay('Save or cancel your changes first.',true);const b=$('pac').querySelector('.acb');b.classList.remove('fl');void b.offsetWidth;b.classList.add('fl');}else{acClose();if(!$('pal').hidden)$('pal').focus({preventScroll:true});}return true;}
+function acSay(t,bad){if(ac)ac.msg=t;const e=$('pace');if(e){e.textContent=t;e.classList.toggle('bad',!!bad);}}
+/* with changes in the draft a press beside the pop-up does not close it and does nothing else */
+for(const n of['pointerdown','mousedown','click','dblclick'])addEventListener(n,e=>{if(!ac||!e.target.closest||e.target.closest('#pop')||!acDirty())return;e.stopImmediatePropagation();e.preventDefault();if(n==='pointerdown')acLeave();},true);
+function acDraw(){const{it,L,R,all}=ac,n=acSame(it).length,ty=tabName(it).replace(/^Foundations$/,'Building footings').replace(/^[A-Z](?=[a-z ])/,c=>c.toLowerCase()),q=$('pacn')?$('pacn').value:'',top=$('pacl')?$('pacl').scrollTop:0,P=isPC(it),one=L.length<2,x=(t,d)=>`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
+  $('pac').innerHTML=`<div class="acs" role="group" aria-label="Change the activities of">${[['This element only',0],['All '+esc(ty)+' ('+n+')',1]].map(([t,v])=>`<button type="button" data-all="${v}" aria-pressed="${all==v}">${t}</button>`).join('')}</div>
+    <form id="pacf"><input id="pacn" maxlength="60" placeholder="New activity" aria-label="Name of the new activity" autocomplete="off" enterkeyhint="done"><select id="pacp" aria-label="Place in the order"><option value="0">At the start</option>${L.map((k,i)=>`<option value="${i+1}"${k===ac.at?' selected':''}>After ${esc(acNm(k))}</option>`).join('')}</select><button type="submit">Add</button></form>
+    <ol id="pacl">${L.map((k,i)=>`<li data-k="${esc(k)}"${k===ac.hi?' class="hi"':''}><button type="button" class="ach" aria-label="Move ${esc(acNm(k))}: drag, or press the arrow keys" title="Drag to move">${x('','M4 8h16M4 12h16M4 16h16')}</button>${isAc(k)?`<textarea class="acn" rows="1" maxlength="60" aria-label="Name of this activity" autocomplete="off" enterkeyhint="done">${esc(acNm(k))}</textarea>`:`<span class="acn">${esc(acNm(k))}</span>`}${P?`<small>${vpc(it,acStd(L,i))?'precast':'on site'}</small>`:''}<button type="button" class="acx" aria-label="Delete ${esc(acNm(k))}" title="Delete"${one?' disabled':''}>${x('','M6 6l12 12M18 6L6 18')}</button></li>`).join('')}</ol>
+    ${R.length?`<div class="acr"><span>Deleted:</span>${R.map(k=>`<button type="button" data-k="${esc(k)}" title="Put back">${esc(acNm(k))}<i aria-hidden="true">↺</i></button>`).join('')}</div>`:''}
+    <small id="pace" role="status"></small><div class="acb"><button type="button" data-a="x">Cancel</button><button type="button" data-a="ok">${all?'Save for all '+n:'Save'}</button></div>`;
+  $('pacn').value=q;$('pacl').scrollTop=top;if(ac.msg)acSay(ac.msg);const h=$('pacl').querySelector('.hi');if(h)h.scrollIntoView({block:'nearest'});ac.hi=null;}
+/* is there an activity of this name already? */
+const acHas=(n,L,not)=>L.find(k=>k!==not&&acLow(k)===n.toLowerCase());
+function acAdd(){const n=acName($('pacn').value);if(!n){$('pacn').value='';$('pacn').focus();return true;}if(acHas(n,ac.L)){acSay('“'+n+'” is on the list already.',true);return false;}
+  const o=acHas(n,ac.R),k=o||'+'+Date.now().toString(36)+Math.random().toString(36).slice(2,8);if(o)ac.R=ac.R.filter(x=>x!==o);else ac.N[k]=n;ac.L.splice(+$('pacp').value,0,k);$('pacn').value='';ac.at=ac.hi=k;ac.msg='';acDraw();return true;}
+function acDel(k){if(ac.L.length<2)return;const i=ac.L.indexOf(k),n=acNm(k);ac.L.splice(i,1);if(ac.at===k)ac.at=ac.L[Math.max(0,i-1)];if(ac.F.includes(k))ac.R.push(k);ac.msg='';
+  if(ac.F.includes(k)){const m=(ac.all?acSame(ac.it):[ac.it]).filter(x=>{const j=stg(x).indexOf(k);return j>=0&&s3(x.s[j])>0;}).length;if(m)ac.msg=ac.all?'“'+n+'” is marked on '+m+' of them. The marks are kept and come back when it is put back.':'“'+n+'” is marked here. The mark is kept and comes back when it is put back.';}acDraw();}
+/* back to where it stood */
+function acUndel(k){ac.R=ac.R.filter(x=>x!==k);let i=-1;for(let j=ac.F.indexOf(k)-1;j>=0&&i<0;j--)i=ac.L.indexOf(ac.F[j]);ac.L.splice(i+1,0,k);ac.hi=k;ac.msg='';const o=acHas(acNm(k),ac.L,k);if(o){ac.L.splice(ac.L.indexOf(k),1);ac.R.push(k);ac.hi=o;ac.msg='“'+acNm(k)+'” is on the list already.';}acDraw();}
+/* what was changed, as entries of the document. Only the activities that must move get a new place (as few as possible); the result is worked out as every device will do it, and when it is not the list on the screen, all get their place */
+function acDiff(){const{it,L,L0,F,N,N0,al,all}=ac,t=Date.now(),e={},put=(k,o)=>Object.assign(e[k]||(e[k]={}),o),gone=L0.filter(k=>!L.includes(k)),back=L.filter(k=>!L0.includes(k)&&F.includes(k)),I=L.filter(k=>L0.includes(k)).map(k=>L0.indexOf(k)),len=[],pre=[];
+  for(const k of gone)for(const q of[k,...(al[k]||[])])put(q,{d:1,dt:t});for(const k of back)put(k,{d:0,dt:t});for(const k of L)if(isAc(k)&&N[k]!==N0[k])put(k,{n:N[k],nt:t});
+  I.forEach((v,i)=>{len[i]=1;pre[i]=-1;for(let j=0;j<i;j++)if(I[j]<v&&len[j]>=len[i]){len[i]=len[j]+1;pre[i]=j;}});const stay=new Set();for(let i=len.indexOf(Math.max(0,...len));i>=0;i=pre[i])stay.add(L0[I[i]]);
+  const mv=new Set(L.filter(k=>!F.includes(k)||L0.includes(k)&&!stay.has(k))),place=()=>L.forEach((k,i)=>{if(mv.has(k))put(k,{p:L.slice(0,i).reverse(),t:t+i/1000});});
+  const ok=()=>{const d=[acD.get(acType(it)),acD.get(key(it.id))];d[all?0:1]=acMerge(d[all?0:1],{e});const r=acList(it,d.filter(Boolean)),K=new Set([...L,...gone]);return r.L.filter(k=>K.has(k)).join('|')===L.join('|');};
+  place();if(!ok()){back.forEach(k=>mv.add(k));place();}if(!ok()){L.forEach(k=>mv.add(k));place();}
+  for(const k in e)if(isAc(k)&&e[k].n==null&&N[k])put(k,{n:N[k],nt:t});/* one that was added for a single element may not be known in the document of the type */return e;}
+function acSave(){if($('pacn').value.trim()&&!acAdd())return;if(!acDirty())return acClose();const{it,all}=ac,e=acDiff(),id=all?acType(it):key(it.id),v=acMerge(acD.get(id),{...(all?{ty:it.ty,name:tabName(it)}:{id:it.id}),e,at:Date.now()});
+  acOwn.set(id,v);acD.set(id,v);pend.set('acts/'+id,v);acClose();acAll();flush();if(all)acTell('Saved for all '+acSame(it).length+'.');}
+/* a short word in the pop-up itself */
+function acTell(t){phSay(t);setTimeout(()=>{if($('phe').textContent===t)phSay('');},6000);}
+$('pal').addEventListener('click',()=>{if(!popIt||!isOwn||!stOk())return;if(!acReady){acTell('The activities are still loading. Try again in a moment.');return;}stdOpen(false);popMore(false);tdPopOpen(false);acStart(popIt);$('pop').scrollTop=0;$('pac').querySelector('.acs button').focus({preventScroll:true});});
+$('pac').addEventListener('submit',e=>{e.preventDefault();acAdd();});
+$('pac').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||!ac)return;if(b.dataset.all){ac.all=b.dataset.all==='1';ac.msg='';acDraw();$('pac').querySelector('[data-all="'+b.dataset.all+'"]').focus({preventScroll:true});}else if(b.dataset.a==='x')acClose();else if(b.dataset.a==='ok')acSave();else if(b.matches('.acx'))acDel(b.parentNode.dataset.k);else if(b.closest('.acr'))acUndel(b.dataset.k);});
+$('pac').addEventListener('change',e=>{const f=e.target;if(!ac)return;if(f.id==='pacp'){ac.at=ac.L[+f.value-1];return;}if(!f.matches('textarea.acn'))return;const k=f.parentNode.dataset.k,n=acName(f.value);if(n&&acHas(n,ac.L,k)){f.value=acNm(k);acSay('“'+n+'” is on the list already.',true);return;}if(n)ac.N[k]=n;f.value=acNm(k);const o=$('pacp').options[ac.L.indexOf(k)+1];if(o)o.textContent='After '+acNm(k);f.parentNode.querySelector('.acx').setAttribute('aria-label','Delete '+acNm(k));});/* not drawn anew: the press that ended the typing may be the one on Save */
+$('pac').addEventListener('keydown',e=>{if(!ac)return;if(e.key==='Enter'&&e.target.matches('textarea.acn')){e.preventDefault();e.target.blur();return;}const h=e.target.closest('.ach'),d=e.key==='ArrowUp'?-1:e.key==='ArrowDown'?1:0;if(!h||!d)return;e.preventDefault();const k=h.parentNode.dataset.k,i=ac.L.indexOf(k),j=i+d;if(j<0||j>=ac.L.length)return;ac.L.splice(i,1);ac.L.splice(j,0,k);ac.hi=k;acDraw();[...$('pacl').children][j].querySelector('.ach').focus({preventScroll:true});});
+/* moving a row by its handle: the others make room at once, and near the end of the list it scrolls */
+$('pac').addEventListener('pointerdown',e=>{const h=e.target.closest('.ach');if(!h||!ac||e.button)return;e.preventDefault();const U=$('pacl'),li=h.parentNode;let y=e.clientY,dy=y-li.getBoundingClientRect().top,raf=0,on=true;try{h.setPointerCapture(e.pointerId);}catch(_){}li.classList.add('dr');
+  const step=()=>{if(!on)return;const r=U.getBoundingClientRect(),m=28;if(y<r.top+m)U.scrollTop-=Math.min(9,(r.top+m-y)/3);else if(y>r.bottom-m)U.scrollTop+=Math.min(9,(y-r.bottom+m)/3);
+      li.style.transform='';const mid=y-dy+li.offsetHeight/2;for(let p;(p=li.previousElementSibling)&&mid<p.getBoundingClientRect().top+p.offsetHeight/2;)U.insertBefore(li,p);for(let p;(p=li.nextElementSibling)&&mid>p.getBoundingClientRect().top+p.offsetHeight/2;)U.insertBefore(p,li);
+      li.style.transform='translateY('+(y-dy-li.getBoundingClientRect().top)+'px)';raf=requestAnimationFrame(step);},move=x=>{if(x.pointerId===e.pointerId)y=x.clientY;},
+    end=x=>{if(!on||x&&x.pointerId!==e.pointerId)return;on=false;cancelAnimationFrame(raf);removeEventListener('pointermove',move);removeEventListener('pointerup',end);removeEventListener('pointercancel',end);if(!ac||!U.isConnected)return;ac.L=[...U.children].map(l=>l.dataset.k);acDraw();};
+  addEventListener('pointermove',move);addEventListener('pointerup',end);addEventListener('pointercancel',end);step();});
+
 document.addEventListener('pointerdown',e=>{if(!e.target.closest('#pop,#map,#m3,.zb,#dview,#wap'))hidePop();});/* shared saving */
 /* Without internet everything entered waits on the device (offline.js, KQ) and is sent later. it.sy = the stages as the database last gave them and the time of that record: the record a mark was changed from (bas), which tells later what was changed here and what by somebody else (sendDocs) */
 const KQ=window.GPPKeep||null,pend=new Map(),bas=new Map();let busy=false;
 /* groups split off this one that still show its status (frV, see applyRemote): that status is saved as their own, with its own time, before the record it comes from is written over */
 function frKeep(it){it.frV=null;const k0=key(it.id);for(const x of items)if(x.frV&&key(x.fr)===k0){const p='status/'+key(x.id);if(!pend.has(p)){bas.delete(p);pend.set(p,{id:x.id,...x.frV});}x.frV=null;}}
-function save(it){if(db&&!stReady)return;frKeep(it);it.sat=Date.now();{const k=key(it.id),y=it.sy,b=y?{s:toStore(it,y.s),at:y.at,...(it.sq!=null?{sq:it.sq}:{})}:null;bas.set('status/'+k,b);bas.set('day/'+today()+'_'+k,b);}const k=key(it.id),v={id:it.id,s:toStore(it,it.s),at:Date.now(),...(it.sq!=null?{sq:it.sq}:{})};it.own=v.at;it.eo=1;pend.set('status/'+k,v);pend.set('day/'+today()+'_'+k,{...v,d:today(),p:toStore(it,dayBase(it))});flush();}
+function save(it){if(db&&!stReady)return;frKeep(it);it.sat=Date.now();{const k=key(it.id),y=it.sy,b=y?{...acRec(it,y.s),at:y.at,...(it.sq!=null?{sq:it.sq}:{})}:null;bas.set('status/'+k,b);bas.set('day/'+today()+'_'+k,b);}const k=key(it.id),B=acRec(it,dayBase(it)),v={id:it.id,...acRec(it,it.s),at:Date.now(),...(it.sq!=null?{sq:it.sq}:{})};if(v.x)it.xr=v.x;it.own=v.at;it.eo=1;pend.set('status/'+k,v);pend.set('day/'+today()+'_'+k,{...v,d:today(),p:B.s,...(B.x?{xp:B.x}:{})});flush();}
 async function flush(){
   if(busy||!db)return;busy=true;
   /* an update that could not be sent stays in the queue and is sent again (every 20 s, when the line comes back, with the next save): before 22 Dec it was dropped, so a mark made on a bad line showed only on that device */
@@ -1455,28 +1579,31 @@ $('edt').addEventListener('click',()=>{editOn=!editOn;$('edt').classList.toggle(
 let ASQ=[];
 const recL=(it,v)=>!it||it.sq==null?null:v&&v.sq!=null&&ASQ[v.sq]?ASQ[v.sq]:it.sqo&&(+(v&&v.at)||0)<it.sqo[1]?ASQ[it.sqo[0]]:it.st;
 function onList(it,a,L){return !L||!it.st||L===it.st||it.sq==null||!Array.isArray(a)?a:it.st.map(n=>{const i=L.indexOf(n);return i<0?'':String(a[i]??'');});}
+/* a record without the states of the added activities, written by a page that still ran the program from before 28 Dec: what is known here, else the last day record that has them */
+function acOld(it){if(it.xr&&Object.keys(it.xr).length)return it.xr;let b=null;for(const x of dayOf.get(it.id)||[])if(x.X&&(!b||x.at>b.at))b=x;return b?b.X:null;}
 let stSnap=null,frMiss=false;/* the last status records, and whether a split-off group is still waiting for the day records to know where it started from */
 function applyRemote(snap){stSnap=snap;frMiss=false;
   const newest=new Map(),old=new Map();for(const d of snap.docs){const v=d.data();if(!Array.isArray(v.s))continue;const m=byKey[d.id]?null:memK[d.id];if(m){const o=old.get(m);if(!o||(+v.at||0)>=(+o.at||0))old.set(m,v);continue;}const it=look(d.id);if(!it)continue;if(it.sa&&(+v.at||0)<it.sa)continue;/* sa = time a default status was set in the data; older saved statuses do not override it */const o=newest.get(it);if(!o||(+v.at||0)>=(+o.at||0))newest.set(it,v);}
   /* statuses saved for single footings, columns or beams before they were grouped: until the group itself is updated, a stage of the group is Complete when it is complete on every element and Ongoing when it has started on any */
   const gs=new Map();for(const[m,v]of old){if(!gs.has(m.top))gs.set(m.top,[]);gs.get(m.top).push([m,v]);}
   const fold=new Map();
-  for(const[g,a]of gs){const own=newest.get(g),at=Math.max(...a.map(x=>+x[1].at||0));const cs=a.map(([m,v])=>fromStore(g,onList(g,v.s,recL(g,v)),'')),rp=stg(g).indexOf(RP);
-    const fv={at,dsp:1,s:stg(g).map((_,i)=>{let t=0,n=0;for(const c of cs){const p=sv(String(c[i]??''));t+=p;if(p>=1)n++;}return n>=g.m.filter(x=>!x.ai).length?'100%':t>0?'50%':'';/* ai = wall pieces over doors and around windows, added after the walls were grouped: they never had a record of their own */})};/* single elements never had a repair entry: the group's follows the usual rule */if(rp>=0)fv.s[rp]=fv.s.slice(rp+1).some(x=>sv(x)>0)?'100%':'';/* nor a formwork removal or curing entry: Complete where the pour is (the earthwork: ewSync) */stg(g).forEach((n,i)=>{if(isAdd(n))fv.s[i]=cuDef(fv.s[i-1]);});fold.set(g,fv);if(own&&(+own.at||0)>=at)continue;newest.set(g,fv);}
+  for(const[g,a]of gs){const own=newest.get(g),at=Math.max(...a.map(x=>+x[1].at||0));const cs=a.map(([m,v])=>fromStore(g,onList(g,v.s,recL(g,v)),'')),rp=stgS(g).indexOf(RP);/* dsp = in the order of the standard list */
+    const fv={at,dsp:1,s:stgS(g).map((_,i)=>{let t=0,n=0;for(const c of cs){const p=sv(String(c[i]??''));t+=p;if(p>=1)n++;}return n>=g.m.filter(x=>!x.ai).length?'100%':t>0?'50%':'';/* ai = wall pieces over doors and around windows, added after the walls were grouped: they never had a record of their own */})};/* single elements never had a repair entry: the group's follows the usual rule */if(rp>=0)fv.s[rp]=fv.s.slice(rp+1).some(x=>sv(x)>0)?'100%':'';/* nor a formwork removal or curing entry: Complete where the pour is (the earthwork: ewSync) */stgS(g).forEach((n,i)=>{if(isAdd(n))fv.s[i]=cuDef(fv.s[i-1]);});fold.set(g,fv);if(own&&(+own.at||0)>=at)continue;newest.set(g,fv);}
   /* a group split off another group (it.fr) starts from the status that group had when it was split (fa = time of the split), until it is updated itself; later updates of the other group do not carry over */
   for(const it of items)if(it.fr){it.frV=null;const cur=newest.get(it);if(cur&&!cur.dsp)continue;/* a status folded from single elements (dsp) gives way to a newer one of the group it came from */const p=byKey[key(it.fr)],fk=key(it.fr);const ok=x=>!it.fa||(+x.at||0)<it.fa;let v=p&&fold.get(p)||null,gone=false;if(v&&!ok(v))v=null;
     /* the group it came from may no longer exist (23 Dec: the external / internal wall groups became wall runs): its saved records are then read by their id */
     for(const d of snap.docs){const x=d.data();if(!Array.isArray(x.s)||(p?look(d.id)!==p:d.id!==fk)||(p&&p.sa&&(+x.at||0)<p.sa))continue;if(!ok(x)){gone=true;continue;}if(!v||(+x.at||0)>=(+v.at||0))v=x;}
     /* that status has been written over since the split and was not kept (see frKeep; an older version of the app was still open somewhere): the day records still tell it */
-    if(!v&&gone){const L=recsOf(it).filter(x=>x.id!==it.id).sort((a,b)=>a.d<b.d?1:-1),x=L.find(x=>!x.s)||L[0];if(x)v={s:toStore(it,x.s||x.p),at:x.at,ew:x.e,...(it.sq!=null?{sq:it.sq}:{})};else frMiss=true;}
-    if(v&&(!cur||(+v.at||0)>=(+cur.at||0)))newest.set(it,{s:p&&p.sq!=null?onList(it,[...v.s],v.dsp?p.st:recL(p,v)):[...v.s],at:v.at,dsp:v.dsp,ew:v.ew,...(p&&p.sq!=null&&it.sq!=null?{sq:it.sq}:v.sq!=null?{sq:v.sq}:{})});
-    {const w=newest.get(it);if(w&&w!==cur&&w.ew!==false)it.frV={s:w.dsp?toStore(it,stg(it).map((_,i)=>String(w.s[i]??''))):[...w.s],at:+w.at||0,...(w.sq!=null?{sq:w.sq}:{})};}}
+    if(!v&&gone){const L=recsOf(it).filter(x=>x.id!==it.id).sort((a,b)=>a.d<b.d?1:-1),x=L.find(x=>!x.s)||L[0];if(x)v={s:toStore(it,toStd(it,x.s||x.p)),x:acX(it,x.s||x.p),at:x.at,ew:x.e,...(it.sq!=null?{sq:it.sq}:{})};else frMiss=true;}
+    if(v&&(!cur||(+v.at||0)>=(+cur.at||0)))newest.set(it,{s:p&&p.sq!=null?onList(it,[...v.s],v.dsp?p.st:recL(p,v)):[...v.s],x:v.x,at:v.at,dsp:v.dsp,ew:v.ew,...(p&&p.sq!=null&&it.sq!=null?{sq:it.sq}:v.sq!=null?{sq:v.sq}:{})});
+    {const w=newest.get(it);if(w&&w!==cur&&w.ew!==false)it.frV={s:w.dsp?toStore(it,stgS(it).map((_,i)=>String(w.s[i]??''))):[...w.s],...(w.x?{x:w.x}:{}),at:+w.at||0,...(w.sq!=null?{sq:w.sq}:{})};}}
   for(const[it,v]of newest){
     /* own = time of the last mark made here. Until the database has sent that mark back, an older record (the echo of the mark before it, or a reload) must not replace what is on the screen: the next mark would then be saved without it */
     if(it.own){if((+v.at||0)<it.own&&(pend.has('status/'+key(it.id))||Date.now()-it.own<20000))continue;it.own=0;}
-    it.sat=+v.at||0;it.eo=!v.dsp&&v.ew!==false&&ewIn(it,v.s);it.s=dayEnd(ck(v.dsp?stg(it).map((_,i)=>String(v.s[i]??'')):fromStore(it,onList(it,v.s,recL(it,v)))),it.sat);
+    it.sat=+v.at||0;it.eo=!v.dsp&&v.ew!==false&&ewIn(it,v.s);let S=dayEnd(ck(v.dsp?stgS(it).map((_,i)=>String(v.s[i]??'')):fromStore(it,onList(it,v.s,recL(it,v)))),it.sat);
     /* a status written into the data from a site report (it.ma, it.s0) adds to a saved status older than it: each stage keeps the further of the two, so nothing entered in the app is lost; a newer saved status wins as it is */
-    if(it.s0&&it.sat<it.ma)it.s=it.s.map((x,i)=>sv(x)>=sv(it.s0[i]||'')?x:it.s0[i]);
+    if(it.s0&&it.sat<it.ma)S=S.map((x,i)=>sv(x)>=sv(it.s0[i]||'')?x:it.s0[i]);
+    acPut(it,S,bday(new Date(it.sat))<today()?acOff(v.x||acOld(it)):v.x||acOld(it));
     if(!(KQ&&KQ.q.has('status/'+key(it.id))))it.sy={s:[...it.s],at:+v.at||0};
     if(popIt===it)$('pf').querySelectorAll('.tri').forEach(g=>triSet(g,it.s[+g.dataset.pi]));popPaint();
     paint(it);}
@@ -1496,7 +1623,7 @@ async function netFetch(u,o={}){const au=/\/auth\/v1\//.test(String(u&&u.url||u)
   catch(_){if(!own)NET.seen(false);throw Object.assign(new Error('this needs internet'),{name:'No connection'});}finally{clearTimeout(t);}}
 /* the sign-in with a token that still counts, or null. After a failed renewal the library does not try again for a minute; with the line back that would only hold up what waits */
 async function sess(){if(NET.on&&sb.auth.lastRefreshFailure)sb.auth.lastRefreshFailure=null;const{data:{session}}=await sb.auth.getSession();return session;}
-const QUEUED=new Set(['status','day','tags','todo','photos']);/* what may wait on the device; everything else is saved at once or not at all */
+const QUEUED=new Set(['status','day','tags','todo','photos','acts']);/* what may wait on the device; everything else is saved at once or not at all */
 function mkDb(){
   const watchers={},held=f=>(...a)=>hold(f(...a)),waits=c=>!!(KQ&&KQ.ok&&QUEUED.has(c));let on=false;/* on = the sign-in is checked, the database may be asked */
   /* Reads every doc of a collection, 1,000 at a time. The pages follow the id order and each page starts after the last id of the one before: without a fixed order the database may hand out the rows in a different order for each page, and docs were then left out once a collection had more than 1,000 (statuses went missing on a freshly loaded page, 22 Dec). It also works when the server gives fewer rows per request than asked for. */
@@ -1545,6 +1672,7 @@ async function sendDocs(L,cut){const session=await sess();if(!session)throw Obje
   const marks={},put=(p,v,r)=>{out.set(p,v);if(v!==r)rows.push(p);},rows=[],dels=[];
   for(const[p,e]of L){const[c,id]=cut(p),h=has.get(p);
     if(c==='status'||c==='day'){const k=c==='day'?id.slice(11):id,m=marks[k]||(marks[k]={days:[]});if(c==='day')m.days.push([p,e]);else m.st=[p,e];}
+    else if(c==='acts'&&h&&e.v)put(p,acMerge(h,e.v),h);/* two editors changed the activities of the same element or type */
     else if(h&&(+(c==='todo'?h.u:h.at)||0)>(+(e.v?c==='todo'?e.v.u:e.v.at:0)||e.at))out.set(p,h);
     else if(e.del){dels.push([c,id]);out.set(p,null);}else put(p,e.v);}
   for(const k in marks)mergeMarks(k,marks[k],has,put);
@@ -1553,20 +1681,23 @@ async function sendDocs(L,cut){const session=await sess();if(!session)throw Obje
   for(const[c,id]of dels)chk(await sb.from('docs').delete().eq('coll',c).eq('id',id));
   return out;}
 function mergeMarks(k,m,has,put){const it=look(k),R=has.get('status/'+k),z=x=>s3(String(x??'').trim()),day=t=>bday(new Date(+t||0)),sq=it&&it.sq!=null?{sq:it.sq}:{};
-  const list=(v,a)=>fromStore(it,onList(it,(a||[]).map(x=>String(x??'')),recL(it,v))),of=v=>list(v,v.s);
+  /* the added activities stand after the stages of the standard list (K); a record that does not name one is taken as unchanged */
+  const K=[],KS=x=>{for(const k in x||{})if(!K.includes(k))K.push(k);};if(it){for(const e of[m.st,...m.days])if(e){KS(e[1].v.x);KS(e[1].b&&e[1].b.x);}KS(R&&R.x);for(const[p]of m.days)KS((has.get(p)||{}).x);}
+  const list=(v,a,...X)=>[...fromStore(it,onList(it,(a||[]).map(x=>String(x??'')),recL(it,v))),...K.map(k=>{for(const x of X)if(x&&x[k]!=null)return String(x[k]);return'';})],of=(v,...X)=>list(v,v.s,v.x,...X),
+    out=s=>{const n=s.length-K.length;return{s:toStore(it,s.slice(0,n)),...(K.length?{x:Object.fromEntries(K.map((k,i)=>[k,s[n+i]]))}:{})};};
   const own=e=>!R||(+R.at||0)===(+(e.b&&e.b.at)||0)||(+R.at||0)===(+e.v.at||0);/* nobody else saved this item since */
   if(m.st){const[p,e]=m.st;
     if(!it||own(e)||!Array.isArray(R.s))put(p,!it&&R&&(+R.at||0)>(+e.v.at||0)?R:e.v,R);
-    else{const at=Math.max(+R.at||0,+e.v.at||0),d=day(at),mine=day(e.v.at)<d?offOng(of(e.v)):of(e.v),theirs=day(R.at)<d?offOng(of(R)):of(R),was=e.b?of(e.b):null,late=(+e.v.at||0)>=(+R.at||0);
+    else{const at=Math.max(+R.at||0,+e.v.at||0),d=day(at),bx=(e.b||{}).x,mine=(day(e.v.at)<d?offOng:x=>x)(of(e.v,bx,R.x)),theirs=(day(R.at)<d?offOng:x=>x)(of(R,bx,e.v.x)),was=e.b?of(e.b):null,late=(+e.v.at||0)>=(+R.at||0);
       const s=mine.map((x,i)=>{const a=!was||z(x)!==z(was[i]),b=!was||z(theirs[i])!==z(was[i]);return a&&(!b||late)?x:theirs[i];});
-      put(p,s.every((x,i)=>z(x)===z(theirs[i]))?R:{id:e.v.id,s:toStore(it,s),at,...sq},R);}}
+      put(p,s.every((x,i)=>z(x)===z(theirs[i]))&&K.every(k=>R.x&&R.x[k]!=null)?R:{id:e.v.id,...out(s),at,...sq},R);}}
   /* the record of a day: p = the stages when the day began, s = when it ended. Only what was changed here is put on top of what the others recorded; changes of earlier days that waited too carry over (acc) */
   const acc=new Map();
-  for(const[p,e]of m.days.sort((a,b)=>a[1].v.d<b[1].v.d?-1:1)){const v=e.v,D=has.get(p);if(!it||own(e)){put(p,D&&Array.isArray(D.p)&&D.sq===v.sq?{...v,p:D.p}:v,D);continue;}
-    const V=of(v),B=e.b?of(e.b):list(v,v.p||[]),r=D||(R&&Array.isArray(R.s)&&day(R.at)<=v.d?R:null);let base=r?of(r):list(v,v.p||[]);if(r&&!D&&day(R.at)<v.d)base=offOng(base);
-    const start=D&&Array.isArray(D.p)?list(D,D.p):base.map((x,i)=>acc.has(i)?acc.get(i):x);
+  for(const[p,e]of m.days.sort((a,b)=>a[1].v.d<b[1].v.d?-1:1)){const v=e.v,D=has.get(p);if(!it||own(e)){put(p,D&&Array.isArray(D.p)&&D.sq===v.sq?{...v,p:D.p,...(D.xp||v.xp?{xp:{...v.xp,...D.xp}}:{})}:v,D);continue;}
+    const V=of(v),B=e.b?of(e.b,v.xp):list(v,v.p||[],v.xp),r=D||(R&&Array.isArray(R.s)&&day(R.at)<=v.d?R:null);let base=r?of(r,v.xp):list(v,v.p||[],v.xp);if(r&&!D&&day(R.at)<v.d)base=offOng(base);
+    const start=D&&Array.isArray(D.p)?list(D,D.p,D.xp,D.x,v.xp):base.map((x,i)=>acc.has(i)?acc.get(i):x);
     const s=base.map((x,i)=>{if(z(V[i])===z(B[i]))return x;acc.set(i,z(V[i])===1?'':V[i]);return D&&z(x)!==z(start[i])&&z(x)!==z(B[i])&&(+D.at||0)>(+v.at||0)?x:V[i];});
-    put(p,{id:v.id,s:toStore(it,s),at:Math.max(+v.at||0,+(D&&D.at)||0),d:v.d,p:toStore(it,start),...sq},D);}}
+    {const P=out(start);put(p,{id:v.id,...out(s),at:Math.max(+v.at||0,+(D&&D.at)||0),d:v.d,p:P.s,...(P.x?{xp:P.x}:{}),...sq},D);}}}
 /* Photos. New ones are saved in the private Cloudflare storage behind CFG.photoBase (their paths start with c/); it checks the
    sign-in and the role itself and hands out links that work for 12 to 24 hours. Older photos stay in the first storage (Supabase)
    until the admin copies them across; the app doc photos_r2 then says they have moved (keep = paths that could not be copied). */
@@ -1628,6 +1759,7 @@ async function connect(){
       async delete(p){if(KQ&&KQ.ok)return KQ.dropPic(p);return dropPhoto(p);}};$('edt').hidden=false;}
     if(popIt)photoPop(popIt);if(repOn)drawRep();
     const t2=setTimeout(()=>{if(!stReady)stNote('Loading the saved progress… The plan shows no progress until it arrives.');},1500);
+    db.collection('acts').onSnapshot(applyActs,()=>{});
     db.collection('status').onSnapshot(s=>{clearTimeout(t);clearTimeout(t2);stReady=true;stNote(null);applyRemote(s);if(!busy)$('sync').textContent='live';syncTxt();flush();},err=>{clearTimeout(t);clearTimeout(t2);$('sync').textContent='offline: '+(err&&err.message||'error');syncTxt();if(!stReady)stNote('Saved progress not loaded yet ('+(err&&err.message||'no connection')+'). Trying again…');});
     if(netOn)liveDb();
   }catch(err){$('sync').textContent='edits stay on this screen';}
@@ -2570,13 +2702,13 @@ addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('lpan').hidden){e.stopImm
 /* photos per element and date, daily report */
 const today=()=>bday(new Date());/* the site day, Asia/Baghdad */
 /* the page was left open over the end of the site day: take Ongoing off everything not marked in the new day */
-let curDay=today();setInterval(()=>{const t=today();if(t===curDay)return;curDay=t;let n=0;for(const it of items.concat(lgs)){if(it.top)continue;const s=dayEnd(it.s,it.sat||0);if(s===it.s)continue;it.s=s;n++;if(popIt===it)$('pf').querySelectorAll('.tri').forEach(g=>triSet(g,it.s[+g.dataset.pi]));paint(it);}if(n){totals();popPaint();}if(repOn)drawRep();},60000);
+let curDay=today();setInterval(()=>{const t=today();if(t===curDay)return;curDay=t;let n=0;for(const it of items.concat(lgs)){if(it.top)continue;if(it.ve&&bday(new Date(it.sat||0))<t){it.xr=acOff(it.xr);it.hv=acOff(it.hv);}/* what is off the list too */const s=dayEnd(it.s,it.sat||0);if(s===it.s)continue;it.s=s;n++;if(popIt===it)$('pf').querySelectorAll('.tri').forEach(g=>triSet(g,it.s[+g.dataset.pi]));paint(it);}if(n){totals();popPaint();}if(repOn)drawRep();},60000);
 let assets=null,downloads=null,photos=[],days=[],dayOf=new Map();/* dayOf: item id -> its day records */
 /* A group split off another one (fr = the id of that one, fa = the time of the split; since 25 Dec at every expansion joint) shares its past: day records, photos and pour dates up to the split.
    recsOf = the day records that tell the past of an item. Of the records the other group has from after the split only the first is used, and of it only the stages at the start of its day (p; s is null): it may be the record of the day of the split, written over since */
 function frOf(it){if(!it.fa||typeof it.fr!=='string')return null;const p=look(key(it.fr));return p&&p!==it?p:null;}
-function recsOf(it){const own=dayOf.get(it.id)||[],p=frOf(it),L=p&&dayOf.get(p.id);if(!L||stg(p).join()!==stg(it).join())return own;const has=d=>own.some(x=>x.d===d),a=L.filter(x=>x.at<it.fa&&!has(x.d));
-  let n=null;for(const x of L)if(x.at>=it.fa&&x.p&&(!n||x.d<n.d))n=x;if(n&&!own.some(x=>x.d<=n.d))a.push({id:p.id,d:n.d,p:n.p,s:null,s0:n.s,e:n.e,at:it.fa-1});return a.concat(own);}
+function recsOf(it){const own=dayOf.get(it.id)||[],p=frOf(it),L=p&&dayOf.get(p.id);if(!L||stgS(p).join()!==stgS(it).join())return own;const has=d=>own.some(x=>x.d===d),V=x=>p.ve||it.ve?acDay(it,{...x}):x,a=L.filter(x=>x.at<it.fa&&!has(x.d)).map(V);
+  let n=null;for(const x of L)if(x.at>=it.fa&&x.p&&(!n||x.d<n.d))n=x;if(n)n=V(n);if(n&&!own.some(x=>x.d<=n.d))a.push({id:p.id,d:n.d,p:n.p,s:null,s0:n.s,e:n.e,at:it.fa-1});return a.concat(own);}
 const blobUrl=p=>purls.get(p.a)||'';
 /* stands for a photo that is not on this device while there is no internet */
 const NOPH='data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" fill="none" stroke="#7d8db3" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><rect width="100" height="100" fill="#7d8db3" fill-opacity=".16" stroke="none"/><rect x="28" y="33" width="44" height="34" rx="5"/><circle cx="40" cy="44" r="4"/><path d="M30 63l13-11 8 7 8-9 12 12"/></svg>');
@@ -2606,7 +2738,7 @@ async function waitSent(say,n,of){if(!KQ||!KQ.ok)return;const left=()=>[...KQ.q.
   if(left())say((n>1?'The photos':'The photo')+(of?' of '+of:'')+(n>1?' are kept on this device and are':' is kept on this device and is')+(onLine()?' being sent. The line is slow, so keep the app open for a while.':' sent when there is internet.'));}
 for(const f of[$('phf'),$('phf2')])f.addEventListener('change',()=>hold(phAdd(f)));
 function applyPhotos(snap){setTimeout(signPhotos,0);phAll=snap.docs.map(d=>String((d.data()||{}).a||''));setTimeout(phMoveOffer,1500);photos=snap.docs.map(d=>{const v=d.data();return{k:d.id,id:canon(String(v.id||'')),d:String(v.d||''),a:String(v.a||''),c:String(v.c||''),at:+v.at||0};}).filter(p=>p.a&&byKey[key(p.id)]).sort((a,b)=>a.at-b.at);if(popIt)drawPh();if(repOn)drawRep();}
-function applyDays(snap){days=snap.docs.map(d=>{const v=d.data();return{id:canon(String(v.id||'')),d:String(v.d||''),s:Array.isArray(v.s)?v.s.map(x=>String(x??'')):[],p:Array.isArray(v.p)?v.p.map(x=>String(x??'')):null,at:+v.at||0,sq:v.sq};}).filter(x=>byKey[key(x.id)]);for(const x of days){const q=byKey[key(x.id)];if(q.sq!=null){const L=recL(q,x);x.s=onList(q,x.s,L);if(x.p)x.p=onList(q,x.p,L);}const rp=stg(q).indexOf(RP),h=repIn(q,x.s),raw=x.s.length,cu=cuIn(q,x.s),fr=frIn(q,x.s),ew=ewIn(q,x.s),s2=fromStore(q,x.s,undefined,1);/* a day record written before the repair stage existed shows no change of that stage */if(x.p)x.p=fromStore(q,x.p,rp>=0&&!h?s2[rp]:undefined,1);/* the same for an extra stage the record does not carry */if(x.p&&hasX(q)){const L=stg(q),bl=stgB(q).length-q.xn.length;q.xn.forEach((n,j)=>{if(raw<=bl+j){const i=L.indexOf(n);x.p[i]=s2[i];}});}/* and for the curing stages */if(x.p&&!cu)stg(q).forEach((n,i)=>{if(isCu(n))x.p[i]=s2[i];});/* and for the formwork removal stages */if(x.p&&!fr)stg(q).forEach((n,i)=>{if(isFr(n))x.p[i]=s2[i];});/* and for the earthwork of a foundation */if(x.p&&!ew)stg(q).forEach((n,i)=>{if(isEw(q,n))x.p[i]=s2[i];});x.e=ew;x.s=s2;}dayOf=new Map();for(const x of days){const L=dayOf.get(x.id);if(L)L.push(x);else dayOf.set(x.id,[x]);}if(frMiss&&stSnap)applyRemote(stSnap);if(repOn)drawRep();popPaint();}
+function applyDays(snap){days=snap.docs.map(d=>{const v=d.data();return{id:canon(String(v.id||'')),d:String(v.d||''),s:Array.isArray(v.s)?v.s.map(x=>String(x??'')):[],p:Array.isArray(v.p)?v.p.map(x=>String(x??'')):null,at:+v.at||0,sq:v.sq,X:v.x,XP:v.xp};}).filter(x=>byKey[key(x.id)]);for(const x of days){const q=byKey[key(x.id)];if(q.sq!=null){const L=recL(q,x);x.s=onList(q,x.s,L);if(x.p)x.p=onList(q,x.p,L);}const rp=stgS(q).indexOf(RP),h=repIn(q,x.s),raw=x.s.length,cu=cuIn(q,x.s),fr=frIn(q,x.s),ew=ewIn(q,x.s),s2=fromStore(q,x.s,undefined,1);/* a day record written before the repair stage existed shows no change of that stage */if(x.p)x.p=fromStore(q,x.p,rp>=0&&!h?s2[rp]:undefined,1);/* the same for an extra stage the record does not carry */if(x.p&&hasX(q)){const L=stgS(q),bl=stgB(q).length-q.xn.length;q.xn.forEach((n,j)=>{if(raw<=bl+j){const i=L.indexOf(n);x.p[i]=s2[i];}});}/* and for the curing stages */if(x.p&&!cu)stgS(q).forEach((n,i)=>{if(isCu(n))x.p[i]=s2[i];});/* and for the formwork removal stages */if(x.p&&!fr)stgS(q).forEach((n,i)=>{if(isFr(n))x.p[i]=s2[i];});/* and for the earthwork of a foundation */if(x.p&&!ew)stgS(q).forEach((n,i)=>{if(isEw(q,n))x.p[i]=s2[i];});x.e=ew;x.S=s2;x.P=x.p;acDay(q,x);}dayOf=new Map();for(const x of days){const L=dayOf.get(x.id);if(L)L.push(x);else dayOf.set(x.id,[x]);}if((frMiss||items.some(it=>it.ve&&it.ve.L.some(isAc)&&!Object.keys(it.xr||{}).length&&acOld(it)))&&stSnap)applyRemote(stSnap);if(repOn)drawRep();popPaint();}
 let repOn=false;
 const tn=ty=>(GRP.find(g=>g[0]===ty)||[ty,ty])[1];
 function repData(d){
@@ -2641,7 +2773,7 @@ function repPlace(it){if(it.bn)return String(it.bn);const u=unitOf(it),l=locOf(i
    Concrete Protection 230056, Manholes 230043, Catch Basin 230044, Valve Pits 230042, Concrete Trench and Cover 230007, Duct Bank 234649,
    the tank foundation drawings, and the architectural standards 240006 (roof), 240007 (floor), 240009 (skirting), 240010 (raised floor).
    Where no drawing in the app gives the detail the wording is plain, with no values. */
-function repWork(it,n){const t=it.ty,k=n.toLowerCase(),fnd=t==='FND'&&!it.bf,tr=isTr(it),db=t==='EDB'||t==='IDB',pit=t==='MH'||t==='CB'||t==='VAP';
+function repWork(it,n){if(isAc(n))return sn(it,n);const t=it.ty,k=n.toLowerCase(),fnd=t==='FND'&&!it.bf,tr=isTr(it),db=t==='EDB'||t==='IDB',pit=t==='MH'||t==='CB'||t==='VAP';
   const el=t==='MH'?'manhole':t==='CB'?'catch basin':t==='DCH'?'drain channel':t==='VAP'?'valve pit':db?'duct bank':tr?'cable trench':t==='PPS'?'pipe protection slab':t==='PIPE'?(it.slv?'pipe sleeve':it.cdt?'uPVC conduits':'pipe'):'structure';
   const mem=t==='COL'?(it.frm?'columns and beams':'columns'):t==='BM'?(it.rw?'reinforced concrete walls':'beams'):t==='SLB'?(it.dck?it.nm.toLowerCase():'roof slab'):t==='PAR'?(it.nm?it.nm.toLowerCase():'parapet walls'):t==='RPD'?'roof equipment pedestals':it.gs?(it.pav?'paving':it.ext&&it.nm?String(it.nm).toLowerCase():it.ext==='apron'?'apron':it.ext==='ramp'?'entrance ramp':it.ext==='step'?'entrance steps':'grade slab'):it.pb?'plinth beams':it.bk||it.st?'foundation':'footings';
   const SG='Compaction of the sub-grade to a minimum of 95% of the maximum dry density',BL='casting of the 50 mm thick lean concrete blinding',PE='laying of the polyethylene sheet (minimum 0.4 mm thick)';
@@ -2717,7 +2849,7 @@ function repWork(it,n){const t=it.ty,k=n.toLowerCase(),fnd=t==='FND'&&!it.bf,tr=
   if(A[k])return A[k];
   return n.replace(/\b[A-Z][a-z]+/g,(w,i)=>i?w.toLowerCase():w)+' works';}
 const rList=a=>a.length<2?a.join(''):a.slice(0,-1).join(', ')+' and '+a[a.length-1];
-const rLow=a=>a.map((w,i)=>i?w.charAt(0).toLowerCase()+w.slice(1):w);
+const rLow=a=>a.map((w,i)=>i&&!/^[A-Z]{2}/.test(w)?w.charAt(0).toLowerCase()+w.slice(1):w);
 const repSay=(done,cont)=>[done.length?rList(rLow(done))+(done.length>1?' were':' was')+' completed.':'',cont.length?rList(rLow(cont))+(cont.length>1?' are':' is')+' ongoing.':''].filter(Boolean).join(' ');
 /* what was carried out on the day */
 function repNarr(it,x,s,p0){const names=stg(it),st=names.map((n,i)=>s3(String(s[i]??'').trim())),pv=names.map((n,i)=>x?s3(String(p0[i]??'').trim()):st[i]);
@@ -2729,26 +2861,28 @@ function repNarr(it,x,s,p0){const names=stg(it),st=names.map((n,i)=>s3(String(s[
 /* from this day on the footings and the other foundations of a building are one entry (Ammar, 25 Dec: "combine foundation and footings"), also what was recorded on the former excavation and backfill areas; reports of earlier days are left as they were */
 const FNDJ='2026-12-25',isFdn=it=>it.ty==='FEX'||it.ty==='FND'&&!it.gs&&!it.pb;
 /* the text of that entry, full and short: every activity is named once, as ongoing when it is ongoing on any of the foundations; completed ones are those completed on the day (in the short text only the furthest of each foundation, see repShort), and with neither the latest activity */
+/* a name inside a sentence; one typed by an editor keeps abbreviations such as NDT */
+const snL=(it,n)=>isAc(n)?sn(it,n).replace(/[A-Z](?=[a-z])/g,c=>c.toLowerCase()):sn(it,n).toLowerCase().replace(/\bhdpe\b/,'HDPE');
 function repFdn(a){const A=new Map(),is=(s,i)=>s3(String((s||[])[i]??'').trim());let all=true;
   for(const{it,x,s,p0}of a){const L=stg(it),H=it.hr?stg(it.hr):L;let f=-1,c=-1;
-    const put=(i,k)=>{const n=sn(it,L[i]),j=H.indexOf(L[i]);if(!A.has(n))A.set(n,{n:n.toLowerCase().replace(/\bhdpe\b/,'HDPE'),w:repWork(it,L[i]).replace(/\bthe (footings|foundation)\b(?! area)/g,'the foundations'),o:j<0?i/L.length:j/H.length});A.get(n)[k]=1;};
+    const put=(i,k)=>{const n=sn(it,L[i]),j=H.indexOf(L[i]);if(!A.has(n))A.set(n,{n:snL(it,L[i]),w:repWork(it,L[i]).replace(/\bthe (footings|foundation)\b(?! area)/g,'the foundations'),o:j<0?i/L.length:j/H.length});A.get(n)[k]=1;};
     L.forEach((n,i)=>{const v=is(s,i);if(v===1)put(i,'on');if(v===2){c=i;if(x&&is(p0,i)<2){put(i,'dn');f=i;}}else all=false;});
     if(f>=0)put(f,'far');if(c>=0)put(c,'last');}
   const E=[...A.values()].sort((p,q)=>p.o-q.o),on=E.filter(e=>e.on),dn=E.filter(e=>e.dn&&!e.on),old=on.length||dn.length?[]:E.filter(e=>e.last),sh=[...on.map(e=>[e.n,0,e.o]),...(old.length?old:dn.filter(e=>e.far)).map(e=>[e.n,1,e.o])];
   return{txt:old.length&&all?'All works on these elements are completed.':repSay((old.length?old:dn).map(e=>e.w),on.map(e=>e.w))||'Work is ongoing.',sh:sh.length?sh:[['',0,0]]};}
 /* entries of one report group: elements of the same kind, at the same place, with the same work, become one entry with their photos together */
 function repEntries(rows,d,touched,ph){const m=new Map();for(const it of rows){const x=touched.get(it.id),s=x?x.s:stateOn(it,d),p0=x&&x.p?x.p:prevState(it.id,d),mine=ph.filter(p=>p.id===it.id);
-    if(d>=FNDJ&&isFdn(it)){const subj=repPlace(it)+' – Foundations';if(!m.has(subj))m.set(subj,{subj,pl:repPlace(it),kd:'Foundations',mine:[],ps:[],fd:[]});const e=m.get(subj);e.fd.push({it,x,s,p0});e.mine.push(...mine);e.ps.push(prog(s));continue;}
-    const subj=repPlace(it)+' – '+repType(it),txt=repNarr(it,x,s,p0),k=subj+'|'+txt;if(!m.has(k))m.set(k,{subj,pl:repPlace(it),kd:repType(it),txt,sh:repShort(it,x,s,p0),mine:[],ps:[]});const e=m.get(k);e.mine.push(...mine);e.ps.push(prog(s));}
+    if(d>=FNDJ&&isFdn(it)){const subj=repPlace(it)+' – Foundations';if(!m.has(subj))m.set(subj,{subj,pl:repPlace(it),kd:'Foundations',mine:[],ps:[],fd:[]});const e=m.get(subj);e.fd.push({it,x,s,p0});e.mine.push(...mine);e.ps.push(prog(s,it));continue;}
+    const subj=repPlace(it)+' – '+repType(it),txt=repNarr(it,x,s,p0),k=subj+'|'+txt;if(!m.has(k))m.set(k,{subj,pl:repPlace(it),kd:repType(it),txt,sh:repShort(it,x,s,p0),mine:[],ps:[]});const e=m.get(k);e.mine.push(...mine);e.ps.push(prog(s,it));}
   for(const e of m.values())if(e.fd)Object.assign(e,repFdn(e.fd));
   return[...m.values()].map(e=>({...e,mine:e.mine.sort((a,b)=>a.at-b.at),p:e.ps.reduce((a,b)=>a+b,0)/e.ps.length,txt:e.txt+repNote(e.mine)}));}
 /* the same in a few words, for the WhatsApp message: a list of [activity, 1 when completed / 0 when ongoing, its place in the construction order] */
-function repShort(it,x,s,p0){const names=stg(it),st=names.map((n,i)=>s3(String(s[i]??'').trim())),w=n=>sn(it,n).toLowerCase().replace(/\bhdpe\b/,'HDPE');
+function repShort(it,x,s,p0){const names=stg(it),st=names.map((n,i)=>s3(String(s[i]??'').trim())),w=n=>snL(it,n);
   /* only the latest activity (Ammar, 22 Dec): the furthest stage in the construction order that has any progress, as ongoing or completed; earlier stages are not mentioned */
   /* a stage that is ongoing is the latest activity even when a later stage in the list is already complete (parapets list Formwork before Rebar Fixing, on site the rebar came first): the furthest ongoing stage wins, else the furthest complete one */
   const last=()=>{let o=-1,c=-1;st.forEach((v,i)=>{if(v===1)o=i;else if(v===2)c=i;});return o>=0?o:c;};let k=-1;st.forEach((v,i)=>{if(v>0)k=i;});const one=i=>[w(names[i]),st[i]===2?1:0,i/names.length];
   /* a precast valve pit has two independent groups: the latest activity of each, unless backfilling has begun */
-  if(isPC(it)&&k>=0&&names[k]!=='Backfilled'){let c=-1,e=-1;st.forEach((v,i)=>{if(v>0){if(vpc(it,names[i]))c=i;else e=i;}});return[c,e].filter(i=>i>=0).map(one);}
+  if(isPC(it)&&k>=0&&names[k]!=='Backfilled'){let c=-1,e=-1;st.forEach((v,i)=>{if(v>0){if(vpc(it,acStd(names,i)))c=i;else e=i;}});return[c,e].filter(i=>i>=0).map(one);}
   /* Ammar, 23 Dec: the ongoing activities first, then an activity completed on the report day. The records do not tell a stage marked by hand from one completed automatically with a later stage, so of the stages completed that day only the furthest is named. With neither, the latest activity as before */
   const b3=i=>s3(String((p0||[])[i]??'').trim()),on=[];let dn=-1;st.forEach((v,i)=>{if(v===1)on.push(i);else if(v===2&&b3(i)<2)dn=i;});
   if(on.length)return on.concat(dn>=0?[dn]:[]).map(one);
@@ -2798,7 +2932,7 @@ function upHtml(it,d,touched,ph,src){const x=touched.get(it.id),s=x?x.s:stateOn(
   const caps=mine.filter(p=>p.c).map(p=>`<div class="cap">${esc(new Date(p.at).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}))} · ${esc(p.c)}</div>`).join('');
   let chg='';if(x){const li=names.map((n,i)=>{const a=String(p0[i]??'').trim(),b=String(s[i]??'').trim();return s3(a)!==s3(b)?`<li>${esc(sn(it,n))}: ${lab(a)} → <b>${lab(b)}</b></li>`:'';}).filter(Boolean).join('');chg=li?`<ul class="chg">${li}</ul>`:'<ul class="chg"><li>No stage change</li></ul>';}
   else chg=`<ul class="chg"><li>${esc(ongText(it,s)||'Photo only, no stage change')}</li></ul>`;
-  return`<div class="up">${pics}<div class="tx"><h4><span>${esc(idT(it))}</span><span style="color:${col(prog(s))}">${pc(prog(s))}</span></h4><small>${esc(tn(it.ty))}</small>${caps}${chg}</div></div>`;}
+  return`<div class="up">${pics}<div class="tx"><h4><span>${esc(idT(it))}</span><span style="color:${col(prog(s,it))}">${pc(prog(s,it))}</span></h4><small>${esc(tn(it.ty))}</small>${caps}${chg}</div></div>`;}
 function repHtml(d,src,onlyPh){let{rows,touched,ph}=repData(d);if(onlyPh)rows=repShown(d,rows,ph);
   if(!rows.length)return`<p>No ${onlyPh?'photos or ongoing activities':'updates or photos recorded'} on ${esc(d)}.</p>`;
   return`<p>${rows.length} element${rows.length>1?'s':''} ${onlyPh?'reported':'updated'} · ${ph.length} photo${ph.length===1?'':'s'}</p>`+repGroups(rows).map(U=>`<h3 class="ru">${esc(U.t)}</h3>`+U.g.map(G=>(G.t?`<h4 class="rb">${esc(G.t)}</h4>`:'')+`<div class="ups">`+(onlyPh?repEntries(G.rows,d,touched,ph).map(E=>upPro(E,src)):G.rows.map(it=>upHtml(it,d,touched,ph,src))).join('')+'</div>').join('')).join('');}
@@ -2880,7 +3014,7 @@ const G3={get items(){return items3},get data(){return D3},get full(){return ful
   blds:()=>document.body.classList.contains('fdnv')?fdnB:document.body.classList.contains('strv')?strB:archB,
   view(){const r=svg.getBoundingClientRect();if(!vb||!r.width)return null;const s=Math.max(vb.w/r.width,vb.h/r.height);return{e:vb.x+vb.w/2,n:-(vb.y+vb.h/2),w:r.width*s};},
   setView(v){const r=svg.getBoundingClientRect();if(!r.width||!(v.w>0))return;const h=v.w*r.height/r.width;setVB({x:v.e-v.w/2,y:-v.n-h/2,w:v.w,h});},
-  tip(it,x,y){const t=$('tip');if(!it){t.style.display='none';return;}const r=$('mapwrap').getBoundingClientRect();t.textContent=typeof it==='string'?it:`${idT(it)} · ${elType(it)} · ${it.inf?'for information only':Math.round(prog(it.s)*100)+'%'} · ${partTxt(it)}`;t.style.display='block';t.style.left=(x-r.left+14)+'px';t.style.top=(y-r.top+10)+'px';}};
+  tip(it,x,y){const t=$('tip');if(!it){t.style.display='none';return;}const r=$('mapwrap').getBoundingClientRect();t.textContent=typeof it==='string'?it:`${idT(it)} · ${elType(it)} · ${it.inf?'for information only':Math.round(prog(it.s,it)*100)+'%'} · ${partTxt(it)}`;t.style.display='block';t.style.left=(x-r.left+14)+'px';t.style.top=(y-r.top+10)+'px';}};
 function load3(){return g3p||(g3p=(async()=>{const mp=import('./m3d.js?v='+(CFG.dataVersion||1));mp.catch(()=>{});while(!D3||!full)await new Promise(r=>setTimeout(r,200));const m=await mp;try{g3=m.create(G3);}catch(err){/* nothing half built stays behind for the next try */for(const x of[...$('m3').children])if(x.id!=='m3msg')x.remove();$('g3grp')?.remove();throw err;}try{totals();}catch(_){}return g3;})());}
 /* Site camera view (trial, Ammar 24 Dec: "add it to the app, and we will test it on the site"): ar.js, loaded only on demand. The button shows where it can work: in phone browsers with camera AR (Chrome on Android),
    and in the installed Android app, which has the camera part built in from its version 3 on. ?ar=1 in the address starts the view at once. */
